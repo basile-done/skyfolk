@@ -8,15 +8,18 @@
 // Scenes (plan(); the unit tests pin it down):
 //   forward (dawn, morning): pig and hen drop onto a card, both heading
 //     right. The pig trots snout down, roots, leaves turned earth, goes on to
-//     the next card and off the screen. The hen reaches, rakes and slides
+//     the next card and off ahead. The hen reaches, rakes and slides
 //     back each time, then flaps off the back of her card.
 //   table (afternoon): indoors. The cook carries the lidded pot to a table
 //     with mashed potatoes and applesauce, sets it down and sits.
 //   rest (dusk, night, small hours): the pig sleeps facing right, the hen
 //     behind it faces left (standing at dusk, roosting at night).
-// Weather: rain and storm, dark mud and drops shaken off (storm: hurry);
-// windy, the hen is pushed further back; snow, snow on both backs and white
-// clods; freezing, breath; hot, only the cook sweats. The table is indoors.
+// Without a card for it (none, or all too narrow, or one row under the
+// strip) each scene plays whole along the bottom edge of the screen.
+// Weather: rain and storm, dark wet clods and drops shaken off (storm:
+// hurry); windy, the hen is pushed further back; snow, snow on both backs and
+// white clods; freezing, breath; hot, only the cook sweats. The table is
+// indoors.
 
 // ---- art
 const PIG = [
@@ -54,60 +57,64 @@ const APPLE = [
   "...........", "..ooooooo..", ".oSAAAAASo.", "oAASAAAAAAo", "oEEEEEEEEEo", ".oEEEEEEEo.", "..ooooooo..",
 ];
 const COOK_TOP = [
-  "...HHHHH....", "..HHHHHHH...", "..HHsssss...", "..Hsssskss..", "..HHssssss..", "...ssssss...", ".....ss.....", "....CCCC....", "...CCnnCC...", "..CCCnnCCC..", "..CCnnnnAAAs", "..CCnnnnCCCs", "...nnnnnn...", "...nnnnnn...",
+  "...aaaaa....", "..aaaaaaa...", "..aasssss...", "..asssskss..", "..aassssss..", "...ssssss...", ".....ss.....", "....uuuu....", "...uunnuu...", "..uuunnuuu..", "..uunnnnuuus", "..uunnnnuuus", "...nnnnnn...", "...nnnnnn...",
 ];
 const COOK_LEGS = [
-  ["..LL....LL..", ".LL......LL.", ".LL......LL.", "LL........LL", ".BB......BBB"],
-  ["....LLLL....", "....LLL.....", "....LLL.....", "....LL......", "....BBB....."],
-  ["...LL..LL...", "...LL...LL..", "..LL.....LL.", "..LL.....LL.", "..BB.....BBB"],
-  ["....LLLL....", ".....LLL....", ".....LL.....", ".....LL.....", ".....BBB...."],
-  ["...LL..LL...", "...LL..LL...", "...LL..LL...", "...LL..LL...", "..BBB..BBB.."],
+  ["..UU....UU..", ".UU......UU.", ".UU......UU.", "UU........UU", ".kk......kkk"],
+  ["....UUUU....", "....UUU.....", "....UUU.....", "....UU......", "....kkk....."],
+  ["...UU..UU...", "...UU...UU..", "..UU.....UU.", "..UU.....UU.", "..kk.....kkk"],
+  ["....UUUU....", ".....UUU....", ".....UU.....", ".....UU.....", ".....kkk...."],
+  ["...UU..UU...", "...UU..UU...", "...UU..UU...", "...UU..UU...", "..kkk..kkk.."],
 ];
 
 const PIG_PAL = { ...PAL, p: "#f0a3ab", q: "#d4697a", h: "#f8c4c8", t: "#6e3b40" };
-const HEN_PAL = { ...PAL, c: "#c8742f", d: "#94481c", e: "#553018", l: "#e39a4e", y: "#f2b233" };
+const HEN_PAL = { ...PAL, c: "#c8742f", d: "#94481c", e: "#553018", l: "#e39a4e", y: "#f2b233", m: "#4a2c17", x: "#75502f", z: "#8ea6c6" };
 const TABLE_PAL = { ...PAL, G: "#dfe6f0", H: "#aebbd0", J: "#d99a2b", P: "#7a569a", E: "#5b7b3a", M: "#f6e7a6", S: "#f3c65f", A: "#e2a53a", R: "#a8322c", Q: "#c9493c", U: "#33405a", i: "#c9c9cf" };
 // The pig's frames: trot 0-3 (snout down), rooting 4-5, jump 6.
 const ROOT = 4, PIG_JUMP = 6;
 // The hen's: standing 0, reaching 1, raking 2 (the leg swept back), flapping 3, roosting 4.
 const H_STAND = 0, H_REACH = 1, H_RAKE = 2, H_FLAP = 3, H_ROOST = 4;
 
-// Turned earth where the pig has rooted, the marks the hen's claws leave
-// ahead of her as she slides back, straw under the sleepers, a sleepy Z.
+// Turned earth where the pig has rooted and the marks the hen's claws leave
+// ahead of her as she slides back, each dry, wet and in snow (walkWeather's
+// ground); straw under the sleepers.
 const CLOD = ["...bb...", ".bblbbb.", "bbbbbblb"];
-const CLOD_SNOW = ["...nn...", ".nnnnnn.", "nnnnnnnn"];
-const SCRATCH = ["b..b..b.", ".b..b..b"];
+const CLODS = [CLOD, CLOD.map((r) => r.replace(/b/g, "m").replace(/l/g, "x")), ["...nn...", ".nnnnnn.", "nnnnnnnn"]];
+const SCRATCHES = ["b", "m", "z"].map((c) => ["b..b..b.", ".b..b..b"].map((r) => r.replace(/b/g, c)));
 const STRAW = ["y...........................l...y", ".yl..y..................y..ly.y..", "ylylyylyylyylylyyylylyylylyylylyy"];
-const ZED = ["nnnn", "..n.", ".n..", "nnnn"];
 const STEAM = [".w.", "w..", ".w.", "..w", ".w."];
 
 // The one who carries the pot, 14 x 19, facing right with the arms forward:
 // walk 0-3, standing 4.
 const C_STAND = 4;
 // Its arms reach on to the pot's handle (two rows, two columns further).
-const ARMS = { 10: "..CCnnnnAAAAAs", 11: "..CCnnnnCCCCCs" };
-const COOK = COOK_LEGS.map((legs) => padTo(fr([...COOK_TOP, ...legs], ARMS), 14).map((r) => r.replace(/[CAHLB]/g, (ch) => ({ C: "u", A: "u", H: "a", L: "U", B: "k" })[ch])));
+const ARMS = { 10: "..uunnnnuuuuus", 11: "..uunnnnuuuuus" };
+const COOK = COOK_LEGS.map((legs) => padTo(fr([...COOK_TOP, ...legs], ARMS), 14));
 
 // The family table, 44 x 22: the carrier's chair at the left end, two seated,
-// mashed potatoes, applesauce and the lidded pot. Frames: waiting (the chair
-// empty, no pot), set (the pot down, the chair still empty), served, and two
-// with one of the family bent to the plate.
-const SEATS = [1, 10, 27];
-const TOPS = [{ C: "E" }, { C: "J", H: "y" }, { C: "P", H: "i" }];
+// a plate for each, the lidded pot, mashed potatoes and applesauce. Frames:
+// waiting (the chair empty, no pot), set (the pot down, the chair still
+// empty), served, and two with one of the family bent to the plate. The first
+// seat is the carrier's: the same hair, blue and apron.
+const SEATS = [1, 23, 34];
+const TOPS = [{ C: "u", H: "a" }, { C: "J", H: "y" }, { C: "P", H: "i" }];
+const PLATE = ["UnnnnnU", ".UUUUU."];
 function seated(k, dip) {
-  const t = TOPS[k], rows = BUST.map((r) => r.replace(/[CH]/g, (ch) => t[ch] || (ch === "H" ? "a" : ch)));
-  return dip ? [blank(9, 1)[0], ...rows.slice(0, 11)] : rows;
+  const rows = BUST.map((r) => r.replace(/[CH]/g, (ch) => TOPS[k][ch])), dressed = k ? rows : stamp(rows, ["nnn", "nnn", "nnn", "nnn"], 3, 8);
+  return dip ? [blank(9, 1)[0], ...dressed.slice(0, 11)] : dressed;
 }
+const POT_AT = [10, 5]; // on the table
 function table(potOn, full, dip = -1) {
   let g = blank(44, 22);
   SEATS.forEach((x, k) => { g = k === 0 && !full ? stamp(g, CHAIR, x, 5) : stamp(g, seated(k, k === dip), x, 0); });
-  g = stamp(g, ["n".repeat(44), "G".repeat(44), "G".repeat(44), "G".repeat(44), "G".repeat(44), "H".repeat(44)], 0, 10);
-  for (let y = 16; y < 22; y++) g = dots(g, [[2, y, "b"], [3, y, "b"], [40, y, "b"], [41, y, "b"]]);
-  g = stamp(g, MASH, 1, 7);
-  g = stamp(g, APPLE, 32, 7);
-  return potOn ? stamp(g, POT, POT_AT[0], POT_AT[1]) : g;
+  g = stamp(g, ["n".repeat(44), ...Array(5).fill("G".repeat(44)), "H".repeat(44)], 0, 10);
+  for (let y = 17; y < 22; y++) g = dots(g, [[2, y, "b"], [3, y, "b"], [40, y, "b"], [41, y, "b"]]);
+  g = stamp(g, MASH, 22, 6);
+  g = stamp(g, APPLE, 33, 6);
+  if (potOn) g = stamp(g, POT, POT_AT[0], POT_AT[1]);
+  for (const x of SEATS) g = stamp(g, PLATE, x + 1, 14);
+  return g;
 }
-const POT_AT = [17, 6]; // on the table
 const T_WAIT = 0, T_SET = 1, T_SERVED = 2;
 const TABLE = [table(false, false), table(true, false), table(true, true), table(true, true, 1), table(true, true, 2)];
 
@@ -118,8 +125,8 @@ const ART = {
   pig: { frames: PIG, pal: PIG_PAL }, pigSnow: { frames: PIG_SNOW, ring: false, pal: PIG_PAL },
   asleep: { frames: [PIG_ASLEEP], pal: PIG_PAL }, asleepSnow: { frames: ASLEEP_SNOW, ring: false, pal: PIG_PAL },
   hen: { frames: HEN, pal: HEN_PAL }, henSnow: { frames: HEN_SNOW, ring: false, pal: HEN_PAL },
-  clod: { frames: [CLOD, CLOD_SNOW], pal: HEN_PAL }, scratch: { frames: [SCRATCH], ring: false, pal: HEN_PAL },
-  straw: { frames: [STRAW], ring: false, pal: HEN_PAL }, zed: { frames: [ZED], pal: PIG_PAL },
+  clod: { frames: CLODS, pal: HEN_PAL }, scratch: { frames: SCRATCHES, ring: false, pal: HEN_PAL },
+  straw: { frames: [STRAW], ring: false, pal: HEN_PAL },
   steam: { frames: [STEAM], pal: TABLE_PAL },
   cook: { frames: COOK, pal: TABLE_PAL }, pot: { frames: [POT], pal: TABLE_PAL },
   table: { frames: TABLE, pal: TABLE_PAL },
@@ -137,21 +144,21 @@ function plan(ctx) {
 // What the sky changes in the morning walk.
 function walkWeather(ctx) {
   const wet = ctx.family === "rain" || ctx.family === "storm", snow = ctx.family === "snow";
-  return { wet, snow, earth: snow ? "#ffffff" : wet ? "#5a3b22" : "#8b5a2e", slide: windOf(ctx) >= 2 ? 16 : 10 };
+  return { wet, ground: snow ? 2 : wet ? 1 : 0, earth: snow ? "#ffffff" : wet ? "#5a3b22" : "#8b5a2e", slide: windOf(ctx) >= 2 ? 16 : 10 };
 }
-// The cards the pig goes along: first one wide enough, then the next ones to
-// its right (at most three), so it only ever goes forward. A card is
-// { l, r, top, room }. → cards, or null without one.
-const WALK_W = 150, PIG_ROOM = 44, PAIR = { w: 112, up: 38 };
+// The cards the pig goes along: first one wide enough for the two, then the next ones to
+// its right, so it only ever goes forward; no further card once the way is
+// long enough (WAY px), so the pass stays short. A card is { l, r, top, room }. → cards, or null without one.
+const WAY = 520, WALK_W = 150, NEXT_W = 130, PIG_ROOM = 44, PAIR = { w: 112, up: 38 };
 function forwardCards(cards, pickFirst = 0) {
-  const ok = cards.filter((c) => c.r - c.l >= WALK_W && !(c.room < PIG_ROOM)).sort((a, b) => Math.round((a.top - b.top) / 8) || a.l - b.l);
+  const all = cards.filter((c) => c.r - c.l >= NEXT_W && !(c.room < PIG_ROOM)).sort((a, b) => Math.round((a.top - b.top) / 8) || a.l - b.l), ok = all.filter((c) => c.r - c.l >= WALK_W);
   if (!ok.length) return null;
   const left = Math.min(...ok.map((c) => c.l)), firsts = blankFirst(ok.filter((c) => c.l < left + 8), PAIR).slice(0, 2);
   const out = [firsts[pickFirst % firsts.length]];
-  while (out.length < 3) {
+  while (out.length < 2 && out[0].r - out[0].l < WAY) {
     const a = out[out.length - 1];
     const near = (c) => c.l - a.r + Math.abs(c.top - a.top);
-    const next = blankFirst(ok.filter((c) => c.l >= a.r - 8 && c.l - a.r < 160 && Math.abs(c.top - a.top) < 200).sort((m, n) => near(m) - near(n)), PAIR)[0];
+    const next = blankFirst(all.filter((c) => c.l >= a.r - 8 && c.l - a.r < 160 && Math.abs(c.top - a.top) < 200).sort((m, n) => near(m) - near(n)), PAIR)[0];
     if (!next) break;
     out.push(next);
   }
@@ -161,31 +168,38 @@ function forwardCards(cards, pickFirst = 0) {
 // tail, with room behind her to lose.
 const PAD = 34, BEHIND = 50;
 function starts(leg) {
-  const span = leg.x1 - leg.x0;
-  const pig = leg.x0 + Math.min(130, Math.max(56, span * 0.45));
-  return { pig: Math.min(pig, Math.max(leg.x0 + 40, leg.x1 - 20)), hen: Math.min(pig, Math.max(leg.x0 + 40, leg.x1 - 20)) - BEHIND };
+  const ahead = leg.x0 + Math.min(130, Math.max(56, (leg.x1 - leg.x0) * 0.45)), pig = Math.min(ahead, Math.max(leg.x0 + 40, leg.x1 - 20));
+  return { pig, hen: pig - BEHIND };
+}
+// Where the pig roots on a leg from x on (pure): step by step beside the hen
+// on the first card, once half way along the next.
+const STEP = 24, STEPS = 6;
+function rootsAt(x, end, first) {
+  if (!first) return [Math.round((x + end) / 2)];
+  const out = [];
+  for (let at = x + STEP; out.length < STEPS && at <= end; at += STEP) out.push(at);
+  return out;
 }
 
 // ---- the morning walk
-const STEP = 24, RAKES = 7;
+const SPEED = 34, TROT = 90, RAKES = 9;
 function forwardScene(run, ctx) {
   const S = sprites(), look = LOOKS.of(ctx), w = walkWeather(ctx), k = look.hurry ? LOOKS.HURRY : 1;
   const found = forwardCards(DECOR.forPass(run.owner), run.psN);
   const legs = found ? found.map((c) => cardLeg(c, 1, PAD)) : null;
-  return castPass(run, { side: 1, legs, speed: 34 * k, cycle: 560 / k }, async (C, L) => {
+  return castPass(run, { side: 1, legs, speed: SPEED * k, cycle: 560 / k }, async (C, L) => {
     // without a card: along the bottom edge of the screen
     const route = L || [{ c: null, x0: C.vw * 0.3, x1: C.vw + 40, y: innerHeight - 2 }];
     const g = route[0], at = starts(g), marks = [];
     const dirt = (x, y, o) => puff(run, x, y, { colour: w.earth, fixed: !L, ...o });
     const mark = async (sp, f, x, y, name) => {
-      const el = await C.toss(sp, f, { x, y }, { x, y }, 0, 1, { keep: true, attrs: `data-look="${name}"` });
+      const el = await C.toss(sp, f, { x, y }, { x, y }, 0, 1, { keep: true, attrs: `data-look="${name}" data-ground="${f}"` });
       // under the two, so nobody's feet are hidden
       if (el) { if (!L) el.dataset.sfFixed = ""; run.stage.insertBefore(el, pig.el); marks.push(el); }
     };
     const coat = (sp, mouth) => (el) => LOOKS.dress(run, el, look, { strips: { snow: sp }, sweat: false, mouth });
     const pig = C.actor(S.pig, "pig", { dress: coat(S.pigSnow, [24, 30]) });
     const hen = C.actor(S.hen, "hen", { dress: coat(S.henSnow, [14, 12]) });
-    const breathe = (a) => { if (look.breath) breath(run, a.x + a.w / 2 - 2, a.y - a.h / 3, { fixed: !L }); };
 
     // onto a card from under the strip; along the bottom edge only fading in
     const arrive = (a, x) => {
@@ -197,10 +211,16 @@ function forwardScene(run, ctx) {
       if (!(await C.hold([[pig, [ROOT, ROOT + 1], 1]], 300 / k, 150 / k))) return false;
       dirt(pig.x + pig.w / 2 - 6, pig.y - 1, { n: 6, spread: 16, dy: -8 });
       if (!(await C.hold([[pig, [ROOT, ROOT + 1], 1]], 450 / k, 150 / k))) return false;
-      await mark(S.clod, w.snow ? 1 : 0, pig.x + pig.w / 2 - 6, pig.y + 1, "clod");
+      await mark(S.clod, w.ground, pig.x + pig.w / 2 - 6, pig.y + 1, "clod");
       if (w.wet) puff(run, pig.x, pig.y - pig.h + 6, { colour: "#9ad0ff", n: 5, spread: 22, fixed: !L });
-      breathe(pig);
       return !C.halted;
+    };
+    // on at a trot, no rooting
+    const trot = async (leg, x) => {
+      pig.cycle = 360 / k;
+      const ok = await C.walk(pig, leg, x, TROT * k);
+      pig.cycle = 560 / k;
+      return ok;
     };
     // The pig: onto each card in turn, rooting as it goes, then off ahead.
     const forward = async () => {
@@ -212,12 +232,18 @@ function forwardScene(run, ctx) {
           C.land(pig, leg);
           if (!(await root())) return false;
         }
-        const end = L ? leg.x1 : Math.min(leg.x1, pig.x + 240);
-        while (pig.x < end - 1) {
-          if (!(await C.walk(pig, leg, Math.min(end, pig.x + STEP))) || !(await root())) return false;
+        for (const x of rootsAt(pig.x, leg.x1, !i)) {
+          if (!(await (i ? trot(leg, x) : C.walk(pig, leg, x))) || !(await root())) return false;
         }
+        if (pig.x < leg.x1 - 1 && !(await trot(leg, leg.x1))) return false;
       }
-      return C.jump(pig, C.vw + pig.w, pig.y + 100, 90, PIG_JUMP);
+      // along the bottom edge it has trotted off already
+      if (!L) return true;
+      if (C.vw - pig.x < 160) return C.jump(pig, C.vw + pig.w, pig.y + 100, 90, PIG_JUMP);
+      // far from the screen's side: a hop down ahead of the card, and gone
+      C.pose(pig, PIG_JUMP, 1);
+      const { x, y } = pig;
+      return C.move(pig.el, [{ ...C.at(pig, x, y), opacity: 1 }, { ...C.at(pig, x + 40, y - 22), opacity: 1, offset: 0.4 }, { ...C.at(pig, x + 90, y + 34), opacity: 0 }], 900);
     };
     // The hen: behind the pig's tail, each rake of her feet sends her back.
     const backward = async () => {
@@ -226,7 +252,7 @@ function forwardScene(run, ctx) {
       for (let n = 0; n < RAKES && hen.x > edge; n++) {
         C.pose(hen, H_REACH, 1);
         if (!(await C.wait(330 / k))) return false;
-        await mark(S.scratch, 0, hen.x + 8, hen.y + 1, "scratch");
+        await mark(S.scratch, w.ground, hen.x + 8, hen.y + 1, "scratch");
         C.pose(hen, H_RAKE, 1);
         dirt(hen.x - hen.w / 2 + 2, hen.y - 1, { n: 5, spread: 8, dx: -18, dy: -6 });
         const from = hen.x, to = Math.max(edge, from - w.slide);
@@ -234,7 +260,6 @@ function forwardScene(run, ctx) {
         if (!(await C.move(hen.el, [C.at(hen, from, hen.y), C.at(hen, to, hen.y)], 300 / k, "ease-out")) || !(await C.wait(200 / k))) return false;
         C.pose(hen, H_STAND, 1);
         if (w.wet && n % 2) puff(run, hen.x, hen.y - hen.h + 6, { colour: "#9ad0ff", n: 5, spread: 18, fixed: !L });
-        if (n % 3 === 1) breathe(hen);
         if (!(await C.wait(300 / k))) return false;
       }
       // off the back of the card, still facing forward
@@ -261,10 +286,12 @@ function tidy(run, keep) {
   }
 }
 // The card for a scene w px wide and h px tall (pure but for the measured
-// ink): among those with the room, the one with the least drawn above it (the
-// widest first among equals, so there is room to walk). → a card or null
+// ink): among those with the room (INSET px free at each side, as DECOR asks),
+// the one with the least drawn above it (the widest first among equals, so
+// there is room to walk). → a card or null
+const INSET = 10;
 function quietCard(cards, w, h, vh) {
-  const ok = cards.filter((c) => c.r - c.l >= w + 8 && c.top < vh * 0.97 && !(c.room < h));
+  const ok = cards.filter((c) => c.r - c.l >= w + 2 * INSET && c.top < vh * 0.97 && !(c.room < h));
   let best = null, cost = Infinity;
   for (const c of byTop(ok, () => true)) {
     const k = blankCost(c, { w, up: h - 2 });
@@ -272,107 +299,147 @@ function quietCard(cards, w, h, vh) {
   }
   return best;
 }
-// One card for a scene, made once per window.
+// The decoration's box now, or null: also while the decorations are faded
+// out (their boxes are of the measurement before).
+const boxNow = (d) => (DECOR.state === "shown" ? firstBox(d) : null);
+// One card for a scene, kept for the window as long as it is in view, else
+// chosen again. What the scene has reached (data: a pot already served) goes
+// along. → the decoration, or null without a card for it. Only cards a figure
+// can walk on: one row right under the strip has none.
 function sceneOn(run, key, w, h, data, draw) {
-  const P = run.ps || (run.ps = {});
-  if (P[key] && !P[key].dead) return P[key];
-  const cards = DECOR.forDecor(run.owner);
-  const c = quietCard(cards, w, h, innerHeight) || upperCards(cards, w, 1)[0];
-  if (!c) return null;
-  return (P[key] = run.decorate({
-    id: key, zone: "top-right", w, h, inset: 10, sink: 2, data: { el: c.el, ...data },
-    pick: (list, d) => list.filter((k) => k.el === d.data.el),
-    draw, grow: (box) => fadeIn(box),
-  }));
+  const P = run.ps || (run.ps = { data: {} }), old = P[key], cards = DECOR.forPass(run.owner);
+  if (old && !old.dead && cards.some((c) => c.el === old.data.el) && (DECOR.state !== "shown" || firstBox(old))) return old;
+  delete P[key];
+  const c = quietCard(cards, w, h, innerHeight), D = P.data[key] || (P.data[key] = data);
+  let d = null;
+  if (c) {
+    d = run.decorate({ id: key, zone: "top-right", w, h, inset: INSET, sink: 2, data: Object.assign(D, { el: c.el }), pick: onCardEl(c.el), draw, grow: (box) => fadeIn(box) });
+    if (!d.dead && DECOR.state === "shown" && !firstBox(d)) { DECOR.remove(d, false); d = null; }
+  }
+  if (old && !old.dead) DECOR.retire(old);
+  return d && (P[key] = d);
 }
-// A small picture that drifts up and fades, again and again (steam, a Z),
-// inside its decoration's box.
+// Wait ms beside a decoration; false as soon as its card has left the view
+// (the next sequence chooses again) or the window is over.
+async function stay(run, d, ms) {
+  for (let t = 0; t < ms; t += 300) {
+    if (!(await run.sleep(Math.min(300, ms - t))) || d.dead || (DECOR.state === "shown" && !firstBox(d))) return false;
+  }
+  return true;
+}
+// Without a card: the same scene fixed to the bottom edge of the screen, its
+// box centred there, drawn by the decoration's own draw. It fades in, plays
+// play(box), and fades out.
+async function onGround(run, key, w, h, data, draw, play) {
+  const el = document.createElement("div"), x = Math.round((innerWidth - w) / 2), y = innerHeight - h;
+  el.dataset.sfFixed = "";
+  el.dataset.look = `ground-${key}`;
+  el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  const box = { el, x, y, w, h, data, card: { left: 0, width: innerWidth, top: innerHeight - 2 } };
+  run.stage.appendChild(el);
+  try {
+    draw(box);
+    run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900 });
+    if (await play(box)) await run.move(el, [{ opacity: 1 }, { opacity: 0 }], 700);
+  } finally { el.remove(); }
+}
+// Steam that drifts up and fades, again and again, inside its box.
 function drift(run, el, i, ms, dx, up) {
   run.fx(el, [{ transform: "translate(0px,0px)", opacity: 0 }, { transform: `translate(${dx / 2}px,${-up / 2}px)`, opacity: 1, offset: 0.4 }, { transform: `translate(${dx}px,${-up}px)`, opacity: 0 }],
     { duration: ms, delay: (i * ms) / 2, iterations: Infinity, fill: "backwards" });
 }
 
 // ---- the afternoon table
-// Where the carrier's chair goes: at the end with more of the card beside it.
-const flipFor = (box, card) => box.x - card.left < card.left + card.width - (box.x + box.w);
-// The carrier's walk (pure): towards the table from its chair end, stopping
-// short of it, from up to 70 px further out (never off the screen) → { d, stop, from }.
-const SHORT = 40, WALK = 70;
-function carry(box, flip, vw) {
-  const d = flip ? -1 : 1, stop = d > 0 ? box.x - SHORT : box.x + box.w + SHORT;
-  return { d, stop, from: Math.min(vw - 16, Math.max(16, stop - d * WALK)) };
+// The carrier's walk to the table (pure): in from up to WALK px further out,
+// the way the table faces (its empty chair at that end), stopping with the
+// pot over the table's edge. All of it on the screen and walked forward, at
+// least MIN_WALK px: the end with more of the card beside it, else the other
+// one. → { flip, d, stop, from }, or null when neither has the room.
+const REACH = 2, WALK = 70, MIN_WALK = 40, COOK_HALF = 16;
+function carry(box, card, vw) {
+  const more = box.x - card.left < card.left + card.width - (box.x + box.w);
+  for (const flip of [more, !more]) {
+    const d = flip ? -1 : 1, stop = flip ? box.x + box.w + REACH : box.x - REACH;
+    const from = Math.min(vw - COOK_HALF, Math.max(COOK_HALF, stop - d * WALK));
+    if ((stop - from) * d >= MIN_WALK) return { flip, d, stop, from };
+  }
+  return null;
 }
+// The middle of the pot on the table, px from the chair's end of the box.
+const POT_X = (POT_AT[0] + 1 + POT[0].length / 2) * 2;
 function drawTable(run) {
   return (box) => {
-    const S = sprites(), D = box.data;
-    D.flip = flipFor(box, box.card);
-    const x = (c) => (D.flip ? box.w - c : c);
+    const S = sprites(), D = box.data, walk = carry(box, box.card, innerWidth);
+    D.flip = !!walk && walk.flip;
+    const cx = D.flip ? box.w - POT_X : POT_X;
     let html = frameHtml(S.table, D.frame, 0, 0, { attrs: 'data-k="table"', flip: D.flip });
-    const potted = D.frame >= T_SET, cx = x((POT_AT[0] + 7) * 2);
-    if (potted) for (let i = 0; i < 2; i++) html += imgHtml(S.steam, cx - S.steam.w / 2 + (i ? 5 : -5), POT_AT[1] * 2 - 8, { attrs: `data-k="steam" data-i="${i}"` });
+    if (D.frame >= T_SET) for (let i = 0; i < 2; i++) html += imgHtml(S.steam, cx - S.steam.w / 2 + (i ? 5 : -5), POT_AT[1] * 2 - 8, { attrs: `data-k="steam" data-i="${i}"` });
     box.el.innerHTML = html;
     box.el.querySelectorAll('[data-k="steam"]').forEach((el, i) => drift(run, el, i, 2200, i ? 3 : -3, 8));
   };
 }
-function setTable(d, f) {
-  if (!d || d.dead || d.data.frame === f) return;
-  d.data.frame = f;
-  DECOR.redraw(d);
-}
-// The carrier brings the lidded pot: walks up, sets it down, sits. Cut short,
-// the pot is not on the table and is brought again next time.
-function serve(run, ctx, d, box) {
-  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), p = carry(box, d.data.flip, innerWidth), y = box.card.top - (box.card.cap ? 2 : 0);
-  const g = { c: box.card, x0: p.from, x1: p.stop, y };
-  return castPass(run, { side: p.d, legs: [g], speed: 40, cycle: 560 }, async (C) => {
+// The carrier brings the lidded pot: walks up, sets it down, sits. set(f)
+// shows a frame of the table (false once it is gone); g: the leg's card (null
+// at the bottom edge). Cut short, the pot is not on the table and is brought
+// again next time. → true when served
+function serve(run, ctx, box, p, card, set) {
+  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), y = box.card.top - (box.card.cap ? 2 : 0), g = { c: card, x0: p.from, x1: p.stop, y };
+  return castPass(run, { side: p.d, legs: card ? [g] : null, speed: 34, cycle: 600 }, async (C) => {
     let held;
-    const a = C.actor(S.cook, "cook", { dress: (el) => { LOOKS.dress(run, el, look, { glow: 60 }); held = run.wear(el, S.pot, 30, 14, "pot"); } });
+    const a = C.actor(S.cook, "cook", { dress: (el) => { LOOKS.dress(run, el, look, {}); held = run.wear(el, S.pot, 30, 14, "pot"); } });
     C.place(a, p.from, y, p.d);
     C.pose(a, C_STAND, p.d);
     if (!(await C.move(a.el, [{ ...C.at(a, p.from, y), opacity: 0 }, { ...C.at(a, p.from, y), opacity: 1 }], 600))) return;
     if (!(await C.walk(a, g, p.stop))) return;
     C.pose(a, C_STAND, p.d);
-    if (!(await C.wait(500))) return;
-    // the pot, from her hands onto the table
-    const tx = box.x + (d.data.flip ? box.w - (POT_AT[0] + 7) * 2 : (POT_AT[0] + 7) * 2), ty = box.y + (POT_AT[1] + POT.length + 2) * 2;
+    if (!(await C.wait(400))) return;
+    // from the hands on to the table just past them, a hand's breadth up
+    const tx = box.x + (p.flip ? box.w - POT_X : POT_X), ty = box.y + (POT_AT[1] + POT.length + 2) * 2;
     held.remove();
-    const flying = await C.toss(S.pot, 0, { x: p.stop + p.d * 30, y: y - 8 }, { x: tx, y: ty }, 14, 700, { keep: true, attrs: 'data-look="pot-moving"' });
-    if (!flying || d.dead) return;
-    setTable(d, T_SET);
-    flying.remove();
-    if (!(await C.wait(500))) return;
-    setTable(d, T_SERVED);
-    await C.move(a.el, [{ ...C.at(a, a.x, y), opacity: 1 }, { ...C.at(a, a.x + p.d * 16, y), opacity: 0 }], 500);
+    const down = await C.toss(S.pot, 0, { x: p.stop + p.d * 28, y: y - 6 }, { x: tx, y: ty }, 5, 600, { keep: true, attrs: 'data-look="pot-moving"' });
+    if (!down) return;
+    const ok = set(T_SET);
+    down.remove();
+    if (!ok || !(await C.wait(600))) return;
+    set(T_SERVED);
+    await C.move(a.el, [{ ...C.at(a, a.x, y), opacity: 1 }, { ...C.at(a, a.x + p.d * 15, y), opacity: 0 }], 500);
   });
 }
-async function tableScene(run, ctx) {
-  const S = sprites();
-  const d = sceneOn(run, "table", S.table.w, S.table.h, { frame: T_WAIT, flip: false }, drawTable(run));
-  if (!d || !(await run.sleep(1100)) || d.dead) return;
-  const box = firstBox(d);
-  if (!box) return;
-  // the pot is down already: the chair is taken (no second pot)
-  if (d.data.frame === T_SET) setTable(d, T_SERVED);
-  if (d.data.frame === T_WAIT) {
-    // a card only for decorations carries no figure: the table stands served
-    if (DECOR.forPass(run.owner).some((c) => c.el === d.data.el)) await serve(run, ctx, d, box);
-    else setTable(d, T_SERVED);
-    if (!(await run.sleep(3500))) return;
-    return;
-  }
-  // at the table: now one, now another bends to the plate
+// At the table: now one, now another bends to the plate.
+async function meal(wait, set) {
   for (let i = 0; i < 6; i++) {
-    if (!(await run.sleep(900)) || d.dead) return;
-    setTable(d, T_SERVED + 1 + ((i >> 1) % 2));
-    if (!(await run.sleep(600)) || d.dead) return;
-    setTable(d, T_SERVED);
+    if (!(await wait(900)) || !set(T_SERVED + 1 + ((i >> 1) % 2)) || !(await wait(600)) || !set(T_SERVED)) return false;
   }
+  return true;
+}
+async function tableScene(run, ctx) {
+  const S = sprites(), draw = drawTable(run), start = () => ({ frame: T_WAIT, flip: false });
+  const d = sceneOn(run, "table", S.table.w, S.table.h, start(), draw);
+  if (!d) {
+    return onGround(run, "table", S.table.w, S.table.h, start(), draw, async (box) => {
+      const set = (f) => { box.data.frame = f; draw(box); return true; }, p = carry(box, box.card, innerWidth);
+      if (!(await run.sleep(1100))) return false;
+      if (!p) set(T_SERVED);
+      else if (!(await serve(run, ctx, box, p, null, set))) return false;
+      return meal((ms) => run.sleep(ms), set);
+    });
+  }
+  const set = (f) => { setDecor(d, "frame", f); return !d.dead; };
+  if (!(await stay(run, d, 1100)) || !(await run.settle(1500))) return;
+  const box = boxNow(d);
+  if (!box) return;
+  if (d.data.frame === T_WAIT) {
+    const p = carry(box, box.card, innerWidth);
+    if (p && !(await serve(run, ctx, box, p, box.card, set))) return;
+  }
+  // the pot is down: the chair is taken (no second pot)
+  if (set(T_SERVED)) await meal((ms) => stay(run, d, ms), set);
 }
 
 // ---- asleep
 // Inside the box: the hen at the back, facing the other way, the pig on its
 // straw facing forward (pure).
-const REST_W = 112, REST_H = 48, HEN_GAP = 6;
+const REST_W = 112, REST_H = 38, HEN_GAP = 6;
 function restAt() {
   const size = (k) => ({ w: (ART[k].frames[0][0].length + 2) * 2, h: (ART[k].frames[0].length + 2) * 2 });
   const P = size("asleep"), H = size("hen");
@@ -380,27 +447,29 @@ function restAt() {
 }
 function drawRest(run) {
   return (box) => {
-    const S = sprites(), D = box.data, k = restAt(), snow = box.ctx && box.ctx.family === "snow";
-    const henF = D.roost ? H_ROOST : H_STAND, [hx, hy] = k.hen, [px, py] = k.pig;
-    let html = `<div data-k="sleeper" style="position:absolute;left:${px}px;top:${py}px;transform-origin:50% 100%">`
+    const S = sprites(), { roost, snow } = box.data, k = restAt();
+    const henF = roost ? H_ROOST : H_STAND, [hx, hy] = k.hen, [px, py] = k.pig;
+    let html = `<div data-k="sleeper" style="position:absolute;left:${px}px;top:${py}px;width:${k.pigW}px;height:${REST_H - py}px;transform-origin:50% 100%">`
       + frameHtml(S.asleep, 0, 0, 0, { attrs: 'data-k="pig"' }) + (snow ? frameHtml(S.asleepSnow, 0, 0, 0, { attrs: 'data-look="snow"' }) : "") + "</div>";
     // the straw it lies on, its stalks in front of the pig's belly
     html += imgHtml(S.straw, px - 2, REST_H - S.straw.h, { attrs: 'data-k="straw"' });
     html += frameHtml(S.hen, henF, hx, hy, { attrs: 'data-k="hen"', flip: true });
     if (snow) html += frameHtml(S.henSnow, henF, hx, hy, { attrs: 'data-look="snow"', flip: true });
-    for (let i = 0; i < 2; i++) html += imgHtml(S.zed, px + k.pigW - 20, py - 2, { attrs: `data-k="zed" data-i="${i}"` });
     box.el.innerHTML = html;
-    run.fx(box.el.querySelector('[data-k="sleeper"]'), [{ transform: "scale(1,1)" }, { transform: "scale(1,1.06)" }, { transform: "scale(1,1)" }], { duration: 3200, iterations: Infinity, easing: "ease-in-out" });
-    box.el.querySelectorAll('[data-k="zed"]').forEach((el, i) => drift(run, el, i, 3000, 10, 14));
+    // slow breaths
+    run.fx(box.el.querySelector('[data-k="sleeper"]'), [{ transform: "scale(1,1)" }, { transform: "scale(1,1.1)" }, { transform: "scale(1,1)" }], { duration: 3600, iterations: Infinity, easing: "ease-in-out" });
   };
 }
 async function restScene(run, ctx, p) {
-  const d = sceneOn(run, "rest", REST_W, REST_H, { roost: p.roost }, drawRest(run));
-  if (d && !d.dead && d.data.roost !== p.roost) {
-    d.data.roost = p.roost;
+  const now = { roost: p.roost, snow: ctx.family === "snow" }, draw = drawRest(run);
+  const d = sceneOn(run, "rest", REST_W, REST_H, { ...now }, draw);
+  if (!d) return onGround(run, "rest", REST_W, REST_H, now, draw, () => run.sleep(16000));
+  // dusk to night, snow beginning or over: drawn anew
+  if (d.data.roost !== now.roost || d.data.snow !== now.snow) {
+    Object.assign(d.data, now);
     DECOR.redraw(d);
   }
-  await run.sleep(12000);
+  await stay(run, d, 12000);
 }
 const SCENES = { forward: forwardScene, table: tableScene, rest: restScene };
 
@@ -430,8 +499,7 @@ defineSeason({
     actor: { name: "pig", select: '[data-sf-actor="pig"]' },
   },
   internals: {
-    ART, PIG, PIG_ASLEEP, HEN, COOK, TABLE, POT, table, SEATS, POT_AT,
-    plan, walkWeather, forwardCards, quietCard, starts, carry, flipFor, restAt, sprites,
-    ROOT, PIG_JUMP, H_STAND, H_REACH, H_RAKE, H_FLAP, H_ROOST, C_STAND, T_WAIT, T_SET, T_SERVED, PAD, BEHIND, REST_W,
+    ART, HEN, PIG_ASLEEP, TABLE, POT, POT_X, T_WAIT, T_SET, T_SERVED, BEHIND, REST_W, STEP, STEPS, SPEED, TROT, COOK_HALF,
+    plan, walkWeather, forwardCards, quietCard, starts, rootsAt, carry, restAt,
   },
 });

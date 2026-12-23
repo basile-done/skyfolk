@@ -10,7 +10,6 @@ const ID = "pork-and-sauerkraut-us";
 const S = T.season(ID);
 const I = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
 const at = (phase, o = {}) => ({ part: "day", phase, family: "clear", condition: "sunny", band: "cold", rising: phase === "dawn" || phase === "morning", ...o });
 const has = (rows, chars) => rows.some((r) => [...r].some((c) => chars.includes(c)));
 
@@ -44,25 +43,37 @@ describe("pork and sauerkraut: a scene for every phase", () => {
     assert.deepEqual(I.plan(at("dusk")), { scene: "rest", roost: false });
     for (const rising of [true, false, null]) assert.deepEqual(I.plan(at("night", { rising })), { scene: "rest", roost: true });
   });
-  test("the pig and the pot never share a scene", () => {
-    for (const phase of PHASES) assert.ok(["forward", "table", "rest"].includes(I.plan(at(phase)).scene), phase);
-  });
-  test("the sky: dark mud in the rain, snow for snow, the hen pushed further in wind and storm", () => {
+  test("the sky: dark wet earth in rain and storm, white in snow, brown when dry; the hen pushed further in wind and storm", () => {
     const w = (family, condition) => I.walkWeather(at("morning", { family, condition }));
     assert.deepEqual([w("rain", "rainy").wet, w("storm", "lightning").wet, w("clear", "sunny").wet], [true, true, false]);
+    assert.deepEqual([w("clear", "sunny"), w("rain", "rainy"), w("storm", "lightning"), w("snow", "snowy")].map((x) => x.ground), [0, 1, 1, 2]);
     assert.equal(w("snow", "snowy").earth, "#ffffff");
-    assert.notEqual(w("rain", "rainy").earth, w("clear", "sunny").earth);
-    assert.ok(w("partly", "windy").slide > w("clear", "sunny").slide);
+    const calm = w("clear", "sunny").slide;
+    assert.ok(w("partly", "windy").slide > calm, "wind");
+    assert.ok(w("storm", "lightning").slide > calm, "storm");
+    assert.equal(w("rain", "rainy").slide, calm);
+  });
+  test("what stays on the card follows the sky: dry, wet (darker) and snowy clods and claw marks", () => {
+    const light = (hex) => [1, 3, 5].reduce((n, i) => n + parseInt(hex.slice(i, i + 2), 16), 0);
+    for (const k of ["clod", "scratch"]) {
+      const { frames, pal } = I.ART[k];
+      assert.equal(frames.length, 3, k);
+      const mean = frames.map((f) => { const l = [...f.join("")].filter((c) => c !== ".").map((c) => light(pal[c])); return l.reduce((a, b) => a + b, 0) / l.length; });
+      assert.ok(mean[1] < mean[0] * 0.75 && mean[0] < mean[2] * 0.75, `${k}: ${mean}`);
+    }
   });
 });
 
 describe("pork and sauerkraut: forward and backward", () => {
   const c = (l, top, width = 175, room = 200) => ({ l, r: l + width, top, width, room });
-  test("the pig only ever goes on to a card to its right, at most three", () => {
+  test("the pig only ever goes on to a card to its right, at most one; a wide card is enough", () => {
     const cards = [c(8, 200), c(199, 200), c(8, 300), c(390, 210), c(580, 200)];
     const got = I.forwardCards(cards);
-    assert.equal(got.length, 3);
-    for (let i = 1; i < got.length; i++) assert.ok(got[i].l >= got[i - 1].r - 8, `leg ${i}`);
+    assert.equal(got.length, 2);
+    assert.ok(got[1].l >= got[0].r - 8);
+    assert.equal(I.forwardCards([c(8, 200), c(199, 200, 135)]).length, 2, "the pig alone needs less room");
+    assert.equal(I.forwardCards([c(8, 200), c(199, 200, 120)]).length, 1);
+    assert.equal(I.forwardCards([c(8, 200, 700), c(720, 200)]).length, 1);
   });
   test("cards too narrow to walk on, or without the headroom, are left out", () => {
     assert.equal(I.forwardCards([c(8, 200, 100), c(199, 200, 120)]), null);
@@ -77,27 +88,80 @@ describe("pork and sauerkraut: forward and backward", () => {
   });
 });
 
-describe("pork and sauerkraut: the table", () => {
-  test("the carrier stops short of the table, on the side of the empty chair", () => {
-    for (const flip of [false, true]) {
-      const box = { x: 200, w: 92 }, p = I.carry(box, flip, 390);
-      assert.equal(p.d, flip ? -1 : 1);
-      assert.ok(flip ? p.stop > box.x + box.w : p.stop < box.x, "not inside the table");
-      assert.ok((p.stop - p.from) * p.d >= 40, "a walk to see");
-      assert.ok(p.from >= 16 && p.from <= 374, "on the screen");
+describe("pork and sauerkraut: the pace", () => {
+  test("the pig roots beside the hen on its first card, step by step, and half way along the next", () => {
+    const got = I.rootsAt(100, 1000, true);
+    assert.equal(got.length, I.STEPS);
+    got.forEach((x, i) => assert.equal(x, 100 + (i + 1) * I.STEP));
+    assert.ok(I.rootsAt(100, 150, true).every((x) => x <= 150));
+    assert.deepEqual(I.rootsAt(100, 300, false), [200]);
+  });
+  test("a pass over any cards takes 25 s at most: walking, rooting (0.75 s) and the drop and jumps (1.4 s each)", () => {
+    for (const widths of [[175, 175], [375, 375], [511, 519], [400, 800], [800], [1240]]) {
+      let l = 8, ms = 0;
+      const cards = widths.map((w) => { const k = { l, r: l + w, top: 200, width: w, room: 200 }; l += w + 16; return k; });
+      I.forwardCards(cards).forEach((k, i) => {
+        const x0 = k.l + 34, x1 = k.r - 34, x = i ? x0 : I.starts({ x0, x1 }).pig, stops = I.rootsAt(x, x1, !i);
+        const slow = i ? 0 : stops[stops.length - 1] - x || 0;
+        ms += 1400 + 750 * (1 + stops.length) + (slow / I.SPEED) * 1000 + ((x1 - x - slow) / I.TROT) * 1000;
+      });
+      assert.ok(ms + 1400 <= 25000, `${widths}: ${Math.round(ms)}`);
     }
   });
-  test("the chair's end is the one with more of the card beside it", () => {
-    const k = { left: 0, width: 300 };
-    assert.equal(I.flipFor({ x: 200, w: 92 }, k), false);
-    assert.equal(I.flipFor({ x: 10, w: 92 }, k), true);
+});
+
+describe("pork and sauerkraut: the card for a scene", () => {
+  const c = (l, width, top, ink = []) => ({ l, r: l + width, left: l, top, width, height: 60, room: 200, ink });
+  test("wide enough for the box and its 10 px at each side, else none", () => {
+    assert.equal(I.quietCard([c(8, 131, 200)], 112, 38, 800), null);
+    const wide = c(200, 132, 400);
+    assert.equal(I.quietCard([c(8, 131, 200), wide], 112, 38, 800), wide);
+    assert.equal(I.quietCard([c(8, 300, 790)], 112, 38, 800), null, "under the screen's end");
+  });
+  test("the widest among equals", () => {
+    const b = c(200, 300, 400);
+    assert.equal(I.quietCard([c(8, 180, 200), b, c(8, 200, 500)], 112, 38, 800), b);
+  });
+});
+
+describe("pork and sauerkraut: the table", () => {
+  test("wherever the table stands, the carrier walks forward to it, all of the way on the screen", () => {
+    for (const vw of [320, 390, 1280]) for (let x = 4; x <= vw - 96; x += 4) {
+      const p = I.carry({ x, w: 92 }, { left: x - 10, width: 112 }, vw);
+      assert.ok(p, `${vw}, ${x}: a walk`);
+      assert.equal(p.d, p.flip ? -1 : 1, "towards the table from its chair's end");
+      assert.ok((p.stop - p.from) * p.d >= 40, `${vw}, ${x}: a walk to see, forward: ${p.from} to ${p.stop}`);
+      for (const at of [p.from, p.stop]) assert.ok(at >= I.COOK_HALF && at <= vw - I.COOK_HALF, `${vw}, ${x}: on the screen: ${at}`);
+      assert.ok(Math.abs(p.flip ? p.stop - (x + 92) : p.stop - x) <= 4, "right at the table's end");
+    }
+  });
+  test("from the end with more of the card beside it; the other one when that has no room; none without room", () => {
+    const k = { left: 0, width: 390 };
+    assert.equal(I.carry({ x: 270, w: 92 }, k, 390).flip, false);
+    assert.equal(I.carry({ x: 60, w: 92 }, k, 390).flip, true);
+    assert.equal(I.carry({ x: 28, w: 92 }, { left: -100, width: 230 }, 390).flip, true, "no room at the left");
+    assert.equal(I.carry({ x: 14, w: 92 }, { left: 0, width: 120 }, 120), null);
+  });
+  test("the pot on the table is within the carrier's reach: a short lift, not a throw", () => {
+    const p = I.carry({ x: 200, w: 92 }, { left: 0, width: 390 }, 390);
+    assert.ok(Math.abs(p.stop + 28 - (200 + I.POT_X)) <= 12, `${p.stop + 28} to ${200 + I.POT_X}`);
   });
   test("mashed potatoes and applesauce stand there before the pot; the pot comes, then the chair is taken", () => {
     const wait = I.TABLE[I.T_WAIT], set = I.TABLE[I.T_SET], served = I.TABLE[I.T_SERVED];
     assert.ok(has(wait, "M") && has(wait, "A"), "potatoes and applesauce");
     assert.ok(!has(wait, "RQ"), "no pot yet");
     assert.ok(has(set, "RQ") && has(served, "RQ"), "the pot");
-    assert.ok(!has(set.map((r) => r.slice(0, 10)), "E") && has(served.map((r) => r.slice(0, 10)), "E"), "the carrier sits last");
+    const chair = (f) => f.slice(0, 10).map((r) => r.slice(0, 10));
+    assert.ok(!has(chair(wait), "s") && !has(chair(set), "s") && has(chair(served), "s"), "the carrier sits last");
+  });
+  test("the one who sits down is the one who carried: the same hair, blue and white apron", () => {
+    const { cook, table } = I.ART, seat = table.frames[I.T_SERVED].slice(0, 10).map((r) => r.slice(0, 10));
+    const worn = (rows, pal, ch) => (has(rows, ch) ? pal[ch] : null);
+    for (const ch of ["a", "u", "n"]) assert.equal(worn(seat, table.pal, ch), worn(cook.frames[0], cook.pal, ch), ch);
+    assert.ok(!/[EJPi]/.test(seat.join("")), "nobody else's clothes");
+  });
+  test("an empty plate at each of the three seats", () => {
+    for (const f of I.TABLE) assert.equal(f.join("\n").split("UnnnnnU").length - 1, 3);
   });
   test("the pot is closed: a knob and a lid over its rim, only its own enamel in it", () => {
     assert.ok(I.POT[0].includes("k"), "the knob");
@@ -107,10 +171,11 @@ describe("pork and sauerkraut: the table", () => {
 });
 
 describe("pork and sauerkraut: the sleepers", () => {
-  test("the pig faces forward, the hen behind it the other way, side by side without overlap", () => {
-    const k = I.restAt();
+  test("the hen behind the pig, side by side without overlap, both drawn facing right (the show mirrors the hen)", () => {
+    const k = I.restAt(), ahead = (rows, ch) => { const xs = rows.flatMap((r) => [...r].flatMap((c, x) => (c === ch ? [x] : []))); return xs.reduce((a, b) => a + b, 0) / xs.length > rows[0].length / 2; };
     assert.ok(k.hen[0] + k.henW <= k.pig[0]);
     assert.ok(k.pig[0] + k.pigW <= I.REST_W);
+    assert.ok(ahead(I.PIG_ASLEEP, "k") && I.HEN.every((f) => ahead(f, "y") || ahead(f, "r")), "the snout and the beak at the right");
   });
 });
 
