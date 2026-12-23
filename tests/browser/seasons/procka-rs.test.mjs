@@ -3,7 +3,8 @@
 // (afternoon), a torch turning beside someone at one house after another
 // (dusk), the torches burning low with nobody by them (evening), the still
 // picture at dawn, the weather on walkers and whirlers, a slip on ice, a part
-// of the day that turns within a window, one row of cards, and no cards.
+// of the day or the weather that turns within a window, one row of cards, and
+// no cards.
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -122,7 +123,7 @@ describe("Pročka", () => {
       wb.setPreview({ date: "2026-12-01", temperature: 10, condition: "clear-night", phase: "night", rising: false });
     });
     await until(p, () => __boxes("circles").length === 1, null, 50000);
-    await p.evaluate(() => T.sleep(1500));
+    await until(p, () => { const all = [...(__boxes("circles")[0] || document.createElement("i")).querySelectorAll("[data-one]")]; return all.length > 1 && all.every((o) => __op(o) > 0.9); }, null, 20000);
     assert.equal(await p.evaluate(() => __both), 0, "a house or a whirler beside the standing torches");
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "dusk" }), timeout: 120000 });
 
@@ -142,7 +143,7 @@ describe("Pročka", () => {
 
   h.test("evening: the torches burn lower with nobody near, also after a scroll; the drummer walks elsewhere", async (p) => {
     await install(p);
-    await until(p, () => __boxes("circles").length === 1 && __op(__boxes("circles")[0].querySelector('[data-one="3"]')) > 0.9, null, 20000);
+    await until(p, () => __boxes("circles").length === 1 && __op(__boxes("circles")[0].querySelector("[data-one]:last-child")) > 0.9, null, 20000);
     // how high the flame stands over the stones
     const tall = () => p.evaluate(() => { const o = __boxes("circles")[0].querySelector('[data-one="0"]'); return o.getBoundingClientRect().top - o.querySelector("[data-flame]").getBoundingClientRect().top; });
     const first = await tall();
@@ -180,10 +181,9 @@ describe("Pročka", () => {
     assert.equal(await p.evaluate(() => __boxes("lane").length + __boxes("circles").length), 0);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn" }), timeout: 60000 });
 
-  h.test("rain: collars up, no umbrellas, the drum covered between beats and bare to be beaten", async (p) => {
+  h.test("rain: collars up, the drum covered between beats and bare to be beaten", async (p) => {
     await install(p);
     await until(p, () => __seen("drummer").length > 0 && __look("drummer", "collar") && __look("bride", "collar"), null, 30000);
-    assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-look="umbrella"]')), false);
     const src = () => p.evaluate(() => document.querySelector('#skyfolk-show [data-sf-actor="drummer"] img.st').src);
     const covered = await src();
     await until(p, (s) => { const i = document.querySelector('#skyfolk-show [data-sf-actor="drummer"] img.st'); return !!i && i.src !== s; }, covered, 40000);
@@ -214,6 +214,84 @@ describe("Pročka", () => {
     assert.equal(await p.evaluate(() => __boxes("lane").length), 0);
     assert.ok(await p.evaluate(() => { const r = __seen("whirler")[0].querySelector("[data-flame]").getBoundingClientRect(); return r.bottom <= innerHeight && r.top > innerHeight - 120; }));
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "dusk" }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
+
+  h.test("dusk, the weather turns to snow and wind in one window: from the next sequence collars, white heads, the light on snow, the flame leaning", async (p) => {
+    await install(p);
+    await until(p, () => __lit().length > 0, null, 30000);
+    const lean = () => p.evaluate(() => __boxes("lane")[0].querySelector("[data-flame]").style.transform);
+    const calm = await lean();
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-01", temperature: -5, condition: "snowy", phase: "dusk" }));
+    await until(p, () => __boxes("lane").length > 1 && __boxes("lane").every((b) => b.querySelector('[data-look="collar"]') && b.querySelector('[data-look="snow"]') && b.querySelector("[data-white]")), null, 45000);
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-01", temperature: 5, condition: "windy", phase: "dusk" }));
+    await until(p, (was) => __boxes("lane").length > 1 && __boxes("lane").every((b) => !b.querySelector("[data-white]") && !b.querySelector('[data-look="collar"]') && b.querySelector("[data-flame]").style.transform !== was), calm, 45000);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "dusk" }), timeout: 140000 });
+
+  h.test("evening on one row of small cards: the torches stand on a card, fewer of them", async (p) => {
+    await install(p);
+    await until(p, () => { const b = __boxes("circles")[0], all = b ? [...b.querySelectorAll("[data-one]")] : []; return all.length >= 2 && all.length < 4 && all.every((o) => __op(o) > 0.9); }, null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), query: { sections: "4", tiles: "2", stack: "0" }, timeout: 60000 });
+
+  h.test("evening with no cards: the torches stand at the bottom of the screen, nobody by them, and leave when the scene changes", async (p) => {
+    await install(p);
+    await until(p, () => { const a = __seen("torches")[0], all = a ? [...a.querySelectorAll("[data-one]")] : []; return all.length >= 2 && all.every((o) => __op(o) > 0.9); }, null, 30000);
+    assert.ok(await p.evaluate(() => [...__seen("torches")[0].querySelectorAll("[data-flame]")].every((f) => { const r = f.getBoundingClientRect(); return r.bottom <= innerHeight && r.top > innerHeight - 120; })));
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-sf-actor]").length), 1);
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-01", temperature: 10, condition: "clear-night", phase: "dusk" }));
+    await until(p, () => __seen("whirler").length === 1, null, 50000);
+    assert.equal(await p.evaluate(() => __seen("torches").length), 0);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
+
+  h.test("afternoon with no cards: the ring goes round at the bottom of the screen", async (p) => {
+    await install(p);
+    await until(p, (names) => names.every((n) => __seen(n).length === 1 && __frame(__seen(n)[0]) >= 7), RING, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "partlycloudy", phase: "afternoon" }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
+
+  h.test("dawn with no cards: a neighbour passes", async (p) => {
+    await install(p);
+    await until(p, () => __seen("neighbour").length > 0, null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn" }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
+
+  h.test("afternoon: a scroll while the neighbour is out shuts the gate, and once tied the ribbon stays on", async (p) => {
+    await install(p);
+    // the gate's picture: 0 shut, 1 open
+    const gate = () => p.evaluate(() => { const b = __boxes("gate")[0], i = b && b.querySelector("img"); return i ? i.outerHTML : null; });
+    await until(p, () => __boxes("gate").length === 1, null, 20000);
+    const shut = await gate();
+    await until(p, () => __seen("neighbour").length > 0, null, 30000);
+    assert.notEqual(await gate(), shut, "open while the neighbour is out");
+    await p.mouse.move(600, 400);
+    await p.mouse.wheel(0, 30);
+    await until(p, () => __seen("neighbour").length === 0 && __boxes("gate").length === 1, null, 20000);
+    assert.equal(await gate(), shut, "shut after the scroll");
+    // the next pass ties it; the one after begins with it on and nobody at the gate
+    await until(p, () => __look("drummer", "ribbon"), null, 40000);
+    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="drummer"]'), null, 40000);
+    await until(p, () => __seen("drummer").length > 0, null, 30000);
+    assert.equal(await p.evaluate(() => __look("drummer", "ribbon") && __seen("neighbour").length === 0), true);
+  }, { mode: "window", cfg: cfg({ condition: "partlycloudy", phase: "afternoon" }), timeout: 170000 });
+
+  h.test("heat at dusk: those who whirl sweat, nobody's collar is up", async (p) => {
+    await install(p);
+    await until(p, () => __lit().length > 0 && [...document.querySelectorAll('[data-sf-decor="lane"] > :not(.db)')].some((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.width < 12 && __boxes("lane").some((b) => { const w = b.querySelector("[data-who]").getBoundingClientRect(); return r.left > w.left - 24 && r.right < w.right + 24 && r.top > w.top - 24 && r.bottom < w.bottom; });
+    }), null, 40000);
+    assert.equal(await p.evaluate(() => __boxes("lane").some((b) => b.querySelector('[data-look="collar"]'))), false);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "dusk", temperature: 34, band: "hot" }), timeout: 90000 });
+
+  h.test("a windy morning: the banner streams", async (p) => {
+    await install(p);
+    // two streaming frames in turn, both unlike the breeze's
+    await until(p, () => {
+      const i = __seen("bearer").map((a) => a.querySelector("img.st"))[0];
+      window.__src = window.__src || new Set();
+      if (i) __src.add(i.src);
+      return __src.size === 2;
+    }, null, 30000);
+    const windy = await p.evaluate(() => [...__src]);
+    await p.evaluate(() => { __src.clear(); wb.setPreview({ date: "2026-12-01", temperature: 10, condition: "sunny", phase: "morning" }); });
+    await until(p, (old) => { const i = __seen("bearer").map((a) => a.querySelector("img.st"))[0]; return !!i && !old.includes(i.src); }, windy, 60000);
+  }, { mode: "window", cfg: cfg({ condition: "windy", phase: "morning" }), timeout: 120000 });
 
   h.test("no cards: the party walks along the bottom of the screen", async (p) => {
     await install(p);

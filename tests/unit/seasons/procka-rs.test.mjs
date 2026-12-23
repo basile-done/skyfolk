@@ -27,7 +27,7 @@ describe("Pročka on the calendar", () => {
       assert.equal(beat(n + 1), null, `${y} Monday`);
     }
   });
-  test("the facts: a regional Serbian show, one day, snow caps, its other names", () => {
+  test("the facts: a regional show of its calendar, one day, snow caps, its other names", () => {
     assert.deepEqual(S.date.how.slice(0, 2), ["orthodoxEaster", -49]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
     assert.deepEqual(S.cultures, ["serbia"]);
@@ -58,7 +58,7 @@ describe("the story", () => {
     assert.deepEqual([I.CLOTH_OF(1, 0), I.CLOTH_OF(1, 1)], [1, 2]);
     assert.deepEqual([I.CLOTH_OF(3, 0), I.CLOTH_OF(3, 1)], [3, 4]);
   });
-  test("the party: a bearer, a drummer, the bride between two horned lads, a horse with a cart", () => {
+  test("the party: a bearer, a drummer, the bride between two horned lads, a horse with a carriage", () => {
     assert.deepEqual(I.PARTY, ["bearer", "drummer", "hornA", "bride", "hornB", "team"]);
   });
   test("the one who slips on ice is one of the party, never the bride", () => {
@@ -76,10 +76,27 @@ describe("the story", () => {
     assert.equal(I.burnLevel(I.BURN * 50), I.LOW);
     for (let t = 0, last = 1; t <= I.BURN; t += 1000) { const l = I.burnLevel(t); assert.ok(l <= last && last - l < 0.02, `${t}`); last = l; }
   });
+  test("in the evening as many torches as the dusk showed houses, two to four", () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 9].map(I.torchesFor), [2, 2, 2, 3, 4, 4]);
+  });
+  test("a standing scene is drawn anew when snow, rain or the wind come or go, never for warmth or a cloud", () => {
+    const key = (x) => I.wxKey(I.plan(ctx(x)));
+    const keys = [{}, { family: "rain", condition: "rainy" }, { family: "snow", condition: "snowy" }, { condition: "windy" }].map(key);
+    assert.equal(new Set(keys).size, 4);
+    assert.equal(key({ band: "hot" }), keys[0]);
+    assert.equal(key({ family: "cloudy", condition: "cloudy" }), keys[0]);
+  });
+  test("snow on heads stays inside the outline: nothing white on its topmost row or corners", () => {
+    for (const [n, a] of Object.entries(I.ART)) if (n.endsWith("Snow")) for (const f of a.frames) {
+      assert.match(f.join(""), /n/, n);
+      const top = f.findIndex((r) => r.includes("n")), figure = I.ART[n.slice(0, -4)] || I.ART.bearer0;
+      if (figure !== I.ART.bearer0) assert.equal(top - 1, figure.frames[a.frames.indexOf(f)].findIndex((r) => /[^.]/.test(r)), n);
+    }
+  });
   test("the ring of dancers: hands meet along the front, and some always dance behind", () => {
     for (let s = 0; s < 400; s += 6) {
       const at = I.RING_OF.map((_, i) => I.ringSpot(s - i * I.RING.gap));
-      assert.ok(at.some((q) => q.y < 0 && q.d === -1) || at.some((q) => Math.abs(q.x) > 30), `${s}`);
+      assert.ok(at.some((q) => q.y < 0 && q.d === -1), `${s}`);
       at.slice(1).forEach((q, i) => {
         const p = at[i], step = Math.hypot(p.x - q.x, p.y - q.y);
         assert.ok(step <= I.RING.gap + 0.01, "never further apart than two held-out arms");
@@ -137,7 +154,7 @@ describe("the art", () => {
         assert.match(row, /^[OP]+$/, `wave ${wave}, frame ${i}, row ${k}: ${row}`);
         [...row].forEach((c, x) => assert.equal(c, (x0 + x) % 4 === 1 ? "P" : "O", `a fold is a straight upright line: wave ${wave}`));
       });
-      assert.ok(!f.slice(0, 3 + lo.length).join("").match(/[^.OPayb]/) || wave === 0 || i === I.WF.hop, `wave ${wave}, frame ${i}: only cloth, pole and knob up there`);
+      assert.doesNotMatch(f.slice(0, 3 + lo.length).join(""), /[^.OPay]/, `wave ${wave}, frame ${i}: only cloth, pole and knob up there`);
     }));
   });
   test("the masks: horns, leather and wool, no red, no fangs, no dark face, the lad's own chin under them", () => {
@@ -154,7 +171,7 @@ describe("the art", () => {
   });
   test("the mask on the fence is empty: the wood shows through its eyes, no figure's head in it", () => {
     const m = I.HUNG.join("");
-    assert.equal((m.match(/V/g) || []).length, 2);
+    assert.equal((m.match(/V/g) || []).length, 4);
     assert.ok(!m.match(/[skQnra]/));
     assert.ok(I.FENCE[0].length > I.HUNG[0].length * 2, "a fence, wider than the mask by far");
   });
@@ -164,5 +181,7 @@ describe("the art", () => {
   test("the covered drum shows cloth, the bare one its skin", () => {
     for (const f of I.DRUMMER_COVERED) { assert.match(f.join(""), /V/); assert.ok(!f.join("").includes("D")); }
     for (const f of I.DRUMMER) assert.match(f.join(""), /D/);
+    const [bare, covered] = I.ART.drum.frames.map((f) => f.join(""));
+    assert.ok(bare.includes("D") && !covered.includes("D") && covered.includes("V"), "the drum by the door too");
   });
 });
