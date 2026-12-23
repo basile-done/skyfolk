@@ -1,6 +1,7 @@
 // Braderie de Lille (the Saturday before the first Sunday of September, and
 // that Sunday; the Friday before): the dates, the scene of each part, day and
-// phase, what the weather changes, the heap's sizes and the art.
+// phase, what the weather changes, the heap's height as drawn, where she stands
+// beside a thing, and the art.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -65,9 +66,38 @@ describe("the story", () => {
     assert.deepEqual(h({ dayIndex: 0 }), [0, 0, 0, 2, 2, 2]);
     assert.deepEqual(h({ dayIndex: 1 }), [2, 2, 3, 4, 4, 4]);
     for (const family of ["rain", "storm", "snow", "fog", "exceptional"]) assert.equal(I.heapOf(ctx({ family, dayIndex: 1, phase: "afternoon" })), 4, family);
-    // the largest is far over a seated diner's head, and over the hunter's
-    assert.ok(I.HEAPS[3][1] >= 2 * I.ART.dinerA.frames[0].length);
-    assert.ok(I.HEAPS[3][1] > I.ART.hunter.frames[0].length + 8);
+  });
+  test("as drawn, Sunday's heap is far taller than a seated diner and than the hunter; Saturday's is not", () => {
+    // rows from the top one with anything in it down to the foot
+    const tall = (f) => f.length - f.findIndex((r) => /[^.]/.test(r));
+    const heap = I.ART.heap.frames.map(tall), diner = Math.max(...["dinerA", "dinerB"].flatMap((n) => I.ART[n].frames.map(tall)));
+    assert.ok(heap[3] >= 1.9 * diner, `${heap[3]} rows against ${diner}`);
+    assert.ok(heap[3] > tall(I.ART.hunter.frames[9]) + 8, `${heap[3]}`);
+    assert.ok(heap[1] <= diner, `${heap[1]} rows against ${diner}`);
+    for (let k = 0; k < 3; k++) assert.ok(heap[k] < heap[k + 1], `${heap}`);
+    assert.deepEqual(heap.slice(4), heap.slice(0, 4), "snow does not change its height");
+  });
+  test("one stall on Saturday morning; more on Friday evening, at night and on Sunday morning", () => {
+    const n = (o) => CELLS.map(([phase, rising]) => I.plan(ctx({ ...o, phase, rising })).stalls);
+    assert.deepEqual(n({ part: "lead" }), [0, 0, 0, 0, 2, 2]);
+    assert.deepEqual(n({ dayIndex: 0 }), [1, 1, 1, 1, 2, 2]);
+    assert.deepEqual(n({ dayIndex: 1 }), [2, 2, 2, 1, 1, 0]);
+  });
+  test("where she stands beside a thing: on her side of it, on the other where only that is free, never in front of it where there is room", () => {
+    const R = I.REACH[3], at = (it, others, side, l = 20, r = 340) => I.standBy(l, r, it, [it, ...others], side, R);
+    const clear = ([x, end], it) => (end > 0 ? x + R[0] <= it[0] : x - R[0] >= it[1]);
+    for (const side of [1, -1]) {
+      const got = at([120, 240], [], side);
+      assert.deepEqual([got[1], got[2]], [side, 0]);
+      assert.ok(clear(got, [120, 240]), `${got}`);
+    }
+    // the diners' table on the right: from either side she stands on the left
+    for (const side of [1, -1]) assert.deepEqual(at([120, 242], [[250, 340]], side).slice(1), [1, 0]);
+    // a narrow card, the heap at its left end: on the right, whichever way she comes
+    for (const side of [1, -1]) assert.deepEqual(at([24, 146], [], side, 20, 220).slice(1), [-1, 0]);
+    // no room at all: the end where she covers least, inside the card
+    const tight = at([24, 146], [], 1, 20, 160);
+    assert.ok(tight[0] >= 32 && tight[0] <= 148 && tight[2] > 0, `${tight}`);
   });
   test("by Sunday she carries all three things", () => {
     const has = (o) => I.plan(ctx(o)).has;
@@ -98,16 +128,24 @@ describe("the story", () => {
 describe("the art", () => {
   const A = I.ART, size = (n) => [A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length];
   test("sizes and frame counts", () => {
-    for (const n of ["hunter", "hunterLaden", "holder", "cook"]) {
-      assert.deepEqual(size(n), [14, 22, 12], n);
-      for (const k of ["Snow", "Shades"]) assert.deepEqual(size(n + k), [16, 24, 12], n + k);
+    for (const n of ["hunter", "hunterLaden", "hunterFull", "holder", "cook"]) {
+      assert.deepEqual(size(n), [18, 22, 12], n);
+      for (const k of ["Snow", "Shades"]) assert.deepEqual(size(n + k), [20, 24, 12], n + k);
     }
     for (const n of ["dinerA", "dinerB"]) assert.deepEqual(size(n), [11, 17, 4], n);
     assert.deepEqual(size("heap"), [54, 40, 8]);
     assert.deepEqual(size("floorLamp")[2], 2);
   });
-  test("no flag, no drink, no sign among the things; skin is skin", () => {
-    for (const name of Object.keys(A)) assert.doesNotMatch(name, /flag|beer|glass|cup|bottle|sign|banner/i);
+  test("a mouth on the smile (frame 8) of the hunter and the stallholder, none on their other faces", () => {
+    const mouth = (n, f) => A[n].frames[f].slice(0, 8).join("").split("d").length - 1;
+    for (const n of ["hunter", "holder"]) for (let f = 0; f < 12; f++) assert.equal(mouth(n, f), f === 8 ? 5 : 0, `${n} ${f}`);
+    // once she has a find she keeps smiling, but for the look up
+    for (const n of ["hunterLaden", "hunterFull"]) for (let f = 0; f < 12; f++) assert.equal(mouth(n, f), f === 10 ? 0 : 5, `${n} ${f}`);
+  });
+  test("the things drawn are these and no others", () => {
+    // any new picture must be held against the brief's "must not show" first: no flag, drink, sign or price
+    assert.deepEqual(Object.keys(A).filter((n) => !/(Snow|Shades)$/.test(n)).sort(), ["books", "bowl", "box", "cage", "chair", "chairUp", "chalk", "coin", "cone", "cook", "dinerA", "dinerB", "door",
+      "floorLamp", "heap", "holder", "hunter", "hunterFull", "hunterLaden", "parasol", "pot", "shade", "sheet", "shell", "stall", "table", "tableLamp", "teddy", "torch", "wisp"]);
     assert.equal(I.BL_PAL.s, T.PAL.s, "skin is the shared skin");
   });
 });

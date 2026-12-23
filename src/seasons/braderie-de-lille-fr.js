@@ -1,4 +1,4 @@
-// braderie-de-lille-fr: the Braderie de Lille, the first weekend of September: chalk marks and boxes on the Friday, a pavement stall all Saturday and through the night, and by Sunday afternoon a heap of black mussel shells taller than the diners, while a bargain hunter carries off far too much
+// braderie-de-lille-fr: the Braderie de Lille, the weekend of the first Sunday of September: chalk marks and boxes on the Friday, a pavement stall all Saturday and through the night, and by Sunday afternoon a heap of black mussel shells taller than the diners, while a bargain hunter carries off far too much
 //
 // The street market of Lille (research braderie-de-lille): stalls of old
 // things on the pavements from Saturday morning to Sunday evening without a
@@ -14,27 +14,30 @@
 //   Sunday: still lamplit (small hours), a chair and a birdcage more (dawn,
 //     morning), the heap taller than the diners (afternoon), the stall packed
 //     up (dusk), the walk home past the heap (evening).
-// Weather (plan()): plastic sheets, a parasol over the diners and a lampshade
-// for a hat in rain, pages
-// and the tablecloth in wind, a parasol and waiting chips in heat.
+// Weather (plan()): in rain plastic roofs over the stalls, a parasol over the
+// diners and a lampshade for a hat; in wind pages and the tablecloth flutter;
+// in heat a parasol goes up at the stall and the chips wait.
 
 // ---- art
-// Q q mustard coat, T teal, G grey hair, K shell black, B shell sheen,
-// P pearl (inside a shell), D door green, M pink chalk, t stone, x steel, O mussel flesh
+// Q q mustard coat and brass, T teal, G grey hair, K shell black, B shell sheen,
+// P pearl (inside a shell), D door green, M pink chalk, t stone, x steel, O mussel
+// flesh, c cream (lampshades, tape), j J cardboard
 const BL_PAL = {
   ...PAL, Q: "#e0a31d", q: "#a87410", T: "#1f7f78", G: "#a9adb3", K: "#141a30", B: "#4b6496", P: "#bfd0ee",
-  D: "#245c46", M: "#e8559a", t: "#b7b0a4", x: "#9aa3ad", O: "#f08a2c",
+  D: "#245c46", M: "#e8559a", t: "#b7b0a4", x: "#9aa3ad", O: "#f08a2c", c: "#f7e6bb", j: "#dcb47c", J: "#b98c54",
 };
 
-// people, 14 × 22: capitals H hair, C coat, F coat shade, L trousers, A apron
+// people, 18 × 22 (the body in the middle 14): capitals H hair, C coat, F coat shade, L trousers, A apron
 const HEAD = ["....HH........", "...HHHHHHH....", "..HHHHHHHHH...", "..HHHHssssH...", "..HHHsksks....", "...HHsssss....", "....Hssss.....", "......ss......"];
 const HEAD_UP = ["....HH........", "...HHHHHHH....", "..HHHHsksk....", "..HHHsssss....", "..HHHsssss....", "...HHssss.....", "....Hss.......", "......ss......"];
+const HEAD_SMILE = ["....HH........", "...HHHHHHH....", "..HHHHHHHHH...", "..HHHsksksH...", "..HHHsssss....", "...HHdsssd....", "....Hsddds....", ".....ssss....."];
 const TORSO = ["....CCCCCC....", "....CCFCCC....", "....CCFCCC....", "....CCFCCC....", "....CCFCCC....", "....CCFCCC....", "....CCCCCC....", "....CCCCCC...."];
 const L3 = [[3, 1, "C"], [3, 2, "C"], [3, 3, "C"], [3, 4, "s"]];
 const R3 = [[10, 1, "C"], [10, 2, "C"], [10, 3, "C"], [10, 4, "s"]];
 const ARMS = {
   down: [...L3, ...R3],
-  carry: [...L3, [10, 1, "C"], [11, 2, "C"], [12, 2, "C"], [13, 2, "s"]],
+  carry: [...L3, [10, 1, "C"], [11, 2, "C"], [12, 2, "C"], [13, 2, "C"], [14, 2, "s"]],
+  both: [[3, 1, "C"], [2, 2, "C"], [1, 2, "C"], [0, 3, "s"], [10, 1, "C"], [11, 2, "C"], [12, 2, "C"], [13, 2, "C"], [14, 2, "s"]],
   shrug: [[3, 2, "C"], [2, 2, "C"], [1, 1, "C"], [1, 0, "s"], [10, 2, "C"], [11, 2, "C"], [12, 1, "C"], [12, 0, "s"]],
   smile: [...L3, [10, 1, "C"], [11, 0, "C"], [12, -1, "C"], [12, -2, "s"]],
   up: [[3, 1, "C"], [2, 0, "C"], [1, -1, "C"], [1, -2, "s"], [10, 1, "C"], [11, 0, "C"], [12, -1, "C"], [12, -2, "s"]],
@@ -52,22 +55,26 @@ function legs(feet) {
   return out(g);
 }
 const FEET = { a: [3, 10], p: [6, 7], b: [4, 9], s: [1, 11] };
+const PAD = 2, wide = (rows) => rows.map((r) => "..".concat(r, ".."));
 const figure = (arm, feet, head = HEAD, apron = false, lean = 0) => {
-  const upper = dots([...head, ...TORSO], ARMS[arm], 0, 8);
-  if (apron) for (let y = 10; y < 16; y++) upper[y] = upper[y].slice(0, 5) + upper[y].slice(5, 10).replace(/[CF]/g, "A") + upper[y].slice(10);
-  const bent = lean ? [".".repeat(14), ...upper.slice(0, 7).map((r) => "." + r.slice(0, -1)), ...upper.slice(8)] : upper;
-  return [...bent, ...legs(feet)];
+  const upper = dots(wide([...head, ...TORSO]), ARMS[arm], PAD, 8);
+  if (apron) for (let y = 10; y < 16; y++) upper[y] = upper[y].slice(0, 7) + upper[y].slice(7, 12).replace(/[CF]/g, "A") + upper[y].slice(12);
+  const bent = lean ? [".".repeat(18), ...upper.slice(0, 7).map((r) => "." + r.slice(0, -1)), ...upper.slice(8)] : upper;
+  return [...bent, ...wide(legs(feet))];
 };
 // 0–3 walk, 4 jump, 5 slip, 6 rummage, 7 shrug, 8 smile, 9 stand, 10 look up, 11 arms held wide
 const sheet = (apron) => {
   const F = (arm, feet, head, lean) => figure(arm, feet, head, apron, lean);
   return [F("down", FEET.a), F("down", FEET.p), F("down", FEET.b), F("down", FEET.p), F("up", "tuck"), F("wide", FEET.s),
-    F("reach", FEET.p, HEAD, 1), F("shrug", FEET.p), F("smile", FEET.p), F("down", FEET.p), F("carry", FEET.p, HEAD_UP), F("wide", FEET.b, HEAD, 1)];
+    F("reach", FEET.p, HEAD, 1), F("shrug", FEET.p), F("smile", FEET.p, HEAD_SMILE), F("down", FEET.p), F("carry", FEET.p, HEAD_UP), F("wide", FEET.b, HEAD, 1)];
 };
-const laden = () => [FEET.a, FEET.p, FEET.b, FEET.p].map((f) => figure("carry", f)).concat([figure("carry", "tuck"), figure("carry", FEET.s),
-  figure("carry", FEET.p, HEAD, false, 1), figure("shrug", FEET.p), figure("smile", FEET.p), figure("carry", FEET.p), figure("carry", FEET.p, HEAD_UP), figure("wide", FEET.b)]);
-const HUNTER = tint(sheet(), { H: "b", C: "Q", F: "q", L: "T", A: "n" }, true);
-const HUNTER_LADEN = tint(laden(), { H: "b", C: "Q", F: "q", L: "T", A: "n" }, true);
+// with a find in one hand or in both, pleased with it: the same frames, the arms as they are
+const laden = (arm) => [FEET.a, FEET.p, FEET.b, FEET.p, "tuck", FEET.s, FEET.p, FEET.p, FEET.p, FEET.p, FEET.p, FEET.b]
+  .map((f, i) => figure(arm, f, i === 10 ? HEAD_UP : HEAD_SMILE));
+const HERS = { H: "b", C: "Q", F: "q", L: "T", A: "n" };
+const HUNTER = tint(sheet(), HERS, true);
+const HUNTER_LADEN = tint(laden("carry"), HERS, true);
+const HUNTER_FULL = tint(laden("both"), HERS, true);
 const HOLDER = tint(sheet(true), { H: "G", C: "r", F: "d", L: "a", A: "u" }, true);
 const COOK = tint(sheet(true), { H: "k", C: "n", F: "g", L: "k", A: "n" }, true);
 
@@ -78,6 +85,8 @@ const DINER_EAT = dots(DINER, [[7, 9, "."], [8, 9, "."], [7, 8, "C"], [7, 7, "C"
 const DINER_FAN = [dots(DINER, [[7, 9, "."], [8, 9, "."], [7, 8, "C"], [8, 7, "s"], [8, 6, "n"], [9, 5, "n"], [10, 5, "n"], [9, 6, "n"], [10, 6, "n"]]),
   dots(DINER, [[7, 9, "."], [8, 9, "."], [7, 8, "C"], [8, 8, "s"], [9, 8, "n"], [10, 7, "n"], [10, 8, "n"], [9, 7, "n"]])];
 const DINERS = [DINER, DINER_EAT, ...DINER_FAN];
+const DINER_A = tint(DINERS, { H: "l", C: "u", L: "a" }, true);
+const DINER_B = tint(DINERS.map((f) => f.map((r) => r.replace(/H/g, "M").replace(/C/g, "N"))), { M: "k", N: "e", L: "u" }, true);
 
 // mussel shells: long, black-blue, rounded at one end, pointed at the other;
 // some lie open, pearly inside
@@ -134,30 +143,33 @@ const CONE = [".y...y.y..", ".yy.yy.y.y", ".yy.yyyy.y", "yyyyyyyyyy", "yyyyyyyyy
 
 // the stall
 const STALL = (() => [0, 1].map((flap) => {
-  const g = grid(36, 12);
-  hl(g, 0, 35, 0, "l"); hl(g, 0, 35, 1, "b");
-  for (let y = 2; y < 8; y++) for (let x = 1; x < 35; x++) px(g, x, y, x % 7 === 0 ? "u" : "v");
-  for (let x = 1; x < 35; x++) if ((x + flap * 3) % 6 < 3) px(g, x, 8, "v");
-  if (flap) for (let y = 4; y < 10; y++) hl(g, 31 + (y > 6 ? 1 : 0), 35, y, "v");
-  for (let y = 8; y < 12; y++) { px(g, 3, y, "a"); px(g, 32, y, "a"); }
+  const g = grid(38, 12);
+  hl(g, 0, 37, 0, "l"); hl(g, 0, 37, 1, "b");
+  for (let y = 2; y < 8; y++) for (let x = 1; x < 37; x++) px(g, x, y, x % 7 === 0 ? "u" : "v");
+  for (let x = 1; x < 37; x++) if ((x + flap * 3) % 6 < 3) px(g, x, 8, "v");
+  if (flap) for (let y = 4; y < 10; y++) hl(g, 33 + (y > 6 ? 1 : 0), 37, y, "v");
+  for (let y = 8; y < 12; y++) { px(g, 3, y, "a"); px(g, 34, y, "a"); }
   return out(g);
 }))();
-const TABLE_LAMP = [["..yyyy..", ".yyyyyy.", "yyyyyyyy", "llllllll", "...aa...", "...aa...", "..aaaa..", "...aa...", "..aaaa..", ".aaaaaa."]];
+const TABLE_LAMP = [["...ccc...", "..ccccc..", ".ccccccc.", "qqqqqqqqq", "....Q....", "...vvv...", "..vvvvv..", "..vvvvv..", "...vvv...", "..qqqqq.."]];
 const BOOKS = [
   ["..........", "..........", "...rrrrrr.", "...rnnnnr.", ".uuuuuuuu.", ".unnnnnnu.", "eeeeeeeeee", "ennnnnnnne"],
   ["..n...n...", ".nnn.nnn..", ".nnnnnnnr.", "...rnnnnr.", ".uuuuuuuu.", ".unnnnnnu.", "eeeeeeeeee", "ennnnnnnne"],
   [".....nn...", "....nnn...", ".nnnnnrrr.", "...rnnnnr.", ".uuuuuuuu.", ".unnnnnnu.", "eeeeeeeeee", "ennnnnnnne"],
 ];
 const TEDDY = [[".ll..ll.", "llllllll", ".lkllkl.", ".llaall.", "..llll..", "llllllll", ".llyyll.", ".ll..ll."]];
-const CAGE = [["....y....", "...yyy...", "..y.y.y..", ".y..y..y.", ".y.y.y.y.", ".y.y.y.y.", ".y.y.y.y.", ".yyyyyyy.", ".y.y.y.y.", ".y.y.y.y.", "yyyyyyyyy", "aaaaaaaaa"]];
+// the birdcage: a ring to carry it by, bars, an empty perch
+const CAGE = [["...kkkk...", "...k..k...", "...kkkk...", "..kPPPPk..", ".kPkPPkPk.", "kPPkPPkPPk", "kPPkPPkPPk", "kaaaaaaaak", "kPPkPPkPPk", "kPPkPPkPPk", "kkkkkkkkkk"]];
 // the floor lamp, with its shade and bare (the shade is on the hunter's head)
-const SHADE = [["...llllll...", "..lllllllll.", "..lyllyllll.", ".llllllllll.", "lllllllllll.", "aaaaaaaaaaaa"]];
-const POLE = ["....kk.....", "....kk.....", "....kk.....", "....kk.....", "....kk.....", "....kk.....", "....kk.....", "....kk.....", "....kk.....", "....kk.....", "....kk.....", "....kk.....", "....kk.....", "..kkkkkk...", ".kkkkkkkk.."];
+const SHADE = [["...ccccc...", "...ccccc...", "..ccccccc..", "..ccccccc..", ".ccccccccc.", ".ccccccccc.", "qqqqqqqqqqq"]];
+const POLE = [...Array(13).fill(".....Q....."), "...QQQQQ...", "..qqqqqqq.."];
 const FLOOR_LAMP = [
-  [...SHADE[0].map((r) => r.slice(0, 11)), ...POLE],
-  [...blank(11, 2), "...nnnn....", "..nnnnnn...", "...nnnn....", "....kk.....", ...POLE],
+  [...SHADE[0], ...POLE],
+  [...blank(11, 3), "....yyy....", "....yyy....", ".....y.....", ".....Q.....", ...POLE],
 ];
 const CHAIR = [["aa.........", "aabbbbbbb..", "aa.........", "aabbbbbbb..", "aa.........", "aa.........", "aa.........", "aallllllll.", "aaaaaaaaaaa", ".aa.....aa.", ".aa.....aa.", ".aa.....aa.", ".aa.....aa.", ".aa.....aa."]];
+// the same chair the way she carries it: upside down on her head, its back down behind her
+const CHAIR_UP = [[".aa.......aa.", ".aa.......aa.", ".aa.......aa.", ".aa.......aa.", ".aabbbbbbbaa.", ".aa.......aa.", "aaaaaaaaaaaaa", "lllllllllllll", "aab..........", "aa...........", "aab..........", "aa...........", "aab.........."]];
 const PARASOL = (() => {
   const g = grid(28, 34);
   for (let y = 0; y < 8; y++) { const hw = 4 + Math.round(y * 1.4); for (let x = 14 - hw; x < 14 + hw; x++) px(g, x, y, Math.floor((x + 28) / 4) % 2 ? "Q" : "n"); }
@@ -165,28 +177,33 @@ const PARASOL = (() => {
   for (let y = 8; y < 34; y++) px(g, 14, y, "k");
   return [out(g)];
 })();
+// a plastic roof on two poles, over the whole stall (1: with snow on it)
 const SHEET = (() => {
-  const g = grid(40, 18);
-  for (let y = 1; y < 18; y++) { const hw = 14 + Math.min(6, Math.round(y / 2)); hl(g, 20 - hw, 19 + hw, y, "g"); }
-  hl(g, 9, 30, 0, "g");
-  for (let y = 2; y < 16; y++) { px(g, 8 + Math.floor(y / 4), y, "n"); px(g, 27 + Math.floor(y / 5), y, "n"); }
-  for (let x = 1; x < 39; x += 5) px(g, x, 17, ".");
-  return [out(g), out(g).map((r, y) => (y < 3 ? r.replace(/g/g, "n") : r))];
+  const g = grid(60, 33);
+  for (let y = 5; y < 33; y++) { px(g, 1, y, "x"); px(g, 58, y, "x"); }
+  for (let y = 0; y < 6; y++) hl(g, Math.max(0, 3 - y), 59 - Math.max(0, 3 - y), y, "g");
+  for (let x = 5; x < 58; x += 9) for (let y = 0; y < 5; y++) px(g, x - y, y, "n");
+  for (let x = 1; x < 59; x++) if (x % 6 < 3) px(g, x, 6, "g");
+  return [out(g), out(g).map((r, y) => (y < 2 ? r.replace(/g/g, "n") : r))];
 })();
-// Friday: chalk on the pavement, and cardboard boxes
+// Friday: two pitches chalked flat on the pavement, and cardboard boxes
 const CHALK = (() => {
-  const g = grid(44, 9);
-  // two pitches, each a bracket and a cross, in pink and blue chalk
-  [[0, "M"], [24, "v"]].forEach(([x, c]) => {
-    for (const y of [0, 1, 7, 8]) { hl(g, x, x + 4, y, c); hl(g, x + 15, x + 19, y, c); }
-    for (let y = 0; y < 9; y++) { hl(g, x, x + 1, y, c); hl(g, x + 18, x + 19, y, c); }
-    for (let k = 0; k < 7; k++) { hl(g, x + 6 + k, x + 7 + k, 1 + k, c); hl(g, x + 12 - k, x + 13 - k, 1 + k, c); }
+  const g = grid(54, 6);
+  [[0, "M"], [27, "v"]].forEach(([x, c]) => {
+    for (let k = 0; k < 20; k++) if (k < 8 || k > 11) { px(g, x + 6 + k, 0, c); px(g, x + k, 5, c); }
+    for (let y = 1; y < 5; y++) { hl(g, x + 5 - y, x + 6 - y, y, c); hl(g, x + 24 - y, x + 25 - y, y, c); }
   });
   return [out(g)];
 })();
-const BOX = [["llllllllllll", "lbbbbaabbbbl", "lbbbbaabbbbl", "lbbbbaabbbbl", "lbbbbbbbbbbl", "lbbbbbbbbbbl", "llllllllllll"]];
-const TORCH = [["yyyy", "wwww", "kkkk", ".kk.", ".kk.", ".kk."]];
-const BOWL = [["..KK.KK..", ".KBPKPBK.", "nnnnnnnnn", ".ggggggg.", "..ggggg.."]];
+// 0 open, 1 taped shut
+const BOX = (() => {
+  const low = ["jjjjjccjjjjj", "jjjjjccjjjjj", "jjjjjjjjjjjj", "jjjjjjjjjjjj", "jJJjjjjjjjjj", "jjjjjjjjjjjj"];
+  return [["jj........jj", ".jj......jj.", "JJJJJJJJJJJJ", ...low], [...blank(12, 2), "JJJJJccJJJJJ", ...low]];
+})();
+const TORCH = [[".....cc", "kkkyycc", "kkkyycc", ".....cc"]]; // her pocket lamp, its light ahead of it
+const BOWL = [["..KK.KK..", ".KBPKPBK.", "nnnnnnnnn", ".ggggggg.", "..ggggg.."], [...blank(9, 2), "nnnnnnnnn", ".ggggggg.", "..ggggg.."]]; // full, empty
+// a wisp of steam, shaded so that it reads on a white card and on the sky
+const WISP = [["...xn..", "..xnn..", ".xnn...", ".xnn...", "..xnn..", "...xnn.", "...xnn.", "..xnn..", "..xn..."]];
 const LITTLE = [["KKK..", "KPBK.", ".KKKK"], ["..KKK", ".KBPK", "KKKK."]];
 const COIN = [["yyy", "ywy", "yyy"], [".y.", ".y.", ".y."]];
 
@@ -197,13 +214,13 @@ const body = (name, frames) => ({
   [name + "Shades"]: BL(shadesOn(frames, shadesAt([10])), { ring: false }),
 });
 const ART = {
-  ...body("hunter", HUNTER), ...body("hunterLaden", HUNTER_LADEN), ...body("holder", HOLDER), ...body("cook", COOK),
-  dinerB: BL(tint(DINERS.map((f) => f.map((r) => r.replace(/H/g, "M").replace(/C/g, "N"))), { M: "k", N: "e", L: "u" }, true)),
-  dinerA: BL(tint(DINERS, { H: "l", C: "u", L: "a" }, true)),
+  ...body("hunter", HUNTER), ...body("hunterLaden", HUNTER_LADEN), ...body("hunterFull", HUNTER_FULL), ...body("holder", HOLDER), ...body("cook", COOK),
+  dinerA: BL(DINER_A), dinerB: BL(DINER_B),
+  dinerASnow: BL(snowTop(DINER_A, { rel: true }), { ring: false }), dinerBSnow: BL(snowTop(DINER_B, { rel: true }), { ring: false }),
   heap: BL(HEAP), door: BL([DOOR(false), DOOR(true)]), table: BL([TABLE]), pot: BL([POT]), cone: BL([CONE]),
-  stall: BL(STALL), tableLamp: BL(TABLE_LAMP), books: BL(BOOKS), teddy: BL(TEDDY), cage: BL(CAGE), floorLamp: BL(FLOOR_LAMP), chair: BL(CHAIR),
+  stall: BL(STALL), tableLamp: BL(TABLE_LAMP), books: BL(BOOKS), teddy: BL(TEDDY), cage: BL(CAGE, { ring: false }), floorLamp: BL(FLOOR_LAMP), chair: BL(CHAIR), chairUp: BL(CHAIR_UP),
   shade: BL(SHADE), parasol: BL(PARASOL), sheet: BL(SHEET), chalk: BL(CHALK, { ring: false }), box: BL(BOX),
-  torch: BL(TORCH), bowl: BL(BOWL), shell: BL(LITTLE), coin: BL(COIN),
+  torch: BL(TORCH, { ring: false }), bowl: BL(BOWL), wisp: BL(WISP, { ring: false }), shell: BL(LITTLE), coin: BL(COIN),
 };
 const sprites = lazyArt(ART);
 
@@ -217,19 +234,17 @@ function sceneOf(ctx) {
 }
 // the heap's size, 0 (none) to 4 (far over the diners' heads)
 function heapOf(ctx) {
-  const s = sceneOf(ctx), sun = !!ctx.dayIndex;
+  const s = sceneOf(ctx);
   if (ctx.part === "lead" || s === "keen" || s === "rummage") return 0;
-  if (s === "mussels") return 2;
-  if (s === "lamps") return 2;
-  if (s === "finds") return ctx.phase === "dawn" ? 2 : 3;
-  return sun ? 4 : 2;
+  if (s === "mussels" || s === "lamps" || (s === "finds" && ctx.phase === "dawn")) return 2;
+  return s === "finds" ? 3 : 4;
 }
-const STALLS = { quiet: 0, mark: 0, early: 1, keen: 1, rummage: 1, mussels: 1, lamps: 1, finds: 2, heap: 1, fold: 1, home: 0 };
+const STALLS = { quiet: 0, mark: 0, early: 2, keen: 1, rummage: 1, mussels: 1, lamps: 2, finds: 2, heap: 1, fold: 1, home: 0 };
 function plan(ctx) {
   const f = ctx.family, wet = f === "rain" || f === "storm" || f === "exceptional", snow = f === "snow", scene = sceneOf(ctx), wind = windOf(ctx);
   const has = { quiet: 0, mark: 0, early: 0, keen: 0, rummage: 0, mussels: 1, lamps: 1, finds: 1, heap: 3, fold: 3, home: 3 }[scene];
   return {
-    scene, heap: heapOf(ctx), stalls: STALLS[scene],
+    scene, look: { snow: "Snow", shades: "Shades" }[LOOKS.of(ctx).acc] || "", heap: heapOf(ctx), stalls: STALLS[scene],
     table: ["mussels", "lamps", "finds", "heap", "fold"].includes(scene),
     has, // of her three things, how many she carries as the scene opens
     sheet: wet || snow, snow, wind,
@@ -242,19 +257,33 @@ function plan(ctx) {
 }
 
 // ---- the cards
-const keep = (cards, set, max, minW) => {
-  const wide = keepChoice(cards, set, max, (c) => c.width >= minW);
-  return wide.length ? wide : keepChoice(cards, set, max, (c) => c.width >= 138);
+// max cards for a decoration, those already chosen first, of the first width
+// in widths that any card has
+const keep = (cards, set, max, ...widths) => {
+  for (const w of widths) { const got = keepChoice(cards, set, max, (c) => c.width >= w); if (got.length) return got; }
+  return [];
 };
+const atHeap = (scene) => ["heap", "home", "mussels"].includes(scene); // she goes to the heap, not to a stall
+const SHARED_W = 280; // the heap, the table and room for her beside them
 function refresh(run, K) {
   const cards = DECOR.forDecor(run.owner), P = K.P;
-  const t = P.heap ? keep(cards, K.terraceSet, 1, 230)[0] : null;
+  const t = P.heap ? keep(cards, K.terraceSet, 1, SHARED_W, 190, 138)[0] : null;
   K.terrace = t ? t.el : null;
-  // the table stands on the heap's card where both fit, else on a card of its own
-  K.tableEl = !P.table ? null : t && t.width >= 230 ? t.el : ((keep(cards.filter((c) => c.el !== K.terrace), K.tableSet, 1, 140)[0] || {}).el || null);
-  const rest = cards.filter((c) => c.el !== K.terrace && c.el !== K.tableEl);
-  K.stallEls = P.stalls ? keep(rest.length ? rest : cards, K.stallSet, P.stalls, 140).slice(0, P.stalls).map((c) => c.el) : [];
-  const m = P.scene === "mark" ? keep(cards, K.markSet, 1, 140)[0] : null;
+  // the table stands on the heap's card where there is room, else on a card of its own, in the same row if it can
+  const others = cards.filter((c) => c.el !== K.terrace), table = (list) => (keep(list, K.tableSet, 1, 140)[0] || {}).el || null;
+  K.tableEl = !P.table ? null : t && t.width >= SHARED_W ? t.el : table(others.filter((c) => t && Math.abs(c.top - t.top) < 8)) || table(others);
+  let rest = cards.filter((c) => c.el !== K.terrace && c.el !== K.tableEl), pools = [];
+  if (P.stalls && !K.folded) {
+    // one card wide enough and no more: the thing the scene is about stands on it
+    if (!rest.some((c) => c.width >= 138) && !atHeap(P.scene)) { K.terrace = K.tableEl = null; rest = cards; }
+    // not right beside a heap on a narrow card, where there is another: she needs the room next to it
+    const apart = rest.filter((c) => !t || t.width >= SHARED_W || Math.abs(c.top - t.top) >= 76 || c.l > t.r + 60 || c.r < t.l - 60);
+    pools = [[apart, 190], [rest, 190], [apart, 138], [rest, 138]];
+  }
+  // the stall she goes to, then a second where there is room for one
+  const main = pools.reduce((got, [list, w]) => got || keep(list, K.stallSet, 1, w)[0], null);
+  K.stallEls = main ? [main, ...(P.stalls > 1 ? keep(rest.filter((c) => c !== main), K.moreSet, P.stalls - 1, 138) : [])].map((c) => c.el) : [];
+  const m = P.scene === "mark" ? keep(cards, K.markSet, 1, 190, 138)[0] : null;
   K.mark = m ? m.el : null;
 }
 
@@ -262,10 +291,18 @@ function refresh(run, K) {
 const STALL_W = 126, STALL_H = 70;
 const HEAP_BOX = 122, TABLE_BOX = 92;
 const glow = (on, size, x, y) => (on ? steadyGlowHtml(size, x, y, { opacity: 0.8 }) : "");
+// Endless animations of what a decoration draws: those of a picture that a
+// later draw replaced are cancelled at the next draw, so they never pile up.
+function endless(K, ...list) {
+  for (const a of K.loops) if (!a.effect.target.isConnected) { a.cancel(); K.loops.delete(a); }
+  for (const a of list) K.loops.add(a);
+}
+// a figure on a decoration (frame f at x, y), with the snow or the shades of the weather
+const figureHtml = (S, name, f, x, y, look, o) => frameHtml(S[name], f, x, y, o) + (look && S[name + look] ? frameHtml(S[name + look], f, x, y, { flip: o.flip }) : "");
 function decorate(run, S, K) {
   const P = () => K.P;
-  const redrawAll = [K.stallD, K.heapD, K.tableD, K.markD];
-  if (!K.stallD && K.P.stalls) K.stallD = run.decorate({
+  const drawn = [K.stallD, K.heapD, K.tableD, K.markD];
+  if (!K.stallD && K.stallEls.length) K.stallD = run.decorate({
     id: "stall", zone: "top-left", w: STALL_W, h: STALL_H, inset: 6, sink: 4, reach: 16,
     pick: (cards) => cards.filter((c) => K.stallEls.includes(c.el)),
     draw: (box) => drawStall(run, S, K, box),
@@ -275,11 +312,13 @@ function decorate(run, S, K) {
     id: "heap", zone: "top-left", w: HEAP_BOX, h: S.door.h, inset: 4, sink: 3, reach: 10,
     pick: (cards) => cards.filter((c) => c.el === K.terrace),
     draw: (box) => {
-      const h = box.h, p = P(), size = K.size;
+      const h = box.h, p = P(), size = K.size, tipping = K.cook === 10;
       box.el.dataset.size = size;
+      // the cook stands under the awning, before the door
       box.el.innerHTML = glow(p.lamps, 70, 24, h - 42) + frameHtml(S.door, p.lamps ? 1 : 0, 0, h - S.door.h)
         + frameHtml(S.heap, size - 1 + (p.snow ? 4 : 0), HEAP_BOX - S.heap.w, h - S.heap.h, { attrs: 'data-k="shells"', foot: true })
-        + (K.cook ? frameHtml(S.cook, K.cook, 0, h - S.cook.h, { attrs: 'data-k="cook"' }) + frameHtml(S.bowl, 0, 22, h - (K.cook === 10 ? 40 : 30), { attrs: 'data-k="bowl"' }) : "");
+        + (K.cook ? figureHtml(S, "cook", K.cook, -2, h - S.cook.h, p.look, { attrs: 'data-k="cook"' })
+          + frameHtml(S.bowl, K.bowl, tipping ? 26 : 22, h - (tipping ? 38 : 30), { attrs: 'data-k="bowl"', style: tipping ? "transform:rotate(40deg)" : "" }) : "");
     },
     grow: (box) => settleIn(run, box),
   });
@@ -288,15 +327,19 @@ function decorate(run, S, K) {
     pick: (cards) => cards.filter((c) => c.el === K.tableEl),
     draw: (box) => {
       const h = box.h, p = P(), hot = p.parasol, from = hot ? 2 : 0;
-      const top = h - S.table.h;
+      const top = h - S.table.h, snow = p.snow ? "Snow" : "";
       // in the wet a parasol goes up over the diners
       box.el.innerHTML = (p.hat ? frameHtml(S.parasol, 0, TABLE_BOX / 2 - S.parasol.w / 2, h - S.parasol.h + 2, { attrs: 'data-k="umbrella"' }) : "")
-        + frameHtml(S.dinerA, from, 0, h - S.dinerA.h, { attrs: 'data-k="diner"' })
-        + frameHtml(S.dinerB, from, TABLE_BOX - S.dinerB.w, h - S.dinerB.h, { attrs: 'data-k="diner"', flip: true })
+        + figureHtml(S, "dinerA", from, 0, h - S.dinerA.h, snow, { attrs: 'data-k="diner"' })
+        + figureHtml(S, "dinerB", from, TABLE_BOX - S.dinerB.w, h - S.dinerB.h, snow, { attrs: 'data-k="diner"', flip: true })
         + glow(p.lamps, 70, 46, top - 4) + frameHtml(S.table, 0, 18, top)
         + frameHtml(S.pot, 0, 22, top - S.pot.h + 4, { attrs: 'data-k="pot"' })
-        + frameHtml(S.cone, 0, 52, top - S.cone.h + 4, { attrs: 'data-k="cone"' });
-      box.el.querySelectorAll('[data-k="diner"] img').forEach((img, i) => run.loop(img, S.dinerA.w, hot ? 700 + i * 90 : 2200 + i * 500, 2, from));
+        + frameHtml(S.cone, 0, 52, top - S.cone.h + 4, { attrs: 'data-k="cone"' })
+        + [26, 38, 32, 44].slice(0, p.steam * 2).map((x) => frameHtml(S.wisp, 0, x, top - S.pot.h - 12, { attrs: 'data-k="steam"', style: "opacity:0" })).join("");
+      endless(K, ...[...box.el.querySelectorAll('[data-k="diner"] img')].map((img, i) => run.loop(img, S.dinerA.w, hot ? 700 + i * 90 : 2200 + i * 500, 2, from)),
+        // steam off the pot, a wisp at a time
+        ...[...box.el.querySelectorAll('[data-k="steam"]')].map((el, i) => run.fx(el, [{ transform: "translate(0px,8px)", opacity: 0 }, { transform: "translate(1px,2px)", opacity: 0.95, offset: 0.3 }, { transform: "translate(-1px,-8px)", opacity: 0.8, offset: 0.7 }, { transform: "translate(1px,-14px)", opacity: 0 }],
+          { duration: 2600, delay: i * 650, iterations: Infinity })));
     },
     grow: (box) => settleIn(run, box),
   });
@@ -306,221 +349,287 @@ function decorate(run, S, K) {
     draw: (box) => {
       const h = box.h;
       box.el.dataset.boxes = K.boxes;
-      box.el.innerHTML = frameHtml(S.chalk, 0, 2, h - S.chalk.h)
-        + [[96, 0], [96, 16], [60, 0]].slice(0, K.boxes).map(([x, y]) => frameHtml(S.box, 0, x, h - S.box.h - y, { attrs: 'data-k="box"' })).join("");
+      // flat on the pavement; the boxes from the end where they are set down
+      box.el.innerHTML = frameHtml(S.chalk, 0, 9, h - S.chalk.h + 3, { attrs: 'data-k="chalk"' })
+        + [[68, 0, 1], [72, 16, 0], [32, 0, 0]].slice(0, K.boxes).map(([x, y, f]) => frameHtml(S.box, f, K.ends.mark < 0 ? STALL_W - x - S.box.w : x, h - S.box.h - y, { attrs: 'data-k="box"' })).join("");
     },
     grow: (box) => settleIn(run, box),
   });
-  for (const d of redrawAll) if (d && !d.dead) DECOR.redraw(d);
+  for (const d of drawn) redraw(d);
 }
-// The stall: the stallholder behind a trestle with a lamp, books and a bear;
-// the chair, the cage and the floor lamp until she buys them; a plastic sheet
-// in the wet, a parasol in the heat.
+// The stall, from the end where she stands (K.ends.stall: 1 its left, -1 its
+// right, all of it mirrored): books, the stallholder behind the trestle with
+// nothing before him, the birdcage or a bear, then the floor lamp and the
+// chair on the pavement until she buys them. A plastic roof in the wet, a
+// parasol in the heat. Packing up: 1 the goods in boxes, 2 the trestle gone.
 function drawStall(run, S, K, box) {
-  const h = box.h, p = K.P, first = box.i === 0, sold = first ? K.sold : {}, packed = K.packed, foot = h - S.stall.h, on = foot + 4;
+  const h = box.h, p = K.P, first = box.card.el === K.stallEls[0], sold = first ? K.sold : {}, packed = K.packed, foot = h - S.stall.h, on = foot + 4;
+  const back = first ? K.ends.stall < 0 : false;
+  const put = (sp, f, x, y, k, o = {}) => frameHtml(sp, f, back ? STALL_W - x - sp.w : x, y, { attrs: `data-k="${k}"`, flip: back, ...o });
+  const lampX = back ? STALL_W - 93 : 93, tall = !sold.lamp;
   let html = "";
-  if (p.parasol && packed < 1) html += frameHtml(S.parasol, 0, 26, h - S.parasol.h, { attrs: 'data-k="parasol"' });
-  if (!K.gone) html += frameHtml(S.holder, first ? K.holder : p.wind >= 2 ? 11 : 9, 2, h - S.holder.h - 6, { attrs: 'data-k="holder"' });
-  html += glow(p.lamps && packed < 2, 80, 20, on - 14);
-  html += frameHtml(S.stall, 0, 4, foot, { attrs: 'data-k="trestle"' });
+  if (p.sheet && packed < 2) html += put(S.sheet, p.snow ? 1 : 0, 1, h - S.sheet.h, "sheet", { style: "opacity:.85" });
+  if (p.parasol && packed < 1) html += put(S.parasol, 0, 12, h - S.parasol.h, "parasol");
+  html += glow(p.lamps && packed < 1, 80, lampX, h - (tall ? 40 : 28));
+  if (!K.gone || !first) html += figureHtml(S, "holder", first ? K.holder : p.wind >= 2 ? 11 : 9, back ? STALL_W - 21 - S.holder.w : 21, h - S.holder.h - 6, p.look, { attrs: 'data-k="holder"', flip: !back });
+  if (packed < 2) html += put(S.stall, 0, 0, foot, "trestle");
   if (packed < 1) {
-    html += frameHtml(S.tableLamp, 0, 8, on - S.tableLamp.h, { attrs: 'data-k="tlamp"' });
-    html += frameHtml(S.books, 0, 29, on - S.books.h, { attrs: 'data-k="books"' });
+    html += put(S.books, 0, 1, on - S.books.h, "books");
     // the cage she has not bought yet, else the bear
-    html += sold.cage ? frameHtml(S.teddy, 0, 55, on - S.teddy.h, { attrs: 'data-k="teddy"' }) : frameHtml(S.cage, 0, 53, on - S.cage.h, { attrs: 'data-k="cage"' });
-    if (!sold.lamp) html += frameHtml(S.floorLamp, 0, 78, h - S.floorLamp.h, { attrs: 'data-k="flamp"' });
-    if (!sold.chair) html += frameHtml(S.chair, 0, 98, h - S.chair.h, { attrs: 'data-k="chair"' });
-    if (p.sheet) html += frameHtml(S.sheet, p.snow ? 1 : 0, 0, h - S.sheet.h - 8, { attrs: 'data-k="sheet"', style: "opacity:.55" });
-  } else html += frameHtml(S.box, 0, 30, on - S.box.h + 2, { attrs: 'data-k="packed"' }) + (packed < 2 ? frameHtml(S.tableLamp, 0, 58, on - S.tableLamp.h) : "");
+    html += sold.cage ? put(S.teddy, 0, 59, on - S.teddy.h, "teddy") : put(S.cage, 0, 59, on - S.cage.h, "cage");
+    // the floor lamp, else a small one on a box
+    html += tall ? put(S.floorLamp, 0, 80, h - S.floorLamp.h, "flamp") : put(S.box, 1, 79, h - S.box.h, "stand") + put(S.tableLamp, 0, 82, h - S.box.h - S.tableLamp.h + 6, "tlamp");
+    if (!sold.chair) html += put(S.chair, 0, 101, h - S.chair.h, "chair");
+  } else if (packed < 2) html += put(S.box, 0, 0, on - S.box.h, "packed") + put(S.box, 1, 53, on - S.box.h, "packed") + put(S.box, 1, 90, h - S.box.h, "packed");
+  else if (!K.gone) html += put(S.box, 0, 66, h - S.box.h, "packed") + put(S.box, 1, 66, h - S.box.h - 16, "packed");
   box.el.innerHTML = html;
-  if (p.pages && packed < 1) box.el.querySelectorAll('[data-k="books"] img').forEach((img) => run.loop(img, S.books.w, 600, 3));
-  if (p.wind >= 2) box.el.querySelectorAll('[data-k="trestle"] img').forEach((img) => run.loop(img, S.stall.w, 500, 2));
+  const pics = (k) => [...box.el.querySelectorAll(`[data-k="${k}"] img`)];
+  endless(K, ...(p.pages ? pics("books").map((img) => run.loop(img, S.books.w, 600, 3)) : []), ...(p.wind >= 2 ? pics("trestle").map((img) => run.loop(img, S.stall.w, 500, 2)) : []));
 }
 const redraw = (d) => d && !d.dead && DECOR.redraw(d);
 const boxOn = (d, el) => (d && !d.dead ? boxesOf(d).find((b) => b.card.el === el) : null);
 
 // ---- the cast
-const PEOPLE = { hunter: { name: "hunter", speed: 85, um: [4, -14] }, holder: { name: "holder", speed: 65, um: [4, -14] } };
+const PEOPLE = { hunter: { name: "hunter", speed: 85 }, holder: { name: "holder", speed: 65 } };
 function person(run, S, C, ctx, kind, o = {}) {
   const look = LOOKS.of(ctx), D = PEOPLE[kind], sp = o.sprite || kind, k = look.hurry ? LOOKS.HURRY : 1;
   const a = C.actor(S[sp], D.name, {
     speed: D.speed * k, cycle: 460 / k, stand: 9,
-    dress: (el) => LOOKS.dress(run, el, look, { umbrella: o.bare ? undefined : D.um, strips: { snow: S[sp + "Snow"], shades: S[sp + "Shades"] }, glow: 70, mouth: [8, 12] }),
+    dress: (el) => LOOKS.dress(run, el, look, { umbrella: o.bare ? undefined : [8, -14], strips: { snow: S[sp + "Snow"], shades: S[sp + "Shades"] }, glow: 70, mouth: [8, 12] }),
   });
   return { a };
 }
 const pin = (m, sp, x, y, look, f = 0) => wearFrame(m.a.el, sp, x, y, look, f);
 const unpin = (m, look) => m.a.el.querySelectorAll(`[data-look="${look}"]`).forEach((e) => e.remove());
-// what she has: 1 the floor lamp, 2 the chair too, 3 the birdcage too
+// What she has: 1 the floor lamp in her hand, 2 the chair too, upside down on
+// her head, 3 the birdcage too, by its ring from the other hand. In the wet
+// the lampshade is her hat, under the chair.
+const LADEN = [null, "hunterLaden", "hunterLaden", "hunterFull"];
 function load(S, m, n, P) {
   for (const k of ["lamp", "chair", "cage", "hat"]) unpin(m, k);
   if (!n) return;
-  if (n > 1) pin(m, S.chair, -20, 6, "chair");
-  pin(m, S.floorLamp, 22, -6, "lamp", P.hat ? 1 : 0);
-  if (P.hat) pin(m, S.shade, 2, -6, "hat");
-  if (n > 2) pin(m, S.cage, P.hat ? -18 : 5, P.hat ? -18 : -22, "cage");
+  if (n > 1) { const c = pin(m, S.chairUp, -2, P.hat ? -28 : -16, "chair"); c.parentNode.insertBefore(c, m.a.el.fr); }
+  pin(m, S.floorLamp, 24, P.hat ? -10 : -16, "lamp", P.hat ? 1 : 0);
+  if (P.hat) pin(m, S.shade, 6, -10, "hat");
+  if (n > 2) pin(m, S.cage, -6, 25, "cage");
 }
 const hunterOf = (run, S, C, ctx, P, n) => {
-  const m = person(run, S, C, ctx, "hunter", { sprite: n ? "hunterLaden" : "hunter", bare: n > 0 && P.hat });
+  const m = person(run, S, C, ctx, "hunter", { sprite: n ? LADEN[n] : "hunter", bare: n > 0 && P.hat });
   load(S, m, n, P);
-  if (!n && P.lamps) { pin(m, S.torch, 24, 24, "torch"); run.glow(m.a.el, 44, 28, 26); }
+  if (!n && P.lamps) { pin(m, S.torch, 26, 22, "torch"); run.glow(m.a.el, 44, 36, 26); }
   return m;
 };
 
-// ---- the walk: a route through the card of the thing she stops at
-const via = (run, side, el) => routeVia(run, { side, room: 56, want: el ? new Set([el]) : undefined, start: el || undefined });
-// where she stands beside a decoration on leg L: just past its right end
-// (or before its left end where the card ends there)
-function beside(L, box, gap = 14) {
-  if (!box) return (L.c.l + L.c.r) / 2;
-  const r = box.x + box.w + gap, l = box.x - gap;
-  return r <= L.c.r - 10 ? r : l >= L.c.l + 10 ? l : L.c.r - 12;
+// ---- the walk
+const via = (run, side) => routeVia(run, { side, room: 56 });
+// how far she reaches from her middle, px: before her and behind her, by what she will carry
+const REACH = [[18, 16], [32, 18], [32, 22], [32, 26]];
+// Where to stand beside a decoration: [x, end (1: at its left end, -1: at its
+// right end), px of decorations she would cover], the end on her side first,
+// the other where that one covers less. l, r: the card; held: every
+// decoration near it, [left, right]; the thing itself counts most.
+function standBy(l, r, it, held, side, [fore, aft]) {
+  const spots = [side, -side].map((end) => {
+    const x = Math.min(r - 12, Math.max(l + 12, end > 0 ? it[0] - fore - 2 : it[1] + fore + 2));
+    const a = end > 0 ? x - aft : x - fore, b = end > 0 ? x + fore : x + aft;
+    const over = held.reduce((n, h) => n + Math.max(0, Math.min(b, h[1]) - Math.max(a, h[0])) * (h[0] === it[0] ? 4 : 1), 0);
+    return [x, end, over];
+  });
+  return spots[1][2] < spots[0][2] ? spots[1] : spots[0];
 }
-const facing = (x, box) => (box && x > box.x + box.w / 2 ? -1 : 1);
+// how many of the boxes in all reach into the frame l to r, t to b
+const inFront = (all, l, r, t, b) => all.filter((q) => q.x < r && q.x + q.w > l && q.y < b && q.y + q.h > t).length;
+// Up to two more legs from (x, y) over the cards in free, none of them or of
+// the jumps to them in front of a decoration (all: their boxes); the last
+// one heads for the side of the screen with the clearer way out.
+function onward(legs, free, all, x, y) {
+  for (let n = 0; n < 2; n++) {
+    let best = null;
+    for (const c of free) for (const d of [1, -1]) {
+      const at = c.top - (c.cap ? 2 : 0), x0 = Math.min(c.r - 26, Math.max(c.l + 26, x + d * 20)), x1 = Math.min(c.r - 26, Math.max(c.l + 26, x0 + d * 150));
+      if ((x1 - x0) * d < 40 || legs.some((g) => g.c === c) || Math.abs(x0 - x) > Math.max(300, innerWidth / 2)) continue;
+      if (inFront(all, Math.min(x, x0) - 30, Math.max(x, x0) + 30, Math.min(y, at) - 110, Math.max(y, at) - 4) || inFront(all, Math.min(x0, x1) - 30, Math.max(x0, x1) + 30, at - 76, at)) continue;
+      const cost = Math.hypot(x0 - x, at - y) + 300 * inFront(all, d > 0 ? x1 : 0, d > 0 ? innerWidth : x1, at - 120, at + 60);
+      if (!best || cost < best.cost) best = { cost, leg: { c, x0, x1, y: at } };
+    }
+    if (!best) return;
+    legs.push(best.leg);
+    x = best.leg.x1; y = best.leg.y;
+  }
+}
+// A visit to the thing d on card el: she drops in on its card on the free
+// side, walks up to it and never passes in front of it; afterwards she turns
+// round, back along the card, and goes on over cards with nothing on them.
+// → { legs, x (the stop, on leg 0), end, over (standBy), boxed }, or null without that card.
+function visitTo(run, K, d, el, side, reach) {
+  const cards = DECOR.forPass(run.owner), c = cards.find((q) => q.el === el), it = boxOn(d, el);
+  if (!c || !it) return null;
+  const all = [K.stallD, K.heapD, K.tableD, K.markD].flatMap(boxesOf);
+  const held = all.filter((b) => b.y < c.top && b.y + b.h > c.top - 50).map((b) => [b.x, b.x + b.w]);
+  const [x, end, over] = standBy(Math.max(c.l, 14), Math.min(c.r, innerWidth - 14), [it.x, it.x + it.w], held, side, reach);
+  // back from the stop as far as the card or the next decoration lets her
+  const stopAt = held.reduce((v, h) => (end > 0 ? (h[1] <= x ? Math.max(v, h[1] + reach[1]) : v) : h[0] >= x ? Math.min(v, h[0] - reach[1]) : v), end > 0 ? c.l + 20 : c.r - 20);
+  const x0 = end > 0 ? Math.min(x, Math.max(stopAt, x - 150)) : Math.max(x, Math.min(stopAt, x + 150));
+  const y = c.top - (c.cap ? 2 : 0), legs = [{ c, x0, x1: x, y }];
+  if (Math.abs(x - x0) > 24) legs.push({ c, x0: x, x1: x0, y });
+  onward(legs, cards.filter((q) => q.room >= 56 && !all.some((b) => b.card.el === q.el)), all, x0, y);
+  // no way on but in front of something: she hops down off the card where she stands
+  const last = legs[legs.length - 1], boxed = last.c === c && inFront(all, end > 0 ? 0 : last.x1, end > 0 ? last.x1 : innerWidth, y - 110, y) > 0;
+  return { legs, x, end, over, boxed };
+}
+
+// m walks the visit v: to the stop, action there, and on. → false once halted.
+async function visit(C, v, m, action, o = {}) {
+  const a = m.a, ok = await groupPass(C, v.legs, [m], { side: v.end, stops: [{ leg: 0, x: v.x, action, end: v.boxed }], stand: 9, ...o });
+  return ok && v.boxed ? C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y + 34), opacity: 0 }], 560, "ease-in") : ok;
+}
 
 // ---- the beats
-// Her look through the goods: bent over them, a shrug, a smile back.
-async function rummage(run, K, C, h, box, ends) {
-  const d = facing(h.a.x, box);
+// She bends over the books and lifts one, they haggle (his shrug, hers), and
+// both smile over it.
+async function rummage(run, K, C, h, box, d) {
   C.pose(h.a, 6, d);
-  if (!(await C.wait(900))) return false;
-  const t = box && box.el.querySelector('[data-k="teddy"]');
-  if (t) run.fx(t, [{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], { duration: 500 });
-  if (!(await C.wait(600))) return false;
-  C.pose(h.a, ends, d);
-  K.holder = 7; redraw(K.stallD);
-  if (!(await C.wait(800))) return false;
-  C.pose(h.a, 8, d); K.holder = 8; redraw(K.stallD);
-  return C.wait(600);
+  if (!(await C.wait(700))) return false;
+  const t = box && box.el.querySelector('[data-k="books"]');
+  if (t) run.fx(t, [{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], { duration: 600 });
+  if (!(await C.wait(700))) return false;
+  const holds = async (hers, his, ms) => { C.pose(h.a, hers, d); K.holder = his; redraw(K.stallD); return C.wait(ms); };
+  if (!(await holds(9, 7, 900)) || !(await holds(7, 9, 900)) || !(await holds(8, 8, 300))) return false;
+  nod(run, h.a);
+  return C.wait(1100);
 }
-// A coin to the stallholder, and the thing hops from the stall into her arms.
+// A coin to the stallholder, and the thing hops from the stall into her hands.
 async function buy(run, S, K, C, h, box, what, n) {
   if (box) {
-    const c = C.actor(S.coin, "coin");
+    const at = (x) => (K.ends.stall < 0 ? box.x + STALL_W - x : box.x + x), foot = box.y + box.h, c = C.actor(S.coin, "coin");
     C.place(c, h.a.x + h.a.d * 8, h.a.y - 20, 1);
     C.pose(c, { from: 0, n: 2, ms: 180 });
-    const ok = await C.lob(c, box.x + 20, box.y + box.h - 28, 18, { up: 300, down: 300 });
+    const ok = await C.lob(c, at(40), foot - 28, 18, { up: 300, down: 300 });
     c.el.remove();
     if (!ok) return false;
-    const from = what === "chair" ? { x: box.x + 110, y: box.y + box.h } : what === "cage" ? { x: box.x + 65, y: box.y + box.h - 18 } : { x: box.x + 90, y: box.y + box.h };
+    const from = { x: at(what === "chair" ? 113 : what === "cage" ? 69 : 93), y: what === "cage" ? foot - 24 : foot };
     K.sold[what] = true; redraw(K.stallD);
-    const sp = what === "lamp" ? S.floorLamp : S[what];
-    if (!(await C.toss(sp, 0, from, { x: h.a.x, y: h.a.y - 10 }, 26, 500))) return false;
+    if (!(await C.toss(what === "lamp" ? S.floorLamp : S[what], 0, from, { x: h.a.x + h.a.d * { lamp: 16, chair: -4, cage: -16 }[what], y: h.a.y - { lamp: 16, chair: 42, cage: 0 }[what] }, 30, 600))) return false;
   }
-  C.swap(h.a, S.hunterLaden);
+  C.swap(h.a, S[LADEN[n]]);
   unpin(h, "torch");
-  if (K.P.hat) h.a.el.querySelectorAll('[data-look="umbrella"]').forEach((e) => e.remove());
+  if (K.P.hat) unpin(h, "umbrella");
   load(S, h, n, K.P);
   C.pose(h.a, 8);
   return C.wait(700);
 }
-// The cook tips a bowlful onto the heap; the shells fly up and settle.
+// The cook tips a bowlful onto the heap; the shells fly up and settle. The
+// cook stands easy again afterwards, also when a scroll cuts the tip short.
 async function tip(run, S, K, C, size) {
-  K.cook = 9; redraw(K.heapD);
-  if (!(await C.wait(600))) return false;
-  K.cook = 10; redraw(K.heapD);
-  const box = firstBox(K.heapD);
-  if (box) {
-    const top = box.y + box.h - 2 * HEAPS[size - 1][1];
-    for (let k = 0; k < 4; k++) {
-      C.toss(S.shell, k % 2, { x: box.x + 32, y: box.y + box.h - 30 }, { x: box.x + HEAP_BOX - 54 + k * 8 - 12, y: top + 8 }, 22, 500, { wait: k * 140, spin: 180 });
+  const cook = (f, bowl) => { K.cook = f; K.bowl = bowl; redraw(K.heapD); };
+  const done = await (async () => {
+    if (!(await C.wait(1400))) return false;
+    cook(10, 0);
+    const box = firstBox(K.heapD);
+    if (box) {
+      const top = box.y + box.h - 2 * HEAPS[size - 1][1];
+      for (let k = 0; k < 4; k++) {
+        C.toss(S.shell, k % 2, { x: box.x + 40, y: box.y + box.h - 30 }, { x: box.x + HEAP_BOX - 54 + k * 8 - 12, y: top + 8 }, 22, 500, { wait: k * 140, spin: 180 });
+      }
     }
-    if (!(await C.wait(1000))) return false;
-  }
+    return C.wait(1000);
+  })();
   K.size = size;
-  K.cook = 7; redraw(K.heapD);
-  const s = box && boxOn(K.heapD, K.terrace);
-  const el = s && s.el.querySelector('[data-k="shells"]');
+  cook(done ? 7 : 9, 1);
+  if (!done) return;
+  const s = boxOn(K.heapD, K.terrace), el = s && s.el.querySelector('[data-k="shells"]');
   if (el) run.fx(el, [{ transform: "scale(1)" }, { transform: "scale(1.04,.96)" }, { transform: "scale(1)" }], { duration: 400 });
-  if (!(await C.wait(700))) return false;
-  K.cook = 9; redraw(K.heapD);
-  return true;
+  await C.wait(700);
+  cook(9, 1);
 }
-// steam over the pot of mussels
-async function steam(run, K, C) {
-  for (let k = 0; k < 14 && !C.done; k++) {
-    const b = firstBox(K.tableD);
-    if (b && K.P.steam) puff(run, b.x + 40 + (k % 3) * 6, b.y + 22, { n: K.P.steam, spread: 6, colour: "#eef3f8", parent: K.tableD.g });
-    if (!(await C.wait(900))) return;
-  }
-}
-// The stallholder carries a box to the chalk marks, one after another.
+// Friday: the stallholder sets a box down on the chalked pitch, and once he
+// has gone on the hunter comes to look, shrugs and smiles.
 async function markScene(run, S, K, ctx, side) {
-  const P = K.P, lg = via(run, side, K.mark);
-  if (!lg) return stroll(run, S, K, ctx, side);
-  return castPass(run, { side, legs: lg }, async (C) => {
-    const s = person(run, S, C, ctx, "holder"), k = legOnCard(lg, K.mark);
-    pin(s, S.box, 16, 20, "box");
-    const at = () => boxOn(K.markD, K.mark);
-    const stops = k < 0 ? [] : [{ leg: k, x: beside(lg[k], at(), 8), action: async () => {
-      C.pose(s.a, 6, facing(s.a.x, at()));
+  const v = visitTo(run, K, K.markD, K.mark, K.ends.mark || side, [30, 20]);
+  if (!v) return stroll(run, S, K, ctx, side);
+  if (v.end !== K.ends.mark) { K.ends.mark = v.end; redraw(K.markD); }
+  return castPass(run, { side, legs: v.legs }, async (C) => {
+    const s = person(run, S, C, ctx, "holder"), go = (m, action) => visit(C, v, m, action);
+    pin(s, S.box, 24, 22, "box");
+    const walked = go(s, async () => {
+      C.pose(s.a, 6, v.end);
       if (!(await C.wait(500))) return false;
       unpin(s, "box");
       K.boxes = Math.min(3, K.boxes + 1); redraw(K.markD);
       return C.wait(800);
-    } }];
-    const walked = groupPass(C, lg, [s], { side, stops, stand: 9 });
-    if (!(await C.wait(3500))) return;
-    const h = hunterOf(run, S, C, ctx, P, 0);
-    const hs = k < 0 ? [] : [{ leg: k, x: beside(lg[k], at()), action: async () => {
-      C.pose(h.a, 7, facing(h.a.x, at()));
+    });
+    if (!(await C.wait(6000))) return;
+    const h = hunterOf(run, S, C, ctx, K.P, 0);
+    await Promise.all([walked, go(h, async () => {
+      C.pose(h.a, 7, v.end);
       if (!(await C.wait(1100))) return false;
       C.pose(h.a, 8);
-      return C.wait(700);
-    } }];
-    await Promise.all([walked, groupPass(C, lg, [h], { side, stops: hs, stand: 9 })]);
+      return C.wait(1200);
+    })]);
   });
 }
 // The hunter's visit: the stall or the heap, by scene.
 async function visitScene(run, S, K, ctx, side) {
-  const P = K.P, sc = P.scene;
-  const heapFirst = sc === "heap" || sc === "home" || sc === "mussels";
-  const target = (heapFirst ? K.terrace : K.stallEls[0]) || K.terrace || K.stallEls[0] || null;
-  const lg = via(run, side, target);
-  if (!lg) return stroll(run, S, K, ctx, side);
-  return castPass(run, { side, legs: lg }, async (C) => {
-    if (P.table) steam(run, K, C);
-    const h = hunterOf(run, S, C, ctx, P, P.has), stops = [];
-    const stallEl = K.stallEls[0], ks = stallEl ? legOnCard(lg, stallEl) : -1, kh = K.terrace ? legOnCard(lg, K.terrace) : -1;
-    const stall = () => boxOn(K.stallD, stallEl), heap = () => boxOn(K.heapD, K.terrace);
-    const atStall = (action) => ks >= 0 && stops.push({ leg: ks, x: beside(lg[ks], stall()), action });
-    // at the heap she stands beside it
-    const atHeap = (action) => {
-      if (kh < 0 || !heap()) return;
-      const b = heap(), t = boxOn(K.tableD, K.tableEl);
-      // between the door's heap and the table, else just past the heap
-      stops.push({ leg: kh, x: t && t.x > b.x + b.w + 20 ? b.x + b.w + 12 : beside(lg[kh], b, 2), action });
+  const P = K.P, sc = P.scene, el = K.stallEls[0], toStall = !!el && !atHeap(sc), n = sc === "rummage" ? 1 : sc === "finds" ? 3 : P.has;
+  const v = toStall ? visitTo(run, K, K.stallD, el, K.ends.stall || side, REACH[n]) : visitTo(run, K, K.heapD, K.terrace, side, REACH[n]);
+  if (!v) return stroll(run, S, K, ctx, side);
+  if (toStall && v.end !== K.ends.stall) { K.ends.stall = v.end; redraw(K.stallD); }
+  return castPass(run, { side, legs: v.legs }, async (C) => {
+    const h = hunterOf(run, S, C, ctx, P, P.has), d = v.end, stall = () => boxOn(K.stallD, el);
+    // empty-handed she goes right up to the stall, and a step back with a lamp in her hand
+    const step = n && !P.has && !v.over ? d * (REACH[n][0] - REACH[0][0]) : 0;
+    const trade = async (...finds) => {
+      if (step && !(await C.walk(h.a, v.legs[0], h.a.x + step))) return false;
+      if (!(await rummage(run, K, C, h, stall(), d))) return false;
+      if (step) {
+        const x0 = h.a.x;
+        C.pose(h.a, -1, d);
+        h.a.x -= step;
+        if (!(await C.move(h.a.el, [C.at(h.a, x0, h.a.y), C.at(h.a, h.a.x, h.a.y)], 450))) return false;
+        C.pose(h.a, 8, d);
+      }
+      for (const [what, k] of finds) if (!(await buy(run, S, K, C, h, stall(), what, k))) return false;
+      return true;
     };
-    if (sc === "early" || sc === "keen") atStall(() => rummage(run, K, C, h, stall(), 7));
-    if (sc === "rummage") atStall(async () => (await rummage(run, K, C, h, stall(), 7)) && buy(run, S, K, C, h, stall(), "lamp", 1));
-    if (sc === "lamps") atStall(() => rummage(run, K, C, h, stall(), 7));
-    if (sc === "finds") atStall(async () => (await rummage(run, K, C, h, stall(), 7)) && (await buy(run, S, K, C, h, stall(), "chair", 2)) && buy(run, S, K, C, h, stall(), "cage", 3));
-    if (sc === "mussels") {
-      tip(run, S, K, C, 2);
-      atHeap(async () => { C.pose(h.a, 8, facing(h.a.x, heap())); return C.wait(1500); });
-    }
-    if (sc === "heap") {
-      tip(run, S, K, C, 4);
-      atHeap(async () => {
-        C.pose(h.a, 10, facing(h.a.x, heap()));
-        if (!(await C.wait(1800))) return false;
+    const look = async (ms) => { C.pose(h.a, 10, d); return C.wait(ms); };
+    const beats = {
+      early: () => trade(), keen: () => trade(), lamps: () => trade(),
+      rummage: () => trade(["lamp", 1]), finds: () => trade(["chair", 2], ["cage", 3]),
+      mussels: async () => (await look(2600)) && (C.pose(h.a, 8, d), C.wait(900)),
+      heap: async () => {
+        if (!(await look(2200))) return false;
+        // so far up that the chair on her head sways
         const c = h.a.el.querySelector('[data-look="chair"]');
-        if (c) run.fx(c, [{ transform: "rotate(0)" }, { transform: "rotate(-14deg)" }, { transform: "rotate(8deg)" }, { transform: "rotate(0)" }], { duration: 700 });
-        return C.wait(2200);
-      });
-    }
-    if (sc === "home") atHeap(async () => { C.pose(h.a, 10, facing(h.a.x, heap())); return C.wait(2000); });
-    if (sc === "fold") {
-      (async () => {
-        for (let k = 1; k <= 2; k++) { if (!(await C.wait(2200))) return; K.packed = k; K.holder = 6; redraw(K.stallD); }
-        K.holder = 9; redraw(K.stallD);
-      })();
-      atStall(async () => { C.pose(h.a, 7, facing(h.a.x, stall())); return C.wait(2600); });
-    }
-    // no stop to make (no room): the stall changes all the same
-    if (!(await groupPass(C, lg, [h], { side, stops, stand: 9, slip: LOOKS.of(ctx).slip && !P.has && { frame: 5, min: 100 } }))) return;
-    await C.wait(1200);
+        if (c) run.fx(c, [0, -8, 6, -3, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 900 });
+        return (await C.wait(1600)) && (C.pose(h.a, 8, d), C.wait(900));
+      },
+      home: () => look(2400),
+      fold: async () => { C.pose(h.a, toStall ? 7 : 10, d); return (await C.wait(1600)) && (C.pose(h.a, 8, d), C.wait(1200)); },
+    };
+    if (sc === "mussels" || sc === "heap") tip(run, S, K, C, sc === "heap" ? 4 : 2);
+    if (sc === "fold" && toStall) pack(run, S, K, C, ctx, stall());
+    if (await visit(C, v, h, beats[sc], { slip: LOOKS.of(ctx).slip && !P.has && { frame: 5, min: 100 } })) await C.wait(1200);
   });
+}
+// Sunday dusk: the goods go into boxes, the trestle goes, and the stallholder
+// carries the last box off. The stall stays away while the scene repeats.
+async function pack(run, S, K, C, ctx, box) {
+  for (let k = 1; k <= 2; k++) {
+    K.holder = 6; redraw(K.stallD);
+    if (!(await C.wait(k === 1 ? 3000 : 1800))) return;
+    K.packed = k; K.holder = 9; redraw(K.stallD);
+    if (k === 2) K.folded = true;
+    if (!(await C.wait(700))) return;
+  }
+  const d = K.ends.stall, m = person(run, S, C, ctx, "holder"), c = box.card, y = box.y + box.h - 2;
+  C.place(m.a, d > 0 ? box.x + 41 : box.x + STALL_W - 41, y, d);
+  K.gone = true; redraw(K.stallD);
+  pin(m, S.box, 24, 22, "box");
+  pin(m, S.box, 24, 4, "box", 1);
+  // away from her, down off the end of the card
+  if (await C.walk(m.a, { c, y }, d > 0 ? Math.max(m.a.x, c.r - 16) : Math.min(m.a.x, c.l + 16))) {
+    await C.move(m.a.el, [{ ...C.at(m.a, m.a.x, y), opacity: 1 }, { ...C.at(m.a, m.a.x + d * 30, y + 26), opacity: 0 }], 600, "ease-in");
+  }
 }
 // no cards: along the bottom edge with what she has
 function stroll(run, S, K, ctx, side) {
@@ -532,16 +641,20 @@ function stroll(run, S, K, ctx, side) {
 
 async function play(run, ctx) {
   const S = sprites(), P = plan(ctx);
-  const K = run.bl || (run.bl = { terraceSet: new Set(), tableSet: new Set(), stallSet: new Set(), markSet: new Set(), n: 0 });
+  const K = run.bl || (run.bl = { terraceSet: new Set(), tableSet: new Set(), stallSet: new Set(), moreSet: new Set(), markSet: new Set(), loops: new Set(), ends: {}, n: 0 });
   K.n++;
-  Object.assign(K, { P, size: P.scene === "heap" ? 4 : P.scene === "mussels" ? 1 : P.heap, cook: P.scene === "heap" || P.scene === "mussels" ? 9 : 0, holder: P.wind >= 2 ? 11 : 9, sold: { lamp: P.has > 0, chair: P.has > 1, cage: P.has > 2 }, packed: 0, gone: false, boxes: 1 });
+  if (P.scene !== "fold") K.folded = false;
+  Object.assign(K, {
+    P, size: P.scene === "heap" ? 4 : P.scene === "mussels" ? 1 : P.heap, cook: P.scene === "heap" || P.scene === "mussels" ? 9 : 0, bowl: 0,
+    holder: P.wind >= 2 ? 11 : 9, sold: { lamp: P.has > 0, chair: P.has > 1, cage: P.has > 2 }, packed: 0, gone: false, boxes: (K.boxes || 0) % 3 || 1,
+  });
   if (!(await run.settle(1500))) return;
   refresh(run, K);
   decorate(run, S, K);
   if (!(await run.sleep(600))) return;
   const side = K.n % 2 ? 1 : -1;
   if (P.scene === "quiet") {
-    const lg = via(run, side, null);
+    const lg = via(run, side);
     await castPass(run, { side, legs: lg }, async (C) => {
       const h = hunterOf(run, S, C, ctx, P, 0);
       if (!lg) return C.stroll(h.a, side, 9000);
@@ -569,5 +682,5 @@ defineSeason({
     actor: { name: "the bargain hunter", select: '[data-sf-actor="hunter"]' },
     decor: { name: "the pavement stall", id: "stall", min: 1 },
   },
-  internals: { ART, BL_PAL, HEAPS, sceneOf, heapOf, plan },
+  internals: { ART, BL_PAL, HEAPS, sceneOf, heapOf, plan, standBy, REACH },
 });

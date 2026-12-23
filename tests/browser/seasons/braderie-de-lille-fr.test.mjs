@@ -1,12 +1,13 @@
-// Braderie de Lille on the mock dashboard: the Friday (chalk and boxes, a
-// first stall by lamplight), the Saturday (a floor lamp carried off, the pot
-// of mussels and the cone of chips, the first shells) and the Sunday (the
-// heap over the diners' heads, the hunter with all three things, the walk
-// home), rain, no cards and the real dates. Scrolling, dialogs and teardown:
-// the conformance suites.
+// Braderie de Lille on the mock dashboard: the Friday (chalk and boxes, the
+// first stalls by lamplight), the Saturday (the haggling and a floor lamp
+// carried off, the pot of mussels and the cone of chips, the first shells, the
+// stalls at night) and the Sunday (the heap over the diners' heads, the hunter
+// with all three things, the stall packed away, the walk home), that she never
+// stands or walks in front of the heap or the stall, rain, wind, no cards and
+// the real dates. Dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, DESKTOP, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -14,6 +15,50 @@ const ID = "braderie-de-lille-fr";
 const cfg = (pv, wx = {}) => ({ ...only(ID), seasonal_preview: pv, preview: { date: "2027-01-10", condition: "sunny", phase: "morning", temperature: 16, ...wx } });
 const opt = (pv, wx) => ({ mode: "window", cfg: cfg(pv, wx), timeout: 90000 });
 const carries = (p, what) => until(p, (w) => w.every((k) => document.querySelector(`#skyfolk-show [data-sf-actor="hunter"] [data-look="${k}"]`)), what, 40000);
+// In the page, on every frame for ms: what the hunter and all she carries
+// cover (more than 4 px each way) of the pictures k. → { over (the most, px²),
+// sides (of the first of them, that she stood at: -1 left, 1 right), poses
+// (the stallholder's frames), hid (his head behind something) }
+const watchHer = (p, k, ms) => p.evaluate(async ([k, ms]) => {
+  const R = (e) => e.getBoundingClientRect(), pics = (k) => ["stall", "heap", "table"].flatMap((id) => T.decor(id).flatMap((b) => [...b.querySelectorAll(`[data-k="${k}"]`)]));
+  const out = { over: 0, sides: [], poses: [], hid: 0 }, end = performance.now() + ms;
+  let last = null, since = 0;
+  while (performance.now() < end) {
+    await new Promise((r) => requestAnimationFrame(r));
+    const holder = pics("holder")[0], h = document.querySelector('#skyfolk-show [data-sf-actor="hunter"]');
+    if (holder) {
+      const f = Math.round(-new DOMMatrix(getComputedStyle(holder.querySelector("img")).transform).e / R(holder).width), q = R(holder);
+      if (!out.poses.includes(f)) out.poses.push(f);
+      for (let e = holder.nextElementSibling; e; e = e.nextElementSibling) if (e.dataset.k && e.dataset.k !== "holder") {
+        const s = q.width / holder.offsetWidth; // the stall growing in
+        const z = R(e), w = Math.min(z.right, q.left + 30 * s) - Math.max(z.left, q.left + 10 * s), v = Math.min(z.bottom, q.top + 18 * s) - Math.max(z.top, q.top);
+        if (w > 1 && v > 1) out.hid = Math.max(out.hid, Math.round(w * v));
+      }
+    }
+    if (!h || +getComputedStyle(h).opacity < 0.5) continue;
+    const things = pics(k).map(R), x = R(h).left + R(h).width / 2;
+    if (x !== last) { last = x; since = performance.now(); } else if (performance.now() - since > 700 && things[0]) {
+      const side = x < things[0].left ? -1 : x > things[0].right ? 1 : 0;
+      if (Math.abs(R(h).bottom - things[0].bottom) < 8 && !out.sides.includes(side)) out.sides.push(side);
+    }
+    for (const m of [h.querySelector(".fr"), ...h.querySelectorAll("[data-look]")].map(R)) for (const z of things) {
+      const w = Math.min(m.right, z.right) - Math.max(m.left, z.left), v = Math.min(m.bottom, z.bottom) - Math.max(m.top, z.top);
+      if (w > 4 && v > 4) out.over = Math.max(out.over, Math.round(w * v));
+    }
+  }
+  return out;
+}, [k, ms]);
+// In the page: how tall a frameHtml picture stands as drawn, px: from its top
+// painted row to its foot.
+const drawnTall = (p, id, k) => p.evaluate(([id, k]) => {
+  const el = T.decor(id)[0].querySelector(`[data-k="${k}"]`), img = el.querySelector("img"), c = document.createElement("canvas"), n = Math.round(img.width / el.offsetWidth);
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext("2d"), w = c.width / n, f = Math.round(-new DOMMatrix(getComputedStyle(img).transform).e / el.offsetWidth);
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(f * w, 0, w, c.height).data, top = d.findIndex((v, i) => i % 4 === 3 && v > 0);
+  const foot = el.getBoundingClientRect().bottom;
+  return { tall: (c.height - Math.floor(top / 4 / w)) * (el.offsetHeight / c.height), foot };
+}, [id, k]);
 const stallHas = (p, k) => p.evaluate((k) => T.decor("stall").some((b) => b.querySelector(`[data-k="${k}"]`)), k);
 
 describe("Braderie de Lille", () => {
@@ -23,8 +68,8 @@ describe("Braderie de Lille", () => {
     assert.equal(await p.evaluate(() => T.decor("stall").length + T.decor("heap").length), 0);
   }, opt(`${ID}:lead`));
 
-  h.test("Friday evening: a first stall by lamplight, the hunter with her pocket lamp", async (p) => {
-    await until(p, () => T.decor("stall").length === 1, null, 15000);
+  h.test("Friday evening: the first stalls by lamplight, the hunter with her pocket lamp", async (p) => {
+    await until(p, () => T.decor("stall").length === 2, null, 15000);
     await carries(p, ["torch"]);
     assert.equal(await p.evaluate(() => T.decor("heap").length), 0);
   }, opt(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: false }));
@@ -36,10 +81,28 @@ describe("Braderie de Lille", () => {
     assert.equal(await stallHas(p, "flamp"), false);
   }, opt(`${ID}:day`));
 
+  h.test("Saturday morning: he shrugs and smiles with his face free; she stands beside the stall, never in front of it", async (p) => {
+    await until(p, () => T.decor("stall").length === 1, null, 15000);
+    const r = await watchHer(p, "trestle", 24000);
+    assert.ok(r.poses.includes(7) && r.poses.includes(8), `his shrug (7) and smile (8): ${r.poses}`);
+    assert.equal(r.hid, 0, "nothing on the stall before his head");
+    assert.ok(r.sides.length && !r.sides.includes(0), `she stood beside it: ${r.sides}`);
+    // the frill of the cloth and her outstretched hand may touch
+    assert.ok(r.over <= 200, `covered ${r.over} px² of the trestle`);
+  }, opt(`${ID}:day`));
+
   h.test("Saturday afternoon: the pot and the cone on the table; the first shells by the door", async (p) => {
     await until(p, () => T.decor("table").some((b) => b.querySelector('[data-k="pot"]') && b.querySelector('[data-k="cone"]')), null, 15000);
     await until(p, () => T.decor("heap").some((b) => +b.dataset.size === 2), null, 30000);
+    const heap = await drawnTall(p, "heap", "shells"), diner = await drawnTall(p, "table", "diner");
+    assert.ok(heap.tall <= diner.tall, `still no higher than a diner: ${heap.tall}, ${diner.tall}`);
   }, opt(`${ID}:day`, { phase: "afternoon", rising: false }));
+
+  h.test("Saturday night: two stalls open by lamplight, the pot and the low heap", async (p) => {
+    await until(p, () => T.decor("stall").length === 2 && T.decor("table").length === 1 && T.decor("heap").some((b) => +b.dataset.size === 2), null, 15000);
+    assert.ok(await p.evaluate(() => T.decor("stall").every((b) => b.querySelector(".glow") && b.querySelector('[data-k="holder"]'))), "a lamp and a stallholder at each");
+    await carries(p, ["lamp"]);
+  }, opt(`${ID}:day`, { condition: "clear-night", phase: "night", rising: false }));
 
   h.test("Sunday morning: she takes the chair and the birdcage too", async (p) => {
     await until(p, () => T.decor("stall").length >= 1, null, 15000);
@@ -49,13 +112,37 @@ describe("Braderie de Lille", () => {
   h.test("Sunday afternoon: the heap stands far above the diners; she carries all three", async (p) => {
     await until(p, () => T.decor("heap").some((b) => +b.dataset.size === 4) && T.decor("table").length === 1, null, 15000);
     await carries(p, ["lamp", "chair", "cage"]);
-    const r = await p.evaluate(() => {
-      const box = (el) => el.getBoundingClientRect(), shells = box(T.decor("heap")[0].querySelector('[data-k="shells"]')), diner = box(T.decor("table")[0].querySelector('[data-k="diner"]'));
-      return { heapFoot: shells.bottom, dinerFoot: diner.bottom, dinerH: diner.height, heapBox: shells.height };
-    });
-    // the heap's picture is 80 px tall with its shells filling all but a few
-    assert.ok(Math.abs(r.heapFoot - r.dinerFoot) <= 4 && r.heapBox > r.dinerH * 2, JSON.stringify(r));
-  }, opt(`${ID}:day:1`, { phase: "afternoon", rising: false }));
+    const heap = await drawnTall(p, "heap", "shells"), diner = await drawnTall(p, "table", "diner");
+    assert.ok(Math.abs(heap.foot - diner.foot) <= 4 && heap.tall >= 1.9 * diner.tall, JSON.stringify([heap, diner]));
+  }, { ...opt(`${ID}:day:1`, { phase: "afternoon", rising: false }), query: { demo: "home" } });
+
+  for (const [name, demo, viewport] of [["1280", "home", DESKTOP], ["1280, the other dashboard", "outside", DESKTOP], ["390", "home", PHONE]]) {
+    h.test(`Sunday afternoon at ${name}: she stands beside the heap, and nothing of hers ever hides it`, async (p) => {
+      await until(p, () => T.decor("heap").length === 1, null, 15000);
+      const r = await watchHer(p, "shells", 24000);
+      assert.ok(r.sides.length && !r.sides.includes(0), JSON.stringify(r));
+      assert.equal(r.over, 0, JSON.stringify(r));
+    }, { ...opt(`${ID}:day:1`, { phase: "afternoon", rising: false }), query: { demo }, viewport });
+  }
+
+  h.test("the heap from both sides: left of it on one pass, right of it on the next, never in front", async (p) => {
+    await until(p, () => T.decor("heap").length === 1, null, 15000);
+    const r = await watchHer(p, "shells", 28000);
+    assert.deepEqual([r.sides.sort(), r.over], [[-1, 1], 0]);
+  }, { ...opt(`${ID}:day:1`, { condition: "clear-night", phase: "night", rising: false }), query: { demo: "home" } });
+
+  h.test("Sunday dusk: the stall is packed into boxes, taken away, and stays away; the heap stays", async (p) => {
+    await until(p, () => T.decor("stall").some((b) => b.querySelector('[data-k="trestle"]')), null, 15000);
+    await until(p, () => T.decor("stall").some((b) => b.querySelector('[data-k="packed"]') && !b.querySelector('[data-k="books"]')), null, 30000);
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="holder"] [data-look="box"]'), null, 30000);
+    const bare = () => T.decor("stall").every((b) => !b.querySelector("[data-k]"));
+    await until(p, bare, null, 15000);
+    // the next pass, at the heap
+    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="hunter"]'), null, 30000);
+    await carries(p, ["lamp", "chair", "cage"]);
+    assert.ok(await p.evaluate(bare), "no stall on the next pass");
+    assert.equal(await p.evaluate(() => T.decor("heap").length), 1);
+  }, opt(`${ID}:day:1`, { phase: "dusk", rising: false }));
 
   h.test("Sunday evening: no table and no stall; the heap stays and she walks home with everything", async (p) => {
     await until(p, () => T.decor("heap").length === 1, null, 15000);
@@ -68,6 +155,23 @@ describe("Braderie de Lille", () => {
     await carries(p, ["hat", "lamp"]);
     assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="hunter"] [data-look="umbrella"]')), false);
   }, opt(`${ID}:day:1`, { condition: "rainy", phase: "afternoon", rising: false }));
+
+  h.test("Sunday, wind: the pages and the cloth move, and the loops of replaced pictures are gone", async (p) => {
+    const loops = () => p.evaluate(() => [...sfTest.SHOW.run._a].filter((a) => a.effect && a.effect.getTiming().iterations === Infinity).map((a) => a.effect.target.isConnected));
+    await until(p, () => T.decor("stall").some((b) => b.querySelectorAll('[data-k="books"] img')[0].getAnimations().length === 1), null, 15000);
+    // through the haggling and both sales, each of which draws the stall again
+    await carries(p, ["lamp", "chair", "cage"]);
+    const all = await loops();
+    assert.ok(all.filter((on) => !on).length <= 6, `loops on pictures that are gone: ${all.filter((on) => !on).length} of ${all.length}`);
+  }, opt(`${ID}:day:1`, { condition: "windy" }));
+
+  h.test("a scroll in the middle of the tip: the cook stands easy again when the heap comes back", async (p) => {
+    const cook = () => { const e = T.decor("heap").map((b) => b.querySelector('[data-k="cook"]'))[0]; return e ? Math.round(-new DOMMatrix(getComputedStyle(e.querySelector("img")).transform).e / e.offsetWidth) : -1; };
+    await p.evaluate((f) => { window.__cook = eval(`(${f})`); }, cook.toString());
+    await until(p, () => __cook() === 10, null, 20000);
+    await p.evaluate(() => window.dispatchEvent(new Event("scroll")));
+    await until(p, () => __cook() === 9, null, 3000);
+  }, opt(`${ID}:day:1`, { phase: "afternoon", rising: false }));
 
   h.test("no cards: she strolls the bottom edge with what she has", async (p) => {
     const s = await until(p, () => {
