@@ -26,7 +26,7 @@ const MA_PAL = {
   ...PAL,
   H: "#241c1e", i: "#c4c6cc", m: "#7b3f6e", j: "#2f7f7a", z: "#d9762b", q: "#3d68a8", f: "#4c8a3f", c: "#c0392b", t: "#3a3a46", // hair, grey hair, plum, teal, orange, blue, green, red, trousers
   1: "#7a4c28", 2: "#9a6a3c", 3: "#f1e7ca", 4: "#cbb98f", 5: "#e8eef4", 6: "#8fa3ba", // wood, cloth and its fold, plate and its edge
-  A: "#e3a94c", B: "#b9732a", L: "#f8d690", F: "#5e2413", M: "#9a5a20", G: "#d5dde4", // cake top, side, rim, filling, pressed pattern; the knife
+  A: "#e3a94c", B: "#b9732a", L: "#f8d690", F: "#5e2413", G: "#d5dde4", // cake top, side, rim, filling; the knife
   R: "#d8342a", Q: "#8c201a", X: "#ff6a45", O: "#e07b1c", N: "#96500f", Z: "#ffab33", Y: "#c99c22", E: "#ffe36b", // lanterns: red, orange, yellow, dark then lit
   U: "#566f90", V: "#7d97b8", // the table's umbrella
 };
@@ -64,11 +64,11 @@ const PEOPLE = {
   grandparent: cast(ADULT, "i", "m", "t"), neighbour: cast(ADULT, "H", "j", "t"),
   kid0: cast(KID, "H", "c", "t"), kid1: cast(KID, "H", "q", "t"), kid2: cast(KID, "H", "f", "t"), kid3: cast(KID, "H", "z", "t"),
 };
-// Dark glasses on each frame's eye row, on the ringed sprite's grid.
-const shadesOf = (frames) => frames.map((f) => {
-  const g = Array.from({ length: f.length + 2 }, () => Array(f[0].length + 2).fill("."));
-  f.forEach((r, y) => { const x = r.indexOf("k"); if (x > 0) for (const v of [x - 1, x, x + 1]) g[y + 1][v + 1] = "k"; });
-  return g.map((r) => r.join(""));
+// Dark glasses on each frame's eye, found in the head's rows only (the
+// shoes are dark too), on the ringed sprite's grid.
+const shadesOf = (frames, head) => shadesOn(frames, (f) => {
+  for (let y = 0; y < head; y++) { const x = f[y].indexOf("k"); if (x > 0) return [y, x - 1, x + 1]; }
+  return null;
 });
 
 // Seated behind the table, facing out. Frames: level, head tipped up, a
@@ -80,13 +80,14 @@ const bust = (b) => [
   fr(b, { 4: "..sssssAA.", 5: "...ssssssA", 6: ".CCCCCCCss", 7: "CCCCCCCCCC", 9: "sCCCCCCCC.", 10: "sCCCCCCCC." }),
   fr(b, { 9: "CCssCCssCC", 10: "CCCCCCCCCC" }),
 ];
-const SEATS = { gp: tint(bust(BUST), { H: "i", C: "m" }), par: tint(bust(BUST), { H: "H", C: "j" }) };
+// (A, the wedge at the mouth, is kept: tint leaves out a letter its map does not name)
+const SEATS = { gp: tint(bust(BUST), { H: "i", C: "m", A: "A" }), par: tint(bust(BUST), { H: "H", C: "j", A: "A" }) };
 const KID_BUST = ["..HHHH..", ".HHHHHH.", ".HssssH.", ".skssks.", "..ssss..", ".CCCCCC.", "CCCCCCCC", "sCCCCCCs", ".CCCCCC.", ".CCCCCC."];
-SEATS.kid = tint([KID_BUST, fr(KID_BUST, { 1: ".HssssH.", 2: ".skssks." }), fr(KID_BUST, { 4: "..sssAA.", 5: ".CCCCCsA" })], { H: "H", C: "z" });
+SEATS.kid = tint([KID_BUST, fr(KID_BUST, { 1: ".HssssH.", 2: ".skssks." }), fr(KID_BUST, { 4: "..sssAA.", 5: ".CCCCCsA" })], { H: "H", C: "z", A: "A" });
 
 // The mooncake, seen a little from above: a low round cake with a scalloped
-// rim and a pressed flower of dots. Frames: whole, one cut, quartered, the
-// wedges eased apart, one wedge gone (to the child's place).
+// rim and a plain top. Frames: whole, one cut, quartered, the wedges eased
+// apart, one wedge gone (to the child's place).
 function cakeRows() {
   const W = 22, H = 10, inside = (x, y, cy) => ((x - 10.5) / 11) ** 2 + ((y - cy) / 3.6) ** 2 <= 1;
   return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => {
@@ -94,9 +95,8 @@ function cakeRows() {
     return inside(x, y, 4.5) || inside(x, y, 6) ? "B" : ".";
   }).join(""));
 }
-const FLOWER = [[10, 1], [11, 1], [10, 5], [11, 5], [6, 3], [7, 3], [14, 3], [15, 3], [8, 2], [13, 2], [8, 4], [13, 4], [10, 3], [11, 3]];
 const CAKE = (() => {
-  const base = dots(cakeRows(), FLOWER.map(([x, y]) => [x, y, "M"]));
+  const base = cakeRows();
   const place = (rows) => stamp(blank(26, 13), rows, 2, 1);
   const cutV = base.map((r) => r.split("").map((c, x) => (c !== "." && (x === 10 || x === 11) ? "F" : c)).join(""));
   const cutVH = cutV.map((r, y) => (y === 3 ? r.replace(/[^.]/g, "F") : r));
@@ -113,7 +113,7 @@ const CAKE = (() => {
   };
   return [place(base), place(cutV), place(cutVH), eased(false), eased(true)];
 })();
-const WEDGE = [".....AL.", "...AAAL.", ".AAMAAL.", "FFFFFFL.", "FFFFFFB."];
+const WEDGE = [".....AL.", "...AAAL.", ".AAAAAL.","FFFFFFL.", "FFFFFFB."];
 const PLATE = ["...55555555555555555555...", ".555555555555555555555555.", "55555555555555555555555555", "66555555555555555555555566", "..666666666666666666666...."].map((r) => r.slice(0, 26));
 const SAUCER = [".555555.", "55555555", ".666666."];
 const KNIFE = ["GGGGG111", "GGGG...."];
@@ -133,7 +133,6 @@ const CANOPY = Array.from({ length: 10 }, (_, y) => Array.from({ length: 52 }, (
   if (y === 9) return x % 8 < 3 ? "U" : ".";
   return d <= half ? (Math.floor(x / 8) % 2 ? "V" : "U") : ".";
 }).join(""));
-const FOLDED = [".1.", ".U.", "UVU", "UVU", "UVU", "UVU", "UVU", "UVU", "UVU", "UVU", ".U.", ".U.", ...Array(14).fill(".1.")];
 const SNOW = Array.from({ length: 34 }, (_, y) => Array.from({ length: 60 }, (_, x) => {
   if ((x <= 1 || x >= 58) && y === 0) return "n";
   if (y === (x > 14 && x < 46 ? 1 : 0) && x % 5 < 3) return "n";
@@ -162,10 +161,11 @@ const CARRY = {
 const MA = (frames, o = {}) => ({ frames, pal: MA_PAL, ...o });
 const ART = {
   ...Object.fromEntries(Object.entries(PEOPLE).flatMap(([k, f]) => [
-    [k, MA(f)], [`${k}Snow`, MA(snowTop(f, { rel: true }), { ring: false })], [`${k}Shades`, MA(shadesOf(f), { ring: false })],
+    [k, MA(f)], [`${k}Snow`, MA(snowTop(f, { rel: true }), { ring: false })], [`${k}Shades`, MA(shadesOf(f, k.startsWith("kid") ? 5 : 6), { ring: false })],
   ])),
-  gp: MA(SEATS.gp), par: MA(SEATS.par), kid: MA(SEATS.kid),
-  table: MA(TABLE), posts: MA([POSTS], { ring: false }), canopy: MA([CANOPY]), folded: MA([FOLDED]), snow: MA([SNOW], { ring: false }),
+  // the family at the table, and snow on their heads (outdoors)
+  ...Object.fromEntries(Object.entries(SEATS).flatMap(([k, f]) => [[k, MA(f)], [`${k}Snow`, MA(snowTop(f), { ring: false })]])),
+  table: MA(TABLE), posts: MA([POSTS], { ring: false }), canopy: MA([CANOPY]), snow: MA([SNOW], { ring: false }),
   cake: MA(CAKE), wedge: MA([WEDGE]), plate: MA([PLATE]), saucer: MA([SAUCER]), knife: MA([KNIFE]), hand: MA([HAND]), sweat: MA([DROP]), plates: MA([PLATES]),
   red: MA(HUNG.red), orange: MA(HUNG.orange), yellow: MA(HUNG.yellow),
   carryStar: MA(CARRY.star), carryRound: MA(CARRY.round), carryDrum: MA(CARRY.drum), carryTube: MA(CARRY.tube),
@@ -174,25 +174,28 @@ const sprites = lazyArt(ART);
 
 // ---- the plan (pure; the unit tests pin it down)
 const SCENE_NAMES = ["quiet", "lay", "try", "ready", "parade", "cut"];
-const kids = (n, lit) => ["carryStar", "carryRound", "carryDrum", "carryTube"].slice(0, n).map((lantern, i) => ({ who: `kid${i}`, name: "child", lantern, lit }));
+const child = (i, lantern, lit) => ({ who: `kid${i}`, name: "child", lantern, lit });
+const kids = (n, lit) => ["carryStar", "carryRound", "carryDrum", "carryTube"].slice(0, n).map((lantern, i) => child(i, lantern, lit));
 // The scene, the table's state as the sequence opens and who walks. st: what
-// the date has seen (cut: the wedges have been on view).
+// the date has seen (cut: the cut has been on view). What is done stays done
+// in every later scene: the cloth from dawn, the plates from the morning, the
+// cake from the afternoon. The family sits outdoors: in rain and in a storm
+// the umbrella is up over the table, in snow it lies on their heads too.
 function plan(ctx, st = {}) {
   const c = cell(ctx), scene = SCENE_NAMES[c], f = ctx.family;
   const lit = f === "fog" || (c > 0 && lampsLit(ctx));
   const cut = c === 5 && !!st.cut;
   const table = {
-    cloth: c > 0, plates: c === 2, cake: c < 3 ? 0 : cut ? 5 : 1, lit,
+    cloth: c > 0, plates: c >= 2, cake: c < 3 ? 0 : cut ? 5 : 1, lit,
     gp: c > 1, par: true, kid: c === 5,
-    canopy: f === "rain", folded: f === "storm", snow: f === "snow",
+    canopy: f === "rain" || f === "storm", snow: f === "snow",
     sweat: ctx.band === "hot" && f !== "rain" && f !== "storm" && f !== "snow", wind: windOf(ctx),
   };
-  const child = (lantern, i) => ({ who: `kid${i}`, name: "child", lantern, lit });
   const walk = [
     [{ who: "neighbour", name: "neighbour" }],
     [{ who: "grandparent", name: "grandparent", stack: true }],
-    [{ who: "neighbour", name: "neighbour", lantern: "carryRound", lit }, child("carryStar", 0)],
-    [{ who: "neighbour", name: "neighbour", lantern: "carryDrum", lit }, child("carryTube", 1)],
+    [{ who: "neighbour", name: "neighbour", lantern: "carryRound", lit }, child(0, "carryStar", lit)],
+    [{ who: "neighbour", name: "neighbour", lantern: "carryDrum", lit }, child(1, "carryTube", lit)],
     kids(4, lit),
     kids(3, lit),
   ][c];
@@ -204,23 +207,25 @@ function plan(ctx, st = {}) {
 const BOX = { w: 128, h: 72 };
 // layer → [sprite, x, y] in art pixels
 const LAYERS = [
-  ["canopy", "canopy", 5, 0], ["folded", "folded", 55, 3], ["posts", "posts", 1, 1],
+  ["canopy", "canopy", 5, 0], ["posts", "posts", 1, 1],
   ["l0", "red", 12, 2], ["l1", "orange", 28, 3], ["l2", "yellow", 45, 2],
   ["gp", "gp", 9, 12], ["par", "par", 26, 12], ["kid", "kid", 43, 15],
+  ["gpSnow", "gpSnow", 9, 12], ["parSnow", "parSnow", 26, 12], ["kidSnow", "kidSnow", 43, 15],
   ["table", "table", 5, 24], ["snow", "snow", 2, 1], ["saucerGp", "saucer", 9, 24], ["saucerKid", "saucer", 45, 24], ["plate", "plate", 17, 26], ["cake", "cake", 17, 19],
-  ["wedge", "wedge", 45, 23], ["knife", "knife", 45, 29], ["hand", "hand", 27, 17], ["sweatGp", "sweat", 19, 13], ["sweatPar", "sweat", 36, 13],
+  ["wedge", "wedge", 45, 23], ["knife", "knife", 45, 29], ["hand", "hand", 27, 19], ["sweatGp", "sweat", 19, 13], ["sweatPar", "sweat", 36, 13], ["sweatKid", "sweat", 51, 16],
 ];
+// The hand's place at each cut (art pixels along x): it slides from one to the other.
 const HAND_X = [27, 33];
 // What each layer shows for the state s: null (hidden) or its frame.
 function frameOf(id, s) {
   const on = (v, f = 0) => (v ? f : null);
   switch (id) {
-    case "canopy": case "folded": case "snow": return on(s[id]);
+    case "canopy": case "snow": return on(s[id]);
     case "posts": return 0;
     case "l0": case "l1": case "l2": return s.lit ? 1 : 0;
-    case "gp": return on(s.gp, s.gpF | 0);
-    case "par": return on(s.par, s.parF | 0);
-    case "kid": return on(s.kid, s.kidF | 0);
+    case "gp": case "gpSnow": return on(s.gp && (id === "gp" || s.snow), s.gpF | 0);
+    case "par": case "parSnow": return on(s.par && (id === "par" || s.snow), s.parF | 0);
+    case "kid": case "kidSnow": return on(s.kid && (id === "kid" || s.snow), s.kidF | 0);
     case "table": return s.cloth ? 1 : 0;
     case "saucerGp": return on(s.plates || s.cake >= 4);
     case "saucerKid": return on(s.plates || s.cake >= 4);
@@ -231,12 +236,14 @@ function frameOf(id, s) {
     case "hand": return on(s.hand);
     case "sweatGp": return on(s.sweat && s.gp);
     case "sweatPar": return on(s.sweat && s.par);
+    case "sweatKid": return on(s.sweat && s.kid);
     default: return null;
   }
 }
 function tableHtml(S) {
   const glows = [[12, 2], [28, 3], [45, 2]].map(([x, y], i) => steadyGlowHtml(26, x * 2 + 9, y * 2 + 10, { attrs: `data-glow="${i}"`, opacity: 0.85 })).join("");
-  return glows + LAYERS.map(([id, k, x, y]) => frameHtml(S[k], 0, x * 2, y * 2, { attrs: `data-l="${id}"`, style: id[0] === "l" && id.length === 2 ? "transform-origin:50% 0;" : "" })).join("");
+  const style = (id) => (id[0] === "l" && id.length === 2 ? "transform-origin:50% 0;" : id === "hand" ? "transition:transform .6s ease-in-out;" : "");
+  return glows + LAYERS.map(([id, k, x, y]) => frameHtml(S[k], 0, x * 2, y * 2, { attrs: `data-l="${id}"`, style: style(id) })).join("");
 }
 function showTable(el, s) {
   const S = sprites();
@@ -247,7 +254,7 @@ function showTable(el, s) {
     if (f == null) continue;
     setFrame(e, S[k], f);
     e.dataset.frame = f;
-    if (id === "hand") e.style.left = `${HAND_X[s.hand - 1] * 2}px`;
+    if (id === "hand") e.style.transform = `translateX(${(HAND_X[s.hand - 1] - HAND_X[0]) * 2}px)`;
     if (id.length === 2 && id[0] === "l" && e.dataset.wind !== String(s.wind)) {
       for (const a of e.getAnimations()) a.cancel();
       e.dataset.wind = String(s.wind);
@@ -277,9 +284,15 @@ function tableOn(run) {
     el.style.cssText = `position:absolute;left:16px;top:${innerHeight - BOX.h - 2}px;width:${BOX.w}px;height:${BOX.h}px`;
     el.innerHTML = tableHtml(S);
     run.stage.appendChild(el);
+    fadeIn({ el });
     return;
   }
-  if (M.fixed) { M.fixed.remove(); M.fixed = null; }
+  if (M.fixed) {
+    const old = M.fixed, gone = () => old.remove();
+    M.fixed = null;
+    delete old.dataset.maTable;
+    fadeOut(old).then(gone, gone);
+  }
   const alone = DECOR.forPass(run.owner).filter((k) => k.el !== c.el && k.room >= ROOM && k.width >= 172).length === 0;
   M.d = run.decorate({
     id: "table", zone: "centre-top", at: alone ? 0 : 0.5, inset: 4, sink: 2, w: BOX.w, h: BOX.h, pick: onCardEl(c.el), grow: fadeIn, leave: fadeOut,
@@ -401,18 +414,20 @@ async function walkers(run, ctx, p) {
   });
 }
 // The heart: the parent takes the small knife, cuts twice, lays it down, the
-// wedges ease apart and one goes to the child.
+// wedges ease apart and one goes to the child. The date has seen the cut the
+// moment the first one shows, so a scroll or the window's end after it never
+// brings the whole cake back: the next sequence shares the wedges.
 async function cutCake(run, D) {
   const step = async (patch, ms) => { setTable(run, patch); return run.sleep(ms); };
   if (!(await step({}, 700))) return false;
   if (!(await step({ parF: 3, hand: 1 }, 900))) return false;
-  if (!(await step({ cake: 2 }, 800))) return false;
+  setTable(run, { cake: 2 });
+  diaryMark(D, "cut");
+  if (!(await run.sleep(800))) return false;
   if (!(await step({ hand: 2 }, 800))) return false;
   if (!(await step({ cake: 3 }, 900))) return false;
   if (!(await step({ parF: 0, hand: 0, cake: 4 }, 900))) return false;
-  setTable(run, { cake: 5, kidF: 2 });
-  if (run.calm()) diaryMark(D, "cut");
-  return run.sleep(900);
+  return step({ cake: 5, kidF: 2 }, 900);
 }
 // Cut already: the wedges are shared.
 async function share(run) {
@@ -423,7 +438,8 @@ async function share(run) {
   setTable(run, { parF: 0 });
   return true;
 }
-// Breath at the table in a frost.
+// Breath at the table in a frost, at each seated mouth (px in the table's box).
+const MOUTHS = [["gp", 30, 34], ["par", 64, 34], ["kid", 96, 40]];
 function breathe(run, ctx, p) {
   if (ctx.band !== "freezing") return;
   const el = shown(run);
@@ -431,7 +447,7 @@ function breathe(run, ctx, p) {
   for (let t = 300; t < 6000; t += 1500) run.later(t, () => {
     const b = el.getBoundingClientRect();
     if (!b.width || !run.calm()) return;
-    for (const [on, x] of [[p.table.gp, 40], [p.table.par, 74]]) if (on) puff(run, b.left + x, b.top + 40, { n: 2, spread: 3, colour: "#eef3f8", dy: -3, fixed: !!run.ma.fixed });
+    for (const [who, x, y] of MOUTHS) if (p.table[who]) puff(run, b.left + x, b.top + y, { n: 2, spread: 3, colour: "#eef3f8", dy: -3, fixed: !!run.ma.fixed });
   });
 }
 

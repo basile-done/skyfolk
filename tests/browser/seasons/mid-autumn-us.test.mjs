@@ -59,9 +59,9 @@ describe(ID, () => {
     await seen(p, `${actor("child")} [data-look="lantern"][data-frame="0"]`);
   }, win(cfg("sunny", "morning", { rising: true })));
 
-  h.test("afternoon: the whole mooncake stands ready", async (p) => {
+  h.test("afternoon: the whole mooncake stands ready, the morning's plates still laid", async (p) => {
     const t = await table(p);
-    assert.deepEqual([t.cake, t.plate, t.kid], [0, 0, null]);
+    assert.deepEqual([t.cake, t.plate, t.kid, t.saucerGp, t.saucerKid], [0, 0, null, 0, 0]);
     await seen(p, actor("child"));
   }, win(cfg("partlycloudy", "afternoon")));
 
@@ -73,22 +73,26 @@ describe(ID, () => {
     assert.deepEqual(kinds, [["carryStar", "1"], ["carryRound", "1"], ["carryDrum", "1"], ["carryTube", "1"]]);
   }, win(cfg("sunny", "dusk", { rising: false })));
 
-  h.test("evening: the cake is cut, a wedge goes to the child, then the line; the cake stays cut", async (p) => {
+  h.test("evening: the cake is cut and marked as it shows, a wedge goes to the child, then the line; the cake stays cut", async (p) => {
     const t = await table(p);
     assert.equal(t.cake, 0);
     const got = await p.evaluate(async () => {
       const cakes = new Set(), t0 = performance.now();
-      let hand = false;
+      let hand = false, marked = null;
       const at = (l) => { const e = T.decor("table")[0].querySelector(`[data-l="${l}"]`); return e.style.display === "none" ? null : +e.dataset.frame; };
       while (performance.now() - t0 < 30000) {
-        cakes.add(at("cake"));
+        const c = at("cake");
+        // the moment the first cut is on view, the date has seen it
+        if (c === 1 && marked === null) marked = !!(wb.maDiary && wb.maDiary.st.cut);
+        cakes.add(c);
         hand = hand || at("hand") !== null;
         if (at("wedge") !== null) break;
         await T.sleep(50);
       }
-      return { cakes: [...cakes], hand, after: at("hand"), knife: at("knife") };
+      return { cakes: [...cakes], hand, marked, after: at("hand"), knife: at("knife") };
     });
     assert.deepEqual(got.cakes, [0, 1, 2, 3, 4]);
+    assert.equal(got.marked, true, "the cut is marked as it shows, not when the beat ends");
     assert.deepEqual([got.hand, got.after, got.knife], [true, null, 0]);
     await until(p, (s) => document.querySelectorAll(s).length === 3, actor("child"), 30000);
     await until(p, (s) => !document.querySelector(s), actor("child"), 40000);
@@ -106,7 +110,7 @@ describe(ID, () => {
 
   h.test("rain: an umbrella over the table and on the walkers", async (p) => {
     const t = await table(p);
-    assert.deepEqual([t.canopy, t.folded], [0, null]);
+    assert.equal(t.canopy, 0);
     await seen(p, `${actor("child")} [data-look="umbrella"]`);
   }, win(cfg("rainy", "dusk", { rising: false })));
 

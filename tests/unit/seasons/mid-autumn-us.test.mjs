@@ -57,6 +57,7 @@ describe("the story", () => {
   test("the cloth, the plates and then the cake, never back; lanterns lit from dusk", () => {
     const P = plans();
     assert.deepEqual(P.map((p) => p.table.cloth), [false, true, true, true, true, true]);
+    assert.deepEqual(P.map((p) => p.table.plates), [false, false, true, true, true, true]);
     assert.deepEqual(P.map((p) => p.table.cake), [0, 0, 0, 1, 1, 1]);
     assert.deepEqual(P.map((p) => p.table.lit), [false, false, false, false, true, true]);
     assert.deepEqual(P.map((p) => p.table.kid), [false, false, false, false, false, true]);
@@ -76,13 +77,26 @@ describe("the story", () => {
     assert.equal(eve.table.cake, 5);
     assert.equal(plans({}, { cut: true })[4].table.cake, 1, "the mark counts in the evening only");
   });
-  test("the weather: the umbrella over the table or folded, snow, sweat; the walkers stay", () => {
+  test("the weather: the umbrella over the table in rain and storm, snow, sweat; the walkers stay", () => {
     for (const family of FAMILIES) for (const band of BANDS) for (const p of plans({ family, band })) {
-      assert.equal(p.table.canopy, family === "rain");
-      assert.equal(p.table.folded, family === "storm");
+      assert.equal(p.table.canopy, family === "rain" || family === "storm");
       assert.equal(p.table.snow, family === "snow");
       assert.equal(p.table.sweat, band === "hot" && !["rain", "storm", "snow"].includes(family));
       assert.ok(p.walk.length >= 1);
+    }
+  });
+  test("outdoors at the table: snow on every seated head in snow, following its frame, and none otherwise", () => {
+    for (const family of FAMILIES) for (const s of plans({ family }, { cut: true }).map((p) => p.table)) {
+      for (const who of ["gp", "par", "kid"]) for (const f of [0, 1, 2]) {
+        const st = { ...s, [`${who}F`]: f }, snow = I.frameOf(`${who}Snow`, st);
+        assert.equal(snow, family === "snow" && st[who] ? f : null, `${family} ${who} ${f}`);
+        if (snow != null) assert.equal(snow, I.frameOf(who, st));
+      }
+    }
+    // the strip sits on the head: white only in the bust's top rows
+    for (const who of ["gp", "par", "kid"]) for (const f of I.ART[`${who}Snow`].frames) {
+      assert.ok(f.slice(0, 6).join("").includes("n"));
+      assert.ok(!f.slice(6).join("").includes("n"));
     }
   });
 });
@@ -122,6 +136,20 @@ describe("the pictures", () => {
       assert.ok(f.length > I.LOOK && f.length > I.STAND);
       assert.notDeepEqual(f[I.LOOK], f[I.STAND]);
     }
+  });
+  test("no mark on the cake or its wedge: only its top, rim, side and filling", () => {
+    for (const f of [...I.CAKE, I.ART.wedge.frames[0]]) assert.match(f.join(""), /^[.ABFL]*$/);
+    assert.equal(I.MA_PAL.M, undefined);
+  });
+  test("the wedge at the mouth is drawn in every seated figure", () => {
+    for (const k of ["gp", "par", "kid"]) assert.ok(I.ART[k].frames[2].join("").includes("A"), k);
+  });
+  test("dark glasses on the eyes only, never on the shoes", () => {
+    for (const [k, frames] of Object.entries(I.PEOPLE)) I.ART[`${k}Shades`].frames.forEach((g, i) => {
+      const rows = g.map((r, y) => (r.includes("k") ? y : -1)).filter((y) => y >= 0);
+      assert.equal(rows.length, 1, `${k} ${i}`);
+      assert.ok(rows[0] <= 6 && frames[i][rows[0] - 1].includes("k"), `${k} ${i}: at the eye`);
+    });
   });
   test("the cake: cut lines, then wedges apart, then one gone", () => {
     const filling = (f) => I.CAKE[f].join("").split("F").length - 1;
