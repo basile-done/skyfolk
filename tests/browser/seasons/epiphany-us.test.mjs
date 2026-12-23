@@ -49,7 +49,7 @@ describe(ID, () => {
     assert.equal(held.at(-1) - held[0] + 1, held.length, "and holds it until the scene fades");
     // it goes under the front waves, from the side, in front of the back ones
     const pos = cross.map((i) => rows[i].all.cross[0]), z = await p.evaluate(() => [...document.querySelectorAll("#skyfolk-show .ep-water")].map((e) => +e.style.zIndex));
-    assert.ok(pos[0][0] > pos.at(-1)[0] + 50, "a low arc from the side");
+    assert.ok(pos[0][0] > pos.at(-1)[0] + 20 && pos[0][1] < pos.at(-1)[1] - 80, "a low arc from above");
     assert.ok(pos.at(-1)[1] >= -30, `under the front waves at the end (its top ${pos.at(-1)[1]} px from the bottom of the screen)`);
     assert.ok(z[0] < pos.at(-1)[4] && pos.at(-1)[4] < z[1], "between the back and the front waves");
     // every boy moves towards the place where it went in
@@ -58,6 +58,9 @@ describe(ID, () => {
     const last = wet.at(-1).all.diver.map((d) => Math.abs(d[0]));
     last.forEach((x, i) => assert.ok(x < from[i] - 15, `boy ${i}: from ${from[i]} to ${x} px from the place`));
     assert.equal(await count(p, "row"), 2);
+    // the dive is the longest thing on view so far, the finder most of it
+    const span = (name) => { const t = rows.filter((r) => n(r, name)).map((r) => r.t); return t.at(-1) - t[0]; };
+    assert.ok(span("finder") > 12000 && span("finder") > span("bearer"), `the finder ${span("finder")} ms, the dove bearer ${span("bearer")} ms`);
   }, { mode: "window", cfg: on({ phase: "afternoon" }), timeout: 150000 });
 
   h.test("the white dove rises from the young woman's hands, clear of her, and is gone in the air", async (p) => {
@@ -115,6 +118,63 @@ describe(ID, () => {
     await until(p, (src) => { const q = eval(src)(); return q.on > 0.99 && (q.bottom <= q.strip[0] || q.top >= q.strip[1]); }, `(${lie})`, 5000);
     assert.ok(await p.evaluate(() => boat0.isConnected), "the scene went on, not over again");
   }, { mode: "window", viewport: { width: 1280, height: 560 }, cfg: on({ phase: "morning" }), query: { above: "16" }, timeout: 90000 });
+
+  h.test("a low weather strip that moves 1 px takes the water with it; one a card pushes up is left without a scroll; the man walks on", async (p) => {
+    await until(p, (s) => document.querySelectorAll(s).length === 2, actor("sponge"), WAIT);
+    await until(p, () => +getComputedStyle(document.querySelector("#skyfolk-show .ep-bayou")).opacity > 0.99);
+    const walks = () => p.evaluate(async (s) => {
+      const x = () => Math.round(__rect(document.querySelector(s)).left), x0 = x(), t0 = performance.now();
+      while (performance.now() - t0 < 25000) { if (Math.abs(x() - x0) > 20) return true; await T.sleep(100); }
+      return false;
+    }, actor("folk"));
+    const a = await p.evaluate(lie);
+    await p.evaluate(() => scrollBy(0, 1));
+    await until(p, (src) => { const q = eval(src)(); return q.on > 0.99 && q.bottom <= q.strip[0]; }, `(${lie})`, 5000);
+    const b = await p.evaluate(lie);
+    assert.equal(b.strip[0], a.strip[0] - 1);
+    // past the sequence he was in, he must start another
+    await p.evaluate(() => T.sleep(15000));
+    assert.ok(await walks(), "after 1 px of scrolling the scene goes on");
+    await p.evaluate(() => { wb.style.position = "relative"; wb.style.top = "-30px"; });
+    await until(p, (src) => { const q = eval(src)(); return q.on > 0.99 && q.bottom <= q.strip[0]; }, `(${lie})`, 5000);
+    const c = await p.evaluate(lie);
+    assert.ok(c.strip[0] <= b.strip[0] - 29 && c.bottom > c.strip[0] - 6, `clear of the strip again: ${JSON.stringify(c)}`);
+  }, { mode: "window", viewport: { width: 1280, height: 560 }, cfg: on({ phase: "morning" }), query: { above: "16" }, timeout: 120000 });
+
+  h.test("a short screen: no figure of the afternoon reaches into the weather strip; the dove waits for a taller one", async (p) => {
+    const bottom = await p.evaluate(() => Math.ceil(__rect(wb.shadowRoot.querySelector("ha-card")).bottom));
+    await p.setViewportSize({ width: 1280, height: bottom + 124 });
+    const r = await p.evaluate(() => new Promise((done) => {
+      const out = { worst: Infinity, dove: 0, held: 0 }, t0 = performance.now();
+      const tick = () => {
+        const s = __rect(wb.shadowRoot.querySelector("ha-card"));
+        for (const e of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
+          if (+getComputedStyle(e).opacity < 0.2 || +getComputedStyle(e.closest(".ep-bayou")).opacity < 0.2) continue;
+          out.worst = Math.min(out.worst, __rect(e).top - s.bottom);
+          if (e.dataset.sfActor === "dove") out.dove++;
+          if (e.dataset.sfActor === "finder") out.held++;
+        }
+        if (out.held > 60 || performance.now() - t0 > 60000) done(out); else requestAnimationFrame(tick);
+      };
+      tick();
+    }));
+    assert.ok(r.worst >= 0, `the highest figure ${r.worst} px under the strip`);
+    assert.ok(r.held > 60, "the dive plays");
+    assert.equal(r.dove, 0);
+  }, { mode: "window", viewport: { width: 1280, height: 330 }, cfg: on({ phase: "afternoon" }), timeout: 90000 });
+
+  h.test("rain, then dusk, over the evening scene: only what they change fades; the boats, the dock and the people stay", async (p) => {
+    await until(p, (s) => document.querySelectorAll(s).length === 2, actor("sponge"), WAIT);
+    const looks = '#skyfolk-show [data-look="umbrella"]';
+    await p.evaluate(() => { window.kept = [...document.querySelectorAll("#skyfolk-show [data-sf-actor], #skyfolk-show .ep-dock")]; });
+    assert.equal(await p.locator(looks).count(), 0);
+    const cfg = (extra) => wb.setPreview({ date: "2027-01-06", ...extra });
+    await p.evaluate(cfg, { condition: "rainy", phase: "dusk" });
+    await until(p, (s) => document.querySelectorAll(s).length === 2, looks, 30000);
+    await p.evaluate(cfg, { condition: "snowy", phase: "night", rising: false });
+    await until(p, (s) => !document.querySelector(s) && document.querySelectorAll('#skyfolk-show [data-look="snow"]').length === 5, looks, 30000);
+    assert.ok(await p.evaluate(() => kept.length === 7 && kept.every((e) => e.isConnected && +getComputedStyle(e).opacity > 0.99)), "nobody was drawn anew");
+  }, { mode: "window", cfg: on({ phase: "dusk", condition: "cloudy" }), timeout: 90000 });
 
   const fits = ([s, k]) => { const r = [...document.querySelectorAll(s)].map((e) => __rect(e)), w = __rect(document.querySelector("#skyfolk-show .ep-water")); return r.length === k && r.every((q) => q.left >= 0 && q.right <= innerWidth && q.bottom > innerHeight - 40 && q.bottom < innerHeight + 10) && Math.abs(w.bottom - innerHeight) < 1 && w.width === innerWidth; };
   h.test("a turned phone and a browser bar that folds: the same boats, on the bottom of the new screen", async (p) => {

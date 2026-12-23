@@ -71,12 +71,35 @@ describe("the story", () => {
     assert.deepEqual(I.frameOfScreen(800, { top: 700, bottom: 780 }), { lift: 102, top: 58 });
     assert.equal(I.frameOfScreen(220, { top: 100, bottom: 160 }), null);
   });
+  test("every scene says how much height it needs, and every list of scenes has one for the least room there is", () => {
+    // sprites are drawn at 2 px a pixel, with an outline of one all round
+    const h = (k) => (I.ART[k].frames[0].length + (I.ART[k].ring === false ? 0 : 2)) * 2, water = h("waterFront") - 1, deck = water + 20;
+    const least = {
+      boats: Math.max(water - 6 + h("sponge"), deck - 2 + h("folk0") + 16), // the umbrella's top
+      dove: deck + 30 + h("dove") + 20, // from her hands, and a climb that can be seen
+      dive: Math.max(water + 60 + h("cross"), water + 8 + 40 + h("boy0")),
+      docks: deck - 2 + h("lamp"), daybreak: water - 6 + h("sponge"), lamps: deck - 2 + h("lamp"), night: deck - 2 + h("lamp"),
+    };
+    assert.deepEqual(Object.keys(least).sort(), Object.keys(I.SCENES).sort());
+    for (const [k, px] of Object.entries(least)) assert.ok(I.SCENES[k].needs >= px, `${k} needs ${px} px, says ${I.SCENES[k].needs}`);
+    for (const [phase, rising] of CELLS) for (const noon of [false, true]) {
+      const list = I.sceneOf(ctx({ phase, rising, noon }));
+      assert.ok(list.some((s) => I.SCENES[s].needs <= (noon ? 108 : I.NEED_H)), `${list}`);
+    }
+    // the room frameOfScreen grants is never less than NEED_H
+    for (let b = 60; b < 800; b++) for (const strip of [{ top: b - 36, bottom: b }, { top: b, bottom: b + 36.5 }]) {
+      const F = I.frameOfScreen(800, strip);
+      if (F) assert.ok(800 - F.lift - F.top >= I.NEED_H, `${JSON.stringify(strip)}: ${JSON.stringify(F)}`);
+    }
+  });
 });
 
 describe("the dive", () => {
   test("the cross comes down on a low arc from the side, falling faster and faster, to under the waves", () => {
     const at = Array.from({ length: 25 }, (_, i) => I.crossAt(i / 24, 108)), top = at.findIndex((p) => p.up === Math.max(...at.map((q) => q.up)));
-    assert.ok(at[0].x > 60 && at[24].x === 0, "from the side to the place where it goes in");
+    assert.ok(at[0].x > 20 && at[24].x === 0, "a little from the side to the place where it goes in");
+    assert.equal(top, 0, "already falling when it is first seen");
+    for (const p of at) for (const b of I.BOYS_AT) assert.ok(Math.abs(b.x - p.x) > 60, `clear of every boy: ${p.x} and ${b.x}`);
     assert.ok(at[24].up <= -26, "under the front waves, not left on them");
     const falls = at.slice(top + 1).map((p, i) => at[top + i].up - p.up);
     for (let i = 1; i < falls.length; i++) assert.ok(falls[i] > falls[i - 1] && falls[i] < falls[i - 1] + 2, `an even fall: ${falls.map((v) => v.toFixed(1))}`);
@@ -93,6 +116,24 @@ describe("the dive", () => {
 });
 
 describe("the sprites", () => {
+  test("the boys come up side by side: three heads on one side, two and the finder on the other", () => {
+    const own = I.BOYS_AT.filter((b) => b.side === Math.sign(I.FINDER_X)).length, right = I.HEADS_X.filter((x) => Math.sign(x) === Math.sign(I.FINDER_X)).length;
+    assert.deepEqual([right, I.HEADS_X.length - right], [own - 1, 3]);
+    const all = [...I.HEADS_X.map((x) => [x, 28]), [I.FINDER_X, 36]].sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < all.length; i++) assert.ok(all[i][0] - all[i - 1][0] >= (all[i][1] + all[i - 1][1]) / 2 - 2, `${all[i - 1]} and ${all[i]}`);
+  });
+  test("the dove bearer: her robe is one dark cloth up to the neck, no collar, no trim", () => {
+    for (const rows of [0, 1, 2].map(I.bearer)) {
+      const neck = rows.findIndex((r) => /RRR/.test(r.slice(3, 9)));
+      assert.equal(neck, 8, "the robe begins at her neck");
+      const robe = new Set(rows.slice(neck).map((r) => r.slice(3, 9)).join(""));
+      for (const ch of robe) assert.ok(".Rqsjk".includes(ch), `${ch} on her robe`);
+      assert.ok(rows.join("").includes("j"), "her hair shows");
+    }
+  });
+  test("a note shows on a white card", () => {
+    assert.ok(!/[nw]/.test(I.ART.note.frames[0].join("")));
+  });
   test("the cross is plain: two pale bars and nothing else, in flight and in the finder's hand", () => {
     const own = [...new Set(I.crossArt().join("").replace(/[.o]/g, ""))].sort();
     assert.deepEqual(own, ["T", "t"]);
@@ -117,16 +158,28 @@ describe("the sprites", () => {
     assert.ok(hair);
     for (const k of ["boy0", "boy1", "boy2", "head0", "head1", "head2", "folk0", "folk1", "folk2", "folk3"]) for (const f of I.ART[k].frames) assert.ok(f.join("").includes("h"), k);
   });
-  test("snow on a boat has an edge that shows on a white card", () => {
-    for (const k of ["spongeSnow", "rowSnow"]) {
-      const rows = I.ART[k].frames[0];
-      for (let x = 0; x < rows[0].length; x++) { const y = rows.findIndex((r) => r[x] !== "."); if (y >= 0) assert.equal(rows[y][x], "B", `${k}, column ${x}`); }
+  test("snow lies on the thing: on the boat's own pixels with a shaded underside, none on the bare mast; on the dock's planks", () => {
+    for (const [k, boat] of [["spongeSnow", "sponge"], ["rowSnow", "row"]]) {
+      const rows = I.ART[k].frames[0], hull = I.ART[boat].frames[0];
+      let n = 0;
+      for (let x = 0; x < rows[0].length; x++) {
+        const ys = rows.flatMap((r, y) => (r[x] !== "." ? [y] : []));
+        if (!ys.length) continue;
+        n++;
+        for (const y of ys) assert.notEqual(hull[y - 1]?.[x - 1] ?? ".", ".", `${k}: ${x}, ${y} lies on nothing`);
+        if (ys.length > 1) assert.equal(rows[ys.at(-1)][x], "B", `${k}, column ${x}: its underside`);
+      }
+      assert.ok(n > 25, `${k}: ${n} columns`);
     }
+    const mast = I.SPONGE[8].search(/[^.]/) + 1;
+    assert.ok(I.ART.spongeSnow.frames[0].every((r) => r[mast] === "."), "the mast stays bare");
+    const dock = I.ART.dockSnow.frames[0];
+    for (let x = 0; x < 16; x++) { const col = dock.map((r) => r[x]).join("").replace(/\.+$/, ""); assert.match(col, /^BW+B$/, `column ${x}: an edge, snow, its underside, no gap`); }
   });
-  test("three wing beats of the dove, three states of the bearer, four of a boy", () => {
+  test("three wing beats of the dove, three states of the bearer, five of a boy", () => {
     assert.equal(I.ART.dove.frames.length, 3);
     assert.equal(I.ART.bearer.frames.length, 3);
-    assert.equal(I.BOYS.length, 4);
-    assert.equal(new Set(I.BOYS.map((f) => f.join())).size, 4);
+    assert.equal(I.BOYS.length, 5);
+    assert.equal(new Set(I.BOYS.map((f) => f.join())).size, 5);
   });
 });

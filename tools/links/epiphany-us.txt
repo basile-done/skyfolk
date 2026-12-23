@@ -2,15 +2,15 @@
 6 Jan, dawn: the dock at daybreak | epiphany-us:day,partlycloudy,dawn,cool,9
 6 Jan, morning: sponge boats at the dock | epiphany-us:day,sunny,morning,mild,16
 6 Jan, after solar noon: the dove rises, then the dive, in turns | epiphany-us:day,sunny,afternoon,noon,mild,18
-6 Jan, afternoon: the dove, the dive and the cross held high, then food and music on the docks (after about 35 s) | epiphany-us:day,sunny,afternoon,mild,18
-6 Jan, rain: the dove and the dive in rain, then umbrellas on the docks | epiphany-us:day,rainy,afternoon,mild,14
+6 Jan, afternoon: the dove, the dive and the cross held high, then food and music on the docks (after about 45 s) | epiphany-us:day,sunny,afternoon,mild,18
+6 Jan, rain: the dove and the dive in rain, then umbrellas on the docks (after about 45 s) | epiphany-us:day,rainy,afternoon,mild,14
 6 Jan, snow: sponge boats in snow | epiphany-us:day,snowy,morning,freezing,-6
 6 Jan, fog: sponge boats in fog | epiphany-us:day,fog,morning,cold,3
 6 Jan, storm: the dive in a storm | epiphany-us:day,lightning-rainy,afternoon,cool,10
 6 Jan, dusk: lamps by the water | epiphany-us:day,cloudy,dusk,mild,14
 6 Jan, evening: lamps by the water | epiphany-us:day,clear-night,night,cool,10
-6 Jan, snow: the dove, the dive and the docks in snow | epiphany-us:day,snowy,afternoon,freezing,-4
-6 Jan, heat: the docks on a hot afternoon | epiphany-us:day,sunny,afternoon,hot,34
+6 Jan, snow: the dove and the dive, then the docks in snow (after about 45 s) | epiphany-us:day,snowy,afternoon,freezing,-4
+6 Jan, heat: the dove and the dive, then the docks in heat (after about 45 s) | epiphany-us:day,sunny,afternoon,hot,34
 6 Jan, wind: the dive on rougher water | epiphany-us:day,windy,afternoon,mild,17
 6 Jan, polar night: the dove and the dive in the hour after solar noon | epiphany-us:day,cloudy,night,noon,freezing,-9
 6 Jan, fog in the evening: dark water, lamps lit | epiphany-us:day,fog,night,cold,5
