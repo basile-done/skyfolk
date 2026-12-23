@@ -5,7 +5,7 @@
 // no year's colours, no name and no words anywhere. The fire is steady: its
 // frames differ by a pixel or two and step slowly, its glow is held still,
 // its states change by slow cross-fades. Nobody is on the ship when a torch
-// comes near it: the chief steps down first, and the ring stands well back.
+// comes near it: the chief steps down first, and the ring stands clear of it.
 //
 // What the evening has seen is kept (the diary): the procession, the burning,
 // how often the blaze and then the halls were watched. The evening tells them
@@ -26,8 +26,9 @@ const UH_PAL = {
 
 // One person facing right. o: coat, cloak, hat ("helm", "cap", "hood",
 // "bare"), hatc, legs (0..3 walk, 4 jump, 5 slip, 6 stand), arm ("down",
-// "torch", "up", "shield", "pull": a hand on the rope over the shoulder), stream (cloak in the wind), lean (the flame), v
-// (the flame's frame), kid.
+// "torch", "up", "shield", "pull": a hand on the rope over the shoulder), stream
+// (cloak in the wind), lean (the flame: 1 streams back, -1 forward, for one
+// who faces the way the wind blows), v (the flame's frame), kid.
 function figure(o) {
   const kid = !!o.kid, W = kid ? 14 : 16, H = kid ? 22 : 28, T = kid ? 7 : 8;
   const g = grid(W, H), [P, Hl, V] = pen(g);
@@ -83,6 +84,8 @@ function figure(o) {
     Hl(px0 - 1, px0 + 1, head, "A"); Hl(px0 - 2, px0 + 2, head - 1, "E");
     if (!lean) {
       Hl(px0 - 2, px0 + 2, head - 2, "E"); Hl(px0 - 1, px0 + 1, head - 3, "E"); Hl(px0 - 1, px0 + 1, head - 1, "F"); Hl(px0 - 1, px0 + 1, head - 2, "F"); P(px0, head - 3, "F"); P(px0, head - 4, "E"); P(px0 + (v ? 1 : 0), head - 5, "E");
+    } else if (lean < 0) {
+      Hl(px0 - 1, px0 + 2, head - 2, "E"); Hl(px0, px0 + 1, head - 1, "F"); Hl(px0, px0 + 1, head - 2, "F"); Hl(px0, px0 + 2, head - 3, "E"); P(px0 + 1, head - 3, "F"); Hl(px0 + 1, px0 + 2, head - 4, "E"); if (v) P(px0 + 2, head - 5, "E");
     } else {
       // the flame streams back in the wind
       Hl(px0 - 3, px0 + 1, head - 2, "E"); Hl(px0 - 1, px0, head - 1, "F"); Hl(px0 - 2, px0, head - 2, "F"); Hl(px0 - 4, px0 + 1, head - 3, "E"); Hl(px0 - 2, px0 - 1, head - 3, "F"); Hl(px0 - 5 - v, px0 - 1, head - 4, "E");
@@ -91,11 +94,11 @@ function figure(o) {
   return out(g);
 }
 const WALK = [0, 1, 2, 3];
-// A sheet: 0-3 walk, 4 jump, 5 slip, 6 stand, 7 arm raised, 8 stand with
-// empty hands, 9 raised with empty hands.
+// A sheet: 0-3 walk, 4 jump, 5 slip, 6 stand, 7 an empty hand raised, 8 stand
+// with empty hands.
 function sheet(o) {
   const arm = o.arm || "down", one = (legs, a, v) => figure({ ...o, legs, arm: a, v });
-  return [...WALK.map((l) => one(l, arm, l > 1 ? 1 : 0)), one(4, arm, 0), one(5, arm, 0), one(6, arm, 0), one(6, "up", 0), one(6, "down", 0), one(6, "up", 0)];
+  return [...WALK.map((l) => one(l, arm, l > 1 ? 1 : 0)), one(4, arm, 0), one(5, arm, 0), one(6, arm, 0), one(6, "up", 0), one(6, "down", 0)];
 }
 const FOLK = {
   squad: { coat: "T", cloak: "C", hat: "helm", beard: true },
@@ -180,21 +183,21 @@ function charredShip(g, oy) {
   }
   wheels(g, oy, 0, true);
 }
-// The galley on the move, the chief at the helm (crew) or nobody.
-function ship(turn, crew) {
+// The galley on the move, the chief at the helm.
+function ship(turn) {
   const g = grid(60, 34);
-  if (crew) {
-    // the chief behind the gunwale, at the stern: head, shoulders, red cloak
-    const man = figure({ ...FOLK.chief, arm: "down" }).map((r) => r.slice(1, -1)).slice(1, 24);
-    man.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, 12 + x, y - 4, ch); }));
-  }
+  // the chief behind the gunwale, at the stern: head, shoulders, red cloak
+  const man = figure({ ...FOLK.chief, arm: "down" }).map((r) => r.slice(1, -1)).slice(1, 24);
+  man.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, 12 + x, y - 4, ch); }));
   prowStern(g, 0);
   hull(g, 0);
   wheels(g, 0, turn);
   return out(g);
 }
-const GALLEY = [ship(0, true), ship(1, true)];
-const SHIP_EMPTY = [ship(0, false), ship(1, false)];
+// Two frames roll it; the frames a figure jumps, slips and stands in (4 to 6)
+// show it at rest, so that it is there whatever pose the toolkit asks for.
+const rolling = (a, b) => [a, b, a, b, a, a, a];
+const GALLEY = rolling(ship(0), ship(1));
 // The galley at the burning place, with room above for the fire: 0 waiting,
 // 1 catching, 2-3 burning (two frames a pixel apart), 4 embers.
 const OY = 16;
@@ -247,7 +250,7 @@ function peerie(turn) {
   }
   return out(g);
 }
-const PEERIE = [peerie(0), peerie(1)];
+const PEERIE = rolling(peerie(0), peerie(1));
 
 // The tall painted board: a picture of the show's own (a longship on the sea
 // under hills and a low sun) and a plain painted panel, no writing.
@@ -297,6 +300,8 @@ const SHEETS = Object.fromEntries(Object.keys(FOLK).flatMap((k) => {
   const wet = { ...o, hat: o.hat === "helm" ? "helm" : "hood" };
   return [
     [k, sheet(o)], [`${k}Wind`, sheet({ ...o, stream: true, lean: 1 })],
+    // facing the way the wind blows: the flame leans ahead, the cloak hangs
+    ...(o.arm === "torch" ? [[`${k}Lee`, sheet({ ...o, lean: -1 })]] : []),
     [`${k}Wet`, sheet(wet)], [`${k}Bare`, sheet(plain)],
     // an onlooker holding an umbrella up, a hand beside the head
     ...(BROLLY.includes(k) ? [[`${k}Brolly`, sheet({ ...o, arm: "up" }).map((f, i, all) => (i === 8 ? all[7] : f))]] : []),
@@ -343,8 +348,10 @@ function stageOf(ctx, st = {}, place = true) {
   };
 }
 // Which sheet a figure wears: hooded in the rain (squads keep their
-// helmets), the cloak and flame streaming in wind.
-const sheetOf = (who, P) => `${who}${P.windy ? "Wind" : P.wet ? "Wet" : ""}`;
+// helmets), the cloak and flame streaming in wind. The wind blows to the left
+// of the screen for everyone: into the face of those who face right (1), and
+// from behind on those who face left (-1), whose picture is turned round.
+const sheetOf = (who, P, face = 1) => `${who}${P.windy ? (face < 0 ? "Lee" : "Wind") : P.wet ? "Wet" : ""}`;
 // The places round the ship: n a side at most, `step` apart, from the hull's
 // half width plus the gap outwards, between lo and hi, where ok(x) (a card
 // under the feet).
@@ -370,14 +377,19 @@ const GAP = 40;
 const clearOf = (s, b) => !s || b.l - s.r >= GAP || s.l - b.r >= GAP || b.t - s.b >= GAP || s.t - b.b >= 3 * GAP;
 // Where a hall w × h stands on card c (left, width, top) away from the ship:
 // { at, slide } (a place along the card, and whether it may move along it),
-// or null when no place on the card is clear.
-function hallPlace(c, s, w, h, inset = 8) {
+// or null when no place on the card is clear. On the ship's side of the town
+// it leaves `beside` px at the card's end for the walkers, when there is room.
+function hallPlace(c, s, w, h, inset = 8, beside = 56) {
   const y = { t: c.top - h, b: c.top }, spot = (at) => { const x = Math.min(c.left + c.width - inset - w, Math.max(c.left + inset, c.left + c.width * at - w / 2)); return { l: x, r: x + w, ...y }; };
   if (c.width < w + 2 * inset) return null;
   if (clearOf(s, { l: c.left, r: c.left + c.width, ...y })) return { at: 0.5, slide: true };
-  const far = [0, 1].map((at) => ({ at, b: spot(at) })).sort((p, q) => Math.abs(q.b.l + w / 2 - (s.l + s.r) / 2) - Math.abs(p.b.l + w / 2 - (s.l + s.r) / 2))[0];
-  return clearOf(s, far.b) ? { at: far.at, slide: false } : null;
+  const off = (at) => Math.abs(spot(at).l + w / 2 - (s.l + s.r) / 2), end = off(0) > off(1) ? 0 : 1, e = (inset + beside + w / 2) / c.width;
+  const at = [end ? 1 - e : e, end].find((v) => clearOf(s, spot(v)));
+  return at == null ? null : { at, slide: false };
 }
+// Where the walkers stand to look at a hall (x, w), coming in at x0 and going
+// d: beside it, never in front of it, the first nearest.
+const besideHall = (box, x0, d, n = 2) => Array.from({ length: n }, (_, i) => (d > 0 ? box.x : box.x + box.w) - d * (18 + i * 24)).filter((x) => d * (x - x0) >= 0);
 // Delays (ms) of a column: each member `gap` px behind the one ahead, when
 // each comes in at its own entry point; d the way it walks.
 function columnDelays(members, d, speed) {
@@ -420,6 +432,25 @@ function rowOf(pass, c) {
   if (c.width >= 300) return [c];
   return pass.filter((n) => n.el === c.el || (Math.abs(n.top - c.top) <= 2 && (Math.abs(n.l - c.r) <= 24 || Math.abs(c.l - n.r) <= 24)));
 }
+const span = (cards) => ({ lo: Math.min(...cards.map((c) => c.l)), hi: Math.max(...cards.map((c) => c.r)) });
+// The street of a daytime scene with one thing standing on it, w wide and up
+// px tall: the main card, or, with small cards only, one that holds the thing
+// and the cards right beside it, at least `least` px together; the same one
+// as before while it will do (K.small). → { c (the thing's card), lo, hi, walk }
+// or null.
+function streetOf(run, K, cards, w, up, least) {
+  const m = cards.main;
+  if (m) return { c: m, lo: m.l, hi: m.r, walk: cards.walk };
+  const list = blankFirst(cards.pass.filter((c) => c.width >= w + 24 && c.room >= up), { w, up })
+    .map((c) => ({ c, ...span(rowOf(cards.pass, c)), walk: true })).filter((s) => s.hi - s.lo >= least);
+  // a card at the right end of its row first, then at the left end, then alone
+  const rank = (s) => (s.lo < s.c.l ? 0 : s.hi > s.c.r ? 1 : 2);
+  const s = list.find((q) => q.c.el === K.small) || list.sort((a, b) => rank(a) - rank(b))[0] || null;
+  K.small = s ? s.c.el : null;
+  return s;
+}
+// The cards of a scene on street s (null: none, the bottom of the screen).
+const onStreet = (cards, s, others = cards.others) => ({ ...cards, main: s && s.c, walk: !!s && s.walk, street: s, others });
 // A leg across a card from `side`, or along the bottom edge.
 const legOf = (c, d, pad = 8) => (c ? cardLeg(c, d, pad) : edgeLeg(d));
 
@@ -438,11 +469,11 @@ function torchGlow(X, el, sp) {
   el.fl.insertAdjacentHTML("afterbegin", `<div class="uh-torchglow" style="position:absolute;left:0;top:0">${steadyGlowHtml(size, x, 7, { opacity: 0.8 })}</div>`);
 }
 // One person. o: onlooker (umbrella in rain), speed, rope ("rope" to the next
-// hauler, "tow" to the prow).
+// hauler, "tow" to the prow), face (the way it will stand, for the wind).
 function person(X, who, name, o = {}) {
   const { C, S, run, ctx, P } = X, kid = !!FOLK[who].kid, torch = TORCHED.includes(who);
   const look = LOOKS.of(ctx), acc = o.onlooker ? look.acc : look.acc === "umbrella" ? null : look.acc;
-  const key = o.onlooker && look.acc === "umbrella" ? `${who}Brolly` : sheetOf(who, P);
+  const key = o.onlooker && look.acc === "umbrella" ? `${who}Brolly` : sheetOf(who, P, o.face);
   const sp = S[key] || S[who];
   const a = C.actor(sp, name, {
     speed: o.speed || X.speed, cycle: o.cycle || 560, n: 4,
@@ -476,7 +507,7 @@ const vanish = async (C, a, ms = 500) => {
   return ok;
 };
 // A column along leg L walking d: members [{ a, gap (px behind the one ahead),
-// half (how far in from the ends it comes), stop (x to halt at), then }].
+// half (how far in from the ends it comes), seen (called once it is in view) }].
 // Each fades in at one end and out at the other.
 async function column(X, C, L, members, d, fixed) {
   // along the bottom of a wide screen they go faster, some 18 s across it
@@ -485,12 +516,7 @@ async function column(X, C, L, members, d, fixed) {
   const at = columnDelays(members, d, speed);
   const done = await Promise.all(members.map(async (m, i) => {
     if (!(await C.wait(at[i]))) return false;
-    await appear(C, m.a, m.entry, L.y, d, 0, 400);
-    if (m.stop != null) {
-      if (!(await C.walk(m.a, fixed ? null : L, m.stop))) return false;
-      C.pose(m.a, 6, d);
-      if (m.then && !(await m.then(m))) return false;
-    }
+    if ((await appear(C, m.a, m.entry, L.y, d, 0, 400)) && m.seen) m.seen();
     if (!(await C.walk(m.a, fixed ? null : L, L.x1 - d * (m.half || 12)))) return false;
     return vanish(C, m.a, 400);
   }));
@@ -511,7 +537,8 @@ async function watch(X, C, L, ms, kinds = ["local", "kid1"]) {
 }
 // One castPass over the legs; script(C, L (the main leg), more (the others'), fixed).
 function cast(X, cards, d, script) {
-  const fixed = !cards.walk, legs = fixed ? null : [legOf(cards.main, d), ...cards.others.map((c) => legOf(c, d))];
+  const s = cards.street, own = s && { c: s.c, x0: d > 0 ? s.lo + 8 : s.hi - 8, x1: d > 0 ? s.hi - 8 : s.lo + 8, y: legOf(s.c, d).y };
+  const fixed = !cards.walk, legs = fixed ? null : [own || legOf(cards.main, d), ...cards.others.map((c) => legOf(c, d))];
   return castPass(X.run, { side: d, legs, stand: 6, speed: X.speed, cycle: 560 }, async (C, got) => (
     (X.C = C), script(C, got ? got[0] : edgeLeg(d), got ? got.slice(1) : [], !got)
   ));
@@ -532,13 +559,13 @@ const onCard = (d, c) => { d.on = c.el; return d; };
 const edges = (b) => (b ? { l: b.x, t: b.y, r: b.x + b.w, b: b.y + b.h } : null);
 const shipEdges = (d, up = 100) => { const e = edges(d && firstBox(d)); return e && { ...e, t: e.b - up }; };
 const uhSnowHtml = (sp, f, x, y) => `<div class="uh-snow" style="position:absolute;left:${x}px;top:${y}px">${frameHtml(sp, f, 0, 0)}</div>`;
-// The painted board, on the main card towards its far end.
-function laidBoard(X, c, at) {
+// The painted board on card c at `at`; slide: it may move along to a blank spot.
+function laidBoard(X, c, at, slide = true) {
   const { run, S, W, P } = X;
   if (!c) return null;
   if (!standing(W, "board", c)) {
     W.board = onCard(run.decorate({
-      id: "bill-board", zone: "centre-top", at, pick: onCardEl(c.el), w: S.board.w, h: S.board.h, inset: 8, sink: 2, grow: fadeIn, leave: fadeOut,
+      id: "bill-board", zone: "centre-top", at, slide, pick: onCardEl(c.el), w: S.board.w, h: S.board.h, inset: 8, sink: 2, grow: fadeIn, leave: fadeOut,
       data: { snow: P.snow || P.frost },
       draw: (box) => { box.el.innerHTML = frameHtml(S.board, 0, 0, 0) + (box.data.snow ? uhSnowHtml(S.boardSnow, 0, 0, 0) : ""); },
     }), c);
@@ -571,6 +598,11 @@ const under = (f) => (f === BURN_FRAMES.embers ? f : 0);
 // The glow of the embers: small, and down at the charred hull.
 const lowGlow = (S, size) => `translate(0,${Math.round(S.burn.h * 0.16)}px) scale(${(EMBER_GLOW / size).toFixed(2)})`;
 const EMBER_GLOW = 64;
+// A ship already alight (after a window's end, a scroll or a resize) comes
+// back slowly, like any light; an unlit one like the other decorations.
+const alight = (box) => box.data.f !== BURN_FRAMES.ready;
+const shipIn = (box) => fadeIn(box, alight(box) ? 2600 : 800);
+const layerHidden = () => !!DECOR.el && +getComputedStyle(DECOR.el).opacity < 0.5;
 function laidShip(X, c) {
   const { run, S, W, P } = X;
   if (!c) return null;
@@ -581,14 +613,16 @@ function laidShip(X, c) {
       id: "galley-fire", sprite: sp, frames: BURN_FRAMES, lit: BURN, state: P.ship, at: 0.5, step: 1100,
       h: sp.h + 6, sink: 3, glow: P.glow, glowMax: 150, glowAt: [sp.w / 2, sp.h * 0.64], smokeAt: [sp.w / 2, 14],
       data: { snow },
+      lean: (now) => -EMBER_LEAN[windOf(now)], // the smoke the way the flames and cloaks stream
       more: (box) => (box.data.snow && box.data.f === 0 ? uhSnowHtml(S.burnSnow, 0, Math.round((box.w - sp.w) / 2), box.h - sp.h) : ""),
       drawn: (box) => {
         box.el.querySelector(".ember-g").insertAdjacentHTML("afterend", frameHtml(sp, under(box.data.f), 0, 0, { cls: "uh-under" }));
         // the fire's glow held still: no pulse, a fixed opacity
         const g = box.el.querySelector(".ember-g .glow");
         if (g) { g.style.animation = "none"; g.style.opacity = "0.85"; if (box.data.f === BURN_FRAMES.embers) g.style.transform = lowGlow(S, box.data.glow); }
+        if (!box.first && alight(box) && layerHidden()) shipIn(box);
       },
-      grow: (box) => fadeIn(box, 800), leave: fadeOut,
+      grow: shipIn, leave: fadeOut,
     }), c);
   } else {
     setDecor(W.ship, "snow", snow);
@@ -615,7 +649,7 @@ function tidy(W, scene) {
 
 // ---- the scenes
 const SQUAD = ["squad", "squadShield", "squad", "squadShield"];
-// the actors' name the live self-test looks for
+// the actors' name the live self-test looks for (its check reads it here)
 const LEAD = { name: "squad" };
 // n of the squad ahead on the rope, and the galley they pull.
 const haulers = (X, n = 2) => [
@@ -627,13 +661,13 @@ function marchers(X, n) {
   const back = SQUAD.slice(0, n).map((k, i) => ({ a: person(X, k, "squad"), gap: i ? 22 : 76 }));
   return [...haulers(X), ...back];
 }
+const ringCards = (cards) => { const row = rowOf(cards.pass, cards.fire); return row.length ? row : [cards.fire]; };
 // The ship s's place and the ring's on its card and, beside a small card, on
 // its row: { cx, top (the ship sprite's top), lo, hi, plan }, or null (no box).
 function place(X, s, cards) {
   const box = s && firstBox(s);
   if (!box) return null;
-  const cx = Math.round(box.x + box.w / 2), row = rowOf(cards.pass, cards.fire), all = row.length ? row : [cards.fire];
-  const lo = Math.min(...all.map((c) => c.l)) + 12, hi = Math.max(...all.map((c) => c.r)) - 12;
+  const cx = Math.round(box.x + box.w / 2), all = ringCards(cards), at = span(all), lo = at.lo + 12, hi = at.hi - 12;
   const spots = ringSpots(cx, X.S.burn.w / 2 - 4, X.P.gap, lo, hi, innerWidth < 600 ? 4 : 5, 24, (x) => all.some((c) => x >= c.l + 10 && x <= c.r - 10));
   return { cx, top: box.y + box.h - X.S.burn.h, lo, hi, plan: ringPlan(spots) };
 }
@@ -645,20 +679,25 @@ function skip(X, cards, d) {
   return SCENES.halls(X, { ...cards, fire: null }, d);
 }
 const SCENES = {
-  // the small hours: the painted board stands; one early walker reads it
+  // the small hours: the painted board stands; one early walker reads it.
+  // With no card for the board he only goes by.
   async board(X, cards, d) {
-    const b = laidBoard(X, cards.main, 0.6);
-    return cast(X, cards, d, async (C, L, more, fixed) => {
+    const st = streetOf(X.run, X.K, cards, X.S.board.w, X.S.board.h, 0), b = st && laidBoard(X, st.c, 0.6), box = b && firstBox(b);
+    const by = (e) => box.x + box.w / 2 - e * 40, on = (e) => by(e) >= st.lo + 18 && by(e) <= st.hi - 18;
+    if (box && !on(d) && on(-d)) d = -d;
+    return cast(X, onStreet(cards, st), d, async (C, L, more, fixed) => {
       const a = person(X, "walker", "walker", { onlooker: true });
-      const box = b && firstBox(b), x = box ? box.x + box.w / 2 - d * 40 : (L.x0 + L.x1) / 2;
+      if (fixed) a.speed = Math.max(a.speed, Math.abs(L.x1 - L.x0) / 18);
       await appear(C, a, L.x0, L.y, d, 0, 600);
-      if (!(await C.walk(a, fixed ? null : L, x))) return false;
-      C.pose(a, 6, d);
-      if (!(await C.wait(3600))) return false;
-      C.pose(a, 7, d);
-      if (!(await C.wait(1200))) return false;
-      C.pose(a, 6, d);
-      if (!(await C.wait(1400))) return false;
+      if (box) {
+        if (!(await C.walk(a, fixed ? null : L, by(d)))) return false;
+        C.pose(a, 6, d);
+        if (!(await C.wait(3600))) return false;
+        C.pose(a, 7, d);
+        if (!(await C.wait(1200))) return false;
+        C.pose(a, 6, d);
+        if (!(await C.wait(1400))) return false;
+      }
       if (!(await C.walk(a, fixed ? null : L, L.x1))) return false;
       return vanish(C, a);
     });
@@ -673,24 +712,31 @@ const SCENES = {
       ]);
     });
   },
-  // morning: they march to the painted board, look up at it and cheer it
-  async bill(X, cards, d) {
-    const b = laidBoard(X, cards.main, d > 0 ? 0.97 : 0.03);
-    return cast(X, cards, d, async (C, L, more, fixed) => {
-      const box = b && firstBox(b), edge = box ? box.x + (d > 0 ? 0 : box.w) : L.x1;
+  // morning: they march to the painted board, look up at it and cheer it.
+  // With no card for the board they march on by.
+  async bill(X, cards) {
+    const st = streetOf(X.run, X.K, cards, X.S.board.w, X.S.board.h, 240), mid = st && (st.lo + st.hi) / 2;
+    // towards the far end of the street, and on a short one it stays there
+    const b = st && laidBoard(X, st.c, (st.c.l + st.c.r) / 2 >= mid ? 0.97 : 0.03, st.hi - st.lo >= 330), box = b && firstBox(b);
+    if (!box) return SCENES.march(X, cards, 1);
+    // they come from the end that is farther from it, every time
+    const d = box.x + box.w / 2 >= mid ? 1 : -1;
+    return cast(X, onStreet(cards, st), d, async (C, L, more, fixed) => {
+      const edge = box.x + (d > 0 ? 0 : box.w);
       const boat = galley(X, "galley", "galley", "galleySnow");
       // the galley halts well short of the board, the chief at its helm; the
       // squad steps on ahead of it to the board
       const narrow = Math.abs(L.x1 - L.x0) < 460, step = narrow ? 20 : 24;
-      const inner = L.x0 + d * 62, want = edge - d * (narrow ? 120 : 150);
+      const inner = (d > 0 ? Math.max(0, L.x0) : Math.min(innerWidth, L.x0)) + d * 58, want = edge - d * (narrow ? 120 : 150);
       const boatX = d > 0 ? Math.max(inner, want) : Math.min(inner, want);
       const room = d * (boatX - inner) > 40;
       if (room) await appear(C, boat, inner, L.y, d, 0, 600);
-      const squad = ["squad", "squadShield", "squad"].slice(0, narrow ? 2 : 3).map((k) => person(X, k, "squad"));
+      const kinds = ["squad", "squadShield", "squad"].slice(0, narrow ? 2 : 3);
       // no room between the galley's prow and the board: the squad stands
       // beyond the board and looks back at it
-      const behind = d * (edge - boatX) - 62 < squad.length * step + 8;
-      const far = box ? box.x + (d > 0 ? box.w : 0) : edge, face = behind ? -d : d;
+      const far = box.x + (d > 0 ? box.w : 0), past = d * (L.x1 - far);
+      const behind = d * (edge - boatX) - 62 < kinds.length * step + 8 && past >= kinds.length * step + 4, face = behind ? -d : d;
+      const squad = kinds.map((k) => person(X, k, "squad", { face }));
       const walkTo = async (a, x, lag) => {
         if (!(await C.wait(lag))) return false;
         await appear(C, a, L.x0 + d * 14, L.y, d, 0, 400);
@@ -720,24 +766,30 @@ const SCENES = {
   },
   // afternoon: the chief and some of the squad visit; children come out to them
   async visits(X, cards, d) {
-    const h = laidHall(X, cards.main, false);
-    return cast(X, cards, d, async (C, L, more, fixed) => {
-      const box = h && firstBox(h), door = box ? box.x + box.w / 2 : (L.x0 + L.x1) / 2;
-      const lo = Math.min(L.x0, L.x1) + 8, hi = Math.max(L.x0, L.x1) - 8;
-      const keep = (x) => Math.max(lo, Math.min(hi, x));
-      const squad = [person(X, "chief", "jarl"), person(X, "squadShield", "squad"), person(X, "squad", "squad")];
+    const st = streetOf(X.run, X.K, cards, X.S.hall.w, X.S.hall.h, 240), mid = st && (st.lo + st.hi) / 2, c = st && (st.c.l + st.c.r) / 2;
+    // on a small card the house stands towards the middle of the row
+    const h = st && laidHall(X, st.c, false, { at: Math.abs(c - mid) < 8 ? 0.5 : c > mid ? 0.1 : 0.9, slide: true }), box = h && firstBox(h);
+    // too near an end for the squad to stand there: they come from the other
+    const x = box && box.x + box.w / 2, side = (e) => (e > 0 ? x - st.lo : st.hi - x);
+    if (box && side(d) < 116) d = side(1) > side(-1) ? 1 : -1;
+    return cast(X, onStreet(cards, st), d, async (C, L, more, fixed) => {
+      const door = box ? x : (L.x0 + L.x1) / 2, lo = Math.min(L.x0, L.x1) + 8, hi = Math.max(L.x0, L.x1) - 8;
+      // the places beside the house, moved in from the card's end together
+      const spots = (e, n, step) => { const over = Math.max(0, door + e * (52 + (n - 1) * step) - hi, lo - (door + e * (52 + (n - 1) * step))); return Array.from({ length: n }, (_, i) => door + e * (52 + i * step - over)); };
+      const squadAt = spots(-d, 3, 24), kidsAt = spots(d, 2, 22);
+      const squad = [person(X, "chief", "jarl", { face: d }), person(X, "squadShield", "squad", { face: d }), person(X, "squad", "squad", { face: d })];
       const kids = [person(X, "kid1", "child", { onlooker: true }), person(X, "kid2", "child", { onlooker: true })];
       const came = await Promise.all([
         ...squad.map(async (a, i) => {
           if (!(await C.wait(i * 500))) return false;
           await appear(C, a, L.x0, L.y, d, 0, 400);
-          if (!(await C.walk(a, fixed ? null : L, keep(door - d * (52 + i * 24))))) return false;
+          if (!(await C.walk(a, fixed ? null : L, squadAt[i]))) return false;
           C.pose(a, 6, d);
           return true;
         }),
         ...kids.map(async (a, i) => {
           if (!(await C.wait(1500 + i * 400))) return false;
-          return appear(C, a, keep(door + d * (52 + i * 22)), L.y, -d, 6, 800);
+          return appear(C, a, kidsAt[i], L.y, -d, 6, 800);
         }),
       ]);
       if (!came.every(Boolean)) return false;
@@ -763,14 +815,15 @@ const SCENES = {
   async procession(X, cards, d) {
     return cast(X, cards, d, async (C, L, more, fixed) => {
       const wide = Math.abs(L.x1 - L.x0) >= 360, small = innerWidth < 600, M = haulers(X, wide ? 3 : 2);
-      for (let i = 0, n = wide ? 11 : 9; i < n; i++) M.push({ a: person(X, `g${1 + (i % 5)}`, "guizer"), gap: i ? 24 : 78 });
+      // the procession counts as seen once a torch is there behind the galley
+      const seen = () => diaryMark(X.D, "marched");
+      for (let i = 0, n = wide ? 11 : 9; i < n; i++) M.push({ a: person(X, `g${1 + (i % 5)}`, "guizer"), gap: i ? 24 : 78, seen: i ? null : seen });
       const rivers = more.slice(0, small ? 1 : 2).map((leg, k) => {
         const R = [];
         for (let i = 0; i < (small ? 6 : 7); i++) R.push({ a: person(X, `g${1 + ((i + 2 + k) % 5)}`, "guizer"), gap: 24 });
         return C.wait(1200 + k * 900).then((ok) => ok && column(X, C, leg, R, d, fixed));
       });
-      const mark = C.wait(2500).then((ok) => { if (ok) diaryMark(X.D, "marched"); return ok; });
-      return Promise.all([column(X, C, L, M, d, fixed), mark, ...rivers]);
+      return Promise.all([column(X, C, L, M, d, fixed), ...rivers]);
     });
   },
   // the chief steps off, the torch-bearers ring the ship, sing, and throw
@@ -796,7 +849,7 @@ const SCENES = {
       if (!(await (to ? C.walk(chief, L, to.x, 40) : vanish(C, chief, 400)))) return false;
       if (to) C.pose(chief, 6, -side);
       if (!(await C.wait(400))) return false;
-      const M = plan.guizers.map((p) => ({ ...p, a: person(X, p.who, "guizer", { speed: 70 }) }));
+      const M = plan.guizers.map((p) => ({ ...p, a: person(X, p.who, "guizer", { speed: 70, face: -p.side }) }));
       const came = await Promise.all(M.map(async (m, i) => {
         if (!(await C.wait(i * 250))) return false;
         await appear(C, m.a, m.side < 0 ? lo : hi, L.y, -m.side, 0, 400);
@@ -823,10 +876,8 @@ const SCENES = {
       };
       const throws = await Promise.all(M.length ? M.map(async (m, i) => {
         if (!(await C.wait(i * 420))) return false;
+        // the torch leaves the raised hand
         C.pose(m.a, 7, -m.side);
-        if (!(await C.wait(250))) return false;
-        // the torch leaves the hand
-        C.pose(m.a, 9, -m.side);
         m.a.el.querySelector(".uh-torchglow")?.remove();
         const ok = await throwIn(m.side, { x: m.a.x - m.side * 12, y: m.a.y - 40 }, i, 1100);
         if (ok) C.pose(m.a, 8, -m.side);
@@ -838,28 +889,30 @@ const SCENES = {
       return (await Promise.all([...(to ? [chief] : []), ...M.map((m) => m.a)].map((a) => vanish(C, a, 900)))).every(Boolean);
     });
   },
-  // the ship burns; the ring stands well back, each in the same place, and sings
+  // the ship burns; the ring stands clear of it, each in the same place, and sings
   async burning(X, cards, d) {
     const s = laidShip(X, cards.fire), at = place(X, s, cards);
     if (!at) return skip(X, cards, d);
     return cast(X, { ...cards, main: cards.fire, walk: true }, d, async (C, L) => {
-      const { plan } = at, M = plan.guizers.map((p) => ({ ...p, a: person(X, p.who, "guizer", { noTorch: true }) }));
+      const { plan } = at, M = plan.guizers.map((p) => ({ ...p, a: person(X, p.who, "guizer", { noTorch: true, face: -p.side }) }));
       if (plan.chief) M.push({ ...plan.chief, a: person(X, "chief", "jarl") });
       await Promise.all(M.map((m) => appear(C, m.a, m.x, L.y, -m.side, 8, 900)));
       diaryMark(X.D, "blazes", (X.D.st.blazes || 0) + 1);
       const song = async () => {
         for (let i = 0; i < 12; i++) {
           const m = M[(i * 5) % (M.length || 1)];
-          if (m) { C.pose(m.a, 9, -m.side); uhNote(X, ...headOf(m.a)); }
+          if (m) { C.pose(m.a, 7, -m.side); uhNote(X, ...headOf(m.a)); }
           if (!(await C.wait(750))) return false;
           if (m) C.pose(m.a, 8, -m.side);
         }
         return true;
       };
-      // onlookers on another street, never right under the ship
-      const ship = shipEdges(s), away = [...cards.others, ...cards.pass].find((c) => {
+      // onlookers on another street, never right under the ship and never
+      // among the ring or with their heads at its feet
+      const ship = shipEdges(s), ring = ringCards(cards), R = span(ring), away = [...cards.others, ...cards.pass].find((c) => {
         const m = (c.l + c.r) / 2;
-        return c.el !== cards.fire.el && clearOf(ship, { l: m - 40, r: m + 40, t: c.top - 80, b: c.top });
+        const among = m > R.lo - 60 && m < R.hi + 60 && ring.some((n) => Math.abs(n.top - c.top) < 60);
+        return !ring.some((n) => n.el === c.el) && !among && clearOf(ship, { l: m - 40, r: m + 40, t: c.top - 80, b: c.top });
       });
       const ok = await Promise.all([song(), watch(X, C, away && legOf(away, d), 9000)]);
       if (!ok.every(Boolean)) return false;
@@ -881,17 +934,27 @@ const SCENES = {
     // bottom of the screen; never past the embers
     const past = (c) => !clearOf(ship, { l: c.l, r: c.r, t: c.top - 80, b: c.top });
     const street = box ? o.c : free.find((c) => !past(c)) || null;
-    const near = box && past(street), dir = near ? (box.x + box.w / 2 > (ship.l + ship.r) / 2 ? -1 : 1) : d;
-    return cast(X, { main: street, others: [], walk: !!street }, dir, async (C, L, more, fixed) => {
+    const near = box && past(street);
+    // on a small card they come along the cards beside it, when those are clear
+    // of the ship too
+    const row = street && rowOf(cards.pass, street), way = street && span(row.length && !row.some(past) ? row : [street]);
+    // from the end away from the ship; elsewhere from either, the one with
+    // more room beside the hall
+    const room = (e) => besideHall(box, e > 0 ? way.lo + 18 : way.hi - 18, e).length;
+    const dir = near ? (box.x + box.w / 2 > (ship.l + ship.r) / 2 ? -1 : 1) : box && room(-d) > room(d) ? -d : d;
+    return cast(X, onStreet(cards, street && { c: street, ...way, walk: true }, []), dir, async (C, L, more, fixed) => {
       diaryMark(X.D, "halls", (X.D.st.halls || 0) + 1);
-      const M = [person(X, "walker", "walker", { onlooker: true }), person(X, "local", "walker", { onlooker: true })];
-      return (await Promise.all(M.map(async (a, i) => {
+      // they stop beside the hall, so that its door and windows stay in
+      // sight; with no room there one goes in at the door
+      const from = L.x0 + dir * 10, beside = box ? besideHall(box, from, dir) : [0, 24].map((back) => L.x0 + dir * (Math.min(300, Math.abs(L.x1 - L.x0) - 10) - back));
+      const at = beside.length ? beside : [box.x + box.w / 2];
+      const M = at.map((x, i) => ({ x, a: person(X, i ? "local" : "walker", "walker", { onlooker: true }) }));
+      return (await Promise.all(M.map(async ({ a, x }, i) => {
         if (!(await C.wait(i * (near ? 1600 : 900)))) return false;
-        await appear(C, a, L.x0 + dir * 10, L.y, dir, 0, 600);
-        const x = box ? box.x + box.w / 2 - dir * (i * 24) : L.x0 + dir * Math.min(300, Math.abs(L.x1 - L.x0) - 10);
+        await appear(C, a, from, L.y, dir, 0, 600);
         if (!(await C.walk(a, fixed ? null : L, x))) return false;
         C.pose(a, 6, dir);
-        if (!(await C.wait(1800))) return false;
+        if (!(await C.wait(beside.length ? 2600 : 200))) return false;
         return vanish(C, a, 900);
       }))).every(Boolean);
     });
@@ -906,11 +969,11 @@ async function play(run, ctx) {
   const D = diaryOf(run, "uhDate", {}), S = sprites(), eve = sceneOf(ctx).length > 1;
   // the evening told to its end begins again, maybe on another street
   if (toldAll(D.st)) { D.st = {}; D.el = D.fire = null; }
-  const cards = cardsOf(run, eve ? D : U), P = stageOf(ctx, D.st, !!cards.fire);
+  const K = eve ? D : U, cards = cardsOf(run, K), P = stageOf(ctx, D.st, !!cards.fire);
   const look = LOOKS.of(ctx);
-  const X = { run, ctx, P, D, S, W: U, speed: 36 * (look.hurry ? LOOKS.HURRY : 1) };
+  const X = { run, ctx, P, D, K, S, W: U, speed: 36 * (look.hurry ? LOOKS.HURRY : 1) };
   tidy(U, P.scene);
-  // the column keeps one way through the town
+  // the columns keep one way through the town (the morning finds its own)
   await SCENES[P.scene](X, cards, P.scene === "procession" || P.scene === "junior" || P.scene === "march" ? 1 : side);
   await run.sleep(1000);
 }
@@ -933,5 +996,5 @@ defineSeason({
     actor: { name: "the Jarl Squad", select: '[data-sf-actor="squad"]' },
     decor: { name: "the painted board", id: "bill-board", min: 1 },
   },
-  internals: { UH_PAL, ART, FOLK, TORCHED, figure, sheet, GALLEY, SHIP_EMPTY, BURN, BURN_FRAMES, BOARD, HALL, sceneOf, stageOf, sheetOf, ringSpots, ringPlan, clearOf, hallPlace, columnDelays, BLAZES, HALLS },
+  internals: { UH_PAL, ART, FOLK, TORCHED, figure, sheet, GALLEY, PEERIE, BURN, BURN_FRAMES, BOARD, HALL, sceneOf, stageOf, sheetOf, ringSpots, ringPlan, clearOf, hallPlace, besideHall, streetOf, columnDelays, BLAZES, HALLS },
 });

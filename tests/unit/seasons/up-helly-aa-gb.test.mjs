@@ -8,7 +8,7 @@ import { T, card, only } from "../env.mjs";
 
 const ID = "up-helly-aa-gb";
 const S = T.season(ID), I = S.internals;
-const { UH_PAL, ART, FOLK, TORCHED, GALLEY, SHIP_EMPTY, BURN, BURN_FRAMES, BOARD, sceneOf, stageOf, sheetOf, ringSpots, ringPlan, clearOf, hallPlace, columnDelays, BLAZES, HALLS } = I;
+const { UH_PAL, ART, FOLK, TORCHED, figure, GALLEY, PEERIE, BURN, BURN_FRAMES, BOARD, sceneOf, stageOf, sheetOf, ringSpots, ringPlan, clearOf, hallPlace, besideHall, streetOf, columnDelays, BLAZES, HALLS } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const base = { family: "clear", band: "cool", condition: "sunny", rising: null, wet: 0, part: "day", dayIndex: 0 };
 const ctx = (phase, o = {}) => ({ ...base, phase, ...o });
@@ -67,6 +67,8 @@ describe("up-helly-aa-gb: the day's story", () => {
     assert.equal(sheetOf("g1", calm), "g1");
     assert.equal(sheetOf("g1", at({ family: "rain" })), "g1Wet");
     assert.equal(sheetOf("g1", at({ condition: "windy" })), "g1Wind");
+    assert.equal(sheetOf("g1", at({ condition: "windy" }), -1), "g1Lee");
+    assert.equal(sheetOf("g1", calm, -1), "g1");
   });
   test("the ring stands clear of the ship on both sides and stays on the card", () => {
     for (const gap of [30, 46]) {
@@ -97,11 +99,31 @@ describe("up-helly-aa-gb: the day's story", () => {
     const ship = { l: 131, r: 259, t: 300, b: 356 }, card = (left, width, top) => ({ left, width, top });
     assert.equal(hallPlace(card(16, 358, 380), ship, 84, 60), null, "right under the ship on a phone");
     assert.deepEqual(hallPlace(card(16, 358, 460), ship, 84, 60), { at: 0.5, slide: true }, "two streets lower");
-    assert.deepEqual(hallPlace(card(16, 760, 380), ship, 84, 60), { at: 1, slide: false }, "the far end of a wide card");
+    const far = hallPlace(card(16, 760, 380), ship, 84, 60);
+    assert.ok(!far.slide && Math.abs(16 + far.at * 760 + 42 - (776 - 8 - 56)) < 1, "towards the far end of a wide card, room for the walkers beyond it");
+    assert.deepEqual(hallPlace(card(16, 400, 380), ship, 84, 60), { at: 1, slide: false }, "right at the end where only that is clear");
     assert.deepEqual(hallPlace(card(400, 358, 356), ship, 84, 60), { at: 0.5, slide: true }, "beside it");
     assert.equal(hallPlace(card(16, 90, 900), ship, 84, 60), null, "no room on the card");
     assert.ok(!clearOf(ship, { l: 131, r: 215, t: 190, b: 250 }), "not in its smoke");
     assert.ok(clearOf(null, { l: 0, r: 1, t: 0, b: 1 }), "no ship: anywhere");
+  });
+  test("the walkers stand beside the hall, never before it, and only where there is room", () => {
+    const box = { x: 200, w: 84 };
+    assert.deepEqual(besideHall(box, 20, 1), [182, 158]);
+    assert.deepEqual(besideHall(box, 380, -1), [302, 326]);
+    assert.deepEqual(besideHall(box, 170, 1), [182]);
+    assert.deepEqual(besideHall(box, 190, 1), []);
+  });
+  test("with small cards only a daytime scene takes a card and the ones beside it in its row", () => {
+    const small = (el, l, top, w = 175) => ({ el, l, r: l + w, left: l, width: w, top, room: 300, height: 56 });
+    const pass = [small("a", 16, 124), small("b", 199, 124), small("c", 16, 252)], K = {};
+    const s = streetOf({}, K, { main: null, pass }, 52, 84, 240);
+    assert.deepEqual([s.c.el, s.lo, s.hi, s.walk], ["b", 16, 374, true]);
+    assert.equal(streetOf({}, K, { main: null, pass }, 52, 84, 240).c.el, "b", "the same one next time");
+    assert.equal(streetOf({}, {}, { main: null, pass: [pass[2]] }, 52, 84, 240), null, "too short a street");
+    assert.equal(streetOf({}, {}, { main: null, pass: [pass[2]] }, 52, 84, 0).c.el, "c", "long enough for the board alone");
+    assert.equal(streetOf({}, {}, { main: null, pass: [] }, 52, 84, 0), null);
+    assert.equal(streetOf({}, {}, { main: small("m", 16, 124, 358), pass, walk: true }, 52, 84, 240).c.el, "m", "a wide card alone");
   });
   test("a column keeps its spacing when its members come in at different points", () => {
     assert.deepEqual(columnDelays([{ entry: 62 }, { entry: 12, gap: 70 }, { entry: 12, gap: 18 }], 1, 40), [0, 500, 950]);
@@ -116,9 +138,21 @@ describe("up-helly-aa-gb: the art", () => {
     }
   });
   test("only torches and the burning ship are lit: the galley, the board and every unlit figure have no ember pixel", () => {
-    for (const f of [...GALLEY, ...SHIP_EMPTY, ...BOARD, BURN[BURN_FRAMES.ready]]) assert.equal(count(f, "EF"), 0);
+    for (const f of [...GALLEY, ...PEERIE, ...BOARD, BURN[BURN_FRAMES.ready]]) assert.equal(count(f, "EF"), 0);
     for (const k of Object.keys(FOLK).filter((k) => !TORCHED.includes(k))) for (const f of ART[k].frames) assert.equal(count(f, "EF"), 0, k);
     for (const k of TORCHED) assert.ok(count(ART[k].frames[0], "EF") > 0, k);
+  });
+  test("in the wind every flame leans to the left of the screen, whichever way its bearer faces", () => {
+    // how far the flame's middle lies ahead of the torch's pole
+    const ahead = (rows) => { const xs = rows.slice(0, 4).flatMap((r) => [...r].flatMap((c, x) => ("EF".includes(c) ? [x] : []))), pole = rows[5].indexOf("A") + 1; return xs.reduce((a, b) => a + b, 0) / xs.length - pole; };
+    for (const k of TORCHED) for (const f of [0, 2, 6]) {
+      assert.ok(ahead(ART[`${k}Wind`].frames[f]) < -0.4, `${k} facing right: back`);
+      assert.ok(ahead(ART[`${k}Lee`].frames[f]) > 0.4, `${k} facing left, turned round: ahead`);
+    }
+  });
+  test("the galleys have a picture for every pose the toolkit asks for: rolling, jumping, slipping, standing", () => {
+    for (const [name, all] of Object.entries({ GALLEY, PEERIE })) for (let f = 0; f <= 6; f++) assert.ok(all[f] && count(all[f], "PQW") > 100, `${name} ${f}`);
+    assert.deepEqual([GALLEY[6], PEERIE[6]], [GALLEY[0], PEERIE[0]]);
   });
   test("the ship stays solid while it catches fire and burns down", () => {
     const full = (k) => BURN[BURN_FRAMES[k]] || BURN[BURN_FRAMES[k][0]], ready = full("ready"), flames = BURN[BURN_FRAMES.flames[0]], embers = full("embers");
@@ -126,6 +160,29 @@ describe("up-helly-aa-gb: the art", () => {
     assert.equal(bare(full("catch"), ready), 0, "the wooden ship is whole under the first flames");
     assert.equal(bare(flames, ready), 0, "and under the blaze");
     assert.equal(bare(flames, embers), 0, "the burnt ship lies inside the blaze it is left from");
+  });
+  // Nothing but the head stands above the shoulders: no horn, no wing, no
+  // crest, in any colour. The head: five columns, its helmet at most one row
+  // above its crown.
+  test("helmets are plain: nothing beside or above them", () => {
+    const helmeted = Object.keys(FOLK).filter((k) => FOLK[k].hat === "helm");
+    const beyond = (rows) => {
+      const crown = rows.findIndex((r) => /[IJ]/.test(r)), out = [];
+      rows.slice(0, crown + 7).forEach((r, y) => [...r].forEach((c, x) => { if (c !== "." && (y < crown || x < 5 || x > 9)) out.push(`${c}@${x},${y}`); }));
+      return { crown, out };
+    };
+    assert.ok(helmeted.length >= 4 && helmeted.includes("chief"));
+    for (const k of helmeted) for (const legs of [0, 1, 2, 3, 6]) {
+      const rows = figure({ ...FOLK[k], legs, arm: "down" }), b = beyond(rows);
+      assert.equal(`${b.crown} ${b.out.join(" ")}`, "7 ", k);
+      // and in the sheets every bit of iron on the head lies on the head
+      for (const s of ["", "Wind", "Wet"]) ART[k + s].frames.forEach((f, i) => f.slice(0, 13).forEach((r, y) => [...r].forEach((c, x) => { if ("IJ".includes(c)) assert.ok(y >= 7 && x >= 5 && x <= 9, `${k}${s} frame ${i}: ${c} at ${x},${y}`); })));
+    }
+    // the chief on the galley: his iron is one head wide
+    for (const f of GALLEY) {
+      const xs = f.slice(0, 16).flatMap((r) => [...r].flatMap((c, x) => ("IJ".includes(c) ? [x] : [])));
+      assert.ok(xs.length > 0 && Math.max(...xs) - Math.min(...xs) === 4);
+    }
   });
   test("helmets: no shades drawn on them", () => {
     for (const k of Object.keys(FOLK)) assert.equal(`${k}Shades` in ART, FOLK[k].hat !== "helm", k);
@@ -135,6 +192,6 @@ describe("up-helly-aa-gb: the art", () => {
     assert.equal(n, 2);
     let differ = 0;
     one.forEach((row, y) => [...row].forEach((c, x) => { if (two[y][x] !== c) differ++; }));
-    assert.ok(differ > 0 && differ < count(one, "EF") * 0.25, `${differ} pixels of ${count(one, "EF")}`);
+    assert.ok(differ > 0 && differ < count(one, "EF") * 0.15, `${differ} pixels of ${count(one, "EF")}`);
   });
 });
