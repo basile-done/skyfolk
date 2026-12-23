@@ -192,6 +192,35 @@ describe("lazarice-rs", () => {
     assert.deepEqual(seen[seen.length - 1], [1, 1, true]);
   }, opts({ condition: "snowy", phase: "morning" }));
 
+  // the demo's media player stands right above the yard's card: neither the
+  // first house nor the mirrored next one touches its round button
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 800 }]) h.test(`the demo at ${viewport.width} px: the yard keeps off the media player's buttons, both ways round`, async (p) => {
+    const seen = await p.evaluate(async () => {
+      const S = sfTest.season("lazarice-rs"), out = {}, t0 = performance.now();
+      while (performance.now() - t0 < 60000 && Object.keys(out).length < 2) {
+        const y = document.querySelector('[data-sf-decor="yard"] [data-spot]'), img = y && y.firstChild;
+        if (img && getComputedStyle(y).transform === "none") {
+          const flip = /scaleX\(-1\)/.test(img.style.transform), q = y.getBoundingClientRect(), { YW } = S.internals, rows = S.internals.yardFrame(0, 0, 0);
+          let play = null;
+          for (const e of T.deepAll((n) => n.localName !== "ha-card")) {
+            const b = e.getBoundingClientRect();
+            if (Math.abs(b.width - 48) < 1 && Math.abs(b.height - 48) < 1 && b.bottom > q.top - 20 && b.bottom < q.bottom && b.left < q.right && b.right > q.left - 60) play = b;
+          }
+          if (play) {
+            const cx = play.left + play.width / 2, cy = play.top + play.height / 2;
+            let gap = Infinity;
+            rows.forEach((row, ay) => [...row].forEach((c, ax) => { if (c !== ".") gap = Math.min(gap, Math.hypot(q.left + 2 * (flip ? YW - ax : ax + 1) + 1 - cx, q.top + 2 * (ay + 1) + 1 - cy) - play.width / 2); }));
+            out[flip ? "mirrored" : "first"] = gap;
+          }
+        }
+        await T.sleep(100);
+      }
+      return out;
+    });
+    assert.deepEqual(Object.keys(seen).sort(), ["first", "mirrored"]);
+    for (const [k, gap] of Object.entries(seen)) assert.ok(gap >= 2, `${k}: ${gap} px from the button`);
+  }, { ...opts({ condition: "clear-night", phase: "night", rising: false }), query: { demo: "home" }, viewport });
+
   h.test("rain: the song is under the porch", async (p) => {
     await yard(p);
     await until(p, () => document.querySelector("#skyfolk-show .lz-note"), null, 30000);

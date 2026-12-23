@@ -201,8 +201,8 @@ function yardFrame(open, door, blossom) {
   for (let x = PORCH[0]; x <= PORCH[1]; x++) { const y = 8 + Math.floor((PORCH[1] - x) / 20); V(x, y, y + 2, x % 4 === 0 ? "Q" : "V"); V(x, y + 3, 13, "X"); }
   // the house: an ochre wall, a tiled roof, a chimney
   for (let y = 10; y < YH; y++) { H(62, 82, y, y >= YH - 3 ? "T" : "t"); P(82, y, "T"); }
-  V(76, 0, 3, "Q"); V(77, 0, 3, "Q");
-  for (let y = 2; y <= 9; y++) H(67 - (y - 2), Math.min(83, 78 + (y - 2)), y, y % 3 === 1 ? "Q" : "V");
+  V(70, 0, 3, "Q"); V(71, 0, 3, "Q");
+  for (let y = 2; y <= 9; y++) H(67 - (y - 2), Math.min(83, 75 + (y - 2)), y, y % 3 === 1 ? "Q" : "V");
   H(60, 83, 10, "Q");
   // the door
   H(63, 75, 11, "X"); V(63, 11, YH - 1, "X"); V(75, 11, YH - 1, "X");
@@ -418,13 +418,15 @@ function yardCards(cards) {
   return list.slice(0, 2).filter((c) => cost.get(c) <= cost.get(list[0]) * 1.5);
 }
 // The yard for a window: turn and turn about on its two cards (the next
-// house, mirrored); without a card, along the bottom edge. A yard already on
-// the chosen card, the same way round, stays where it is; any other is gone
-// before the new one is drawn (it would push the new one aside, and the next
-// redraw would let it slide back under the figures' feet).
+// house, mirrored), both at the card's right end, where a card above draws
+// least (its icons, names and buttons begin at the left); without a card,
+// along the bottom edge. A yard already on the chosen card, the same way
+// round, stays where it is; any other is gone before the new one is drawn
+// (it would push the new one aside, and the next redraw would let it slide
+// back under the figures' feet).
 async function placeYard(run, st, S, p) {
   const list = yardCards(DECOR.forPass(run.owner)), flip = st.n % 2 === 1, card = (flip && list[1]) || list[0] || null;
-  const s = { el: card && card.el, frac: flip ? 0 : 1, flip, gate: p.scene === "rest", door: false, blossom: p.blossom, lit: p.lit, snow: p.snow, bowl: p.bowl, dress: null };
+  const s = { el: card && card.el, frac: 1, flip, gate: p.scene === "rest", door: false, blossom: p.blossom, lit: p.lit, snow: p.snow, bowl: p.bowl, dress: null };
   s.frame = yardIndex(s.gate, false, p.blossom);
   const old = st.yard && !st.yard.dead ? st.yard.data.spots[0] : null;
   if (old && card && old.el === card.el && old.flip === flip) {
@@ -490,11 +492,14 @@ async function sing(X, list, ms) {
 }
 
 // ---- the walking
-// Girls in from the gate end to their spots, the one going furthest first.
+// Girls in from the gate end to their spots, the one going furthest first;
+// at a card's end, with no lane before the gate (X.P.lane), out of the open
+// gate itself, and away the same way.
 async function comeIn(X, list, spots, stagger = 450) {
   const { C, Y, L, d } = X, gate = onLeg(L, Y.x(GATE_X) - d * 18);
   const order = list.slice().sort((m, n) => spots[n.who] - spots[m.who]);
-  let opened = false;
+  let opened = !X.P.lane;
+  if (opened) Y.set({ gate: true });
   const done = await Promise.all(order.map((m, i) => C.wait(i * stagger).then(async (go) => {
     if (!go) return false;
     if (!(await (X.P.drop ? C.drop(m.a, L, L.x0, d) : C.move(m.a.el, [{ ...C.at(m.a, L.x0, L.y), opacity: 0 }, { ...C.at(m.a, L.x0, L.y), opacity: 1 }], 300).then((ok) => { if (ok) C.place(m.a, L.x0, L.y, d); return ok; })))) return false;
@@ -522,7 +527,7 @@ async function goOut(X, list, spots) {
       if (!(await C.walk(m.a, L, onLeg(L, Y.x(GATE_X) - d * 2)))) return false;
       if (big(m) && !(await shake(X, m))) return false;
       if (!(await C.walk(m.a, L, L.x0))) return false;
-      if (!L.c) return C.move(m.a.el, [{ ...C.at(m.a, m.a.x, m.a.y), opacity: 1 }, { ...C.at(m.a, m.a.x - d * 20, m.a.y), opacity: 0 }], 350);
+      if (!X.P.drop) return C.move(m.a.el, [{ ...C.at(m.a, m.a.x, m.a.y), opacity: 1 }, { ...C.at(m.a, m.a.x - d * (X.P.lane ? 20 : 6), m.a.y), opacity: 0 }], 350);
       return routeStepOut({ C, L }, m.a, -d, 0);
     });
   }));
@@ -766,6 +771,8 @@ async function play(run, ctx) {
     ? cardLeg(card, side, 14)
     : { c: null, x0: Y.x(GATE_X) - d * 60, x1: Y.x(YW - 4), y: innerHeight - 2 };
   if (card) L.x0 = onLeg(L, Y.x(GATE_X) - d * 90);
+  const lane = Math.abs(L.x0 - Y.x(GATE_X)) >= 30;
+  if (!lane) L.x0 = Y.x(GATE_X);
   try {
     await castPass(run, { side, legs: card ? [L] : null, speed: P.speed, stand: FR.stand }, async (C) => {
       // a yard on the bottom edge does not move with a turned screen: the scene ends there
@@ -773,7 +780,7 @@ async function play(run, ctx) {
         const f = C[k];
         C[k] = async (...args) => { const ok = await f(...args); if (ok && (innerWidth !== vw || innerHeight !== vh)) C.halt(); return ok && !C.halted; };
       }
-      const X = { run, ctx, S, P: { ...P, drop: !!card }, C, Y, L, d, look: LOOKS.of(ctx) };
+      const X = { run, ctx, S, P: { ...P, lane, drop: !!card && lane }, C, Y, L, d, look: LOOKS.of(ctx) };
       const M = P.cast.map((who) => figure(X, who));
       const fixed = card ? {} : { fixed: true };
       if (P.wind) puff(run, Y.x(20), Y.y(9), { n: 7, spread: 50, colour: P.blossom ? "#f4a9c4" : "#6fbf5a", ms: 1200, dx: -40 * d, ...fixed });
