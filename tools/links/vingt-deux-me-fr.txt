@@ -13,3 +13,5 @@ Night, fog: wider light round the flames | vingt-deux-me-fr:day,fog,night,rising
 Dawn, snow: snow on heads and drums | vingt-deux-me-fr:day,snowy,dawn,freezing,-4
 Morning, snow: a snowy road | vingt-deux-me-fr:day,snowy,morning,cold,0
 Afternoon, heat: they sweat | vingt-deux-me-fr:day,sunny,afternoon,hot,34
+Afternoon, snow: snow on every head, no dominoes | vingt-deux-me-fr:day,snowy,afternoon,freezing,-4
+Small hours, rain: the one waiting holds an umbrella | vingt-deux-me-fr:day,rainy,night,rising,20

@@ -44,11 +44,11 @@ describe("the day's scenes", () => {
       ["wait", "drums", "march", "bele", "torches", "torches"]);
     assert.deepEqual(I.SCENES, ["wait", "drums", "march", "bele", "torches"]);
   });
-  test("the weather changes the pace, umbrellas, flames and whether dominoes are out; never the scene", () => {
+  test("the weather changes the pace, the rain things, flames and whether dominoes are out; never the scene", () => {
     const p = (o) => I.plan(ctx({ phase: "afternoon", ...o }));
-    assert.deepEqual([p({}).dominoes, p({}).umbrellas, p({}).flame, p({}).pace], [true, false, 0, 1]);
+    assert.deepEqual([p({}).dominoes, p({}).rain, p({}).flame, p({}).pace], [true, false, 0, 1]);
     for (const family of ["rain", "storm", "snow", "exceptional"]) assert.equal(p({ family }).dominoes, false, family);
-    assert.equal(p({ family: "rain" }).umbrellas, true);
+    assert.equal(p({ family: "rain" }).rain, true);
     assert.equal(p({ family: "rain" }).flame, 2, "low in the rain");
     assert.equal(p({ condition: "windy" }).flame, 1, "leaning in the wind");
     assert.equal(p({ family: "storm" }).pace > 1, true);
@@ -107,14 +107,91 @@ const groups = (pts) => {
   return out;
 };
 
+// Rows y0…y1 and columns x0…x1 of a frame.
+const part = (f, x0, x1, y0, y1) => f.slice(y0, y1 + 1).map((r) => r.slice(x0, x1 + 1));
+const SKIN = "12345";
+// Who a figure of a row is: people by their number.
+const who = (it) => (it.fig === "conch" ? [I.CONCH_BLOWER] : it.fig === "drum" ? I.PAIRS[it.variant] : it.fig === "dominoes" ? I.TABLE
+  : it.fig === "dancer" ? [I.DANCERS[+it.sp.slice(-1)]] : [I.SINGERS[+it.sp[6]]]);
+
+describe("the people", () => {
+  test("nobody stands twice in one scene", () => {
+    for (const phase of ["dawn", "afternoon"]) for (const family of ["clear", "rain"]) {
+      const P = I.plan(ctx({ phase, family })), all = I.rows(P.scene, P).flat().flatMap(who);
+      assert.equal(new Set(all).size, all.length, `${phase} ${family}: ${all}`);
+    }
+    for (const list of [I.MARCHERS, I.BEARER_PEOPLE]) assert.equal(new Set(list).size, list.length);
+    const looks = I.PEOPLE.map((p) => [p.hair, p.H, p.S, p.J, p.P].join());
+    assert.equal(new Set(looks).size, looks.length, "no two look alike");
+  });
+  test("one head each: at the drum the same hair and face as in the march", () => {
+    let seen = 0;
+    I.PAIRS.forEach((pair, k) => pair.forEach((p, j) => {
+      const m = I.MARCHERS.indexOf(p);
+      if (m < 0) return;
+      seen++;
+      assert.deepEqual(part(ART.unit.frames[k * 3], j ? 1 : 19, j ? 9 : 27, j ? 3 : 0, j ? 8 : 5), part(ART[`walker${m}`].frames[4], 1, 9, 0, 5), `person ${p}`);
+    }));
+    assert.ok(seen >= 5);
+  });
+});
+
 describe("the pictures", () => {
+  test("no hand and no stick comes up before the stick player's face, on any beat", () => {
+    ART.unit.frames.forEach((f, i) => {
+      assert.equal(part(f, 10, 16, 0, 8).join("").replace(/\./g, ""), "", `frame ${i}`);
+      assert.deepEqual(part(f, 2, 8, 3, 8), part(ART.unit.frames[i - (i % 3)], 2, 8, 3, 8), `frame ${i}: the face stays as it is`);
+    });
+  });
+  test("two hands each: a dancer's open arms, a singer's, a marcher's under an umbrella", () => {
+    // the hands: skin between the shoulders and the hips (rows 8-13)
+    const hands = (f) => groups(where(f, SKIN, 0, 99, 8, 13)).length;
+    for (const n of ["dancer0", "dancer1"]) assert.deepEqual(ART[n].frames.map(hands), [1, 2, 2], `${n}: one at rest before the body, both when the arms open`);
+    for (const n of ["singer0", "singer1", "singer2"]) {
+      assert.deepEqual(ART[n].frames.map(hands), [1, 2], n);
+      assert.deepEqual(ART[`${n}Rain`].frames.map(hands), [2, 2], `${n} in the rain`);
+    }
+    for (const i of I.MARCHERS.keys()) for (const f of ART[`walker${i}Rain`].frames) assert.equal(hands(f), 2, `walker ${i}`);
+  });
+  test("an umbrella's shaft ends in a hand and passes in front of the face, its canopy over the hair", () => {
+    const check = (name, [x, y], top) => ART[name].frames.forEach((f, i) => {
+      assert.ok(SKIN.includes(f[y][x]), `${name} ${i}: a hand at its foot`);
+      const nose = Math.max(...where(f, SKIN, 0, 99, top, top + 5).filter(([a]) => a < x - 1).map(([a]) => a));
+      assert.ok(x - 1 > nose, `${name} ${i}: the shaft and its outline clear of the nose`);
+      assert.ok(y - 11 < top, `${name} ${i}: the canopy above the head`); // its tips are 11 rows over the foot
+    });
+    for (const n of [0, 1, 2]) check(`singer${n}Rain`, I.HOLD, 0);
+    for (const n of I.MARCHERS.keys()) check(`walker${n}Rain`, I.HOLD, 0);
+    check("waitRain", I.WAIT_HOLD, 6);
+  });
+  test("snow lies on every head, and never on a nose", () => {
+    for (const name of ["unit", "conch", "dancer0", "dancer1", "singer0", "singer1", "singer2", "wait", "walker0", "walker6", "bearer0"]) {
+      const a = ART[name], snow = ART[`${name}Snow`];
+      assert.ok(snow && snow.ring === false && snow.frames.length === a.frames.length, name);
+      const heads = name === "unit" ? [[0, 12, 3], [18, 28, 0]] : [[0, 9, name === "wait" ? 6 : name === "bearer0" ? 6 : 0]];
+      snow.frames.forEach((f, i) => {
+        for (const [x0, x1, y0] of heads) {
+          assert.ok(where(f, "n", x0 + 1, x1 + 1, y0 + 1, y0 + 3).length >= 5, `${name} ${i}`);
+          assert.equal(where(f, "n", x0 + 1, x1 + 1, y0 + 4, y0 + 7).length, 0, `${name} ${i}: the face is clear`);
+        }
+      });
+    }
+  });
+  test("dominoes: upright tiles before each player, flat ones between, the same in every frame", () => {
+    const tiles = (f) => part(f, 13, 40, 11, 13);
+    for (const f of ART.dominoes.frames) assert.deepEqual(tiles(f), tiles(ART.dominoes.frames[0]));
+    const f = ART.dominoes.frames[0];
+    for (const x of [13, 16, 36, 39]) assert.deepEqual(part(f, x, x + 1, 9, 11), ["nn", "kk", "nn"]);
+    assert.equal(where(f, "k", 18, 35, 12, 12).length, 3, "three flat tiles, a line across each");
+  });
+
   test("every drum: both hands on the goat skin at rest (two patches), the second player behind with two sticks", () => {
     for (let k = 0; k < I.PAIRS.length; k++) {
       const [d, t] = I.PAIRS[k], rest = ART.unit.frames[k * 3], skin = I.PEOPLE[d].S;
-      const onSkin = where(rest, skin, 26, 31, 11, 20);
+      const onSkin = where(rest, skin, 29, 33, 11, 20);
       assert.equal(groups(onSkin).length, 2, `unit ${k}: two hands on the skin`);
-      assert.ok(where(rest, "i", 25, 31).length > 20, "the skin around them");
-      assert.equal(groups(where(rest, "l", 11, 16, 7, 14)).length, 2, `unit ${k}: two sticks`);
+      assert.ok(where(rest, "i", 29, 33, 11, 20).length > 20, "the skin around them");
+      assert.equal(groups(where(rest, "i", 11, 17, 7, 18)).length, 2, `unit ${k}: two sticks`);
       // the second player is wholly behind the drummer
       assert.ok(Math.max(...where(rest, I.PEOPLE[t].J).map(([x]) => x)) < Math.min(...where(rest, I.PEOPLE[d].J).map(([x]) => x)), `unit ${k}`);
     }
@@ -131,13 +208,10 @@ describe("the pictures", () => {
       }
     }
   });
-  test("nobody leaves the ground: every standing figure's feet on the bottom row in every frame", () => {
-    for (const name of ["unit", "conch", "dancer0", "dancer1", "singer", "chorus0", "chorus1", "dominoes", "wait", "walker0", "walker1"]) {
-      const floor = (f) => f.findLastIndex((r) => /[^.]/.test(r));
-      // one ground line per person: each figure's frames end on the same row
-      const per = name === "unit" ? 3 : ART[name].frames.length;
-      for (const [i, f] of ART[name].frames.entries()) assert.equal(floor(f), floor(ART[name].frames[i - (i % per)]), `${name} frame ${i}`);
-    }
+  test("nobody leaves the ground: the feet on the picture's bottom row, in every frame of every figure", () => {
+    for (const [name, a] of Object.entries(ART)) if (!name.endsWith("Snow")) a.frames.forEach((f, i) => {
+      assert.ok(/[^.]/.test(f.at(-1)), `${name} frame ${i}`);
+    });
   });
   test("the people: varied brown skin tones, no head ties", () => {
     const skins = new Set(I.PEOPLE.map((p) => I.VD_PAL[p.S]));

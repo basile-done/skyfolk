@@ -28,20 +28,39 @@ const walkers = (p, name, ms) => p.evaluate(async ({ name, ms }) => {
   while (performance.now() - t0 < ms) {
     out.push([...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].map((e, i) => {
       const r = __rect(e);
-      return { i, x: r.left + r.width / 2, y: r.bottom, op: +getComputedStyle(e).opacity, umbrella: !!e.querySelector('[data-look="umbrella"]'), glow: !!e.querySelector(".glow"), pulse: !!e.querySelector(".glow") && getComputedStyle(e.querySelector(".glow")).animationName !== "none" };
+      return { i, x: r.left + r.width / 2, y: r.bottom, op: +getComputedStyle(e).opacity, umbrella: !!e.querySelector('[data-look="umbrella"]'), frame: Math.round(-new DOMMatrixReadOnly(getComputedStyle(e.querySelector("img.st")).transform).m41 / r.width), glow: !!e.querySelector(".glow"), pulse: !!e.querySelector(".glow") && getComputedStyle(e.querySelector(".glow")).animationName !== "none" };
     }));
     await new Promise((r) => setTimeout(r, 200));
   }
   return out;
 }, { name, ms });
+// What is on the screen now: conch blowers (cards and stage), hills, marchers
+// and whether each walks on the hill.
+const onScreen = (p, ms) => p.evaluate(async (ms) => {
+  const out = [], t0 = performance.now();
+  const vis = (e) => { const r = __rect(e), d = e.closest("#skyfolk-decor"); return r.bottom > 0 && r.top < innerHeight && r.width > 0 && +getComputedStyle(e).opacity > 0.3 && (!d || (+getComputedStyle(d).opacity > 0.3 && +getComputedStyle(e.closest(".dg")).opacity > 0.05)); };
+  const all = (q) => [...document.querySelectorAll(q)].filter(vis);
+  do {
+    const hill = all("#skyfolk-decor [data-hill]"), y = hill.map((e) => __rect(e).top);
+    out.push({
+      conch: all('#skyfolk-decor [data-fig="conch"], #skyfolk-show [data-sf-actor="conch"]').length,
+      figs: all("#skyfolk-decor [data-fig]").length,
+      bottom: all("#skyfolk-show [data-sf-actor]").filter((e) => __rect(e).bottom > innerHeight - 8).length,
+      hill: hill.length, up: hill.length ? y[0] - y.at(-1) : null,
+      marchers: all('#skyfolk-show [data-sf-actor="marcher"]').length,
+    });
+    await new Promise((r) => setTimeout(r, 100));
+  } while (performance.now() - t0 < ms);
+  return out;
+}, ms);
 const seen = (samples) => samples.map((s) => s.filter((a) => a.op > 0.9 && a.x > 0 && a.x < 1280));
 
 describe(ID, () => {
   h.test("dawn: the conch first, the drummers astride their drums in rows on the cards, joining one after another; back after a scroll and a resize", async (p) => {
-    await figs(p, 6);
+    await figs(p, 5);
     const [first, second] = await rows(p);
     assert.deepEqual(first.map((f) => f.fig), ["conch", "drum", "drum", "drum"]);
-    assert.ok(second.length >= 2 && second.every((f) => f.fig === "drum"), "a second row of drummers");
+    assert.ok(second.length >= 1 && second.every((f) => f.fig === "drum"), "more drummers on a second card");
     for (const row of [first, second]) { assert.ok(ordered(row), "nobody behind another"); assert.ok(await onCards(p, row), "standing on a card"); }
     const resting = (list) => list.filter((f) => f.fig === "drum").every((f) => f.frame % 3 === 0);
     assert.ok(resting(first), "the drums are still while the conch begins");
@@ -65,6 +84,8 @@ describe(ID, () => {
   h.test("morning: a line of walkers goes up the hill road, one behind another, never jumping", async (p) => {
     await until(p, () => T.decor("hill").length === 1 && document.querySelectorAll('#skyfolk-show [data-sf-actor="marcher"]').length >= 4, null, 30000);
     const hill = await p.evaluate(() => { const r = __rect(T.decor("hill")[0]); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
+    // the hill never turns round, over the end of one march and the start of the next
+    const view = onScreen(p, 36000);
     const list = seen(await walkers(p, "marcher", 9000));
     assert.ok(Math.max(...list.map((s) => s.length)) >= 4, "several walk together");
     for (const s of list) {
@@ -77,6 +98,8 @@ describe(ID, () => {
     }
     const one = list.flatMap((s) => s.filter((a) => a.i === 0));
     assert.ok(one.at(-1).x > one[0].x && one.at(-1).y < one[0].y - 10, "the first one went along and up");
+    const hills = (await view).filter((v) => v.hill);
+    assert.ok(hills.length > 100 && hills.every((v) => v.up > 10), "always uphill to the right");
     assert.equal(await p.evaluate(() => T.decor("drums").length), 0);
   }, { mode: "window", query: HOME, cfg: cfg("morning"), timeout: T_OUT });
 
@@ -87,21 +110,34 @@ describe(ID, () => {
     assert.ok(ordered(first) && (await onCards(p, first)));
     assert.ok(!first[0].flip && first.slice(1).every((f) => f.flip), "they face the drum on their left");
     assert.deepEqual(second.map((f) => f.fig), ["dominoes"]);
-    assert.ok(Math.abs(second[0].b - first[0].b) > 4 || second[0].l >= first.at(-1).r, "the table is apart");
+    const cards = await p.evaluate((list) => list.map(([x, y]) => T.cards().findIndex((c) => Math.abs(c.t + 2 - y) < 4 && x >= c.l && x <= c.r)), [first[0], second[0]].map((f) => [(f.l + f.r) / 2, f.b]));
+    assert.ok(cards[0] >= 0 && cards[1] >= 0 && cards[0] !== cards[1], `the table is on another card: ${cards}`);
+    // the call and the answer: the singer and the chorus never sing at once
+    const turns = new Set();
+    for (let i = 0; i < 40 && turns.size < 2; i++) {
+      const [now] = await rows(p), [lead, ...answer] = now.slice(3).map((f) => f.frame);
+      assert.ok(answer.every((f) => f === 1 - lead), `${lead} / ${answer}`);
+      turns.add(lead);
+      await p.waitForTimeout(250);
+    }
+    assert.equal(turns.size, 2, "they take turns");
   }, { mode: "window", query: HOME, cfg: cfg("afternoon"), timeout: T_OUT });
 
   h.test("afternoon in the rain: umbrellas over the singer and the chorus, none over the drum or the dancers; no dominoes", async (p) => {
     await figs(p, 6);
     const [first, second] = await rows(p);
     assert.equal(second.length, 0, "no table set out");
-    const umb = await p.evaluate(() => T.decor("drums")[0].querySelectorAll("[data-umbrella]").length);
-    assert.equal(umb, first.filter((f) => f.fig === "singer" || f.fig === "chorus").length);
+    const under = await p.evaluate(() => [...T.decor("drums")[0].querySelectorAll("[data-umbrella]")].map((e) => { const r = __rect(e); return { l: r.left, r: r.right, t: r.top }; }));
+    const umb = under.length, singing = first.filter((f) => f.fig === "singer" || f.fig === "chorus");
+    assert.equal(umb, singing.length);
+    singing.forEach((f, i) => assert.ok(under[i].l < (f.l + f.r) / 2 && under[i].r > (f.l + f.r) / 2 && under[i].t < f.t, "each over its own head"));
     assert.ok(umb >= 3);
   }, { mode: "window", query: HOME, cfg: cfg("afternoon", { condition: "rainy" }), timeout: T_OUT });
 
   for (const phase of ["dusk", "night"]) h.test(`${phase}: a line of torches along the cards, spaced out, each with a still glow`, async (p) => {
     await until(p, () => document.querySelectorAll('#skyfolk-show [data-sf-actor="torch-bearer"]').length >= 4, null, 30000);
     const list = seen(await walkers(p, "torch-bearer", 6000));
+    assert.ok(list.flat().every((a) => a.frame < 5), "the flame upright");
     assert.ok(Math.max(...list.map((s) => s.length)) >= 4, "a line of them");
     for (const s of list) {
       const by = s.slice().sort((a, b) => a.y - b.y || a.x - b.x);
@@ -119,13 +155,80 @@ describe(ID, () => {
     assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-sf-actor]").length), 0);
   }, { mode: "window", query: HOME, cfg: { ...cfg("night"), preview: { date: "2026-12-01", condition: "clear-night", temperature: 22, phase: "night", rising: true } }, timeout: T_OUT });
 
-  h.test("cards under 300 px: the rows stay inside their card, nobody hidden", async (p) => {
+  h.test("the torches in the wind lean, in the rain burn low and nobody holds an umbrella; the marchers all do", async (p) => {
+    const on = (name) => until(p, (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((e) => +getComputedStyle(e).opacity > 0.9).length >= 2, name, 60000);
+    await on("torch-bearer");
+    assert.ok(seen(await walkers(p, "torch-bearer", 1500)).flat().every((a) => a.frame >= 5 && a.frame < 10), "leaning");
+    const sky = (o) => p.evaluate((o) => wb.setPreview(o), cfg("dusk", o).preview);
+    await sky({ condition: "rainy" });
+    await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="torch-bearer"]')].some((e) => +getComputedStyle(e).opacity > 0.9 && Math.round(-new DOMMatrixReadOnly(getComputedStyle(e.querySelector("img.st")).transform).m41 / __rect(e).width) >= 10), null, 60000);
+    assert.ok(seen(await walkers(p, "torch-bearer", 1500)).flat().every((a) => a.frame >= 10 && !a.umbrella), "low");
+    await sky({ condition: "rainy", phase: "morning" });
+    await on("marcher");
+    const list = seen(await walkers(p, "marcher", 1500)).flat();
+    assert.ok(list.length && list.every((a) => a.umbrella), "an umbrella each");
+  }, { mode: "window", query: HOME, cfg: cfg("dusk", { condition: "windy" }), timeout: 180000 });
+
+  // Particles (breath, sweat) seen within ms, in a place.
+  const particles = (p, where) => until(p, (w) => !!document.querySelector(`${w} .pt`), where, 30000);
+  h.test("in the cold their breath shows, on the cards and with no cards", async (p, env) => {
+    await particles(p, "#skyfolk-decor .dg[data-sf-decor=drums]");
+    const q = await h.open({ mode: "window", query: { tiles: 0 }, cfg: cfg("dawn", { temperature: -5 }) });
+    try { await particles(q, "#skyfolk-show"); } finally { await q.context().close(); }
+  }, { mode: "window", query: HOME, cfg: cfg("dawn", { temperature: -5 }), timeout: T_OUT });
+
+  const PHONE = { mode: "window", viewport: { width: 390, height: 800 }, query: HOME, timeout: 180000 };
+  h.test("a phone, dawn: scrolled away and back, there is one conch blower, never two", async (p) => {
+    await figs(p, 4);
+    await p.evaluate(() => T.scrollBy(700));
+    await p.waitForTimeout(600);
+    // the scene comes again further down
+    await until(p, () => [...document.querySelectorAll('#skyfolk-decor [data-fig="conch"], #skyfolk-show [data-sf-actor="conch"]')].some((e) => { const r = __rect(e); return r.bottom > 0 && r.top < innerHeight && +getComputedStyle(e).opacity > 0.9; }), null, 60000);
+    await p.evaluate(() => T.scrollBy(-700));
+    const list = await onScreen(p, 9000);
+    assert.equal(Math.max(...list.map((v) => v.conch)), 1);
+    assert.ok(list.every((v) => !(v.figs && v.bottom)), "not on the cards and along the bottom at once");
+    // and it is there again
+    await until(p, () => [...document.querySelectorAll('#skyfolk-decor [data-fig="conch"]')].some((e) => __rect(e).bottom > 0 && __rect(e).top < innerHeight), null, 40000);
+  }, { ...PHONE, cfg: cfg("dawn") });
+  h.test("a phone, dawn: the second row covers no text, icon or control", async (p) => {
+    await figs(p, 4);
+    const over = await p.evaluate(() => {
+      const ink = [...sfTest.DECOR.list.find((d) => d.id === "drums-2").boxes.values()].flatMap((b) => b.card.ink.filter((q) => q.k === 1));
+      return T.decor("drums-2").flatMap((b) => [...b.querySelectorAll("[data-fig]")]).flatMap((e) => { const r = __rect(e); return ink.filter((q) => Math.min(r.right, q.r) - Math.max(r.left, q.l) > 1 && Math.min(r.bottom - 4, q.b) - Math.max(r.top, q.t) > 1).map((q) => [q.l, q.t, q.r, q.b].map(Math.round)); });
+    });
+    assert.deepEqual(over.filter(([l, t, r, b]) => b - t > 6), [], "no text, icon or control under the second row");
+  }, { ...PHONE, cfg: cfg("dawn") });
+  h.test("a phone, morning: scrolled away and back, nobody walks along the bottom while the hill is there", async (p) => {
+    await until(p, () => T.decor("hill").length === 1 && [...document.querySelectorAll('#skyfolk-show [data-sf-actor="marcher"]')].some((e) => +getComputedStyle(e).opacity > 0.9), null, 30000);
+    await p.evaluate(() => T.scrollBy(700));
+    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="marcher"]')); // the first line has gone
+    await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="marcher"]')].filter((e) => +getComputedStyle(e).opacity > 0.9 && __rect(e).left > 0).length >= 2, null, 60000);
+    await p.evaluate(() => T.scrollBy(-700));
+    await p.waitForTimeout(1000); // those a scroll stops hop out first
+    const list = await onScreen(p, 9000);
+    assert.ok(list.every((v) => !(v.hill && v.bottom)));
+  }, { ...PHONE, cfg: cfg("morning") });
+
+  h.test("from afternoon to morning: the song has faded out before the hill comes", async (p) => {
+    await figs(p, 7);
+    await p.evaluate((o) => wb.setPreview(o), cfg("morning").preview);
+    let hill = false;
+    for (let i = 0; i < 12 && !hill; i++) {
+      const list = await onScreen(p, 4000);
+      assert.ok(list.every((v) => !(v.figs && (v.hill || v.marchers))), "never both");
+      hill = list.some((v) => v.hill && v.marchers);
+    }
+    assert.ok(hill, "then the march");
+  }, { mode: "window", query: HOME, cfg: cfg("afternoon"), timeout: T_OUT });
+
+  for (const [phase, two] of [["dawn", ["conch", "drum"]], ["afternoon", ["drum", "dancer"]]]) h.test(`cards under 300 px, ${phase}: the row stays inside its card, nobody hidden`, async (p) => {
     await figs(p, 3);
     const [first] = await rows(p);
     assert.ok(await p.evaluate(() => T.decor("drums").every((b) => __rect(b).width < 300)), "a narrow card");
-    assert.deepEqual(first.map((f) => f.fig).slice(0, 2), ["conch", "drum"]);
+    assert.deepEqual(first.map((f) => f.fig).slice(0, 2), two);
     assert.ok(ordered(first) && (await onCards(p, first)));
-  }, { mode: "window", viewport: { width: 320, height: 800 }, query: { cols: 1, sections: 1 }, cfg: cfg("dawn"), timeout: T_OUT });
+  }, { mode: "window", viewport: { width: 320, height: 800 }, query: { cols: 1, sections: 1 }, cfg: cfg(phase), timeout: T_OUT });
 
   for (const [phase, name, least] of [["dawn", "drum", 3], ["afternoon", "dancer", 2], ["morning", "marcher", 4], ["dusk", "torch-bearer", 3]]) {
     h.test(`no cards, ${phase}: along the bottom of the screen`, async (p) => {
