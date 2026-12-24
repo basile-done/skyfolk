@@ -1,7 +1,8 @@
 // Pancake Day on the mock dashboard: the eggs and the whisk at dawn, the bell
 // and then the batter, the race at noon, the race and then the long rope in the
-// afternoon, the toss at dusk, the empty pan in the small hours, a phone, a
-// dashboard with no quiet card top, the real date.
+// afternoon, the toss at dusk and the empty pan after it, the night before in
+// the small hours, freezing, heat, rain, a change of weather, every scene on the
+// outside demo at both widths clear of its words, the real date.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -31,6 +32,8 @@ describe("Pancake Day", () => {
     const level = () => { const el = T.decor("batter")[0].querySelector('[data-p="jug"] img'), m = new DOMMatrixReadOnly(getComputedStyle(el).transform); return Math.round(-m.m41 / el.parentNode.offsetWidth); };
     await until(p, `(${level})() === 0`, null, 20000);
     await until(p, `(${level})() === 3`, null, 60000);
+    // the cook steps back: the whisk fades out of the hand
+    await until(p, () => { const o = +getComputedStyle(T.decor("batter")[0].querySelector('[data-p="whisk"]')).opacity; return o > 0.05 && o < 0.95; }, null, 30000);
   }, opts({ phase: "dawn" }));
 
   h.test("in the morning the bell swings in its tower, and the batter follows", async (p) => {
@@ -74,10 +77,68 @@ describe("Pancake Day", () => {
     assert.deepEqual(over, { front: 0, back: 1 }, "raised, the rope is behind the row, never across a face");
   }, opts({ phase: "afternoon" }));
 
-  h.test("in the small hours someone sleeps at the table, little marks rising", async (p) => {
-    await decor(p, "empty");
-    await until(p, () => [...T.decor("empty")[0].querySelectorAll('[data-p^="z"]')].some((z) => +getComputedStyle(z).opacity === 1), null, 30000);
+  h.test("in the small hours someone sleeps at the table by the eggs and the flour, little marks rising", async (p) => {
+    await decor(p, "eve");
+    await until(p, () => [...T.decor("eve")[0].querySelectorAll('[data-p^="z"]')].some((z) => +getComputedStyle(z).opacity === 1), null, 30000);
+    assert.deepEqual(await p.evaluate(() => ["flour", "egg0", "egg1", "lemon", "pan"].map((k) => !!T.decor("eve")[0].querySelector(`[data-p="${k}"]`))), [true, true, true, true, false], "nothing fried yet");
   }, opts({ phase: "night", condition: "clear-night", rising: true }));
+
+  h.test("in the evening the pancake is tossed and eaten from the pan with a fork, then the empty pan takes its place", async (p) => {
+    await decor(p, "toss");
+    // each piece eaten leaves less in the pan, the child beside it
+    const left = (k) => until(p, (k) => {
+      const box = T.decor("toss")[0], q = (n) => box.querySelector(`[data-p="${n}"]`), img = q("cake").querySelector("img");
+      const child = q("child").getBoundingClientRect(), pan = q("pan").getBoundingClientRect();
+      return img.width === q("cake").offsetWidth * 3 && Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / q("cake").offsetWidth) === k && child.left < pan.right;
+    }, k, 60000);
+    await left(1);
+    await left(2);
+    await decor(p, "empty", 60000);
+    await until(p, () => T.decor("toss").length === 0, null, 20000);
+    assert.equal(await p.evaluate(() => !!T.decor("empty")[0].querySelector('[data-p="pan"]')), true);
+  }, opts({ phase: "night", condition: "clear-night", rising: false }));
+
+  h.test("when it is freezing one runner slips, and the pancake falls from the pan to the ground", async (p) => {
+    const fall = await until(p, () => {
+      const el = document.querySelector("#skyfolk-show [data-fallen]");
+      if (!el) return false;
+      const w = (window.__fall = window.__fall || []);
+      w.push(el.getBoundingClientRect().top);
+      return w.length > 1 && w[w.length - 1] - w[0] > 6 && w;
+    }, null, 60000).then((r) => r.jsonValue());
+    assert.ok(fall[fall.length - 1] > fall[0]);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-fallen]").length), 1, "one of them only");
+  }, opts({ phase: "afternoon", noon: true, temperature: -4 }));
+
+  h.test("in the rain the ringer's hood is up, and the church doorway is dark", async (p) => {
+    const on = (k) => +getComputedStyle(T.decor("bell")[0].querySelector(`[data-p="${k}"]`)).opacity;
+    await decor(p, "bell");
+    await until(p, `(${on})("hood") === 1 && (${on})("door") === 0`, null, 20000);
+  }, opts({ phase: "morning", condition: "rainy" }));
+
+  h.test("in the fog the church doorway is lit, and no hood is up", async (p) => {
+    const on = (k) => +getComputedStyle(T.decor("bell")[0].querySelector(`[data-p="${k}"]`)).opacity;
+    await decor(p, "bell");
+    await until(p, `(${on})("hood") === 0 && (${on})("door") === 1`, null, 20000);
+  }, opts({ phase: "morning", condition: "fog" }));
+
+  h.test("the rope from a hot afternoon to snow and wind: the glasses go, the caps come, by fades and never at once", async (p) => {
+    await decor(p, "rope", 90000);
+    const on = (k) => +getComputedStyle(T.decor("rope")[0].querySelector(`[data-p="${k}"]`)).opacity;
+    await until(p, `(${on})("h0") === 1 && (${on})("s0") === 0`, null, 20000);
+    const steps = await p.evaluate(async () => {
+      const box = T.decor("rope")[0], names = ["h0", "s0", "white0"], between = [0, 0, 0], t0 = performance.now();
+      const read = (k) => +getComputedStyle(box.querySelector(`[data-p="${k}"]`)).opacity;
+      wb.setPreview({ date: "2027-02-09", phase: "afternoon", condition: "snowy", temperature: 33 });
+      while (performance.now() - t0 < 60000 && !(read("h0") === 0 && read("s0") === 1 && read("white0") === 1)) {
+        names.forEach((k, i) => { const v = read(k); if (v > 0.05 && v < 0.95) between[i]++; });
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return { between, end: names.map(read) };
+    });
+    assert.deepEqual(steps.end, [0, 1, 1]);
+    assert.ok(steps.between.every((n) => n > 1), `each seen part way: ${steps.between}`);
+  }, opts({ phase: "afternoon", temperature: 33 }));
 
   h.test("in an afternoon fog the lamps on the seafront are lit", async (p) => {
     await decor(p, "rope", 90000);
@@ -90,10 +151,40 @@ describe("Pancake Day", () => {
     assert.ok(r.l >= 0 && r.r <= r.w, JSON.stringify(r));
   }, opts({ phase: "dusk" }, { viewport: PHONE }));
 
-  h.test("where every card top would put the kitchen over words, the runners come instead", async (p) => {
-    await until(p, () => document.querySelectorAll('#skyfolk-show [data-sf-actor="runner"]').length >= 3, null, 60000);
-    assert.equal(await p.evaluate(() => T.decor("toss").length), 0);
-  }, opts({ phase: "dusk" }, { viewport: PHONE, query: { demo: "outside" } }));
+  // Every scene of the outside demo stands on view, over no word, icon or
+  // button: read from what is drawn, not from the box (a scene may reach over
+  // the next card).
+  const covers = (p, id) => p.evaluate((id) => {
+    const q = T.decor(id)[0].querySelector('[data-p="scene"]').getBoundingClientRect(), out = [];
+    const hit = (r, what) => { const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom - 6) - Math.max(r.top, q.top); if (r.width > 1 && r.height > 1 && x > 0.5 && y > 0.5) out.push(`${what} ${Math.round(x)}x${Math.round(y)}`); };
+    const look = (root) => {
+      for (const e of root.querySelectorAll("*")) {
+        if (e.shadowRoot) look(e.shadowRoot);
+        if (e.localName === "style" || e.closest("[data-sf-decor], #skyfolk-show")) continue;
+        for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(n); hit(g.getBoundingClientRect(), n.textContent.trim()); }
+        const r = e.getBoundingClientRect();
+        if ((e.localName === "svg" && r.height <= 48) || e.localName === "button") hit(r, e.localName);
+      }
+    };
+    look(document.getElementById("view") || document.body);
+    return { out, l: q.left, r: q.right, w: q.width, vw: innerWidth, vh: innerHeight, b: q.bottom, ten: id === "rope" ? T.decor(id)[0].querySelectorAll('[data-p^="j"]').length : null };
+  }, id);
+  for (const [size, viewport] of [["1280", null], ["390", PHONE]]) for (const [id, pv] of [["eve", { phase: "night", condition: "clear-night", rising: true }], ["batter", { phase: "dawn" }], ["bell", { phase: "morning" }], ["rope", { phase: "afternoon" }], ["toss", { phase: "dusk" }]]) {
+    h.test(`the outside demo at ${size}: ${id} is on view, clear of every word and button`, async (p) => {
+      await decor(p, id, 90000);
+      const r = await covers(p, id);
+      assert.deepEqual(r.out, [], "covers nothing");
+      assert.ok(r.l >= 0 && r.r <= r.vw && r.b <= r.vh, JSON.stringify(r));
+      if (id === "rope") { assert.equal(r.ten, 10); assert.equal(r.w, viewport ? 180 : 272, viewport ? "the short rope" : "the full scene, over two cards"); }
+    }, opts(pv, { query: { demo: "outside" }, ...(viewport ? { viewport } : {}) }));
+  }
+
+  h.test("when the dashboard gets as narrow as a phone, the long rope is drawn anew in its short form", async (p) => {
+    const width = (w) => until(p, (w) => { const b = T.decor("rope")[0], q = b && b.querySelector('[data-p="scene"]').getBoundingClientRect(); return q && q.width === w && q.left >= 0 && q.right <= innerWidth; }, w, 90000);
+    await width(272);
+    await p.setViewportSize(PHONE);
+    await width(180);
+  }, opts({ phase: "afternoon" }, { query: { demo: "outside" } }));
 
   h.test("on Shrove Tuesday 2027 the show plays by the date alone", async (p) => {
     await until(p, () => window.sfTest && sfTest.SHOW.run && sfTest.SHOW.run.ctx().part === "day" && document.querySelector('[data-sf-decor], #skyfolk-show [data-sf-actor="runner"]'), null, 60000);

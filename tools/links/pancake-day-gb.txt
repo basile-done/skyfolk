@@ -1,4 +1,4 @@
-Small hours: asleep at the table by the empty pan and a lemon, the moon in the window | pancake-day-gb:day,clear-night,night,rising,6
+Small hours: the night before, asleep at the table by the flour, the eggs and a lemon | pancake-day-gb:day,clear-night,night,rising,6
 Dawn: eggs into the jug, whisked; dawn in the window | pancake-day-gb:day,sunny,dawn,rising,8
 Morning: the bell rung in the tower, then the batter | pancake-day-gb:day,partlycloudy,morning,10
 Noon: runners in aprons, scarf or hat, each tossing a pancake | pancake-day-gb:day,sunny,afternoon,noon,9
@@ -12,7 +12,9 @@ Noon, hot: dark glasses | pancake-day-gb:day,sunny,afternoon,noon,hot,33
 Noon, snow: snow on heads | pancake-day-gb:day,snowy,afternoon,noon,freezing,-2
 Noon, storm: hurried, lower tosses | pancake-day-gb:day,lightning-rainy,afternoon,noon,12
 Morning, snow: snow on the tower and the ringer, then the batter | pancake-day-gb:day,snowy,morning,freezing,-2
-Morning, rain: rain in the window | pancake-day-gb:day,rainy,morning,9
+Morning, rain: the ringer hooded, then rain in the window | pancake-day-gb:day,rainy,morning,9
 Dusk, hot: a drop from the cook's brow | pancake-day-gb:day,sunny,dusk,hot,33
 Dusk, fog: the lamp lit | pancake-day-gb:day,fog,dusk,9
 Evening, storm: storm in the window | pancake-day-gb:day,lightning-rainy,night,rising:0,9
+Morning, fog: the church doorway lit | pancake-day-gb:day,fog,morning,8
+Afternoon, storm: the rope bowed, the sea high (after the race) | pancake-day-gb:day,lightning-rainy,afternoon,9
