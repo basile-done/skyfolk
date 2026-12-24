@@ -51,11 +51,12 @@ describe("the story", () => {
     assert.deepEqual(cells().map((c) => I.plan(c).scene), ["eve", "batter", "batter", "rope", "toss", "empty"]);
     assert.deepEqual(cells().map((c) => I.plan(c).opener), [null, null, "bell", "race", null, "toss"]);
   });
-  test("what the date has seen moves it on: the bell once, the race twice, the toss once", () => {
+  test("what the date has seen moves it on: the bell and the batter by turns, the race once, the toss once", () => {
     const c = cells();
     assert.equal(now(c[2], { rung: true }), "batter");
-    assert.equal(now(c[3], { races: 1 }), "race");
-    assert.equal(now(c[3], { races: 2 }), "rope");
+    assert.equal(now(c[2], { rung: false }), "bell", "the bell again after the batter");
+    assert.equal(now(c[3], { races: 0 }), "race");
+    assert.equal(now(c[3], { races: 1 }), "rope", "the afternoon is the rope's once a race was run");
     assert.equal(now(c[5], { tossed: true }), "empty");
     assert.equal(now(c[4], { tossed: true }), "toss", "dusk is the toss every time");
   });
@@ -65,6 +66,11 @@ describe("the story", () => {
     assert.equal(now(cells({ noon: true })[4], {}), "toss");
     assert.equal(now(cells()[0], { rung: true, whisked: true, races: 2, tossed: true }), "eve");
   });
+  test("one pancake a date is dropped, at dusk, and another is tossed after it; one toss before the evening's empty pan", () => {
+    assert.deepEqual(I.tossBeats({}, false), ["flip", "drop", "flip", "flip", "eat"]);
+    assert.deepEqual(I.tossBeats({ dropped: true }, false), ["flip", "flip", "flip", "eat"]);
+    assert.deepEqual(I.tossBeats({}, true), ["flip", "eat"]);
+  });
   test("every weather, band and time of day gives a scene and a window pane", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const c of cells({ family, condition, band })) {
       assert.ok(I.SCENES.includes(I.plan(c, {}).now));
@@ -72,6 +78,8 @@ describe("the story", () => {
       assert.ok(Number.isInteger(w.pane) && w.pane >= 0 && w.pane <= 11, `${family} ${c.phase}`);
       assert.equal(w.snow, family === "snow");
       assert.equal(w.hot, band === "hot");
+      assert.equal(w.sweat, w.shades, `out of doors a brow drips in dry heat only: ${family} ${band}`);
+      assert.ok(I.ropeMs(w) > 125 === ["storm", "exceptional"].includes(family), `the rope turns slower in a storm: ${family}`);
       assert.equal(w.shades, band === "hot" && !["rain", "storm", "snow"].includes(family), `dark glasses: ${family} ${band}`);
     }
     assert.equal(I.paneOf(ctx({ phase: "night" })), 11);
@@ -112,6 +120,23 @@ describe("the pictures", () => {
       for (const f of I.ART[`runner${i}`].frames) {
         assert.ok(chars(f).includes("A"), "apron");
         assert.ok(f.slice(10, 13).some((r) => r.slice(14).includes("I")), "pan in front");
+      }
+    });
+  });
+  test("a runner's scarf or hat is no hair colour: it reads as one", () => {
+    const rgb = (k) => [1, 3, 5].map((i) => parseInt(I.ART.runner0.pal[k].slice(i, i + 2), 16));
+    for (const [head, , o] of I.RUNNERS) {
+      const far = Math.hypot(...rgb(o).map((v, i) => v - rgb("H")[i]));
+      assert.ok(far > 90, `${head} ${o}: ${Math.round(far)} from the hair`);
+    }
+  });
+  test("the swinging bell has smooth sides: neither goes in and out from row to row", () => {
+    assert.equal(I.BELL.length, 5);
+    I.BELL.forEach((g, k) => {
+      assert.ok(g.length === 9 && g.every((r) => r.length === 14), `frame ${k}`);
+      for (const side of [(r) => r.search(/[^.]/), (r) => r.search(/\.*$/)]) {
+        const at = g.slice(1, 8).map(side), turns = at.map((x, i) => Math.sign(x - at[i - 1])).filter((d) => d).filter((d, i, a) => i && d !== a[i - 1]).length;
+        assert.ok(turns <= 1, `frame ${k}: ${at}`);
       }
     });
   });

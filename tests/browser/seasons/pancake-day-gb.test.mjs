@@ -1,8 +1,10 @@
 // Pancake Day on the mock dashboard: the eggs and the whisk at dawn, the bell
 // and then the batter, the race at noon, the race and then the long rope in the
 // afternoon, the toss at dusk and the empty pan after it, the night before in
-// the small hours, freezing, heat, rain, a change of weather, every scene on the
-// outside demo at both widths clear of its words, the real date.
+// the small hours, freezing (and a scroll right after the slip), heat, rain,
+// snow, a storm, a change of weather, every scene clear of the words on all
+// three demos at both widths and at the bottom of a page without cards, the
+// real date.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -36,11 +38,12 @@ describe("Pancake Day", () => {
     await until(p, () => { const o = +getComputedStyle(T.decor("batter")[0].querySelector('[data-p="whisk"]')).opacity; return o > 0.05 && o < 0.95; }, null, 30000);
   }, opts({ phase: "dawn" }));
 
-  h.test("in the morning the bell swings in its tower, and the batter follows", async (p) => {
+  h.test("in the morning the bell swings in its tower, the batter follows, then the bell again", async (p) => {
     await decor(p, "bell");
     await until(p, () => T.decor("bell")[0]?.dataset.swing === "0", null, 30000);
     await until(p, () => T.decor("bell")[0]?.dataset.swing === "4", null, 30000);
     await decor(p, "batter", 90000);
+    await decor(p, "bell", 90000);
   }, opts({ phase: "morning" }));
 
   h.test("at noon several runners cross, each with a pancake that goes up from the pan", async (p) => {
@@ -110,6 +113,45 @@ describe("Pancake Day", () => {
     assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-fallen]").length), 1, "one of them only");
   }, opts({ phase: "afternoon", noon: true, temperature: -4 }));
 
+  h.test("a scroll right after the slip takes the fallen pancake away with the runners", async (p) => {
+    const left = await p.evaluate(async () => {
+      const q = (s) => [...document.querySelectorAll(`#skyfolk-show ${s}`)];
+      if (!(await T.until(() => q("[data-fallen]").length, 60000))) return "no slip";
+      await T.scrollBy(120);
+      if (!(await T.until(() => !q('[data-sf-actor="runner"]').length, 20000, 10))) return "the runners stayed";
+      return q("[data-fallen]").length;
+    });
+    assert.equal(left, 0);
+  }, opts({ phase: "afternoon", noon: true, temperature: -4 }, { viewport: PHONE }));
+
+  for (const [look, what, pv] of [["shades", "dark glasses in the heat", { temperature: 33 }], ["snow", "snow on their heads", { condition: "snowy", temperature: -2 }]]) {
+    h.test(`the runners have ${what}`, async (p) => {
+      await until(p, (look) => { const r = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="runner"]')]; return r.length >= 3 && r.every((a) => a.querySelector(`[data-look="${look}"]`)); }, look, 40000);
+    }, opts({ phase: "afternoon", noon: true, ...pv }));
+  }
+
+  h.test("in a storm the rope is bowed and takes longer for a turn", async (p) => {
+    await decor(p, "rope", 90000);
+    const r = await p.evaluate(async () => {
+      const box = () => T.decor("rope")[0], front = () => { const el = box().querySelector('[data-p="front"]'); return Math.round(-new DOMMatrixReadOnly(getComputedStyle(el.querySelector("img")).transform).m41 / el.offsetWidth); };
+      const step = () => { const k = box().dataset.k; return T.until(() => box() && box().dataset.k !== k, 10000, 5); };
+      if (!(await T.until(() => box().dataset.k === "2", 20000, 5))) return null;
+      const bowed = front(), t0 = performance.now();
+      for (let i = 0; i < 8; i++) if (!(await step())) return null;
+      return { bowed, ms: performance.now() - t0 };
+    });
+    assert.ok(r, "the rope turns");
+    assert.ok(r.bowed >= 8, `the bowed set: frame ${r.bowed}`);
+    assert.ok(r.ms > 1150, `8 steps in ${Math.round(r.ms)} ms (1000 in calm weather)`);
+  }, opts({ phase: "afternoon", condition: "lightning-rainy" }));
+
+  h.test("once a date the pancake lands on the floor: remembered as it leaves the pan", async (p) => {
+    await decor(p, "toss");
+    const mark = () => Object.values(wb).some((v) => v && v.st && v.st.dropped === true);
+    await until(p, `(${mark})() && T.decor("toss")[0].querySelector('[data-p="cake"]').dataset.air === "1"`, null, 40000);
+    await until(p, () => { const q = (k) => T.decor("toss")[0].querySelector(`[data-p="${k}"]`).getBoundingClientRect(); return q("cake").top > q("pan").bottom; }, null, 20000);
+  }, opts({ phase: "dusk" }));
+
   h.test("in the rain the ringer's hood is up, and the church doorway is dark", async (p) => {
     const on = (k) => +getComputedStyle(T.decor("bell")[0].querySelector(`[data-p="${k}"]`)).opacity;
     await decor(p, "bell");
@@ -154,8 +196,9 @@ describe("Pancake Day", () => {
   // Every scene of the outside demo stands on view, over no word, icon or
   // button: read from what is drawn, not from the box (a scene may reach over
   // the next card).
-  const covers = (p, id) => p.evaluate((id) => {
-    const q = T.decor(id)[0].querySelector('[data-p="scene"]').getBoundingClientRect(), out = [];
+  // at: the rect of a scene not on view, else the one of the decoration id.
+  const covers = (p, id, at = null) => p.evaluate(([id, at]) => {
+    const q = at || T.decor(id)[0].querySelector('[data-p="scene"]').getBoundingClientRect(), out = [];
     const hit = (r, what) => { const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom - 6) - Math.max(r.top, q.top); if (r.width > 1 && r.height > 1 && x > 0.5 && y > 0.5) out.push(`${what} ${Math.round(x)}x${Math.round(y)}`); };
     const look = (root) => {
       for (const e of root.querySelectorAll("*")) {
@@ -167,8 +210,8 @@ describe("Pancake Day", () => {
       }
     };
     look(document.getElementById("view") || document.body);
-    return { out, l: q.left, r: q.right, w: q.width, vw: innerWidth, vh: innerHeight, b: q.bottom, ten: id === "rope" ? T.decor(id)[0].querySelectorAll('[data-p^="j"]').length : null };
-  }, id);
+    return { out, l: q.left, r: q.right, w: q.width, vw: innerWidth, vh: innerHeight, b: q.bottom, ten: !at && id === "rope" ? T.decor(id)[0].querySelectorAll('[data-p^="j"]').length : null };
+  }, [id, at]);
   for (const [size, viewport] of [["1280", null], ["390", PHONE]]) for (const [id, pv] of [["eve", { phase: "night", condition: "clear-night", rising: true }], ["batter", { phase: "dawn" }], ["bell", { phase: "morning" }], ["rope", { phase: "afternoon" }], ["toss", { phase: "dusk" }]]) {
     h.test(`the outside demo at ${size}: ${id} is on view, clear of every word and button`, async (p) => {
       await decor(p, id, 90000);
@@ -177,6 +220,49 @@ describe("Pancake Day", () => {
       assert.ok(r.l >= 0 && r.r <= r.vw && r.b <= r.vh, JSON.stringify(r));
       if (id === "rope") { assert.equal(r.ten, 10); assert.equal(r.w, viewport ? 180 : 272, viewport ? "the short rope" : "the full scene, over two cards"); }
     }, opts(pv, { query: { demo: "outside" }, ...(viewport ? { viewport } : {}) }));
+  }
+
+  // On the other two demos: the place each scene would be given, all in one page.
+  const placed = (p, ids) => p.evaluate((ids) => {
+    const I = sfTest.season("pancake-day-gb").internals;
+    return ids.map((id) => { const { c, D, x, bad } = I.pancakePlace({ owner: wb }, id); return { id, floor: !!c.floor, bad, left: x, right: x + D.w * 2, top: c.top - D.h * 2 + 2, bottom: c.top + 2, width: D.w * 2 }; });
+  }, ids);
+  const SCENES = ["eve", "batter", "bell", "rope", "toss", "empty"];
+  for (const demo of ["home", "gallery"]) for (const [size, viewport] of [["1280", null], ["390", PHONE]]) {
+    h.test(`the ${demo} demo at ${size}: every scene has a place on a card, clear of every word and button`, async (p) => {
+      await decor(p, "eve");
+      for (const at of await placed(p, SCENES)) {
+        const r = await covers(p, at.id, at);
+        assert.deepEqual([at.floor, at.bad, r.out], [false, 0, []], at.id);
+        assert.ok(r.l >= 0 && r.r <= r.vw && r.b <= r.vh + 2, JSON.stringify(at));
+      }
+    }, opts({ phase: "night", condition: "clear-night", rising: true }, { query: { demo }, ...(viewport ? { viewport } : {}) }));
+  }
+
+  h.test("a page of more than 30,000 elements: the show stops reading it, and still finds a place", async (p) => {
+    await decor(p, "eve");
+    const r = await p.evaluate(() => {
+      const I = sfTest.season("pancake-day-gb").internals, few = !!I.drawnNow(wb), many = document.createElement("div");
+      many.innerHTML = "<i></i>".repeat(30001);
+      wb.parentElement.after(many);
+      return { few, many: I.drawnNow(wb), x: I.pancakePlace({ owner: wb }, "toss").x };
+    });
+    assert.deepEqual([r.few, r.many, Number.isFinite(r.x)], [true, null, true]);
+  }, opts({ phase: "night", condition: "clear-night", rising: true }));
+
+  // Without a card to stand on, each time of day keeps its own scene, on the
+  // bottom edge of the screen.
+  for (const [id, pv, viewport] of [["eve", { phase: "night", condition: "clear-night", rising: true }, PHONE], ["batter", { phase: "dawn" }, null], ["rope", { phase: "afternoon" }, PHONE], ["toss", { phase: "dusk" }, null]]) {
+    h.test(`a page without cards: ${id} plays at the bottom of the screen`, async (p) => {
+      const r = await until(p, (id) => {
+        const el = document.querySelector(`#skyfolk-show [data-sf-fixed="${id}"]`);
+        if (!el || +getComputedStyle(el).opacity < 0.99) return false;
+        const q = el.getBoundingClientRect();
+        return { l: q.left, r: q.right, b: q.bottom, vw: innerWidth, vh: innerHeight };
+      }, id, 60000).then((r) => r.jsonValue());
+      assert.ok(r.l >= 0 && r.r <= r.vw && Math.abs(r.b - r.vh) <= 2, JSON.stringify(r));
+      if (id === "toss") await until(p, () => document.querySelector('#skyfolk-show [data-sf-fixed="toss"] [data-p="cake"]').dataset.air === "1", null, 30000);
+    }, opts(pv, { query: { tiles: "0" }, ...(viewport ? { viewport } : {}) }));
   }
 
   h.test("when the dashboard gets as narrow as a phone, the long rope is drawn anew in its short form", async (p) => {

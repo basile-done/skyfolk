@@ -2,9 +2,9 @@ Small hours: the night before, asleep at the table by the flour, the eggs and a 
 Dawn: eggs into the jug, whisked; dawn in the window | pancake-day-gb:day,sunny,dawn,rising,8
 Morning: the bell rung in the tower, then the batter | pancake-day-gb:day,partlycloudy,morning,10
 Noon: runners in aprons, scarf or hat, each tossing a pancake | pancake-day-gb:day,sunny,afternoon,noon,9
-Afternoon: the race first (without the noon hour), then the long rope, ten jumping | pancake-day-gb:day,partlycloudy,afternoon,11
-Dusk: a pancake flipped high, caught, eaten from the pan | pancake-day-gb:day,sunny,dusk,12
-Evening: the toss first, then the empty pan and the lemon | pancake-day-gb:day,clear-night,night,rising:0,9
+Afternoon: one race first (without the noon hour), then the long rope, ten jumping | pancake-day-gb:day,partlycloudy,afternoon,11
+Dusk: a pancake flipped high, caught, one dropped, eaten from the pan | pancake-day-gb:day,sunny,dusk,12
+Evening: one toss first, then the empty pan and the lemon | pancake-day-gb:day,clear-night,night,rising:0,9
 Noon, rain: the race splashes | pancake-day-gb:day,rainy,afternoon,noon,8
 Noon, freezing: breath, one runner slips and drops the pancake | pancake-day-gb:day,sunny,afternoon,noon,freezing,-4
 Noon, windy: the pancakes drift back | pancake-day-gb:day,windy,afternoon,noon,12

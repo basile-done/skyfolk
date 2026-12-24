@@ -4,22 +4,22 @@
 //   small hours   "eve"    the night before the pancakes: asleep at the table,
 //                 the flour, the eggs and a lemon waiting on it
 //   dawn          "batter" eggs into a jug and whisked
-//   morning       "bell"   a bell rung in a church tower (once a date), then
-//                 "batter"
+//   morning       "bell"   a bell rung in a church tower, and "batter", by turns
 //   the noon hour "race"   runners in aprons, a scarf or a hat, each tossing
 //                 a pancake in a frying pan as they run
-//   afternoon     "race" until the date has seen two passes (a dashboard with
-//                 no sun entity has no noon hour), then "rope": a thick rope
+//   afternoon     "race" until the date has seen a pass (a dashboard with no
+//                 sun entity has no noon hour), then "rope": a thick rope
 //                 across a seafront road, turned at each end, ten jumping
 //   dusk          "toss"   a thin pancake flipped, caught, eaten from the pan
 //   evening       "toss" if the date has not seen it, then "empty"
 // The scenes on a card are one decoration each, drawn from a small state and
 // moved by one ticker, so a redraw after a scroll shows the same moment. The
 // race is actors over the card tops. A scene stands where the band above is
-// clear of words and controls, over two cards side by side if one is too narrow;
-// the rope has a narrower drawing for a phone (sceneSpot). The indoor scenes show the weather
-// in their window only. The date remembers the bell rung, the batter
-// whisked, the race passes, the pancake caught and the one dropped.
+// clear of words and controls, over two cards side by side if one is too
+// narrow; the rope has a narrower drawing for a phone; without a card for it,
+// a scene stands on the bottom edge of the screen (sceneSpot). The indoor
+// scenes show the weather in their window only. The date remembers the
+// bell rung, the race passes, the pancake caught and the one dropped.
 
 // ---- art
 const PD_PAL = {
@@ -40,7 +40,6 @@ const PD_PAL = {
   L: "#3c6e9c", N: "#5f94c0", // the sea
   K: "#e2574c", // hob ring
 };
-const SKINS = ["s", "l"];
 
 // The front-facing jumper, 8 × 17 (child 8 × 14): capitals J coat, T legs,
 // O hair or hat, s skin. Frames: 0 standing, 1 in the air (arms out, knees up).
@@ -103,6 +102,7 @@ const ROPES = ropesOf(ROPE_W);
 // the shorter children in front, and one lamp behind the middle of the row.
 const ROPE_LONG = { w: 136, lamps: [0, 129], left: 7, right: 123, rope: 108, ropeX: 16, sprite: "rope", order: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], x: 21, step: 10, back: 0, tiles: [0, 60, 76] };
 const ROPE_SHORT = { w: 90, lamps: [42], left: 1, right: 79, rope: 70, ropeX: 10, sprite: "shortRope", order: [0, 1, 3, 2, 5, 4, 8, 6, 7, 9], x: 12, step: 58 / 9, back: 2, tiles: [1, 31] };
+const ropeMs = (look) => (look.rough ? 170 : 125); // one of the 8 steps of a turn, ms
 const LIFT = [5, 4, 1, 0, 0, 0, 1, 4]; // art px the jumpers' feet are off the road, by rope step
 
 // The sea front, 60 × 9: a stretch of sea (calm, white horses, rough), the
@@ -269,15 +269,15 @@ function tower(snow) {
   return g.map((r) => r.join(""));
 }
 const TOWER = [tower(false), tower(true)];
-// The bell, 12 × 9, swinging: -2 -1 0 1 2.
-const BELL = [-2, -1, 0, 1, 2].map((d) => {
-  const g = grid(14, 9), [P, H] = pen(g);
-  H(5, 8, 0, "a");
-  const x = (y) => Math.round((d * y) / 4);
-  for (let y = 1; y <= 6; y++) H((y < 3 ? 5 : y < 5 ? 4 : 3) + x(y), (y < 3 ? 8 : y < 5 ? 9 : 10) + x(y), y, "G");
-  H(2 + x(7), 11 + x(7), 7, "x"); P(6 - d + 0, 8, "S"); P(7 - d, 8, "S");
-  return g.map((r) => r.join(""));
-});
+// The bell, 14 × 9, swinging: -2 -1 0 1 2, its lip tipping up on the side it
+// swings to; the swings to the left are those to the right, mirrored.
+const BELL = (() => {
+  const rest = [".....aaaa.....", ".....GGGG.....", ".....GGGG.....", "....GGGGGG....", "....GGGGGG....", "...GGGGGGGG...", "...GGGGGGGG...", "..xxxxxxxxxx..", "......SS......"];
+  const half = [".....aaaa.....", ".....GGGG.....", ".....GGGGG....", "....GGGGGG....", "....GGGGGGG...", "....GGGGGGGG..", "....GGGGGGGxx.", "...xxxxxxxx...", "......SS......"];
+  const full = [".....aaaa.....", ".....GGGG.....", ".....GGGGGG...", ".....GGGGGGGG.", "....GGGGGGGGxx", "....GGGGGGGxx.", "....GGGGGxxx..", "....xxxxx.....", ".......SS....."];
+  const left = (g) => g.map((l) => [...l].reverse().join(""));
+  return [left(full), left(half), rest, half, full];
+})();
 // The ringer, 10 × 18, facing left to the rope. Frames: hands high, hands low;
 // hood: a green hood up, against the rain.
 function ringer(at, hood) {
@@ -315,7 +315,7 @@ function runner(head, leg) {
   H(12, 13, 10, "s"); H(12, 13, 11, "k"); H(14, 19, 11, "I"); H(15, 18, 12, "i");
   return g.map((r) => r.join(""));
 }
-const RUNNERS = [["scarf", "C", "C"], ["hat", "c", "D"], ["scarf", "E", "D"], ["hat", "D", "a"]];
+const RUNNERS = [["scarf", "C", "C"], ["hat", "c", "D"], ["scarf", "E", "D"], ["hat", "D", "F"]];
 const runnerFrames = ([head, J, O]) => tint([0, 1, 2, 3, 4, 5, 6].map((k) => runner(head, k)), { J, O, T: "T", S: "S", A: "A", H: "H", I: "I" }, "");
 
 const art = (frames, o = {}) => ({ frames, pal: PD_PAL, ...o });
@@ -358,12 +358,12 @@ function weatherOf(ctx) {
   const f = ctx.family, wind = windOf(ctx), rough = f === "storm" || f === "exceptional";
   return {
     pane: paneOf(ctx), wet: f === "rain" || f === "storm", snow: f === "snow", rough, windy: wind >= 2, fog: f === "fog",
-    hot: ctx.band === "hot", shades: LOOKS.of(ctx).acc === "shades", freezing: ctx.band === "freezing", lamp: lampsLit(ctx),
+    hot: ctx.band === "hot", shades: LOOKS.of(ctx).acc === "shades", freezing: ctx.band === "freezing", sweat: LOOKS.of(ctx).sweat, lamp: lampsLit(ctx),
     sea: rough ? 2 : wind >= 2 ? 1 : 0, bow: rough || wind >= 2 ? 1 : 0,
   };
 }
 // plan(ctx, st): the scene of this sequence. st: what the date has seen
-// (rung, whisked, races, tossed, dropped). opener, then scene: what the time
+// (rung: the bell, since the batter was last whisked; races, tossed, dropped). opener, then scene: what the time
 // of day plays over its sequences; now is this one's.
 function plan(ctx, st) {
   const s = obj(st), c = cell(ctx), turn = (opener, scene, done) => ({ cell: c, opener, scene, now: done ? scene : opener });
@@ -372,10 +372,14 @@ function plan(ctx, st) {
   if (c === 0) return one("eve");
   if (c === 1) return one("batter");
   if (c === 2) return turn("bell", "batter", !!s.rung);
-  if (c === 3) return turn("race", "rope", (s.races | 0) >= 2);
+  if (c === 3) return turn("race", "rope", (s.races | 0) >= 1);
   if (c === 4) return one("toss");
   return turn("toss", "empty", !!s.tossed);
 }
+
+// The beats of one toss: at dusk one pancake a date lands on the floor and
+// another is tossed after it; before the evening's empty pan it is one toss.
+const tossBeats = (st, short) => (short ? ["flip", "eat"] : ["flip", ...(obj(st).dropped ? [] : ["drop"]), "flip", "flip", "eat"]);
 
 // ---- the scenes on a card: each { w, h (art px), html(S, q), tick(box, q, now, S) }
 // q: the scene's state (set by its script); the ticker draws it.
@@ -383,8 +387,9 @@ const $q = (box, k) => box.el.querySelector(`[data-p="${k}"]`);
 // A picture at art (x, y): its foot row y (the outline goes under it).
 const at = (sp, f, x, y, k, o = {}) => frameHtml(sp, f, x * 2 - 2, y * 2 - sp.h + 2, { ...o, attrs: `data-p="${k}"${o.data || ""}` });
 const fade = (on, ms = 1200) => `opacity:${on ? 1 : 0};transition:opacity ${ms}ms;`;
-const move = (el, x, y) => { if (el) el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; };
-const see = (el, on) => { if (el) el.style.opacity = on ? 1 : 0; };
+// (written only when they change: the ticker calls them for every part)
+const move = (el, x, y) => { const t = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; if (el && el.style.transform !== t) el.style.transform = t; };
+const see = (el, on) => { const o = on ? "1" : "0"; if (el && el.style.opacity !== o) el.style.opacity = o; };
 const frame = (box, k, sp, f) => setFrame($q(box, k), sp, f);
 // A new pane in the window fades in over the one before.
 function paneHtml(S, q, x, y, lx) {
@@ -402,8 +407,8 @@ function paneTick(box, q, now, S) {
   const glow = $q(box, "glow");
   if (glow) { glow.style.transition = "opacity 1500ms"; glow.style.opacity = l.lamp ? 0.55 : 0; }
 }
-// A drop from the brow when it is hot.
-function brow(box, q, now, x, y) {
+// A drop from the brow when it is hot, down the cook's back, never to the pan.
+function brow(box, q, now) {
   const el = $q(box, "brow"), p = (now % 2200) / 2200;
   see(el, q.look.hot && p < 0.6);
   move(el, 0, p * 14);
@@ -441,7 +446,7 @@ const ropeScene = (R) => ({
       + at(S[R.sprite], 0, R.ropeX, G, "front");
   },
   tick(box, q, now, S) {
-    const l = q.look, step = l.rough ? 170 : 125;
+    const l = q.look, step = ropeMs(l);
     // the row turns from the rope lying still: a beat at rest, then round
     if (q.phase == null) { q.phase = 0; q.last = now; }
     if (now >= q.from) q.phase += Math.min(100, now - q.last) / step;
@@ -497,7 +502,7 @@ const DECOS = {
     w: TOSS_W, h: TOSS_H,
     html(S, q) {
       return paneHtml(S, q, 31, 16, 50) + at(S.hob, 0, 12, 35, "hob") + at(S.shortTable, 0, 48, 35, "table") + at(S.lemon, 0, 49, 25, "lemon") + at(S.sugar, 0, 58, 25, "sugar")
-        + at(S.cook, 0, 0, 35, "cook") + at(S.child, 0, CHILD_X, 35, "child", { flip: true }) + at(S.pan, 0, 10, 26, "pan") + at(S.cake, 0, 15, 25, "cake", { style: "transition:opacity 500ms;" }) + browHtml(S, 8, 16);
+        + at(S.cook, 0, 0, 35, "cook") + at(S.child, 0, CHILD_X, 35, "child", { flip: true }) + at(S.pan, 0, 10, 26, "pan") + at(S.cake, 0, 15, 25, "cake", { style: "transition:opacity 500ms;" }) + browHtml(S, 0, 16);
     },
     tick(box, q, now, S) {
       paneTick(box, q, now, S);
@@ -511,7 +516,7 @@ const DECOS = {
         cake = [where.x + 5 + dx, panPlace(0).y - 1 - up]; frameK = f;
       } else if (q.flip && t >= 1 && q.flip.drop) { cake = [where.x + 19, 35]; frameK = 4; cooks = 3; kid = 3; }
       else cake = [where.x + 5, where.y - 1];
-      if (q.gone) cake = null;
+      if (q.gone) { cake = null; hand = 1; } // the pan down on the hob for the next one
       if (q.eat) { hand = 1; const p = panPlace(1); cake = [p.x + 5, p.y - 1]; kid = now - q.eat.t0 < 900 ? 0 : (((now - q.eat.t0) / 450) | 0) % 2 ? 2 : 1; }
       const eaten = q.eat ? Math.min(3, Math.max(0, ((now - q.eat.t0 - 900) / 1400) | 0)) : 0;
       frame(box, "cook", S.cook, cooks == null ? hand : cooks);
@@ -537,7 +542,7 @@ const DECOS = {
     html(S, q) {
       return paneHtml(S, q, 27, 14, 44) + at(S.lowTable, 0, 20, 35, "table") + at(S.flour, 0, 44, 29, "flour") + at(S.milk, 0, 40, 29, "milk")
         + EGGS.map((x, i) => at(S.egg, 0, x, 29, `egg${i}`)).join("")
-        + at(S.cook, 4, 7, 35, "cook") + at(S.jug, q.jug, 21, 29, "jug") + at(S.whisk, 1, 17, 28, "whisk", { style: fade(q.hand === 4, 350) }) + browHtml(S, 16, 16);
+        + at(S.cook, 4, 7, 35, "cook") + at(S.jug, q.jug, 21, 29, "jug") + at(S.whisk, 1, 17, 28, "whisk", { style: fade(q.hand === 4, 350) }) + browHtml(S, 7, 16);
     },
     tick(box, q, now, S) {
       paneTick(box, q, now, S);
@@ -568,7 +573,7 @@ const DECOS = {
         + at(S.bell, 2, 5, 24, "bell") + at(S.ringer, 0, 23, 35, "ringer") + at(S.ringerSnow, 0, 23, 35, "cap", { style: fade(q.look.snow) })
         + at(S.ringerHood, 0, 23, 35, "hood", { style: fade(q.look.wet) })
         + at(S.doorway, 0, 11, 34, "door", { style: fade(q.look.lamp, 1500) }) + steadyGlowHtml(44, 26, 62, { opacity: q.look.lamp ? 0.55 : 0, attrs: 'data-p="doorGlow"' })
-        + '<div data-p="rope" style="position:absolute;left:47px;top:34px;width:2px;height:12px;background:#c7a06a"></div>'
+        + '<div data-p="rope" style="position:absolute;left:47px;top:34px;width:2px;height:24px;background:#c7a06a;transform-origin:0 0;transform:scaleY(0.42)"></div>'
         + [0, 1].map((i) => at(S.ringMark, 0, 26, 10 + i * 5, `ring${i}`, { style: "opacity:0;transition:opacity 250ms;" })).join("");
     },
     tick(box, q, now, S) {
@@ -584,9 +589,9 @@ const DECOS = {
       const down = amp > 0.15 && ang > 0 ? 1 : 0;
       frame(box, "ringer", S.ringer, down); frame(box, "cap", S.ringerSnow, down); frame(box, "hood", S.ringerHood, down);
       const rp = $q(box, "rope");
-      if (rp) rp.style.height = `${down ? 24 : 10}px`;
+      if (rp) rp.style.transform = down ? "none" : "scaleY(0.42)";
       for (let i = 0; i < 2; i++) {
-        const el = $q(box, `ring${i}`), p = ((t / 900) + i * 0.5) % 1;
+        const el = $q(box, `ring${i}`), p = ((t / 1500) + i * 0.5) % 1;
         see(el, amp > 0.6 && p < 0.7);
         move(el, p * 14, -p * 8);
       }
@@ -598,33 +603,41 @@ const DECOS = {
 };
 
 // ---- the card a scene stands on, and the one ticker
-// The core's measure does not count a painted element with children (a
-// slider's track, a row of buttons), so a scene would stand on one and call
-// the place blank. So the show looks itself, once when it chooses a place,
-// at the cards close above (a read of layout only): the stretches of the
-// band taken by words, controls and bars, [left, right] px. A picture, a
-// graph or a dial is taller than 48 px and is not counted; nor is a
-// see-through strip laid across a picture (a camera's caption bar), only the
-// words and icons in it.
-const captionBar = (e, r, bg) => /^rgba\(/.test(bg) && !!e.firstElementChild && getComputedStyle(e).position === "absolute" && !!e.offsetParent && r.width >= e.offsetParent.clientWidth * 0.9;
-function takenAbove(c, all, up) {
-  const top = c.top - up, out = [];
-  const add = (r) => { if (r.width > 1 && r.height > 1 && r.height <= 48 && r.bottom > top && r.top < c.top && r.right > c.l && r.left < c.r) out.push([r.left, r.right]); };
-  const look = (root) => {
-    for (const e of root.querySelectorAll("*")) {
-      if (e.shadowRoot) look(e.shadowRoot);
-      if (e.localName === "ha-card" || e.localName === "style") continue;
-      for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(n); add(rg.getBoundingClientRect()); }
-      const r = e.getBoundingClientRect();
-      if (r.height > 48 || r.bottom <= top || r.top >= c.top || e.closest("svg") !== null && e.localName !== "svg") continue;
-      if (e.localName === "svg" || e.localName === "button" || e.localName === "input") { add(r); continue; }
-      const bg = getComputedStyle(e).backgroundColor;
-      if (bg && !/^(transparent|rgba\(.*,\s*0\))$/.test(bg) && !captionBar(e, r, bg)) add(r);
-    }
-  };
-  for (const k of all) if (k.el !== c.el && k.top < c.top && k.top + k.height > top && k.l < c.r && k.r > c.l) { look(k.el); if (k.el.shadowRoot) look(k.el.shadowRoot); }
-  return out.sort((p, q) => p[0] - q[0]);
+// The core's measure of what is drawn above a card (c.ink) does not count a
+// painted element that has children (a slider's track, a row of buttons), and
+// takes the top edges of the cards for drawn, so a scene would stand on the
+// one and never fit over the other. So the show reads the view itself, with
+// the core's own marks and limits, in one walk each time it chooses a place
+// (a read of layout only): words, icons and controls, and the painted bars up
+// to 48 px high; not pictures and graphs, nor a see-through strip laid across
+// a picture (a camera's caption bar), only the words and icons in it.
+// → their rects in view, or null where there are too many to tell.
+const captionBar = (e, r, cs) => /^rgba\(/.test(cs.backgroundColor) && !!e.firstElementChild && cs.position === "absolute" && !!e.offsetParent && r.width >= e.offsetParent.clientWidth * 0.9;
+function drawnNow(owner) {
+  const marks = [], bars = [], stack = [viewRoot(owner)], ours = new Set([NAMES.layer, NAMES.show, NAMES.decor]);
+  for (let n = 0; stack.length; n++) {
+    if (n >= PERCH_NODES) return null;
+    const e = stack.pop();
+    if (e === owner || SKY_TAGS.has(e.localName) || ours.has(e.id)) continue;
+    if (e.nodeType === 11) inkText(e, marks);
+    else if (inkMark(e, true, marks)) continue;
+    else if (e.localName !== "ha-card" && (e.firstElementChild || e.firstChild)) bars.push(e);
+    if (e.shadowRoot) stack.push(e.shadowRoot);
+    for (let c = e.lastElementChild; c; c = c.previousElementSibling) stack.push(c);
+  }
+  const seen = inkSeen(marks, innerWidth, innerHeight);
+  if (!seen) return null;
+  const out = seen.filter((q) => q.k === INK_HEAVY);
+  for (const e of bars) {
+    const r = e.getBoundingClientRect();
+    if (!(r.width > 1 && r.height > 1 && r.height <= INK_ICON && r.bottom > 0 && r.top < innerHeight)) continue;
+    const cs = getComputedStyle(e);
+    if (cs.backgroundColor && !/^(transparent|rgba\(.*,\s*0\))$/.test(cs.backgroundColor) && !captionBar(e, r, cs)) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+  }
+  return out;
 }
+// The stretches of the band up px high above c that they take, [left, right].
+const takenAbove = (c, drawn, up) => (drawn || []).filter((q) => q.b > c.top - up && q.t < c.top && q.r > c.l && q.l < c.r).map((q) => [q.l, q.r]).sort((p, q) => p[0] - q[0]);
 // Where along c a scene w px wide covers least of them: { x (its left edge),
 // bad (px of its width on something taken) }. A clear place sits in the
 // middle of the widest clear stretch.
@@ -673,13 +686,14 @@ function cardRows(cards) {
 // the show still plays: the last form at the place that covers least. Cards
 // on the screen with room under the line, never the weather card; among the
 // clear places the one least drawn on by the core's measure (which weighs
-// pictures lightly), then the upper one. null: no card is wide enough.
+// pictures lightly), then the upper one. No card at all, or none wide enough:
+// the bottom edge of the screen (c.floor), where characters stroll then too.
 function sceneSpot(run, all, forms, own) {
-  const every = perches(run.owner), cards = all.filter((c) => c.el !== own), rows = cardRows(cards);
+  const drawn = drawnNow(run.owner), cards = all.filter((c) => c.el !== own), rows = cardRows(cards);
   const placed = (list, D, onScreen) => {
     const w = D.w * 2, up = D.h * 2 - 2;
     return list.filter((c) => c.width >= w + 8 && (all.standIn || !(c.room < up)) && (!onScreen || c.top < innerHeight - 8))
-      .map((c) => ({ c, D, ...pancakeSpot(c, takenAbove(c, every, up), w), cost: spotCost(c, w, up) }));
+      .map((c) => ({ c, D, ...pancakeSpot(c, takenAbove(c, drawn, up), w), cost: spotCost(c, w, up) }));
   };
   const least = (spots, D, by) => {
     const of = new Map(spots.map((p) => [p.c, p])), list = byTop(spots.map((p) => p.c)).sort((p, q) => by(of.get(p)) - by(of.get(q)));
@@ -694,7 +708,8 @@ function sceneSpot(run, all, forms, own) {
     const any = placed([...cards, ...rows], D, onScreen).sort((p, q) => p.bad - q.bad || p.cost - q.cost);
     if (any.length) return least(any.filter((p) => p.bad <= any[0].bad + 1), D, (p) => p.cost);
   }
-  return null;
+  const E = forms.find((F) => F.w * 2 + 8 <= innerWidth) || D, c = { floor: true, l: 0, r: innerWidth, top: Math.min(innerHeight, KEEP.floor) };
+  return { c, D: E, ...pancakeSpot(c, takenAbove(c, drawn, E.h * 2), E.w * 2) };
 }
 // The box of a drawing w px wide from x on one card of its place: the card it
 // covers most, the box as much of it as is over that card; l, r: px it
@@ -705,12 +720,27 @@ function placeBox(c, x, w) {
   return { card: k, w: r - l, l: l - x, r: x + w - r, at: ((l + r) / 2 - k.left) / k.width };
 }
 const FORMS = { rope: [DECOS.rope, DECOS.shortRope] };
+const pancakePlace = (run, name) => sceneSpot(run, DECOR.forDecor(run.owner), FORMS[name] || [DECOS[name]], ownCard(run));
+// A scene on the bottom edge of the screen: fixed to it, on the show's own
+// stage, with the box a decoration would have. It fades out with the window.
+function onFloor(run, name, q, { c, D, x }) {
+  const P = run.pk, el = document.createElement("div"), w = D.w * 2, h = D.h * 2, box = { el, x: Math.round(x), y: c.top - h };
+  el.dataset.sfFixed = name;
+  el.style.cssText = `position:absolute;left:${box.x}px;top:${box.y}px;width:${w}px;height:${h}px`;
+  el.innerHTML = `<div data-p="scene" style="position:absolute;left:0;top:0;width:${w}px;height:${h}px">${D.html(sprites(), q)}</div>`;
+  D.tick(box, q, performance.now(), sprites());
+  run.stage.appendChild(el);
+  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
+  Object.assign(P, { name, q, D, dx: 0, wide: innerWidth, deco: { floor: true, dead: false, boxes: new Map([[null, box]]) } });
+  if (!P.ends) { P.ends = true; run.atEnd(() => retireScene(run)); }
+  return q;
+}
 function show(run, name, q) {
   const P = run.pk, S = sprites();
   q.look = P.look;
   if (P.name === name && P.deco && !P.deco.dead) { Object.assign(P.q, { look: P.look }); return P.q; }
-  const spot = sceneSpot(run, DECOR.forDecor(run.owner), FORMS[name] || [DECOS[name]], ownCard(run));
-  if (!spot) return null;
+  const spot = pancakePlace(run, name);
+  if (spot.c.floor) return onFloor(run, name, q, spot);
   const D = spot.D, B = placeBox(spot.c, Math.round(spot.x), D.w * 2);
   Object.assign(P, { name, q, D, dx: B.l, wide: B.card.width });
   P.deco = run.decorate({
@@ -726,7 +756,11 @@ async function retireScene(run) {
   const P = run.pk, d = P.deco;
   if (!d) return true;
   P.deco = null; P.name = null;
-  if (!d.dead) await DECOR.retire(d);
+  if (d.floor) {
+    const { el } = firstBox(d);
+    await run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" }).finished.catch(() => {});
+    el.remove();
+  } else if (!d.dead) await DECOR.retire(d);
   return !run.dead;
 }
 function ticker(run) {
@@ -740,30 +774,27 @@ function ticker(run) {
   });
 }
 // The scene is up and can be seen (a mark is set only then).
-const seen = (run) => !!(run.pk.deco && !run.pk.deco.dead && firstBox(run.pk.deco) && DECOR.state === "shown");
+const seen = (run) => !!(run.pk.deco && !run.pk.deco.dead && firstBox(run.pk.deco) && (run.pk.deco.floor || DECOR.state === "shown"));
 const spotX = (run, x, y) => { const b = firstBox(run.pk.deco); return b && { x: b.x - run.pk.dx + x * 2, y: b.y + y * 2 }; };
 
 // ---- the scripts: one sequence of each card scene
 const SCRIPTS = {
   async toss(run, q, D) {
+    // a mark is set as the pancake leaves the pan
     const flip = async (drop) => {
       q.flip = { t0: performance.now() + 700, drop };
-      if (!(await run.sleep(700 + FLIGHT_MS + (drop ? 1800 : 500)))) return false;
-      if (!drop) { if (seen(run)) diaryMark(D, "tossed"); q.flip = null; }
-      return true;
+      if (!(await run.sleep(700))) return false;
+      if (seen(run)) diaryMark(D, drop ? "dropped" : "tossed");
+      if (!(await run.sleep(FLIGHT_MS + (drop ? 1800 : 500)))) return false;
+      q.flip = null;
+      if (!drop) return true;
+      q.gone = true;
+      if (!(await run.sleep(1200))) return false;
+      q.gone = false;
+      return run.sleep(600);
     };
     if (!(await run.sleep(1200))) return false;
-    if (!(await flip(false))) return false;
-    // one pancake a date lands on the floor; another is tossed after it
-    if (!D.st.dropped && D.st.tossed) {
-      if (!(await flip(true))) return false;
-      if (seen(run)) diaryMark(D, "dropped");
-      q.gone = true; q.flip = null;
-      if (!(await run.sleep(900))) return false;
-      q.gone = false;
-    }
-    if (!(await flip(false))) return false;
-    if (!(await flip(false))) return false;
+    for (const beat of tossBeats(D.st, plan(run.ctx(), {}).scene === "empty")) if (beat !== "eat" && !(await flip(beat === "drop"))) return false;
     q.eat = { t0: performance.now() };
     if (!(await run.sleep(5200))) return false;
     q.eat = null; q.gone = true; q.left = performance.now();
@@ -772,6 +803,7 @@ const SCRIPTS = {
     return true;
   },
   async batter(run, q, D) {
+    if (seen(run)) diaryMark(D, "rung", false); // the bell again after it
     if (!q.done) {
       if (!(await run.sleep(1500))) return false;
       for (let i = 0; i < EGGS.length; i++) {
@@ -784,13 +816,8 @@ const SCRIPTS = {
         q.jug = level; q.beatUntil = performance.now() + 2600;
         if (!(await run.sleep(2700))) return false;
       }
-      if (seen(run)) diaryMark(D, "whisked");
       q.done = true;
-    } else {
-      if (!(await run.sleep(2000))) return false;
-      q.hand = 4; q.beatUntil = performance.now() + 4000;
-      if (!(await run.sleep(5000))) return false;
-    }
+    } else if (!(await run.sleep(6000))) return false;
     // the batter left to stand: a step back, a shrug at the wait
     q.hand = 3;
     if (!(await run.sleep(2200))) return false;
@@ -804,12 +831,12 @@ const SCRIPTS = {
     q.t0 = performance.now(); q.until = q.t0 + 13000;
     for (let i = 0; i < 9; i++) {
       if (!(await run.sleep(1500))) return false;
-      if (i === 1 && seen(run)) diaryMark(D, "rung");
+      if (!D.st.rung && seen(run)) diaryMark(D, "rung");
       const m = spotX(run, 26, 21);
       if (m && seen(run) && q.look.freezing) breath(run, m.x, m.y);
       const foot = q.look.wet && seen(run) && spotX(run, 28, 35);
       if (foot) puff(run, foot.x + (Math.random() - 0.5) * 20, foot.y - 2, { n: 3, spread: 16, colour: "#9ad0ff" });
-      if (m && seen(run) && q.look.hot) sweat(run, m.x + 8, m.y - 6);
+      if (m && seen(run) && q.look.sweat) sweat(run, m.x + 8, m.y - 6);
     }
     return true;
   },
@@ -817,12 +844,12 @@ const SCRIPTS = {
     const R = run.pk.D === DECOS.shortRope ? ROPE_SHORT : ROPE_LONG;
     const wet = () => {
       const l = q.look, p = spotX(run, R.w / 2 + 3, 32), any = (px) => (Math.random() - 0.5) * px * (R.w / 136);
-      if (!p || DECOR.state !== "shown") return;
+      if (!p || !seen(run)) return;
       if (l.wet) puff(run, p.x + any(120), p.y - 2, { n: 4, spread: 26, colour: "#9ad0ff" });
       if (l.snow) puff(run, p.x + any(120), p.y - 2, { n: 4, spread: 26, colour: "#ffffff" });
       if (l.rough) puff(run, p.x + any(200), p.y - 18, { n: 5, spread: 30, colour: "#eaf4fb" });
       if (l.freezing) for (const n of [0, 3, 7]) { const m = spotX(run, ropeSpot(R, n).x + 6, 18); if (m) breath(run, m.x, m.y); }
-      if (l.hot) { const m = spotX(run, R.left + 5, 16); if (m) sweat(run, m.x, m.y); }
+      if (l.sweat) { const m = spotX(run, R.left + 5, 16); if (m) sweat(run, m.x, m.y); }
     };
     for (let i = 0; i < 16; i++) { if (!(await run.sleep(1000))) return false; wet(); }
     return true;
@@ -830,7 +857,7 @@ const SCRIPTS = {
 };
 const FRESH = {
   toss: () => ({ flip: null, eat: null, gone: false, left: 0 }),
-  batter: (D) => ({ jug: D.st.whisked ? 3 : 0, done: !!D.st.whisked, hand: 0, eggs: [0, 0], beatUntil: 0 }),
+  batter: () => ({ jug: 0, done: false, hand: 0, eggs: [0, 0], beatUntil: 0 }),
   empty: () => ({}),
   eve: () => ({}),
   bell: () => ({ t0: performance.now(), until: 0 }),
@@ -872,20 +899,24 @@ async function race(run, ctx, D) {
       tossing(run, a, k, o);
       return { a, k };
     });
-    // on ice, one runner slips and the pancake is left where it fell
-    const slip = look.slip ? {
+    // on ice, one runner slips, once a window, and the pancake is left where
+    // it fell: a thing on the cards (run.gifts), gone at once on a scroll
+    const slip = look.slip && !run.pk.slipped ? {
       leg: legs ? Math.min(1, legs.length - 1) : 0, frame: 5, at: 0.4, by: 22, who: (m) => m.k === n - 1,
       fx: (m) => {
         const p = actorAt(m.a.el), cake = m.a.el.querySelector('[data-look="cake"]');
         if (!p || !cake) return;
         // it falls from where it is, over the pan or in it
         const from = cake.getBoundingClientRect(), dx = from.left - (p.x + p.d * 18), dy = from.top - (p.y - S.cake.h + 4);
+        run.pk.slipped = true;
         o.dropped.add(m.k);
         cake.style.opacity = 0;
         const el = frameEl(S.cake, 4, p.x + p.d * 18, p.y - S.cake.h + 4, { attrs: 'data-fallen' });
         run.stage.appendChild(el);
-        const gone = run.fx(el, [{ transform: `translate(${Math.round(dx)}px,${Math.round(dy)}px)`, opacity: 1, easing: "ease-in" }, { transform: "none", opacity: 1, offset: 0.16 }, { transform: "none", opacity: 1, offset: 0.8 }, { transform: "none", opacity: 0 }], { duration: 2600, fill: "forwards" });
-        gone.finished.then(() => el.remove(), () => el.remove());
+        run.fx(el, [{ transform: `translate(${Math.round(dx)}px,${Math.round(dy)}px)`, easing: "ease-in" }, { transform: "none" }], { duration: 420 });
+        const g = { el };
+        run.gifts.add(g);
+        run.later(2100, () => run.vanish(g, 500));
       },
     } : null;
     if (w.wet) safe(async () => { while (await C.wait(380)) for (const m of M) { const p = actorAt(m.a.el); if (p && m.moving && shown(m.a.el)) puff(run, p.x - p.d * 8, p.y - 2, { n: 2, spread: 10, colour: "#9ad0ff" }); } });
@@ -896,7 +927,7 @@ async function race(run, ctx, D) {
 
 // ---- one sequence
 async function play(run, ctx) {
-  if (!run.pk) run.pk = { deco: null, name: null, q: null, passes: 0 };
+  if (!run.pk) run.pk = { deco: null, name: null, q: null, passes: 0, slipped: false, ends: false };
   const P = run.pk;
   P.look = weatherOf(ctx);
   if (P.q) P.q.look = P.look;
@@ -908,12 +939,11 @@ async function play(run, ctx) {
     return;
   }
   // another scene, or one whose card is gone or of another width since a resize: a place is chosen anew
-  const on = firstBox(P.deco), lost = P.deco && DECOR.state === "shown" && !(on && Math.abs(on.card.width - P.wide) < 2);
+  // (one at the bottom of the screen goes to a card as soon as one has room)
+  const on = firstBox(P.deco), floor = !!(P.deco && P.deco.floor);
+  const lost = floor ? P.wide !== innerWidth || (P.name === p.now && !pancakePlace(run, p.now).c.floor) : P.deco && DECOR.state === "shown" && !(on && Math.abs(on.card.width - P.wide) < 2);
   if ((P.name !== p.now || lost) && !(await retireScene(run))) return;
   const q = show(run, p.now, FRESH[p.now](D));
-  // no card wide enough for a scene: the runners come instead, but not in the small hours
-  if (!q) { if (p.cell !== 0) await race(run, ctx, D); return; }
-  if (p.now === "batter" && D.st.whisked) Object.assign(q, { jug: 3, done: true, eggs: [0, 0] });
   ticker(run);
   await SCRIPTS[p.now](run, q, D);
 }
@@ -934,5 +964,5 @@ defineSeason({
     weather: { condition: "sunny", phase: "dusk" },
     decor: { name: "the pancake pan", id: "toss", min: 1 },
   },
-  internals: { ART, SCENES, plan, weatherOf, paneOf, ROPES, ROPE_LONG, ROPE_SHORT, RACE_GAP, ropeSpot, pancakeSpot, cardRows, placeBox, LIFT, ropeAt, ROW, RUNNERS, PANCAKE, JUG, flight, DECOS },
+  internals: { ART, SCENES, plan, weatherOf, paneOf, ROPES, ROPE_LONG, ROPE_SHORT, RACE_GAP, ropeSpot, ropeMs, pancakeSpot, cardRows, placeBox, pancakePlace, drawnNow, tossBeats, BELL, LIFT, ropeAt, ROW, RUNNERS, PANCAKE, JUG, flight, DECOS },
 });
