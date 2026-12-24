@@ -1,6 +1,6 @@
 {
   "id": "three-kings-day-us",
-  "summary": "Three Kings Day, Día de Reyes, falls on 6 January and is a public holiday in Puerto Rico, where it, rather than Christmas Day, is the day children get their presents. On the evening before, children cut fresh grass and put it in a shoebox under the bed, with a drink beside it, and in Puerto Rico the grass is for horses. In the morning the grass is gone and presents are there, and later the family gathers for a meal.",
+  "summary": "Three Kings Day, Día de Reyes, falls on 6 January and is a public holiday in Puerto Rico, where it, rather than Christmas Day, is the day children get their presents. On the evening before, children put out grass in a box, with a drink beside it, and in Puerto Rico the grass is for horses. In the morning the grass is gone and presents are there, and later the family gathers for a meal.",
   "days": [
     {
       "match": { "part": "lead" },
@@ -28,8 +28,8 @@
     }
   ],
   "scenes": {
-    "cut": "A child brings an empty shoebox to a patch of grass on a card, crouches with a pair of scissors and snips; each tuft flies into the box until it is heaped green, and the child carries it off. Cutting fresh grass and filling a shoebox with it is what children do on the eve. Where it snows the child digs the grass out of the snow first, the show's own answer to a winter far from the island.",
-    "horses": "The child sets the full box down by the bed with a cup beside it and goes to sleep. Then three saddled horses with their saddle cloths come along the cards one after another; each waits its turn with room of its own, lowers its head into the box, eats, and leaps over the bed and away, until the box is empty. In Puerto Rico the grass under the bed is meant for horses, which come in the night.",
+    "cut": "A child brings an empty shoebox to a patch of grass on a card, crouches with a pair of scissors and snips; each tuft flies into the box until it is heaped green, and the child carries it off. Children put out a box of grass on the eve; the shoebox and the cutting are the show's own. Where it snows the child digs the grass out of the snow first, the show's own answer to a winter far from the island.",
+    "horses": "The child sets the full box down by the bed with a cup beside it and goes to sleep. Then three saddled horses with their saddle cloths come along the cards one after another; each waits its turn with room of its own, lowers its head into the box, eats, and leaps over the bed and away, until the box is empty. In Puerto Rico the grass is meant for horses, which come in the night; the place by the bed is the show's own.",
     "find": "Morning in the room: the child sits up in bed, gets out and finds the shoebox empty, a few blades left, and two wrapped presents standing in its place; a hop, one present held up, a look into the empty box. On Three Kings Day morning the grass is gone and the gifts are there.",
     "rosca": "At the table a grown-up cuts a ring cake set with dried fruit, and the child gets a slice; whoever finds the tiny figure baked inside holds it up and the other claps. The day goes on with the family together over a meal, and a ring cake with a small figure hidden in it is eaten in many countries on this day."
   },

@@ -141,7 +141,7 @@ function makeSeason(spec) {
 // Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
-  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, fixedMoved, orthodoxEaster, westernEaster, nthWeekday, weekdayOnOrAfter, weekdaysBefore, hebrew, lunarNewYear or islamic (the core keeps it as data)`);
+  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, fixedMoved, orthodoxEaster, westernEaster, nthWeekday, weekdayOnOrAfter, weekdaysBefore, hebrew, lunarNewYear, midAutumn, diwali or islamic (the core keeps it as data)`);
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
   if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
@@ -195,9 +195,11 @@ function fillEntries(s) {
 // docs/DECISIONS.md, "Show files") and adds with addFacts. The one-file
 // build for dev/preview.html (dev/build.mjs --single) writes every show's
 // facts here instead and sets CALENDARS_INLINE: it has no calendar files,
-// and asks for none.
+// and asks for none. EMPTY_CALENDARS, written by the build too: the
+// calendars of CULTURES' list with no holiday in this build (withHolidays).
 const SHOW_FACTS = [];
 const CALENDARS_INLINE = false;
+const EMPTY_CALENDARS = [];
 // Add calendar facts (a calendar file's list) to SEASONS: a show already
 // known (a holiday in two calendars, whose facts are in both files, or a
 // show whose code came first) is kept as it is, so it is known and plays
@@ -226,16 +228,20 @@ addFacts(SHOW_FACTS);
 // "<calendar>" (the whole country: its national and its regional holidays,
 // now and later), "<calendar>/national" and "<calendar>/regional". Regions
 // are not selected, stored or filtered by: `region` is a fact for people.
+// A calendar with no holiday in this build is not there for anyone: not
+// offered, not a home's calendar, no file. It appears with its
+// first show (docs/DECISIONS.md, "An empty calendar is not offered").
+const withHolidays = (m) => Object.freeze(Object.fromEntries(Object.entries(m).filter(([c]) => !EMPTY_CALENDARS.includes(c))));
 // The calendars a show can name, with their names for people. Their order
 // here is the order the stored shows.cultures is written in (groupsText).
-const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
+const CULTURES = withHolidays({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States", uk: "United Kingdom" });
 // The order people are offered the calendars in (the editor's "Add a
 // calendar"; the README's calendar table follows it): every key of
 // CULTURES, once.
-const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia"]);
+const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia", "uk"].filter((c) => !EMPTY_CALENDARS.includes(c)));
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
 // calendar belongs to.
-const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
+const CULTURE_COUNTRY = withHolidays({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US", uk: "GB" });
 // ---- the home's calendar (docs/DECISIONS.md, "Choosing shows")
 // A card without shows.cultures follows the calendar of its home's country
 // when Skyfolk has one, else no calendar (the everyday shows still play);

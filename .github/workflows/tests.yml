@@ -28,9 +28,9 @@
 # defines them (npm ci, dist/skyfolk.js is what src/ builds, its share of
 # the unit files from tests/tools/unit-shards.mjs; npm run test:unit-shard
 # -- 3/20 repeats one); the release workflow calls the same file, so the
-# two never differ. "browser" then runs 20
-# shards, all at once in one round (the Free plan starts up to 20 jobs at
-# once, and the shards start only once every unit shard has ended), each with two browsers at a time (Playwright's Chromium), each
+# two never differ. "browser" then runs 40
+# shards once every unit shard has ended, in two rounds (the Free plan starts
+# up to 20 jobs at once; the next starts as one ends), each with two browsers at a time (Playwright's Chromium), each
 # writing its own test builds first. The split comes from
 # tests/tools/shards.mjs (node tests/tools/shards.mjs prints it): files
 # balanced by their measured duration; the files that loop over every show
@@ -38,15 +38,13 @@
 # (SF_SEASON=<list>); new files and shows are placed by it with no change
 # here. Every shard reports (fail-fast off); a failing shard uploads its
 # screenshots (tests/artifacts/) as skyfolk-test-artifacts-shard-<n>. npm
-# run test:full runs the same plan locally, cut into 300 shards; to repeat
-# one of these shards: npm run test:shard -- 3/20
+# run test:full runs the same plan locally, cut into one shard for every
+# file and show; to repeat one of these shards: npm run test:shard -- 3/40
 #
 # EXPECTED TIME: unit ~3-5 min (its longest shard, pre-push.test.mjs
-# alone, ~3 min locally), then each shard ~2 min of setup and up to
-# ~21 min of tests as the plan estimates them on a local machine with 60
-# shows (~23 min with the 16 Portuguese ones; every part of every show plays
-# in every weather), in one round: ~35-60 min from push to result; ~710
-# runner minutes per run (~670 of tests, ~40 of setup). The plan's model
+# alone, ~3 min locally), then each browser shard ~2 min of setup and up to
+# ~25 min of tests as the plan estimates them with 138 shows (every part of
+# every show plays in every weather), in two rounds. The plan's model
 # (30 s a file, 60 s a shard on top of the tests) erred by at most +12% on
 # a measured run; tests/unit/shards.test.mjs fails when the longest shard's
 # estimate plus that 12% passes timeout-minutes (55) below (shards.mjs,
@@ -83,7 +81,7 @@ jobs:
       matrix:
         # tests/ci-config.json, browser.shards: the shard count is the number
         # of entries (strategy.job-total below)
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
     name: browser (shard ${{ matrix.shard }})
     env:
       SF_BROWSER: chromium   # Playwright's bundled Chromium, installed below

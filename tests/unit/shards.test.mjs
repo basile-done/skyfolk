@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { laneCount } from "../tools/shards.mjs";
-import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardTime, shardsFor, withExtraShows, withShows, tableOnlyShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, ONE_ROW_SECONDS, SHOW_SECONDS, SHARED_SECONDS, CI_COUNT, LOCAL_COUNT as PLAN_LOCAL_COUNT, DEFAULT_FILE, SHARD_MINUTES as PLAN_SHARD_MINUTES, WARN_MINUTES, MARGIN, START, SHARD_START, ROOT } from "../tools/shards.mjs";
+import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardTime, shardsFor, withExtraShows, withShows, tableOnlyShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, ONE_ROW_SECONDS, SHOW_SECONDS, SHARED_SECONDS, CI_COUNT, localCount, LOCAL_COUNT as PLAN_LOCAL_COUNT, DEFAULT_FILE, SHARD_MINUTES as PLAN_SHARD_MINUTES, WARN_MINUTES, MARGIN, START, SHARD_START, ROOT } from "../tools/shards.mjs";
 import { pickSeasons, ALL_IDS } from "../browser/lib/conformance.mjs";
 import { splitByShow } from "../browser/lib/split.mjs";
 import fs from "node:fs";
@@ -66,8 +66,8 @@ function checkPlan(p, n, { files, seasons, shows }) {
       assert.equal(s.files.includes(f), s.seasons.some((id) => list.includes(id)) || s.shared.includes(f), `shard ${s.shard}: ${f}`);
     }
     assert.deepEqual(s.seasons, seasons.filter((id) => s.seasons.includes(id)), "shows in build order");
-    // only the local plan has more shards than units, so empty ones
-    if (n <= CI_COUNT) assert.ok(s.files.length, `shard ${s.shard} is not empty`);
+    // no plan here has more shards than units, so none is empty
+    assert.ok(s.files.length, `shard ${s.shard} is not empty`);
     // what the shard's files are told
     const env = shardEnv(s, {});
     assert.equal(env.SF_SEASON, s.seasons.length ? s.seasons.join(",") : undefined);
@@ -85,7 +85,8 @@ for (const n of [1, 6, 12, CI_COUNT, PLAN_LOCAL_COUNT]) test(`${n} shards: every
 test("16 more shows (a dry run): every one of them in exactly one shard of each split file", () => {
   const o = withExtraShows(16, 250);
   assert.equal(o.shows.length, shows.length + 16);
-  for (const n of [CI_COUNT, PLAN_LOCAL_COUNT]) checkPlan(plan({ ...o, count: n }), n, o);
+  assert.equal(localCount(o), PLAN_LOCAL_COUNT + 32, "16 shows and their 16 files: 32 more local shards");
+  for (const n of [CI_COUNT, localCount(o)]) checkPlan(plan({ ...o, count: n }), n, o);
 });
 
 // The tables also time shows measured where they exist and this branch has
@@ -96,7 +97,7 @@ test("the shows the tables name and this branch has not: the plan with them, eve
   const o = withShows(extra);
   assert.equal(o.shows.length, shows.length + extra.length);
   for (const id of extra) assert.ok(o.files.includes(`seasons/${id}.test.mjs`), id);
-  for (const n of [CI_COUNT, PLAN_LOCAL_COUNT]) checkPlan(plan({ ...o, count: n }), n, o);
+  for (const n of [CI_COUNT, localCount(o)]) checkPlan(plan({ ...o, count: n }), n, o);
   assert.deepEqual(withShows(["craciun-ro"]), { files, seasons, shows }, "a show already here is not added twice");
 });
 
@@ -137,10 +138,10 @@ test("the plan is deterministic and balanced", () => {
 // with the ones the tables name; past WARN_MINUTES it is reported, so growth
 // shows before it fails. The local plan (more shards) is shorter still.
 test(`the counts: ${CI_COUNT} shards on CI keep the longest shard within the ${PLAN_SHARD_MINUTES}-min timeout with the margin`, () => {
-  assert.deepEqual([CI_COUNT, PLAN_LOCAL_COUNT, PLAN_SHARD_MINUTES, WARN_MINUTES], [20, 300, 55, 25]);
+  assert.deepEqual([CI_COUNT, PLAN_SHARD_MINUTES, WARN_MINUTES], [40, 55, 25]);
   const longest = (o, n) => Math.max(...plan({ ...o, count: n }).map((s) => s.est));
   for (const [what, o] of [["the shows here", {}], [`with the ${tableOnlyShows().length} shows the tables add`, withShows(tableOnlyShows())]]) {
-    const ci = longest(o, CI_COUNT), local = longest(o, PLAN_LOCAL_COUNT);
+    const ci = longest(o, CI_COUNT), local = longest(o, localCount(o));
     assert.ok(ci * MARGIN <= PLAN_SHARD_MINUTES * 60, `${what}: the CI plan's longest shard ~${(ci / 60).toFixed(1)} min, x${MARGIN} passes ${PLAN_SHARD_MINUTES} min: raise CI_COUNT and the workflow's matrix`);
     assert.ok(local <= ci, `${what}: the local plan is no longer than the CI plan`);
     if (ci > WARN_MINUTES * 60) console.log(`# shards: ${what}, the CI plan's longest shard is ~${(ci / 60).toFixed(1)} min, past ${WARN_MINUTES} (limit ${PLAN_SHARD_MINUTES} with the ${Math.round((MARGIN - 1) * 100)}% margin)`);
@@ -299,7 +300,6 @@ test("full-run: test counts and failing tests from the node:test output", () => 
     "test at tests\\browser\\seasons\\x.test.mjs:3:1", "✖ bad one (0.1302ms)", "  Error: x", "      at TestContext.<anonymous> (file:///x.test.mjs:3:31)"].join("\n");
   assert.deepEqual(parseLog(spec), { counts: { tests: 2, suites: 0, pass: 1, fail: 1, cancelled: 0 }, failing: ["bad one (seasons/x.test.mjs)"] });
   assert.deepEqual(parseLog("not ok 3 - it broke\n# tests 4\n# pass 3\n# fail 1\n").failing, ["it broke"]);
-  assert.equal(LOCAL_COUNT, 300);
   assert.equal(STAGGER_SECONDS, 20);
   assert.equal(LOCAL_JOBS, 40);
   assert.equal(defaultJobs(LOCAL_COUNT, 24), 40, "with the GPU at most 40 at once (the first wave 20 s apart)");
@@ -495,21 +495,23 @@ test("compare-runs: per shard and in total against an earlier run", () => {
   assert.match(c, /\| shard 1\/32 \|  \| 12 \|  \| passed \|/);
 });
 
-// 300 shards locally: more shards than units, so the plan leaves some empty;
-// the full run skips them and counts them apart.
-test(`the local plan: ${PLAN_LOCAL_COUNT} shards, one unit each, the rest empty`, () => {
-  const p = plan({ count: PLAN_LOCAL_COUNT }), full = p.filter((s) => s.files.length), empty = p.filter((s) => !s.files.length);
-  assert.ok(full.length > 100 && empty.length > 0, `${full.length} with tests, ${empty.length} empty`);
+// Locally one shard for every unit (localCount), here and as shows come; a
+// larger --count leaves the rest empty, which the full run skips and counts apart.
+test(`the local plan: ${PLAN_LOCAL_COUNT} shards, one file or one show each`, () => {
+  assert.equal(PLAN_LOCAL_COUNT, localCount());
+  for (const o of [{}, withExtraShows(16, 250)]) {
+    const p = plan({ ...o, count: localCount(o) });
+    for (const s of p) assert.equal(s.seasons.length + s.files.filter((f) => !split.includes(f)).length, 1, `shard ${s.shard} holds one file or one show`);
+    // a shard of one file runs one lane, so no idle worker; two files or more, two
+    for (const s of p) assert.equal(laneCount(s), Math.min(2, s.files.length), `shard ${s.shard}`);
+    assert.ok(p.some((s) => laneCount(s) === 1) && p.some((s) => laneCount(s) === 2));
+  }
+  const empty = plan({ count: PLAN_LOCAL_COUNT + 3 }).filter((s) => !s.files.length);
+  assert.equal(empty.length, 3, "three shards too many: three empty");
   for (const s of empty) assert.deepEqual([s.seasons, s.shared, s.est], [[], [], 0], `shard ${s.shard} is wholly empty`);
-  // a shard of one file runs one lane, so no idle worker; two files or more, two
-  for (const s of full) assert.equal(laneCount(s), Math.min(2, s.files.length), `shard ${s.shard}`);
-  assert.ok(full.some((s) => laneCount(s) === 1) && full.some((s) => laneCount(s) === 2));
+  const longest = (n) => Math.max(...plan({ count: n }).map((s) => s.est));
   for (const s of plan({ count: CI_COUNT })) assert.equal(laneCount(s), 2, `the CI plan's shard ${s.shard} keeps two lanes`);
-  // so the longest shard is the floor: its longest file alone (a second unit only fills its other lane)
-  const floor = Math.max(...full.map((s) => shardTime([Math.max(...Object.values(s.jobs))])));
-  assert.equal(Math.max(...full.map((s) => s.est)), floor, "the longest local shard is its longest file alone");
-  const ci = Math.max(...plan({ count: CI_COUNT }).map((s) => s.est));
-  assert.ok(Math.max(...full.map((s) => s.est)) < ci, "the longest local shard is shorter than the CI plan's");
+  assert.ok(longest(PLAN_LOCAL_COUNT) < longest(CI_COUNT), "the longest local shard is shorter than the CI plan's");
 });
 
 test("full-run: flat reporting, totals and only the shards that need reading", () => {

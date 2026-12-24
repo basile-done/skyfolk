@@ -3,7 +3,8 @@
 // DATE.weekdaysBefore (Materice: the three Sundays before Orthodox
 // Christmas, each with `which`), DATE.hebrew (Hanukkah; pure arithmetic,
 // held against Node's ICU 1990–2100), DATE.lunarNewYear (the table of
-// 1990–2100, held against ICU, then ICU itself) and DATE.islamic (a table
+// 1990–2100, held against ICU, then ICU itself), DATE.midAutumn (the same)
+// and DATE.diwali (a table of 1990–2100 only) and DATE.islamic (a table
 // of published days, then the Umm al-Qura calendar). Each is kept as data
 // (factsOf) and made again from it, as the core makes a show's rule from
 // its calendar facts. Sample dates: published ones (Serbia: Materice and
@@ -13,7 +14,7 @@ import assert from "node:assert/strict";
 import { T } from "./env.mjs";
 
 const { DAY, DATE, makeSeason, factsOf, fromFacts } = T;
-const { INTL_CAL, CNY_FROM, CNY_DAYS, chineseNewYear } = T.CALENDAR;
+const { INTL_CAL, CNY_FROM, CNY_DAYS, MAF_DAYS, DIWALI_DAYS, chineseNewYear } = T.CALENDAR;
 const iso = (n) => DAY.iso(n);
 const starts = (r, y) => r.occ(y).map((o) => iso(o.start));
 const fake = (id, date, extra) => makeSeason({ id, date, play: async () => {}, ...extra });
@@ -178,6 +179,60 @@ describe("DATE.lunarNewYear: the Chinese New Year from a table, then the browser
   });
 });
 
+describe("DATE.midAutumn: the 15th day of the eighth Chinese month from a table, then the browser's calendar", () => {
+  test("sample dates; kept as data", () => {
+    const want = { 1995: "1995-09-09", 2026: "2026-09-25", 2027: "2027-09-15", 2028: "2028-10-03", 2029: "2029-09-22", 2030: "2030-09-12" };
+    for (const [y, d] of Object.entries(want)) assert.deepEqual(starts(DATE.midAutumn(), +y), [d], y);
+    assert.equal(DATE.midAutumn().label, "Mid-Autumn Festival");
+    assert.deepEqual(DATE.midAutumn(-1, 3).occ(2027).map((o) => [iso(o.start), iso(o.end)]), [["2027-09-14", "2027-09-16"]]);
+    asData(DATE.midAutumn(), [2027, 2028]);
+  });
+  test("the table (1990–2100) equals Node's ICU (Intl chinese calendar) in every year", () => {
+    assert.equal(MAF_DAYS.length, 111, "1990–2100");
+    for (let y = 1990; y <= 2100; y++) {
+      const [n] = DATE.midAutumn().occ(y).map((o) => o.start), c = intl("chinese", n);
+      assert.ok(n >= DAY.num(y, 9, 7) && n <= DAY.num(y, 10, 8), iso(n));
+      assert.deepEqual([c.month, c.day], ["8", 15], `${iso(n)}: the eighth month, not a leap one ("8bis")`);
+    }
+  });
+  test("outside the table: the browser's chinese calendar; without it, no occurrence and no error", () => {
+    for (const y of [1950, 1989, 2101, 2150]) {
+      const occ = DATE.midAutumn().occ(y), c = intl("chinese", occ[0].start);
+      assert.deepEqual([occ.length, c.month, c.day], [1, "8", 15], `${y}`);
+    }
+    without("chinese", () => {
+      assert.deepEqual(DATE.midAutumn().occ(2191), []);
+      assert.deepEqual(starts(DATE.midAutumn(), 2028), ["2028-10-03"], "the table needs nothing");
+    });
+  });
+});
+
+describe("DATE.diwali: the main night by the Indian almanacs' rule for New Delhi, from a table", () => {
+  const on = (y) => DATE.diwali().occ(y).map((o) => iso(o.start).slice(5)).join();
+  test("dates published for New Delhi: 2027–2033, 2036 and 2039 (its closest year: not 17 October, a month early); kept as data", () => {
+    const want = { 2027: "10-29", 2028: "10-17", 2029: "11-05", 2030: "10-26", 2031: "11-14", 2032: "11-02", 2033: "10-22", 2036: "10-18", 2039: "11-15" };
+    for (const [y, d] of Object.entries(want)) assert.equal(on(+y), d, y);
+    assert.equal(DATE.diwali().label, "Diwali");
+    assert.deepEqual(DATE.diwali(-1, 3).occ(2027).map((o) => [iso(o.start), iso(o.end)]), [["2027-10-28", "2027-10-30"]]);
+    asData(DATE.diwali(), [2027, 2028]);
+  });
+  test("India's dates 2001–2035 (2024: 1 November, where India was divided between it and 31 October)", () => {
+    const want = "11-14 11-04 10-25 11-12 11-01 10-21 11-09 10-28 10-17 11-05 10-26 11-13 11-03 10-23 11-11 10-30 10-19 11-07 10-27 11-14 11-04 10-24 11-12 11-01 10-20 11-08 10-29 10-17 11-05 10-26 11-14 11-02 10-22 11-10 10-30";
+    assert.equal(Array.from({ length: 35 }, (_, i) => on(2001 + i)).join(" "), want);
+  });
+  test("every year of the table: 17 October to 15 November, on or next to the new moon (Node's ICU: the first day of a Chinese month)", () => {
+    assert.equal(DIWALI_DAYS.length, 111, "1990–2100");
+    for (let y = 1990; y <= 2100; y++) {
+      const [n] = DATE.diwali().occ(y).map((o) => o.start);
+      assert.ok(n >= DAY.num(y, 10, 17) && n <= DAY.num(y, 11, 15), iso(n));
+      assert.ok([n - 1, n, n + 1].some((k) => intl("chinese", k).day === 1), `${iso(n)}: at the new moon`);
+    }
+  });
+  test("outside the table: no occurrence and no error", () => {
+    for (const y of [1950, 1989, 2101, 2150]) assert.deepEqual(DATE.diwali().occ(y), [], `${y}`);
+  });
+});
+
 describe("DATE.islamic: a table of published days, then the Umm al-Qura calendar", () => {
   // Ramazanski bajram's table of published dates (2027–2035; Diyanet's
   // calculation as followed by the Sarajevo Takvim)
@@ -226,5 +281,48 @@ describe("DATE.islamic: a table of published days, then the Umm al-Qura calendar
 });
 
 test("factsOf names every rule kept as data, and refuses DATE.custom", () => {
-  assert.throws(() => factsOf(fake("zz-custom", DATE.custom("x", (y) => [[y, 1, 1]]))), /weekdaysBefore, hebrew, lunarNewYear or islamic/);
+  assert.throws(() => factsOf(fake("zz-custom", DATE.custom("x", (y) => [[y, 1, 1]]))), /weekdaysBefore, hebrew, lunarNewYear, midAutumn, diwali or islamic/);
+});
+
+// The dates of the United Kingdom's holidays that move (docs/DECISIONS.md,
+// "The United Kingdom calendar"): the first main day of each year as the
+// research gives it, 2027 to 2031.
+describe("the United Kingdom's dates", () => {
+  const DATES = [
+    ["Pancake Day", DATE.westernEaster(-47), "02-09 02-29 02-13 03-05 02-25"],
+    ["Mothering Sunday", DATE.westernEaster(-21), "03-07 03-26 03-11 03-31 03-23"],
+    ["Easter", DATE.westernEaster(0, 2), "03-28 04-16 04-01 04-21 04-13", 2],
+    ["Stir-up Sunday", DATE.weekdayOnOrAfter(11, 20, 0), "11-21 11-26 11-25 11-24 11-23"],
+    ["Up Helly Aa", DATE.nthWeekday(1, 2, -1), "01-26 01-25 01-30 01-29 01-28"],
+    ["'Obby 'Oss", DATE.fixedMoved(5, 1, 0, 1), "05-01 05-01 05-01 05-01 05-01"],
+    ["Flora Day", DATE.fixedMoved(5, 8, 0, -1, 1, [[1, -2]]), "05-08 05-06 05-08 05-08 05-08"],
+    ["the cheese rolling", DATE.nthWeekday(5, 1, -1), "05-31 05-29 05-28 05-27 05-26"],
+    ["the Horn Dance", DATE.weekdayOnOrAfter(9, 6, 1), "09-06 09-11 09-10 09-09 09-08"],
+    ["Haxey Hood", DATE.fixedMoved(1, 6, 0, -1), "01-06 01-06 01-06 01-05 01-06"],
+    ["the Ould Lammas Fair", DATE.weekdayOnOrAfter(8, 24, 1, 2), "08-30 08-28 08-27 08-26 08-25", 2],
+    ["the Notting Hill Carnival", DATE.weekdayOnOrAfter(8, 24, 0, 2), "08-29 08-27 08-26 08-25 08-24", 2],
+    ["the Braemar Gathering", DATE.nthWeekday(9, 6, 1), "09-04 09-02 09-01 09-07 09-06"],
+  ];
+  for (const [name, r, want, days = 1] of DATES) test(`${name}: 2027 to 2031, kept as data`, () => {
+    want.split(" ").forEach((d, i) => {
+      const occ = r.occ(2027 + i);
+      assert.deepEqual(occ.map((o) => iso(o.start)), [`${2027 + i}-${d}`]);
+      assert.equal(occ[0].end - occ[0].start + 1, days);
+    });
+    asData(r, [2027, 2028, 2030]);
+  });
+  test("published dates outside those years: Stir-up Sunday 2025, the Horn Dance 2026, the Lammas Fair 2026, Haxey Hood 2019; 'Obby 'Oss moves in 2033", () => {
+    const at = (name, y) => { const o = DATES.find((x) => x[0] === name)[1].occ(y)[0]; return [iso(o.start), iso(o.end)]; };
+    assert.deepEqual(at("Stir-up Sunday", 2025), ["2025-11-23", "2025-11-23"]);
+    assert.deepEqual(at("the Horn Dance", 2026), ["2026-09-07", "2026-09-07"]);
+    assert.deepEqual(at("the Ould Lammas Fair", 2026), ["2026-08-24", "2026-08-25"], "August ends on a Monday: not the last Monday, the one before the last Tuesday");
+    assert.deepEqual(at("Haxey Hood", 2019), ["2019-01-05", "2019-01-05"]);
+    assert.deepEqual(at("'Obby 'Oss", 2033), ["2033-05-02", "2033-05-02"], "1 May is a Sunday");
+  });
+  test("1950–2100: the August weekends are the month's last Tuesday and last Monday, each with the day before", () => {
+    for (const [name, wd] of [["the Ould Lammas Fair", 2], ["the Notting Hill Carnival", 1]]) {
+      const r = DATES.find((x) => x[0] === name)[1], last = DATE.nthWeekday(8, wd, -1);
+      for (let y = 1950; y <= 2100; y++) assert.deepEqual(r.occ(y), [{ start: last.occ(y)[0].start - 1, end: last.occ(y)[0].start }], `${name} ${y}`);
+    }
+  });
 });

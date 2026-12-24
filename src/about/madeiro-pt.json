@@ -1,6 +1,6 @@
 {
   "id": "madeiro-pt",
-  "summary": "The Madeiro de Natal is the Christmas fire of the towns and villages of Beira Interior, in inland Portugal. In the days before, the young men of the village fetch great trunks, the church bell announces their arrival, and the villagers come out to help stack the pile in the churchyard. It is lit in the night of 24 to 25 December and burns all night, in places for days, with people keeping watch round it with stories and songs. What is left is kept and used through the winter, and the ashes were spread on the fields or kept at home against thunderstorms. The show draws embers and a steady glow.",
+  "summary": "The Madeiro de Natal is the Christmas fire of the towns and villages of Beira Interior, in inland Portugal. In the days before, the young men of the village fetch great trunks, the church bell announces their arrival, and the villagers come out to help stack the pile in the churchyard. It is lit in the night of 24 to 25 December and burns all night, with people keeping watch round it with stories and songs. What is left is kept and used through the winter, and the ashes were spread on the fields or kept at home against thunderstorms. The show draws embers and a steady glow.",
   "days": [
     {
       "match": {
@@ -89,8 +89,8 @@
     "vigilia": "A smaller, quieter ring keeps the fire through the small hours, the child asleep in its blanket, and a young man brings another log. Some keep a vigil by the fire until morning.",
     "aurora": "At dawn the old man gets up and takes the child home; a young man and a woman stay, warming their hands. The night's vigil is over and the fire is still burning.",
     "visita": "A young man minds the fire while visitors come by in turn, a woman with a child, the old man with a child, or two young men; they warm their hands, nod to him and go on. The fire in the churchyard is the village's meeting place on Christmas Day.",
-    "alimentar": "Two young men haul one more load in on the cart and feed the fire with it, while a woman and a child wait. In places the Madeiro is fed for days.",
-    "roda": "The whole ring stands round the embers: the old man tells the child a story, there is a song, hands are held out to the warmth. The vigil is kept with stories and songs. The jug stands on the step.",
+    "alimentar": "Two young men haul one more load in on the cart and feed the fire with it, while a woman and a child wait. By custom the fire burns until it goes out by itself; feeding it through the day is the show's own.",
+    "roda": "The whole ring stands round the embers: the old man tells the child a story, there is a song, hands are held out to the warmth. The vigil is kept with stories and songs; the old man telling them to a child is the show's own. The jug stands on the step.",
     "ultimos": "In the small hours of the 26th the last two, a young man and a woman, warm their hands at what is left and look at the sky.",
     "brasas": "A woman fills a pan with embers at the fire and carries it home, and a young man takes a charred piece away to another card. The remains of the Madeiro are carefully kept and used through the winter.",
     "cinzas": "The fire turns to ash. A woman fills her pan with it, crosses to another card and scatters it there in three throws. The ashes of the Madeiro were spread on the fields.",

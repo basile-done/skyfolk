@@ -389,12 +389,19 @@ DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the 
 DATE.weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]) // the first Saturday on or after 17 Apr, 7 days earlier when
                                  //   it is Western Easter −1 (Holy Saturday): the Bollenstreek flower parade
 DATE.fixedMoved(4, 27, 0, -1)    // 27 Apr, moved a day earlier when it is a Sunday (King's Day)
+DATE.fixedMoved(5, 8, 0, -1, 1, [[1, -2]]) // 8 May, the Saturday before when it is a Sunday (−1) or a Monday (−2):
+                                 //   Helston's Flora Day; [[weekday, by], …] after the day count
+DATE.weekdayOnOrAfter(8, 24, 1, 2) // the last Tuesday of August and the Monday before it: a month's last weekday
+                                 //   falls in its last 7 days (25–31 Aug), so its eve is the first Monday from 24 Aug
 DATE.weekdaysBefore(1, 7, 0, [3, 2, 1])  // the 3rd, 2nd and 1st Sunday strictly before 7 Jan (Materice: Detinjci,
                                  //   Materice, Oci), each with ctx.which = 3, 2, 1; [..., days] as everywhere
 DATE.hebrew(9, 25, 8)            // 25 Kislev, 8 days (Hanukkah): months from Nisan = 1, Tishri 7, Kislev 9,
                                  //   Adar 12 (Adar I in a leap year), Adar II 13 (Adar in a common year)
 DATE.lunarNewYear()              // the Chinese New Year (a table for 1990–2100, then the browser's calendar);
                                  //   DATE.lunarNewYear(-1, 2): its eve and the day
+DATE.midAutumn()                 // the Mid-Autumn Festival, 15th day of the 8th Chinese month (the same: a table, then the browser)
+DATE.diwali()                    // Diwali's main night by the Indian almanacs' rule for New Delhi (a table for 1990–2100, then none);
+                                 //   both take (offset, days) like lunarNewYear
 DATE.islamic(10, 1, 3, { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"] })
                                  // 1 Shawwal, 3 days: the table's years as published (a year it leaves out
                                  //   inside its span has none), any other year the browser's Umm al-Qura calendar
@@ -418,7 +425,7 @@ file runs, its facts must equal the core's (both come from the same build).
 So they must be plain values: a date rule from any `DATE` rule above but
 `DATE.custom` (each records how it was made; `DATE.custom` is code and
 fails the build; docs/DECISIONS.md, "Calendar", says how `weekdaysBefore`,
-`hebrew`, `lunarNewYear` and `islamic` are computed and where their dates
+`hebrew`, `lunarNewYear`, `midAutumn`, `diwali` and `islamic` are computed and where their dates
 come from), a `weather` condition as data (`{ family: "snow" }`, not a
 function), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
@@ -1230,7 +1237,7 @@ All of them draw at whole pixels, pixelated.
 | `churchRows(w, h, o)` | (helper family `church`) rows of a small village church seen from the side, facing right (`h` at least 20): the bell tower at the west end with its pointed roof and the plain cross on top, the nave, the lower apse. `U` wall, `V` roof, `K` an opening, `L` a lit window, `C` the cross (give them in the palette). `o`: `nave` (the nave wall's height, 6), `bell` (an open belfry), `lit` (the index of the nave window that is lit), `slit` (a slit window lower down a tall tower) |
 | `plainCross(g, cx, y, ch)` | (helper family `church`) the plain cross every church carries (docs/DECISIONS.md, "Content rules"), on a `grid` changed in place: a stem of three pixels from (cx, y) down, the bar across the middle one, in `ch` (`C`). A church drawn by hand puts it on top with this |
 | `roofSnow(rows, roof, from)` | (helper family `church`) snow on a building's roofs: in every column the top pixel at row `from` (0) or below turns white (`n`) when it is one of the characters in `roof`; `from` under a cross leaves the cross bare |
-| `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls`, `frame` (the sprite's frame, 0), `op` (its opacity at the fullest, 1), `clear` (held low enough that it never rises into the keep-clear zone: for a picture on the stage). Rising from a decoration's box, it reaches above the box: declare that as the decoration's `reach`, as far as the card has room under the line (Siebenschläfer's Zs over the nest, Dragobete's notes over the birds). In a decoration (its group `d.g`, a box, or anything nested in a box) it never shows over the keep-clear line: it starts with its top under the line and rises no higher, so on a box lowered onto a stand-in card (its top on the line) it rises only as far as the box's top allows, or only fades in and out where it is (#123); a show needs no room check of its own for it |
+| `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls`, `frame` (the sprite's frame, 0), `op` (its opacity at the fullest, 1), `clear` (held low enough that it never rises into the keep-clear zone: for a picture on the stage, `run.stage`, where x and y are the screen's px; without it one that would rise over the line is held on it). Rising from a decoration's box, it reaches above the box: declare that as the decoration's `reach`, as far as the card has room under the line (Siebenschläfer's Zs over the nest, Dragobete's notes over the birds). In a decoration (its group `d.g`, a box, or anything nested in a box) it never shows over the keep-clear line: it starts with its top under the line and rises no higher, so on a box lowered onto a stand-in card (its top on the line) it rises only as far as the box's top allows, or only fades in and out where it is (#123); a show needs no room check of its own for it |
 | `bob(run, a, ys, o, ax)`, `nod(run, a, o)` | a little up-and-down of a cast actor's body (its `.sq` layer) or of an element: `translateY` (`ax` `"X"`: sideways) through `ys` px, e.g. `[0, -3, 0]`; `o` the ms (450) or the animation's options; → the Animation. `nod`: 2 px down and back |
 | `cardSpots(run, id, list, o)` | (helper family `spots`) one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame, flip (mirrored) }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`); the picture's box carries `data-spot`, so a `drawn` may add a glow or a lamp before or after it (find the picture by `[data-spot]`, not as the first child) |
 | `spotFrame(d, spot, f, flip)` | (helper family `spots`) show frame `f` of one spot of a `cardSpots` decoration (kept for redraws), mirrored or not when `flip` is given; → its box or `null` |

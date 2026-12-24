@@ -477,7 +477,7 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `luilak-nl` | Luilak (Noord-Holland): children wake the street before dawn with pans, lids and tin cans until the sleepy neighbour opens up | The Saturday before Pentecost (Western Easter + 48) |
 | `vierdaagse-nl` | De Vierdaagse (Gelderland): four days of walkers setting off at dawn whatever the weather, gladioli and the small medal on Friday | Four days from the third Tuesday of July |
 | `bloemencorso-zundert-nl` | Bloemencorso Zundert (Noord-Brabant): a giant float filled with dahlias in its tent, the Sunday parade and the jury, the floats on show on Monday | Friday to Monday (day: the first Sunday of September) |
-| `leidens-ontzet-nl` | Leidens Ontzet (Zuid-Holland): hutspot ladled at a long table as a boat comes up the canal, the herring and white loaf at the weigh-house at dawn, the fair's carousel | The evening of 2 Oct and 3 Oct (day 3 Oct) |
+| `leidens-ontzet-nl` | Leidens Ontzet (Zuid-Holland): hutspot ladled at a long table as a boat comes up the canal, the herring and white loaf at the weigh-house at dawn, the fair's carousel | The evening of 2 Oct and 3 Oct (day 3 Oct; a day later when the 3rd is a Sunday) |
 | `dierendag-nl` | Dierendag: a dog, a cat and a rabbit are spoiled with treats and a long walk | 4 Oct |
 | `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk (also in the German calendar) | 10–11 Nov (day 11 Nov) |
 | `midwinterhoorn-nl` | Midwinterhoornblazen (Overijssel, Gelderland): a long wooden horn wetted and blown over a well at dusk, a second blower answering from a far farm; a maker hollows a horn by day | The first Sunday of Advent |

@@ -78,7 +78,7 @@ holidays.
 
 From [DECISIONS.md, "Calendar"](../docs/DECISIONS.md#calendar):
 
-- **A holiday's id is its own name plus its country's code** (decided 4 December 2026): `<name>-<country>`, the name as people in that country call the day, in their language, and the country's two-letter ISO code in lower case (`fr`, `de`, `nl`, `us`, `rs`, `ro`: `koningsdag-nl`, `halloween-us`, `bozic-rs`, `christmas-us`, `noel-fr`, `weihnachten-de`, `vaskrs-rs`). Ids are global: one registry for every calendar. The rule, for every country:
+- **A holiday's id is its own name plus its country's code** (decided 4 December 2026): `<name>-<country>`, the name as people in that country call the day, in their language, and the country's two-letter ISO code in lower case (`fr`, `de`, `nl`, `us`, `rs`, `ro`, `pt`, `gb`: `koningsdag-nl`, `halloween-us`, `bozic-rs`, `christmas-us`, `noel-fr`, `weihnachten-de`, `vaskrs-rs`). Ids are global: one registry for every calendar. The rule, for every country:
   1. The suffix is always there, not only when two ids clash: Austria and Switzerland also say Weihnachten, Belgium and Canada say Noël, and Canada has a Thanksgiving on another date. A suffix added only at the second country would leave the first one odd for good.
   2. Lower-case ASCII letters and digits, words joined by hyphens, starting with a letter. Accents are dropped (`paques`, `bozic`, `fete-de-la-musique`); where the language has its own plain spelling it is used (`siebenschlaefer` for ä, `djurdjevdan` for đ). Numbers are written as words (`quatorze-juillet`, `unu-iunie-ro`). Leading articles are left out.
   3. A regional holiday carries its country's code too, never a region's; the region stays the `region` fact.
@@ -160,12 +160,19 @@ DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the 
 DATE.weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]) // the first Saturday on or after 17 Apr, 7 days earlier when
                                  //   it is Western Easter −1 (Holy Saturday): the Bollenstreek flower parade
 DATE.fixedMoved(4, 27, 0, -1)    // 27 Apr, moved a day earlier when it is a Sunday (King's Day)
+DATE.fixedMoved(5, 8, 0, -1, 1, [[1, -2]]) // 8 May, the Saturday before when it is a Sunday (−1) or a Monday (−2):
+                                 //   Helston's Flora Day; [[weekday, by], …] after the day count
+DATE.weekdayOnOrAfter(8, 24, 1, 2) // the last Tuesday of August and the Monday before it: a month's last weekday
+                                 //   falls in its last 7 days (25–31 Aug), so its eve is the first Monday from 24 Aug
 DATE.weekdaysBefore(1, 7, 0, [3, 2, 1])  // the 3rd, 2nd and 1st Sunday strictly before 7 Jan (Materice: Detinjci,
                                  //   Materice, Oci), each with ctx.which = 3, 2, 1; [..., days] as everywhere
 DATE.hebrew(9, 25, 8)            // 25 Kislev, 8 days (Hanukkah): months from Nisan = 1, Tishri 7, Kislev 9,
                                  //   Adar 12 (Adar I in a leap year), Adar II 13 (Adar in a common year)
 DATE.lunarNewYear()              // the Chinese New Year (a table for 1990–2100, then the browser's calendar);
                                  //   DATE.lunarNewYear(-1, 2): its eve and the day
+DATE.midAutumn()                 // the Mid-Autumn Festival, 15th day of the 8th Chinese month (the same: a table, then the browser)
+DATE.diwali()                    // Diwali's main night by the Indian almanacs' rule for New Delhi (a table for 1990–2100, then none);
+                                 //   both take (offset, days) like lunarNewYear
 DATE.islamic(10, 1, 3, { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"] })
                                  // 1 Shawwal, 3 days: the table's years as published (a year it leaves out
                                  //   inside its span has none), any other year the browser's Umm al-Qura calendar
@@ -185,7 +192,7 @@ file runs, its facts must equal the core's (both come from the same build).
 So they must be plain values: a date rule from any `DATE` rule above but
 `DATE.custom` (each records how it was made; `DATE.custom` is code and
 fails the build; docs/DECISIONS.md, "Calendar", says how `weekdaysBefore`,
-`hebrew`, `lunarNewYear` and `islamic` are computed and where their dates
+`hebrew`, `lunarNewYear`, `midAutumn`, `diwali` and `islamic` are computed and where their dates
 come from), a `weather` condition as data (`{ family: "snow" }`, not a
 function), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but

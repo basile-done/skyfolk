@@ -124,9 +124,11 @@ class ShowRun {
         return out === f ? kf : out;
       }
       // the show's own on its stage (puff, popperBurst), a move written as
-      // two translations read as one, as in a decoration
-      const f = foldTranslates(kf), h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(f, h, el.style.transformOrigin);
-      const out = keepAbove(keepBelow(f, KEEP.y + g, h), KEEP.floor - h - g);
+      // two translations read as one, as in a decoration; held from its own
+      // inline top, which is where rise() puts its mark (0 for what is placed
+      // by its transform alone)
+      const f = foldTranslates(kf), h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(f, h, el.style.transformOrigin), y0 = parseFloat(el.style.top) || 0;
+      const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
       return out === f ? kf : out;
     }
     if ("sfFixed" in el.dataset) return kf;

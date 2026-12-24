@@ -35,7 +35,8 @@ deterministic) writes the shipped files into `dist/`:
   show ids. Four lines are written by the build: `SHOW_FACTS`
   (`core/80-seasons.js`), the calendar facts of the shows of no calendar,
   the everyday shows (dev/SEASONS.md, "Date rules"; every holiday's are in
-  its calendar file), `kit()` (`core/85-loader.js`), the core names the show
+  its calendar file) with `EMPTY_CALENDARS` (the calendars no holiday
+  names yet), `kit()` (`core/85-loader.js`), the core names the show
   and helper files use, `editorKit()` (`card/30-editor.js`), the core
   names the editor uses, `todayKit()` (`card/40-today.js`), the core
   names the "what's on today" card uses.
@@ -67,7 +68,8 @@ deterministic) writes the shipped files into `dist/`:
   has one, the core keeps no list of them.
   Left-over about files are deleted like show files.
 - `dist/skyfolk-calendar-<calendar>.js` for every key of `CULTURES`
-  (`core/80-seasons.js`; an empty list for a calendar with no holiday yet):
+  (`core/80-seasons.js`) that a holiday names (a calendar with none gets no
+  file and is left out of the core's lists, `EMPTY_CALENDARS`):
   a module stating the version and its calendar, the calendar facts of the
   holidays that name it as its default export, in file order (the shows',
   then the entries'), plus the show of an entry of it that is in another
@@ -814,10 +816,13 @@ start of each window and flyby; moves read `KEEP` without layout reads.
   and fades in, anything else is held at the line. Fixed actors and
   keyframes in `vw`/`vh` are left alone. The show's own things on its
   overlay moved by `translate(px, px)` keyframes (particles, notes,
-  bubbles) are held the same way, their top at the line at most, and so
-  are particles a show puts anywhere in a decoration (measured from the
-  inline tops up to its group, `decorTop()`); a move written as two
-  translations is read as one (`foldTranslates()`). `puff()` holds its
+  bubbles) are held the same way, their top at the line at most (measured
+  from the element's own inline `top`, where `rise()` puts its picture),
+  and so are particles a show puts anywhere in a decoration (measured from
+  the inline tops up to its group, `decorTop()`); a move written as two
+  translations is read as one (`foldTranslates()`). A `rise()` on the stage
+  from below `KEEP.floor` comes from something fixed to the screen and is
+  marked so itself. `puff()` holds its
   burst where its rise stays under the line; `rise()` in a decoration
   starts under the line and rises no higher.
 - Flybys: `flyby()` lowers its path as a whole to pass under the strip
@@ -888,7 +893,7 @@ for experiments in the console. Shows never run with
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches. The full run (unit tests
 and the whole browser suite) is local: `npm run test:full` runs the GitHub
-Actions workflow's steps and its shard plan (cut into 300 shards where GitHub Actions has 20, the empty ones skipped, 40 at a time with the GPU, the first 40 started 20 s apart after one build of the test builds)
+Actions workflow's steps and its shard plan (cut into one shard for every file and show where GitHub Actions has 40, 40 at a time with the GPU, the first 40 started 20 s apart after one build of the test builds)
 as a plain script, and writes a summary and one log per shard
 (`tests/README.md`, "The local full run"). Run it before a merge to `main`
 or a release. GitHub Actions (`.github/workflows/tests.yml`) runs the same

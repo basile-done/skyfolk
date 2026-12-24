@@ -358,6 +358,10 @@ function rise(run, parent, sp, x, y, o = {}) {
     up = Math.max(0, Math.min(up, Math.floor(top0 + y - sp.h - KEEP.y)));
   }
   const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
+  // on the stage, from below the floor (a strip low on the dashboard): it
+  // comes from something fixed to the screen, on its bottom edge, and is
+  // fixed too, or the safety net would lift it over the strip
+  if (parent === run.stage && y > KEEP.floor + 2) el.dataset.sfFixed = "";
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
   run.fx(el, [{ transform: "translate(0px,0px) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,${-up}px) scale(1)`, opacity: 0 }],

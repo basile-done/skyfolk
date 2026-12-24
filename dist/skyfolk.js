@@ -1102,20 +1102,39 @@ function intlDate(f, n) {
 // Beijing (tests/unit/date-rules.test.mjs).
 const CNY_FROM = 1990;
 const CNY_DAYS = "6pe2kath7qf3mb1j8sh5od2kati7qf4mb1k8rg5nd2lati7pe3mb1k9rg5oc2lbti7pe3mc0j8rf5od2lath6pf3mc1j8rg5od3k9sh6pf4mb0j";
-const CNY_SEEN = new Map(); // year → day (or null), from Intl outside the table
-// The Chinese New Year of year y → a day number: the table, else the
-// browser's chinese calendar, else null.
-function chineseNewYear(y) {
-  const i = y - CNY_FROM;
-  if (i >= 0 && i < CNY_DAYS.length) return DAY.num(y, 1, 21) + parseInt(CNY_DAYS[i], 36);
-  if (!CNY_SEEN.has(y)) {
+// The Mid-Autumn Festival (the 15th day of the eighth month, never the leap
+// one) of the same years, written the same way: the days after 7 September.
+// The Hong Kong Observatory's calendar too.
+const MAF_DAYS = "qf4nd2k9sh5oe4lbti7qf5nc1k8rh6oe3mati8qf5oc1k9rh6pd3lasi8rf4nc0j9sh6pe2lati8qg4mc1j9sh5od3latj7qf4mb1k9sh6nd2mb";
+// Diwali's main night (Lakshmi Puja, the new moon between Ashvin and
+// Kartik) by the rule Indian almanacs use, for New Delhi, 1990–2100,
+// written the same way: the days after 15 October. How the days were worked
+// out and what they were held to: docs/DECISIONS.md, "Calendar".
+const DIWALI_DAYS = "3latj8qf4nbukash6pd2lbtj8rf4ncuk9sh5oe2lbui7qf3ncvk9sh5oe3lbuj7pf5ncvk8rg6oe3mati7pf4ncvk9rg6pd3lasi7qf4ncuj8sh";
+// Year y in a table (one character a year from CNY_FROM: the days after
+// month/day) → a day number, or null outside it.
+const tableDay = (table, y, m, d) => (y >= CNY_FROM && y < CNY_FROM + table.length ? DAY.num(y, m, d) + parseInt(table[y - CNY_FROM], 36) : null);
+const CHINESE_SEEN = new Map(); // "year/month/day" → day number (or null), from Intl
+// The first day from `from` to `to` (day numbers of year y) that is
+// month/day in the browser's chinese calendar (a leap month is not that
+// month), or null: none, or no such calendar.
+function intlChinese(y, month, day, from, to) {
+  const k = `${y}/${month}/${day}`;
+  if (!CHINESE_SEEN.has(k)) {
     const f = INTL_CAL.of("chinese");
     let found = null;
-    if (f) for (let n = DAY.num(y, 1, 19); n <= DAY.num(y, 2, 22) && found == null; n++) { const p = intlDate(f, n); if (p.month === "1" && p.day === 1) found = n; }
-    CNY_SEEN.set(y, found);
+    if (f) for (let n = from; n <= to && found == null; n++) { const p = intlDate(f, n); if (p.month === String(month) && p.day === day) found = n; }
+    CHINESE_SEEN.set(k, found);
   }
-  return CNY_SEEN.get(y);
+  return CHINESE_SEEN.get(k);
 }
+// The Chinese New Year, and the Mid-Autumn Festival, of year y → a day
+// number: the table, else the browser's chinese calendar, else null.
+const chineseNewYear = (y) => tableDay(CNY_DAYS, y, 1, 21) ?? intlChinese(y, 1, 1, DAY.num(y, 1, 19), DAY.num(y, 2, 22));
+const midAutumn = (y) => tableDay(MAF_DAYS, y, 9, 7) ?? intlChinese(y, 8, 15, DAY.num(y, 9, 5), DAY.num(y, 10, 11));
+// Diwali of year y → a day number, or null outside the table (no browser
+// carries the Hindu lunisolar calendar).
+const diwali = (y) => tableDay(DIWALI_DAYS, y, 10, 15);
 // The days of year y whose Umm al-Qura date (the browser's
 // islamic-umalqura calendar) is month/day, found near the arithmetic
 // Islamic calendar's date (within a few days of it), or [] without that
@@ -1162,6 +1181,13 @@ function islamicTable(table) {
 // write it into the core as data and the core can make it again
 // (DATE[how[0]](...how.slice(1))); null for DATE.custom, which is code.
 const rule = (label, occ, how = null) => Object.freeze({ label, occ, how: how && Object.freeze(how) });
+// The rule of a feast once a year: day(y) → its day number (or null: none)
+// + offset days, `days` long; how: DATE's name for it.
+const yearlyRule = (how, label, day, offset, days) => rule(`${label}${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
+  const out = [];
+  for (const yy of [y - 1, y, y + 1]) { const n = day(yy); if (n != null && DAY.ymd(n + offset)[0] === y) out.push({ start: n + offset, end: n + offset + days - 1 }); }
+  return out;
+}, [how, offset, days]);
 const DATE = {
   // A fixed month/day, or a range to (m2, d2); a range may cross New Year
   // (DATE.fixed(12, 31, 1, 1) is 31 Dec – 1 Jan). 29 Feb becomes 1 Mar in
@@ -1206,13 +1232,16 @@ const DATE = {
   },
   // A fixed month/day, moved `by` days in a year when it falls on `weekday`
   // (King's Day: 27 April, the 26th when the 27th is a Sunday:
-  // fixedMoved(4, 27, 0, -1)), `days` long.
-  fixedMoved(m, d, weekday, by, days = 1) {
-    return rule(`${d}.${m}, ${by > 0 ? "+" : ""}${by} on weekday ${weekday}`, (y) => {
-      let s = DAY.num(y, m, d);
-      if (DAY.weekday(s) === weekday) s += by;
+  // fixedMoved(4, 27, 0, -1)), `days` long. also: more weekdays it moves
+  // on, each [weekday, by] (Helston's Flora Day: 8 May, the Saturday before
+  // when the 8th is a Sunday or a Monday: fixedMoved(5, 8, 0, -1, 1, [[1, -2]])).
+  // It moves once, by the weekday of m/d itself.
+  fixedMoved(m, d, weekday, by, days = 1, also = null) {
+    const moves = [[weekday, by], ...(also || [])];
+    return rule(`${d}.${m}, ${moves.map(([w, k]) => `${k > 0 ? "+" : ""}${k} on weekday ${w}`).join(", ")}`, (y) => {
+      const n = DAY.num(y, m, d), move = moves.find(([w]) => w === DAY.weekday(n)), s = n + (move ? move[1] : 0);
       return [{ start: s, end: s + days - 1 }];
-    }, ["fixedMoved", m, d, weekday, by, days]);
+    }, ["fixedMoved", m, d, weekday, by, days, ...(also && also.length ? [also] : [])]);
   },
   // The nths weekdays (0 = Sunday) strictly before m/d, each `days` long:
   // Materice is weekdaysBefore(1, 7, 0, [3, 2, 1]), the third, second and
@@ -1240,13 +1269,14 @@ const DATE = {
   },
   // The Chinese New Year + offset days, `days` long: the table of 1990–2100
   // (CNY_DAYS), else the browser's chinese calendar, else no occurrence.
-  lunarNewYear(offset = 0, days = 1) {
-    return rule(`Chinese New Year${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
-      const out = [];
-      for (const yy of [y - 1, y, y + 1]) { const n = chineseNewYear(yy); if (n != null && DAY.ymd(n + offset)[0] === y) out.push({ start: n + offset, end: n + offset + days - 1 }); }
-      return out;
-    }, ["lunarNewYear", offset, days]);
-  },
+  lunarNewYear: (offset = 0, days = 1) => yearlyRule("lunarNewYear", "Chinese New Year", chineseNewYear, offset, days),
+  // The Mid-Autumn Festival + offset days, `days` long: the table of
+  // 1990–2100 (MAF_DAYS), else the browser's chinese calendar, else no
+  // occurrence.
+  midAutumn: (offset = 0, days = 1) => yearlyRule("midAutumn", "Mid-Autumn Festival", midAutumn, offset, days),
+  // Diwali's main night + offset days, `days` long: the table of 1990–2100
+  // (DIWALI_DAYS), else no occurrence.
+  diwali: (offset = 0, days = 1) => yearlyRule("diwali", "Diwali", diwali, offset, days),
   // Day d of month m of the Islamic calendar, `days` long: Ramazanski
   // bajram is islamic(10, 1, 3, table). table: the first days as published,
   // { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"], … }; for
@@ -1370,7 +1400,7 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, hebrewDay, chineseNewYear, INTL_CAL, CNY_FROM, CNY_DAYS, resolveAll, agenda, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, hebrewDay, chineseNewYear, INTL_CAL, CNY_FROM, CNY_DAYS, MAF_DAYS, DIWALI_DAYS, resolveAll, agenda, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
@@ -3040,9 +3070,11 @@ class ShowRun {
         return out === f ? kf : out;
       }
       // the show's own on its stage (puff, popperBurst), a move written as
-      // two translations read as one, as in a decoration
-      const f = foldTranslates(kf), h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(f, h, el.style.transformOrigin);
-      const out = keepAbove(keepBelow(f, KEEP.y + g, h), KEEP.floor - h - g);
+      // two translations read as one, as in a decoration; held from its own
+      // inline top, which is where rise() puts its mark (0 for what is placed
+      // by its transform alone)
+      const f = foldTranslates(kf), h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(f, h, el.style.transformOrigin), y0 = parseFloat(el.style.top) || 0;
+      const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
       return out === f ? kf : out;
     }
     if ("sfFixed" in el.dataset) return kf;
@@ -3573,6 +3605,10 @@ function rise(run, parent, sp, x, y, o = {}) {
     up = Math.max(0, Math.min(up, Math.floor(top0 + y - sp.h - KEEP.y)));
   }
   const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
+  // on the stage, from below the floor (a strip low on the dashboard): it
+  // comes from something fixed to the screen, on its bottom edge, and is
+  // fixed too, or the safety net would lift it over the strip
+  if (parent === run.stage && y > KEEP.floor + 2) el.dataset.sfFixed = "";
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
   run.fx(el, [{ transform: "translate(0px,0px) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,${-up}px) scale(1)`, opacity: 0 }],
@@ -4701,7 +4737,7 @@ function makeSeason(spec) {
 // Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
-  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, fixedMoved, orthodoxEaster, westernEaster, nthWeekday, weekdayOnOrAfter, weekdaysBefore, hebrew, lunarNewYear or islamic (the core keeps it as data)`);
+  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, fixedMoved, orthodoxEaster, westernEaster, nthWeekday, weekdayOnOrAfter, weekdaysBefore, hebrew, lunarNewYear, midAutumn, diwali or islamic (the core keeps it as data)`);
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
   if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
@@ -4755,12 +4791,14 @@ function fillEntries(s) {
 // docs/DECISIONS.md, "Show files") and adds with addFacts. The one-file
 // build for dev/preview.html (dev/build.mjs --single) writes every show's
 // facts here instead and sets CALENDARS_INLINE: it has no calendar files,
-// and asks for none.
+// and asks for none. EMPTY_CALENDARS, written by the build too: the
+// calendars of CULTURES' list with no holiday in this build (withHolidays).
 const SHOW_FACTS = [
   {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1"},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0"},
 ];
 const CALENDARS_INLINE = false;
+const EMPTY_CALENDARS = ["uk"];
 // Add calendar facts (a calendar file's list) to SEASONS: a show already
 // known (a holiday in two calendars, whose facts are in both files, or a
 // show whose code came first) is kept as it is, so it is known and plays
@@ -4789,16 +4827,20 @@ addFacts(SHOW_FACTS);
 // "<calendar>" (the whole country: its national and its regional holidays,
 // now and later), "<calendar>/national" and "<calendar>/regional". Regions
 // are not selected, stored or filtered by: `region` is a fact for people.
+// A calendar with no holiday in this build is not there for anyone: not
+// offered, not a home's calendar, no file. It appears with its
+// first show (docs/DECISIONS.md, "An empty calendar is not offered").
+const withHolidays = (m) => Object.freeze(Object.fromEntries(Object.entries(m).filter(([c]) => !EMPTY_CALENDARS.includes(c))));
 // The calendars a show can name, with their names for people. Their order
 // here is the order the stored shows.cultures is written in (groupsText).
-const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
+const CULTURES = withHolidays({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States", uk: "United Kingdom" });
 // The order people are offered the calendars in (the editor's "Add a
 // calendar"; the README's calendar table follows it): every key of
 // CULTURES, once.
-const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia"]);
+const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia", "uk"].filter((c) => !EMPTY_CALENDARS.includes(c)));
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
 // calendar belongs to.
-const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
+const CULTURE_COUNTRY = withHolidays({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US", uk: "GB" });
 // ---- the home's calendar (docs/DECISIONS.md, "Choosing shows")
 // A card without shows.cultures follows the calendar of its home's country
 // when Skyfolk has one, else no calendar (the everyday shows still play);

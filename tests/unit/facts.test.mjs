@@ -6,8 +6,9 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import { T } from "./env.mjs";
-import { build, buildFiles, seasonFiles, seasonFacts, entryFiles, entryFacts, regionOf, akaOf, CALENDAR_LIMIT_KB, CORE_FACTS_LIMIT_KB } from "../../dev/build.mjs";
+import { build, buildFiles, seasonFiles, seasonFacts, entryFiles, entryFacts, splitFacts, regionOf, akaOf, CALENDAR_LIMIT_KB, CORE_FACTS_LIMIT_KB } from "../../dev/build.mjs";
 
 const { DATE, DAY } = T;
 // the shows' facts, then the entries' (src/entries/), after them
@@ -47,6 +48,35 @@ describe("calendar facts", () => {
     }
     // Eisheilige (Germany) plays IJsheiligen (the Netherlands)
     assert.ok(CAL.germany.some((f) => f.id === "ijsheiligen-nl"), "the entry's show travels with it");
+  });
+  // (docs/DECISIONS.md, "An empty calendar is not offered")
+  test("a calendar with no holiday yet is left out everywhere, and opens with the first holiday that names it", () => {
+    // the core's lists as its source writes them, and as a build with these empty calendars reads them
+    const src = ["00-version", "01-names", "20-art", "30-calendar", "80-seasons"].map((f) => fs.readFileSync(new URL(`../../src/core/${f}.js`, import.meta.url), "utf8")).join("\n");
+    const core = (empty) => {
+      const text = src.replace("\nconst EMPTY_CALENDARS = [];\n", () => `\nconst EMPTY_CALENDARS = ${JSON.stringify(empty)};\n`);
+      return JSON.parse(vm.runInNewContext(`${text}\n;JSON.stringify({ CULTURES, CALENDAR_ORDER, CULTURE_COUNTRY, gb: [calendarOf("GB"), (homeFrom({ config: { country: "GB" } }), culturesOf({})), uncoveredHome(), calendarsOf({ shows: { cultures: ["uk"] } })] })`, { console }));
+    };
+    const all = core([]);
+    assert.equal(all.CULTURES.uk, "United Kingdom");
+    assert.deepEqual([...all.CALENDAR_ORDER].sort(), Object.keys(all.CULTURES).sort());
+    assert.deepEqual(Object.keys(all.CULTURE_COUNTRY).sort(), Object.keys(all.CULTURES).sort());
+    assert.deepEqual(all.gb, ["uk", ["uk"], "", ["uk"]], "open: a British home's calendar");
+    const shut = core(["uk"]);
+    for (const list of [Object.keys(shut.CULTURES), shut.CALENDAR_ORDER, Object.keys(shut.CULTURE_COUNTRY)]) assert.ok(!list.includes("uk") && list.length === all.CALENDAR_ORDER.length - 1);
+    assert.deepEqual(shut.gb, [null, [], "GB", []], "empty: a British home has no calendar yet");
+    // the build says which are empty: those no holiday of this build names
+    const emptyIn = (text) => JSON.parse(/\nconst EMPTY_CALENDARS = (.*);\n/.exec(text)[1]);
+    const empty = Object.keys(all.CULTURES).filter((c) => !FACTS.some((f) => (f.cultures || []).includes(c)));
+    assert.deepEqual(emptyIn(FILES[0].text), empty);
+    assert.deepEqual(Object.keys(T.CULTURES), Object.keys(all.CULTURES).filter((c) => !empty.includes(c)));
+    // one entry that names the United Kingdom opens it
+    const flora = { id: "zz-flora-gb", show: "paques-fr", name: "ZZ Flora", cultures: ["uk"], region: "Cornwall", date: ["fixedMoved", 5, 8, 0, -1, 1, [[1, -2]]], since: "0.3.3" };
+    const listed = entryFacts([{ file: "zz-flora-gb.json", id: flora.id, data: flora }], SHOWN), split = splitFacts([...SHOWN, ...listed], all.CULTURES);
+    assert.deepEqual(listed[0].date, flora.date);
+    assert.ok(!split.empty.includes("uk"));
+    assert.deepEqual(split.calendars.uk.map((f) => f.id), ["zz-flora-gb", "paques-fr"], "its file: the entry and the show it plays");
+    assert.equal(splitFacts(SHOWN.filter((f) => !(f.cultures || []).includes("uk")), all.CULTURES).calendars.uk, undefined, "none: no file");
   });
   test("a holiday shared by several calendars is in each of their files, the same facts", () => {
     const shared = FACTS.filter((f) => (f.cultures || []).length > 1);

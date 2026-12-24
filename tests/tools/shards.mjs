@@ -2,12 +2,12 @@
 // (.github/workflows/tests.yml) and the local full run
 // (tests/tools/full-run.mjs), balanced by expected duration.
 //
-//   node tests/tools/shards.mjs                       # print the CI plan (20 shards), and both plans' longest shard and total
-//   node tests/tools/shards.mjs --count 32            # the plan for another count (32: the local run's)
+//   node tests/tools/shards.mjs                       # print the CI plan (40 shards), and both plans' longest shard and total
+//   node tests/tools/shards.mjs --count 32            # the plan for another count
 //   node tests/tools/shards.mjs --add-shows tables    # as if the shows the tables name but this branch has not came (a dry run)
 //   node tests/tools/shards.mjs --extra-shows 16:250  # as if 16 made-up shows came, each 250 s (a dry run)
-//   node tests/tools/shards.mjs --run 3/20            # run shard 3 of 20 (npm run test:shard -- 3/20)
-//   node tests/tools/shards.mjs --run 3/20 --quiet    # the same, printing the totals and each failure only (or SF_QUIET=1)
+//   node tests/tools/shards.mjs --run 3/40            # run shard 3 of 40 (npm run test:shard -- 3/40)
+//   node tests/tools/shards.mjs --run 3/40 --quiet    # the same, printing the totals and each failure only (or SF_QUIET=1)
 //
 // The work is every tests/browser/**/*.test.mjs file, except that the files
 // that loop over every show are split by show (SPLIT below: the two
@@ -30,17 +30,17 @@
 // model's error on a measured run was a median of +3%, at most +12%). Units
 // (a file, one show of every split file, or the shared tests of a split
 // file) are placed longest first on the shard whose estimate stays the
-// lowest, ties to the lower shard number: the plan depends only on the file
+// lowest, ties to an empty shard, then to the lower shard number: the plan depends only on the file
 // list, the show lists and the tables.
 //
-// The counts (chosen by the maintainer, 6 December 2026): CI_COUNT (20)
-// is the workflow's matrix: GitHub Actions starts 20 jobs at once on the
-// Free plan, and the shards start after the unit job, so all 20 run in one
-// round. LOCAL_COUNT (300) is the local full run's (full-run.mjs), 20 at a
-// time (LOCAL_JOBS): more shards than units, so each shard holds one file or
-// one show and a failure is rerun alone in minutes; the empty shards are
-// skipped (full-run.mjs) or exit at once (--run). The plan works for any
-// count: new files and shows are placed by it, nothing is planned by hand.
+// The counts (chosen by the maintainer, 24 December 2026): CI_COUNT (40) is
+// the workflow's matrix; GitHub Actions starts 20 jobs at once on the Free
+// plan, so the 40 run in two rounds, each job about half as long as with 20
+// and as quickly rerun. LOCAL_COUNT is the local full run's (full-run.mjs),
+// 40 at a time (LOCAL_JOBS): localCount() counts the units, so every shard
+// holds one file or one show, none is empty, a failure is rerun alone in
+// minutes, and no number needs raising when shows come. The plan works for
+// any count: new files and shows are placed by it, nothing is planned by hand.
 // The limit is the shard's timeout, SHARD_MINUTES (55, timeout-minutes in
 // the workflow): tests/unit/shards.test.mjs fails when the CI plan's longest
 // estimate, raised by MARGIN (the model's worst error), passes it, with the
@@ -65,7 +65,7 @@ export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
 // CI_COUNT and SHARD_MINUTES are set in tests/ci-config.json (browser.shards,
 // browser.shardMinutes), like the unit job's
-export const CI_COUNT = CI.browser.shards, LOCAL_COUNT = 300;
+export const CI_COUNT = CI.browser.shards;
 // a shard's timeout (the workflow's timeout-minutes), the model's worst
 // error, and the CI plan's longest estimate past which the unit test reports
 export const SHARD_MINUTES = CI.browser.shardMinutes, MARGIN = 1.12, WARN_MINUTES = 25;
@@ -256,8 +256,8 @@ export const shardTime = (jobs) => (jobs.length ? SHARD_START + laneTime(jobs) :
 // the split files whose other tests run there (SF_SHARED); jobs: seconds per
 // file (START included); est: seconds on two lanes plus SHARD_START. A unit is a file, one show of every split
 // file that checks it, or the shared tests of a split file. Units are placed
-// longest first on the shard whose estimate stays the lowest, ties to the
-// lower shard number; the shared tests last, on a shard that checks shows
+// longest first on the shard whose estimate stays the lowest, ties to an
+// empty shard, then to the lower shard number; the shared tests last, on a shard that checks shows
 // of that file (else SF_SEASON would be empty, which means every show).
 export function plan({ files = browserFiles(), seasons = seasonIds(), shows = showIds(), count = CI_COUNT, fileSec = FILE_SECONDS, seasonSec = SEASON_SECONDS, showSec = SHOW_SECONDS, sharedSec = SHARED_SECONDS } = {}) {
   if (!Number.isInteger(count) || count < 1) throw new Error(`shard count must be a positive integer, not ${count}`);
@@ -290,7 +290,7 @@ export function plan({ files = browserFiles(), seasons = seasonIds(), shows = sh
     for (const s of shards) {
       if (u.shared && !s.seasons.some((id) => checks(u.shared, id))) continue;
       const e = shardTime(Object.values(jobsOf(add(s, u))));
-      if (e < bestEst) { best = s; bestEst = e; }
+      if (e < bestEst || (e === bestEst && best.est && !s.est)) { best = s; bestEst = e; }
     }
     Object.assign(best, add(best, u), { est: bestEst });
   }
@@ -302,6 +302,17 @@ export function plan({ files = browserFiles(), seasons = seasonIds(), shows = sh
     return { shard: s.shard, files: order, seasons: t.seasons, shared: t.shared, jobs, est: shardTime(order.map((f) => jobs[f])) };
   });
 }
+
+// The plan's units that can have a shard of their own: every file not split
+// by show, and every show a split file checks (a split file's shared tests
+// need a shard with one of its shows, so they are no unit here).
+export function localCount({ files = browserFiles(), seasons = seasonIds(), shows = showIds() } = {}) {
+  const split = Object.keys(SPLIT).filter((f) => files.includes(f));
+  const checked = new Set(split.flatMap((f) => (SPLIT[f].shows === "fixtures" ? seasons : shows)));
+  return files.length - split.length + checked.size;
+}
+// The local full run's count (full-run.mjs), for the files and shows here.
+export const LOCAL_COUNT = localCount();
 
 // "3/8" -> { index: 3, count: 8 }
 export function parseShard(spec) {
@@ -390,14 +401,14 @@ function main(argv) {
     if (!m) throw new Error(`--extra-shows takes <count>:<seconds>, like 16:250`);
     opts = withExtraShows(+m[1], +m[2]);
   }
-  const count = at("--count") ? +at("--count") : CI_COUNT;
+  const count = at("--count") ? +at("--count") : CI_COUNT, local = localCount(opts);
   console.log(describePlan(plan({ ...opts, count }), count, false));
-  for (const [name, n] of [["CI (the workflow)", CI_COUNT], ["local (full-run.mjs)", LOCAL_COUNT], ...(count === CI_COUNT || count === LOCAL_COUNT ? [] : [["--count", count]])]) {
+  for (const [name, n] of [["CI (the workflow)", CI_COUNT], ["local (full-run.mjs)", local], ...(count === CI_COUNT || count === local ? [] : [["--count", count]])]) {
     const p = plan({ ...opts, count: n }), longest = Math.max(...p.map((s) => s.est));
     console.log(`${name}, ${n} shards: ${totalsLine(p)}; x${MARGIN} = ~${min(longest * MARGIN)} min, the limit ${SHARD_MINUTES}`);
   }
   const need = shardsFor(opts);
-  console.log(`fewest shards within ${SHARD_MINUTES} min with a ${Math.round((MARGIN - 1) * 100)}% margin: ${need ?? "none up to 64"}; CI_COUNT ${CI_COUNT}, LOCAL_COUNT ${LOCAL_COUNT}`);
+  console.log(`fewest shards within ${SHARD_MINUTES} min with a ${Math.round((MARGIN - 1) * 100)}% margin: ${need ?? "none up to 64"}; CI_COUNT ${CI_COUNT}, the local count ${local}`);
   return 0;
 }
 
