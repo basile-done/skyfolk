@@ -6,7 +6,7 @@
 // is opened and one bitten into, and after the third no new one comes; the
 // table made in the middle of a window; at dusk the box is empty; at night
 // the child on its stool; on a phone, on one row of cards too low to walk on,
-// after a scroll and without cards; the real date. Dialogs and teardown: the
+// after a scroll (also in the middle of a scene) and without cards; the real date. Dialogs and teardown: the
 // conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -24,7 +24,8 @@ const install = (p) => p.evaluate(() => {
   window.__frame = (sel) => { const e = typeof sel === "string" ? box() && box().querySelector(sel) : sel, i = e && e.querySelector("img"); return i ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 / parseFloat(e.style.width)) : null; };
   window.__wear = (what) => [...(box() ? box().querySelectorAll("[data-pz]") : [])].filter((e) => e.querySelector(`[data-wear="${what}"] img`)).length;
   window.__bodies = () => [...(box() ? box().querySelectorAll("[data-body] img") : [])].map((i) => i.src);
-  window.__visible = () => { let o = 1; for (let n = box(); n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return !!box() && o > 0.9; };
+  window.__op = () => { let o = box() ? 1 : 0; for (let n = box(); n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
+  window.__visible = () => __op() > 0.9;
   window.__mid = (e) => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
   window.__line = () => __n("[data-pz]");
   window.__tableBox = () => { const b = box() && box().querySelector("[data-box]"); return b ? +b.dataset.box : null; };
@@ -151,6 +152,43 @@ describe("Pączki Day", () => {
     await install(p);
     await until(p, () => __visible() && __tableBox() === 2 && __seen("child").some((a) => a.querySelector('[data-look="prop"]')), null, 30000);
   }, { mode: "window", query: ROW, cfg: cfg({ phase: "afternoon", rising: false }), timeout: 60000 });
+
+  h.test("one row of cards: the empty box at dusk, then the child at it at night", async (p) => {
+    await install(p);
+    await until(p, () => __visible() && __tableBox() === 5 && __seen("parent").length === 1, null, 30000);
+    await p.evaluate(() => wb.setPreview({ ...wb._config.preview, phase: "night" }));
+    await until(p, () => __visible() && __tableBox() === 5 && __n("[data-stool]") === 1 && __seen("child").length === 1, null, 40000);
+  }, { mode: "window", query: ROW, cfg: cfg({ condition: "cloudy", phase: "dusk", rising: false }), timeout: 90000 });
+
+  // a small scroll just after something has happened: nobody plays on while
+  // the set is hidden, and what has happened is still so afterwards
+  const scrolled = async (p) => {
+    await p.evaluate(() => {
+      window.__hidden = window.__stray = window.__undone = 0;
+      const look = () => { if (__op() < 0.05) { __hidden++; if (["parent", "child", "customer"].flatMap(__seen).length) __stray++; } if (__tableBox() === 1 || __frame("[data-bakery]") === 0) __undone++; requestAnimationFrame(look); };
+      look();
+      window.scrollTo(0, 40);
+    });
+    await until(p, () => __hidden > 0 && __visible(), null, 20000);
+    assert.equal(await p.evaluate(() => __stray), 0, "no figure without its set");
+  };
+  h.test("a scroll just after a doughnut is taken: it stays taken, and the next one follows", async (p) => {
+    await install(p);
+    await until(p, () => __tableBox() === 2 && __st().taken === 1, null, 40000);
+    await scrolled(p);
+    await until(p, () => __tableBox() === 3 && __st().taken === 2, null, 40000);
+    assert.equal(await p.evaluate(() => __undone), 0, "never four in the box again");
+  }, { mode: "window", cfg: cfg({ phase: "afternoon", rising: false }), timeout: 120000 });
+  h.test("a scroll just after the window lights: it stays lit; in fog it glows", async (p) => {
+    await install(p);
+    await until(p, () => __line() === 2 && __frame("[data-bakery]") === 0, null, 20000);
+    assert.equal(await p.evaluate(() => __n("[data-glow]")), 0, "dark: no glow");
+    await until(p, () => __st().lit, null, 15000);
+    await scrolled(p);
+    assert.deepEqual(await p.evaluate(() => [__frame("[data-bakery]"), __n("[data-glow]"), __line() >= 2]), [1, 1, true]);
+    await until(p, () => __st().early, null, 30000);
+    assert.equal(await p.evaluate(() => __undone), 0, "never dark again");
+  }, { mode: "window", cfg: cfg({ condition: "fog", phase: "night", rising: true }), timeout: 90000 });
 
   h.test("scrolled away from its card: the queue stands on another one", async (p) => {
     await install(p);

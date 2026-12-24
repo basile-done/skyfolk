@@ -60,6 +60,10 @@ describe("the story", () => {
     assert.deepEqual([100, 200, 260, 370, 900].map(I.fullLine), [2, 4, 6, 6, 6]);
     const kinds = Array.from({ length: 6 }, (_, i) => I.kindAt(i));
     assert.equal(I.lineAtStart("early", { early: true }, 2), 2, "a narrow card holds two");
+    for (let n = 2; n <= 6; n++) for (const early of [false, true]) {
+      const at = (scene, st) => I.lineAtStart(scene, st, n), seen = [at("early", { early }), at("line", { early }), at("line", { early, gathered: true }), at("doors", { early })];
+      assert.ok(seen.every((k, i) => !i || k >= seen[i - 1]) && seen.at(-1) === n, `a card for ${n}: never shorter from one time of day to the next: ${seen}`);
+    }
     assert.equal(kinds.filter((k) => k === I.KID).length, 1, "one child in six");
   });
   test("the box: shut, then four down to one, empty from dusk", () => {
@@ -76,6 +80,9 @@ describe("the story", () => {
       assert.equal(I.lineAtStart("doors", {}, 6), 6);
     }
     assert.equal(I.weatherOf(ctx({ condition: "windy", family: "partly" })).scarf, 2, "scarf ends stream back");
+    for (const [i, sheets] of I.STREET.entries()) for (const f of [0, 6]) assert.notDeepEqual(sheets[2][f], sheets[1][f], `${i}: drawn so`);
+    for (const phase of ["dawn", "morning"]) assert.deepEqual(["fog", "cloudy"].map((family) => I.plan(ctx({ phase, family })).lamp), [true, false], "the window glows in fog");
+    assert.deepEqual(cells({ family: "fog" }).slice(3).map((c) => I.plan(c).lamp), [false, true, true], "the lamp over the table from dusk, whatever the weather");
   });
 });
 
@@ -87,16 +94,19 @@ describe("the pictures", () => {
     const width = (y) => (d[y].match(/E/g) || []).length, ends = d.map((r) => r.indexOf("E"));
     assert.deepEqual(d.map((r, y) => y).filter(width), [4, 5, 6], "one stripe round the middle, curved, with dough above and below it");
     assert.ok(ends[4] < ends[5] && ends[5] < ends[6] && width(6) < d[6].length, "never a straight band from edge to edge");
-    assert.ok(text(d.slice(1, 5)).split(/[np]/).length > 13 && !/[np]/.test(text(d.slice(5))), "a soft patch of sugar over the top, not two or three dots");
+    for (let x = 1; x < 10; x++) assert.ok(d.filter((r) => r[x] === "E").length >= (x > 2 && x < 8 ? 2 : 1), `${x}: thick enough to see at real size`);
+    assert.ok([3, 4, 7, 8].every((y) => d[y].includes("qqq")), "the same brown above and below it");
+    assert.ok(text(d.slice(1, 4)).split(/[np]/).length > 7 && !/[np]/.test(text(d.slice(4))), "a soft patch of sugar over the top, not two or three dots");
     assert.ok(!text(d).includes("j") && text(I.BITTEN).split("j").length > 5, "the jam shows only once bitten");
-    assert.ok(I.MINI.some((r) => /^qE+Q$/.test(r)), "striped in the window too");
+    assert.ok(I.MINI.some((r) => /^qD+Q$/.test(r)), "striped in the window too");
+    assert.doesNotMatch(text(I.MINI), /[pn]/, "no pale dots, which make eyes there");
   });
   test("the box counts its doughnuts", () => {
-    const stripes = (f) => I.BOXES[f].map((r) => r.match(/qE{7}q/g)?.length || 0).reduce((a, b) => a + b);
+    const stripes = (f) => I.BOXES[f].map((r) => r.match(/qE{9}q/g)?.length || 0).reduce((a, b) => a + b);
     assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(stripes), [0, 4, 3, 2, 1, 0, 1]);
     assert.deepEqual([4, 5, 6].map((f) => text(I.BOXES[f]).includes("j")), [false, false, true], "the bitten one, put back");
     assert.ok(text(I.BOXES[5].slice(9, 16)).split("n").length > 30, "sugar left in the empty one");
-    assert.ok(text(I.TABLES[1]).includes("n") && !text(I.TABLES[0]).includes("n"), "sugar on the table");
+    assert.ok(I.TABLES[1].slice(1, 5).every((r) => /n{2}/.test(r.slice(0, 8))) && !text(I.TABLES[0]).includes("n"), "a heap of sugar on the table, beside the box");
   });
   test("the people: eight frames in the street, nine at home; scarves and snow", () => {
     for (const [i, sheets] of I.STREET.entries()) for (const f of sheets) assert.equal(f.length, 8, `${i}`);
