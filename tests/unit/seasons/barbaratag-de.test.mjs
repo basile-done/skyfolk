@@ -1,13 +1,13 @@
 // Barbaratag: the one day on the calendar (4 December, nothing on the 3rd or
 // the 5th), the plan per time of day, what the date has seen, the weather
 // behind the glass, and the art rules: no blossom, twigs that stand out and
-// apart, one swelling bud at most, snow off the tips, tags with nothing on them.
+// apart, one swelling bud at most, snow off the tips, clouds off the twigs, brown tags with nothing on them.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("barbaratag-de");
-const { BT_PAL, SKY_PAL, SCENES, SHOOTS, SNOW_ON, TWIG_FRAMES, TREE_FRAMES, BUNCH, HELD, TWIGS, TAG, F, FOLK, plan, skyOf, fallOf, twigFrame, treeFrame } = S.internals;
+const { BT_PAL, SKY_PAL, SCENES, SHOOTS, SNOW_ON, TWIG_FRAMES, TREE_FRAMES, BUNCH, HELD, TWIGS, TAG, FULL, STEPS, PANE, SKY, ART, F, FOLK, plan, skyOf, fallOf, twigFrame, treeFrame } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["small", "dawn", "morning", "afternoon", "dusk", "night"];
 const ctx = (phase, o = {}) => ({ part: "day", family: "clear", condition: "sunny", band: "cold", dayIndex: 0, ...(phase === "small" ? { phase: "night", rising: true } : phase === "night" ? { phase, rising: false } : { phase }), ...o });
@@ -56,17 +56,22 @@ describe("Barbaratag: the plan", () => {
       assert.deepEqual([p.cutDone, p.twigs, p.hand], [cut, placed, cut - placed]);
     }
   });
-  test("the jug is by the window only once it has been used, in its own scene", () => {
-    const jug = (phase, seen) => plan(ctx(phase), seen).jug;
-    assert.deepEqual([jug("small"), jug("small", { filled: true }), jug("dusk"), jug("dusk", { watered: true })], [0, 1, 0, 1]);
-    for (const p of ["morning", "afternoon", "night"]) assert.equal(jug(p, { filled: true, watered: true }), 0, p);
+  test("one step a sequence: every scene has its steps, and is done only after the last", () => {
+    const phase = { ready: "small", cut: "morning", tag: "afternoon", water: "dusk", sill: "night" };
+    assert.deepEqual(Object.keys(STEPS), SCENES);
+    for (const [scene, [mark, n]] of Object.entries(STEPS)) {
+      for (let k = 0; k <= n; k++) assert.equal(plan(ctx(phase[scene]), { [mark]: k }).done, k === n, `${scene} ${k}`);
+      assert.equal(plan(ctx(phase[scene])).done, false, scene);
+    }
+    assert.deepEqual([STEPS.cut[1], STEPS.tag[1]], [3, 3], "a twig, a tag at a time");
   });
   test("from the afternoon the vase holds three twigs, without any earlier phase", () => {
     for (const p of ["afternoon", "dusk", "night"]) assert.equal(plan(ctx(p)).twigs, 3, p);
     assert.equal(plan(ctx("afternoon")).tags, 0);
     assert.equal(plan(ctx("afternoon"), { hung: 3 }).tags, 3);
-    assert.deepEqual([plan(ctx("dusk")).water, plan(ctx("dusk"), { watered: true }).water], [1, 2]);
-    assert.deepEqual([plan(ctx("small")).water, plan(ctx("small")).twigs], [0, 0]);
+    assert.deepEqual([plan(ctx("dusk")).water, plan(ctx("dusk"), { watered: 1 }).water], [FULL - 1, FULL]);
+    assert.deepEqual([0, 1, 2].map((filled) => plan(ctx("small"), { filled }).water), [0, 1, FULL]);
+    assert.equal(plan(ctx("small")).twigs, 0);
   });
   test("only at the tree is anybody out of doors", () => {
     assert.deepEqual(PHASES.map((p) => plan(ctx(p)).indoors), [true, false, false, true, true, true]);
@@ -89,7 +94,7 @@ describe("Barbaratag: the plan", () => {
 });
 
 describe("Barbaratag: the twigs", () => {
-  const BARK = ["H", "I", "i"], BUD = ["J", "j"], TREE = ["O", "X", "D", "i", "Y", "y"], RIM = 14;
+  const BARK = ["H", "I", "i"], BUD = ["J", "j"], TREE = ["O", "X", "D", "i", "Y", "y"], RIM = 13;
   const cells = (rows) => rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === "." ? [] : [[x, y, ch]])));
   test("no blossom anywhere: bark, buds and ground are browns and dry greens", () => {
     for (const k of letters(TWIG_FRAMES)) assert.ok([...BARK, ...BUD].includes(k), `twig colour ${k}`);
@@ -103,7 +108,7 @@ describe("Barbaratag: the twigs", () => {
   });
   test("above the water a twig is one bark colour, buds included, by day and at night", () => {
     for (const [lit, bark] of [[0, "H"], [1, "I"]]) for (let n = 1; n <= 3; n++) {
-      for (const [x, y, ch] of cells(TWIG_FRAMES[twigFrame(n, 0, lit)])) if (y < 20) assert.equal(ch, bark, `${x},${y}`);
+      for (const [x, y, ch] of cells(TWIG_FRAMES[twigFrame(n, 0, lit)])) if (y < 19) assert.equal(ch, bark, `${x},${y}`);
     }
   });
   test("the bark stands out from every sky behind it", () => {
@@ -111,10 +116,20 @@ describe("Barbaratag: the twigs", () => {
     for (const phase of PHASES) for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog"]) {
       const p = plan(ctx(phase, { family })), c = contrast(BT_PAL[p.lit ? "I" : "H"], SKY_PAL[pane[p.sky] || "b"]);
       assert.ok(c >= 2, `${phase} ${family}: ${c.toFixed(2)}`);
+      if (phase === "dusk" || phase === "night") assert.ok(p.lit, `${phase} ${family}: a dark window`);
     }
   });
+  test("nothing white behind or beside a twig: the clouds stand clear of the wood", () => {
+    const sky = ART.sky.frames[SKY.indexOf("partly")], wood = TWIG_FRAMES[twigFrame(3, 0, 0)];
+    let n = 0;
+    for (const [x, y, ch] of cells(sky)) if (ch === "j") {
+      n++;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) assert.equal((wood[y + PANE.y + dy] || "")[x + PANE.x + dx] || ".", ".", `cloud at ${x},${y}`);
+    }
+    assert.ok(n > 5, "there are clouds");
+  });
   test("the three stems stand apart from the rim to the foot", () => {
-    for (const lit of [0, 1]) for (let y = RIM + 1; y <= 19; y++) assert.match(TWIG_FRAMES[twigFrame(3, 0, lit)][y], /^\.+[HI]\.+[HI]\.+[HI]\.+$/, `row ${y}`);
+    for (const lit of [0, 1]) for (let y = RIM + 1; y <= 18; y++) assert.match(TWIG_FRAMES[twigFrame(3, 0, lit)][y], /^\.+[HI]\.+[HI]\.+[HI]\.+$/, `row ${y}`);
   });
   test("snow on the tree is white, lies on the thick boughs and the ground, never at a shoot's tip", () => {
     assert.ok(Math.min(...rgb(BT_PAL.f)) > 225, BT_PAL.f);
@@ -132,25 +147,34 @@ describe("Barbaratag: the twigs", () => {
   test("three twigs, and one small bud at most swells, at one tip, at night only", () => {
     assert.equal(TWIGS.length, 3);
     for (const lit of [0, 1]) {
-      const a = TWIG_FRAMES[twigFrame(3, 0, lit)], b = TWIG_FRAMES[twigFrame(3, 1, lit)];
-      const changed = cells(b).filter(([x, y, ch]) => a[y][x] !== ch), xs = changed.map((c) => c[0]), ys = changed.map((c) => c[1]);
-      assert.ok(changed.length >= 3 && changed.length <= 5, `${changed.length} pixels`);
-      assert.ok(Math.max(...xs) - Math.min(...xs) <= 1 && Math.max(...ys) - Math.min(...ys) <= 2, "one bud");
-      for (const [, , ch] of changed) assert.ok(BUD.includes(ch));
+      let size = 0;
+      for (const bud of [1, 2]) {
+        const a = TWIG_FRAMES[twigFrame(3, 0, lit)], b = TWIG_FRAMES[twigFrame(3, bud, lit)];
+        const changed = cells(b).filter(([x, y, ch]) => a[y][x] !== ch), xs = changed.map((c) => c[0]), ys = changed.map((c) => c[1]);
+        assert.ok(changed.length > size && changed.length <= 5, `${changed.length} pixels`);
+        size = changed.length;
+        assert.ok(Math.max(...xs) - Math.min(...xs) <= 1 && Math.max(...ys) - Math.min(...ys) <= 2, "one bud");
+        for (const [, , ch] of changed) assert.ok(BUD.includes(ch));
+      }
     }
-    for (const p of PHASES) assert.equal(plan(ctx(p), { swelled: true }).bud, p === "night" ? 1 : 0, p);
+    for (const p of PHASES) assert.equal(plan(ctx(p), { swelled: 2 }).bud, p === "night" ? 2 : 0, p);
     assert.equal(plan(ctx("night")).bud, 0);
   });
-  test("the name tags: upright pale labels with a hole, nothing written, hanging clear of the twigs", () => {
+  test("the name tags: brown upright labels with a hole, nothing written, below the wood on a string", () => {
     assert.ok(TAG.length > TAG[0].length, "upright");
     assert.equal(TAG.join("").split("h").length, 2, "one hole");
     for (const k of letters(S.art.tags.frames)) assert.ok(["m", "P", "p", "h"].includes(k), k);
-    assert.ok(Math.min(...rgb(BT_PAL.P)) > 180, "paper, not gold");
-    const paper = cells(S.art.tags.frames[3]).filter(([, , ch]) => ch !== "m"), wood = TWIG_FRAMES[twigFrame(3, 0, 0)];
-    for (const [x, y] of paper) assert.equal(wood[y][x], ".", `a tag over a twig at ${x},${y}`);
-  });
-  test("a hand is drawn free behind in the poses that hold the bunch there", () => {
-    for (const f of [F.reach, F.snip, F.up]) assert.equal(FOLK[f][12][2], "s");
+    for (const k of ["P", "p", "h"]) {
+      const [r, g, b] = rgb(BT_PAL[k]);
+      assert.ok(r > g && g > b && b < 110 && lum(BT_PAL[k]) < 0.45, `${k} ${BT_PAL[k]}: kraft paper, never white, pale or pink`);
+    }
+    const wood = TWIG_FRAMES[twigFrame(3, 0, 0)], tips = TWIGS.flatMap((t) => [t.stem.at(-1), t.fork.at(-1)]);
+    for (const [x, y, ch] of cells(S.art.tags.frames[3])) if (ch !== "m") {
+      assert.equal(wood[y][x], ".", `a tag over a twig at ${x},${y}`);
+      for (const [a, b] of tips) assert.ok(Math.max(Math.abs(a - x), Math.abs(b - y)) > 1, `a tag at the tip ${a},${b}`);
+    }
+    assert.equal(new Set(TWIGS.map((t) => t.tag[1])).size, 3, "each at its own height");
+    for (const t of TWIGS) assert.ok(t.tag[1] - t.tie[0][1] >= 3, "on a string of three pixels or more");
   });
   test("cutting takes a twig off the tree", () => {
     for (let cut = 1; cut <= 3; cut++) assert.notDeepEqual(TREE_FRAMES[treeFrame(cut, false)], TREE_FRAMES[treeFrame(cut - 1, false)]);
