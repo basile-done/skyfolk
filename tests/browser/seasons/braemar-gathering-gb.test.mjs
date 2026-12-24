@@ -17,6 +17,7 @@ const count = (p, sel) => p.evaluate((s) => document.querySelectorAll(s).length,
 // a figure in sight stood over a piece or over another figure.
 const watch = (p, end, ms = 40000) => p.evaluate(async ([sel, ms]) => {
   let onPiece = 0, onEach = 0, came = false;
+  const t1 = performance.now();
   const box = (e) => e.getBoundingClientRect(), cross = (a, b, x) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > x && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > x;
   for (const t0 = performance.now(); performance.now() - t0 < ms;) {
     const all = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.9 && a.dataset.sfActor !== "climber" && a.dataset.sfActor !== "caber" && a.style.transform);
@@ -29,7 +30,7 @@ const watch = (p, end, ms = 40000) => p.evaluate(async ([sel, ms]) => {
     if (came && !here) break;
     await new Promise((res) => setTimeout(res, 60));
   }
-  return { onPiece, onEach, came };
+  return { onPiece, onEach, came, ms: Math.round(performance.now() - t1) };
 }, [actor(end), ms]);
 // The caber lies flat (frame 4) more than 80 px ahead of the athlete, on the
 // side he faces (dir: that side; 0: either).
@@ -125,6 +126,18 @@ describe("braemar-gathering-gb", () => {
     const r = await watch(p, "athlete");
     assert.equal(r.onEach, 0);
   }, { mode: "window", cfg: cfg("sunny", "afternoon", { temperature: 16 }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
+
+  h.test("no cards on a wide screen (1920 px): the caber along the bottom stays a short scene, within 380 px of the corner", async (p) => {
+    await seen(p, actor("athlete"));
+    const r = await watch(p, "athlete", 60000);
+    assert.ok(r.came && r.ms < 25000, `the toss took ${r.ms} ms`);
+  }, { mode: "window", viewport: { width: 1920, height: 1080 }, cfg: cfg("sunny", "afternoon", { temperature: 16 }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
+
+  h.test("no cards on a wide screen (1920 px): the band's march stays a short scene", async (p) => {
+    await seen(p, actor("piper"));
+    const r = await watch(p, "drummer", 60000);
+    assert.ok(r.came && r.ms < 25000, `the march took ${r.ms} ms`);
+  }, { mode: "window", viewport: { width: 1920, height: 1080 }, cfg: cfg("sunny", "morning", { temperature: 14 }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
 
   h.test("on its real date: 2 September 2028", async (p) => {
     await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);

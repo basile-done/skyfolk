@@ -128,6 +128,7 @@ const R_LEGS = [
 ];
 const runner = (vest) => [0, 1, 0, 1, 0, 1, 1].map((l) => [...R_TOP, ...R_LEGS[l]].map((r) => r.replace(/R/g, vest)));
 const TINY = [[".s.", "AAA", ".p.", "s.s", "k.k"], [".s.", "AAA", ".p.", ".s.", ".k."]];
+const tiny = (vest) => TINY.map((f) => f.map((r) => r.replace(/A/g, vest)));
 
 // An onlooker (10 × 18): shirt sleeves, a waterproof with its hood up, a coat.
 const LOOKER_HEAD = ["..aaaaa...", "..aasssk..", "..aassss..", "...ssss..."];
@@ -170,7 +171,7 @@ const ART = {
   drummer: A(DRUMMER), drummerSnow: strip(snowTop(walker().map((f) => stamp(blank(15, 20), f, 0, 0)), { rel: true })),
   dancer: A(DANCER), dancerSnow: strip(snowTop(DANCER, { rel: true })),
   ...Object.fromEntries(Object.entries(RUNNERS).flatMap(([k, f]) => [[k, A(f)], [`${k}Snow`, strip(snowTop(f, { rel: true }))]])),
-  tiny: A(TINY),
+  tinyA: A(TINY), tinyI: A(tiny("I")), tinyN: A(tiny("N")),
   looker: A(LOOKERS), lookerSnow: strip(snowTop(LOOKERS, { rel: true })),
   lookerShades: strip(shadesOn(LOOKERS, () => [1, 4, 8])),
   house: A([houseRows(false), houseRows(true)]), hill: A([hillRows(0), hillRows(1), hillRows(2)]),
@@ -184,6 +185,8 @@ const AFTER = ["dance", "toss", "race", "toss"];
 // The room over a card (px) a scene's figures need, and the stretch of card.
 const ROOM = { march: 64, toss: 92, dance: 64, race: 64 };
 const NEED = { march: 180, toss: 210, dance: 110, race: 150 };
+// The stretch of the bottom edge a scene plays on, at most (px).
+const EDGE = 380;
 const WET = ["rain", "storm", "exceptional"];
 // The onlookers' clothes: 0 shirt sleeves, 1 a waterproof, 2 a coat.
 const outfit = (ctx) => (WET.includes(ctx.family) ? 1 : ctx.family === "snow" || ctx.band === "cold" || ctx.band === "freezing" ? 2
@@ -239,24 +242,37 @@ function piece(run, S, key, el, data) {
     grow: (box) => settleIn(run, box), leave: fadeOut,
   });
 }
+// A card a piece fits on: the core draws no box on a card narrower than the
+// piece and its insets.
+const fits = (c, key) => !!c && c.width >= PIECES[key].w + 16;
+// A piece that stands: drawn, with a box on a card.
+const stands = (d) => !!(propLive(d) && firstBox(d));
 // Which cards: the stage (the widest platform with room), then the pieces on
-// other cards; with no other card, one piece shares the stage.
+// other cards wide enough for them; with no other card, one piece shares the
+// stage (fit: the cards by element, to judge which piece a card can hold).
 function assign(run) {
   const plats = DECOR.forPass(run.owner), wide = (c) => c.r - c.l;
   const room = plats.filter((c) => c.room >= ROOM.toss && wide(c) >= 240), list = (room.length ? room : plats).slice().sort((m, n) => wide(n) - wide(m) || n.top - m.top);
-  const stage = list[0] || null;
-  const others = blankFirst(byTop(DECOR.forDecor(run.owner), (c) => !stage || c.el !== stage.el), { w: 116, up: 56 });
-  return { stage: stage && stage.el, house: others[0] && others[0].el, hill: others[1] && others[1].el };
+  const stage = list[0] || null, all = DECOR.forDecor(run.owner);
+  const others = blankFirst(byTop(all, (c) => !stage || c.el !== stage.el), { w: 116, up: 56 });
+  const pick = (key, not) => others.find((c) => c !== not && fits(c, key)) || null;
+  let house = pick("house"), hill = pick("hill", house);
+  if (!hill) { const h = pick("hill"), o = h && pick("house", h); if (o) [house, hill] = [o, h]; else if (h && !house) hill = h; }
+  const cards = new Map([...all, ...plats].map((c) => [c.el, c]));
+  return { stage: stage && stage.el, house: house && house.el, hill: hill && hill.el, card: (el) => cards.get(el) || null };
 }
 function setPieces(run, S, W, P) {
   if (!W.at) W.at = assign(run);
   const want = { house: W.at.house, hill: W.at.hill };
-  if (!want.hill) {
+  if (!want.hill || !want.house) {
     // one card for a piece: the house in the morning, the hill from the
-    // afternoon; a piece that stands stays
-    const el = want.house || W.at.stage, key = propLive(W.house) ? "house" : propLive(W.hill) ? "hill" : P.alone;
-    want.house = key === "house" ? el : null;
-    want.hill = key === "hill" ? el : null;
+    // afternoon; a piece that stands stays; each only on a card that holds
+    // it (its own card, else the stage), else the other piece, else none
+    const first = stands(W.house) ? "house" : stands(W.hill) ? "hill" : P.alone, keys = [first, first === "house" ? "hill" : "house"];
+    const on = (key) => [want.house || want.hill, W.at.stage].find((el) => el && fits(W.at.card(el), key)) || null;
+    const key = keys.find(on);
+    want.house = key === "house" ? on(key) : null;
+    want.hill = key === "hill" ? on(key) : null;
   }
   for (const key of P.pieces) {
     const data = { f: P[key], outfit: P.outfit, umbrella: P.umbrella, shades: P.shades, snow: P.snow, glow: P.glow };
@@ -279,8 +295,9 @@ function stageOf(run, W, P) {
     }
     if (b - a >= P.need) return { a, b, y: c.top - (c.cap ? 2 : 0), c, edge: false };
   }
-  // along the bottom of the screen, right of the onlooker who stands there
-  return { a: 56, b: innerWidth - 8, y: innerHeight - 2, c: null, edge: true };
+  // along the bottom of the screen, right of the onlooker who stands there,
+  // as long as a card's stage at most, so no scene grows with the screen
+  return { a: 56, b: Math.min(innerWidth - 8, 56 + EDGE), y: innerHeight - 2, c: null, edge: true };
 }
 
 // ---- the scenes
@@ -351,12 +368,12 @@ async function race(X) {
   const three = ["runnerA", "runnerI", "runnerN"].map((k) => actor(X, k, "runner", { speed, cycle: 300, snow: `${k}Snow` }));
   await pack(X, three, 34, speed);
   const box = propLive(W.hill) && firstBox(W.hill);
-  if (!box || C.halted || G.edge) return;
+  if (!box || C.halted) return;
   // up the path to the cairn and over the top
   const hp = PIECES.hill, at = ([x, y]) => [box.x + hp.px + (x + 1) * S.hill.w / 44, box.y + hp.h - S.hill.h + (y + 2) * 2];
   await Promise.all(["a", "b", "c"].map(async (_, i) => {
-    if (i && !(await C.wait(i * 800))) return false;
-    const a = C.actor(S.tiny, "climber"), pts = HILL_PATH.map(at);
+    if (i && !(await C.wait(i * 1200))) return false;
+    const a = C.actor(S[`tiny${"AIN"[i]}`], "climber"), pts = HILL_PATH.map(at);
     C.place(a, pts[0][0], pts[0][1], -1);
     if (!(await C.move(a.el, [{ ...C.at(a, ...pts[0]), opacity: 0 }, { ...C.at(a, ...pts[0]), opacity: 1 }], 400))) return false;
     for (let k = 1; k < pts.length; k++) {
@@ -469,7 +486,7 @@ async function play(run, ctx) {
   await castPass(run, { legs: G.edge ? null : [leg(G)], stand: 6 }, async (C) => {
     X.C = C;
     // with no card at all, an onlooker stands in the corner
-    if (!propLive(W.house) && !propLive(W.hill)) {
+    if (!stands(W.house) && !stands(W.hill)) {
       const who = C.actor(S.looker, "onlooker");
       C.place(who, 28, innerHeight - 2, 1);
       LOOKS.dress(run, who.el, X.look, { umbrella: [4, -16], strips: { snow: S.lookerSnow, shades: S.lookerShades }, sweat: false });
@@ -501,5 +518,5 @@ defineSeason({
     actor: { name: "the athlete", select: '[data-sf-actor="athlete"]' },
     decor: { name: "the hill", id: "br-hill", min: 1 },
   },
-  internals: { BR_PAL, ART, sprites, SCENES, AFTER, ROOM, NEED, PIECES, plan, sceneOf, sideOf, outfit, beside, caberRows, held },
+  internals: { BR_PAL, ART, sprites, SCENES, AFTER, ROOM, NEED, EDGE, PIECES, fits, plan, sceneOf, sideOf, outfit, beside, caberRows, held },
 });

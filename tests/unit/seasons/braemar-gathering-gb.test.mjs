@@ -58,6 +58,32 @@ describe("the story", () => {
       }
     }
   });
+  test("the weather in the plan: a quicker step in storms, shades in the heat, the early piper in fog, a slower climb and white pieces in snow, a wet path", () => {
+    assert.equal(I.plan(ctx()).pace, 1);
+    assert.ok(I.plan(ctx({ family: "storm" })).pace > 1, "storm: quicker");
+    assert.ok(I.plan(ctx({ family: "exceptional" })).pace > 1, "exceptional: quicker");
+    assert.equal(I.plan(ctx({ band: "hot" })).shades, true);
+    assert.equal(I.plan(ctx()).shades, false);
+    assert.equal(I.plan(ctx({ family: "fog", phase: "morning" })).fog, true);
+    assert.equal(I.plan(ctx({ phase: "morning" })).fog, false);
+    const snow = I.plan(ctx({ family: "snow" }));
+    assert.ok(snow.climb < 1, "snow: a slower climb");
+    assert.deepEqual([snow.house, snow.hill, snow.snow], [1, 1, true]);
+    assert.deepEqual([I.plan(ctx({ family: "rain" })).hill, I.plan(ctx({ family: "rain" })).umbrella], [2, true]);
+    assert.deepEqual([I.plan(ctx()).house, I.plan(ctx()).hill, I.plan(ctx()).climb], [0, 0, 1]);
+  });
+  test("a piece only on a card that holds it: the house from 120 px, the hill from 132 px", () => {
+    assert.equal(I.fits({ width: 119 }, "house"), false);
+    assert.equal(I.fits({ width: 120 }, "house"), true);
+    assert.equal(I.fits({ width: 131 }, "hill"), false);
+    assert.equal(I.fits({ width: 132 }, "hill"), true);
+    assert.equal(I.fits(null, "hill"), false);
+  });
+  test("the bottom edge is as long as a card's stage at most, so the caber's carry-off stays short on a wide screen", () => {
+    // the carry-off: from 128 px along to the far end less 20, at 55 px/s
+    assert.ok((I.EDGE - 20 - 128) / 55 < 6, `${I.EDGE}`);
+    assert.ok(I.EDGE >= I.NEED.toss && I.EDGE >= I.NEED.march);
+  });
   test("each act takes turns of side on its own: the toss goes one way, then the other", () => {
     const n = {};
     assert.deepEqual(["toss", "dance", "toss", "race", "toss", "dance"].map((act) => I.sideOf(n, act)), [1, 1, -1, 1, 1, -1]);
