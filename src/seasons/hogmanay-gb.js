@@ -81,7 +81,7 @@ const BODIES = Object.fromEntries(Object.entries(PEOPLE).map(([n, k]) => [n, fra
 const COAL = [["..kk..", ".kzkk.", "kkkkkk", "kkkzkk", ".kkkk."]];
 const SHORT = [[".ffff..", "fpFppf.", "fppFpf.", ".ffff.."]];
 const BUN = [[".pppp.", "pQVQQp", "pQQVQp", "pVQQQp", ".pppp."]];
-const BOTTLE = [[".E.", ".m.", ".m.", "mmm", "mnm", "mmm", "mmm", "mmm"]];
+const BOTTLE = [[".E.", ".m.", ".n.", "mmm", "mmm", "mmm", "mmm", "mmm"]];
 const PIE = [["..FffF...", ".ffmfffm.", "nnnnnnnnn", ".uuuuuuu."]];
 const BROOM = [["..a..", "..a..", "..a..", "..a..", "..a..", "..a..", "..a..", "..a..", "..a..", "..a..", ".jjj.", "jjjjj", "jjjjj", "j.j.j"]];
 const BUCKET = [["kkkkkkk", "k.....k", "tzzzzzt", "tTTTTTt", ".tTTTt.", ".ttttt."]];
@@ -91,13 +91,16 @@ const SMOKE = [
   ["....zz", "...zzz", "...zz.", "..zz..", "..z...", ".zz...", "..z..."],
   ["......", "...zzz", "..zzzz", ".zz...", ".z....", "zz....", "..z..."],
 ];
-const NOTE = [["..k..", "..kk.", "..k.k", "..k..", "kkk..", "kkk.."], [".kkkk", ".k..k", ".k..k", ".k..k", "kk.kk", "kk.kk"]];
+const NOTE = [["..w..", "..ww.", "..w.w", "..w..", "www..", "www.."], [".wwww", ".w..w", ".w..w", ".w..w", "ww.ww", "ww.ww"]];
 
 // The house cut open, 102 x 32: the doorstep (0-11, no roof), a roof with a
 // chimney, plaster inside stone walls, the doorway at 14-23, a window, a floor.
 // Art columns inside: the visitor's place 33, the table 38-67, the host's
 // place by the hearth 73, the hearth 86-100 (her widest frame ends 12 px
-// before its stone, a unit test holds it).
+// before its stone, a unit test holds it). A figure at column x covers
+// columns x-5 to x+5, so nobody stands on a thing: the ash bucket is set on
+// the step (1-7) from the doorway (18) and is gone by New Year's Day, when
+// callers stand on the step (6); she sweeps each heap from 6 columns before it.
 const HW = 102, HH = 32, HEARTH = HW - 16, HOST = HEARTH - 13, TABLE_AX = 38;
 function shell() {
   const g = grid(HW, HH), [P, H, V] = pen(g);
@@ -136,6 +139,8 @@ const GRATES = [0, 1, 2, 3, 4].map((f) => {
 const TABLE = [["n".repeat(30), "b".repeat(30), ...Array(5).fill(`.a${".".repeat(26)}a.`)]];
 // Where each thing stands on the table (art column of its left edge): the pie, then the gifts in the order they come.
 const ON_TABLE = { pie: 39, short: 49, bun: 57, bottle: 64 };
+// The heaps of dust on 31 December (art column of each left edge), the last swept first.
+const DUST_AT = [60, 48, 38];
 
 // The ring, 48 x 24, seen from outside: three at the back facing us, two
 // backs at the sides, joined hands, an open middle. Frames: 0 joined, 1
@@ -206,7 +211,6 @@ function standOf(ctx, st = {}) {
   const s = { dust: 0, grate: "lit", broom: false, bucket: false, pail: false, table: day > 0, g: 0, pie: false, guest: false, hx: HOST, door: 0 };
   if (day === 0) {
     const early = c <= 2, out = !!(st.ashOut || st.ashes);
-    s.hx = early ? 38 : HOST;
     s.dust = early && !st.swept ? 3 - Math.max(0, Math.min(3, st.dustGone || 0)) : 0;
     s.grate = early ? "ash" : c === 3 ? (st.ashes ? "laid" : st.ashUp || out ? "empty" : "ash") : c === 4 ? (st.lit ? "lit" : "laid") : "lit";
     s.broom = c === 2 || (early && (!!st.swept || (c === 1 && !!st.broom)));
@@ -214,7 +218,7 @@ function standOf(ctx, st = {}) {
     s.pail = c === 3 && !!st.ashUp && !out;
     return s;
   }
-  s.bucket = true;
+  // the ash bucket has gone from the step by New Year's Day: callers stand there
   s.g = day === 2 || c >= 4 ? 4 : st.g || 0;
   s.grate = day === 1 && s.g >= 1 ? "coal" : "lit";
   s.pie = day === 1 && (c === 5 || (c === 4 && !!st.pie));
@@ -233,15 +237,15 @@ const piece = (sp, f, ax, ay, m, o = {}) => frameHtml(sp, f, (m ? artX(ax, m) - 
 function houseHtml(S, d, m) {
   const g = d.g, doorF = d.door ? 1 : d.ajar ? 2 : 0;
   let h = frameHtml(S.shell, 0, 0, 0, { flip: m, attrs: 'data-hm="shell"' });
-  h += piece(S.smoke, d.wind, HW - 6, 0, m, { attrs: 'data-hm="smoke"' });
+  if (GLOW[d.grate]) h += piece(S.smoke, d.wind, HW - 6, 0, m, { attrs: 'data-hm="smoke"' });
   if (d.lamp) h += steadyGlowHtml(46, artX(53, m), 30, { opacity: 0.55, attrs: 'data-hm="lamp"' })
-    + `<div data-hm="pane" style="position:absolute;left:${(m ? artX(58, m) : artX(50, m)) + 2}px;top:26px;width:16px;height:12px;background:${HM_PAL.J};opacity:.85"></div>`;
+    + `<div data-hm="pane" style="position:absolute;left:${artX(m ? 58 : 50, m)}px;top:26px;width:16px;height:12px;background:${HM_PAL.J};opacity:.85"></div>`;
   h += piece(S.door, doorF, 14, 9, m, { attrs: `data-hm="door" data-f="${doorF}"`, filter: d.v ? `hue-rotate(${d.v * 110}deg)` : "" });
   if (GLOW[d.grate]) h += steadyGlowHtml(48, artX(HEARTH + 7, m), 2 * 26, { opacity: GLOW[d.grate], attrs: 'data-hm="glow"' });
   h += piece(S.hearth, GRATE[d.grate], HEARTH, 17, m, { attrs: `data-hm="hearth" data-grate="${d.grate}"` });
-  for (let i = 0; i < d.dust; i++) h += piece(S.dust, 0, [58, 46, 32][i], 28, m, { attrs: 'data-hm="dust"' });
+  for (let i = 0; i < d.dust; i++) h += piece(S.dust, 0, DUST_AT[i], 28, m, { attrs: 'data-hm="dust"' });
   if (d.broom) h += piece(S.broom, 0, 25, 17, m, { attrs: 'data-hm="broom"' });
-  if (d.bucket) h += piece(S.bucket, 0, 2, 25, m, { attrs: 'data-hm="bucket"' });
+  if (d.bucket) h += piece(S.bucket, 0, 1, 25, m, { attrs: 'data-hm="bucket"' });
   if (d.pail) h += piece(S.bucket, 0, 30, 25, m, { attrs: 'data-hm="pail"' });
   if (d.table) h += piece(S.table, 0, TABLE_AX, 24, m, { attrs: 'data-hm="table"' });
   const on = (sp, name) => piece(sp, 0, ON_TABLE[name], 25 - (sp.h / 2 - 2), m, { attrs: `data-hm="${name}"` });
@@ -458,7 +462,7 @@ const SCENES = {
       await hostWalk(C, V, 31);
       V.set({ held: null, broom: true, hf: FR.stand, hl: false });
       markSeen(C.run, D, "broom", true);
-      await hostWalk(C, V, 38);
+      await hostWalk(C, V, HOST);
     }
   },
   // 31 Dec morning: the broom from beside the door, and the floor swept from
@@ -466,7 +470,8 @@ const SCENES = {
   async sweep(C, V, g, ctx, D) {
     await hostWalk(C, V, 31);
     V.set({ broom: false, held: "broom", hf: FR.broom, hl: false });
-    for (const [ax, left] of [[34, 2], [48, 1], [62, 0]]) {
+    // she stands before each heap, the broom on it
+    for (const [ax, left] of [[DUST_AT[2] - 6, 2], [DUST_AT[1] - 6, 1], [DUST_AT[0] - 6, 0]]) {
       if (left >= V.d.dust) continue;
       await hostWalk(C, V, ax);
       V.set({ hf: FR.broom, hl: false });
@@ -478,7 +483,7 @@ const SCENES = {
     }
     await hostWalk(C, V, 31);
     V.set({ broom: true, held: null, hf: FR.stand, hl: false });
-    await hostWalk(C, V, 38);
+    await hostWalk(C, V, HOST);
     V.set({ hl: false });
     await $(C.wait(TIMES.settle));
   },
@@ -496,9 +501,12 @@ const SCENES = {
       V.set({ pail: false, held: "bucket", hf: FR.carry });
     }
     if (!V.d.bucket) {
+      // from the doorway she sets it down on the step, clear of her feet
       V.set({ door: 1 });
-      await hostWalk(C, V, 9);
-      V.set({ held: null, bucket: true, hf: FR.reach, hl: true });
+      await hostWalk(C, V, 18);
+      V.set({ held: null, hf: FR.reach, hl: true });
+      await toss(C, V, sprites().bucket, [13.5, 27], [4.5, 30], 4);
+      V.set({ bucket: true });
       markSeen(C.run, D, "ashOut", true);
       await $(C.wait(TIMES.fill));
       await hostWalk(C, V, HOST);

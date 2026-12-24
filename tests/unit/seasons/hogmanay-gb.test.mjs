@@ -95,6 +95,10 @@ describe("what stands in the house", () => {
     assert.equal(stand(1, 4, {}).g, 4);
     assert.equal(stand(2, 0, {}).g, 4);
   });
+  test("the ash bucket is gone from the doorstep on 1 and 2 January, where callers stand", () => {
+    for (let d = 1; d < 3; d++) for (let k = 0; k < 6; k++) assert.equal(stand(d, k, { ashOut: true, ashes: true }).bucket, false, `${d} ${k}`);
+    assert.equal(stand(0, 5, {}).bucket, true);
+  });
   test("the pie comes at dusk and stands in the evening, not before and not on the 2nd", () => {
     assert.equal(stand(1, 4, {}).pie, false);
     assert.equal(stand(1, 4, { pie: true }).pie, true);
