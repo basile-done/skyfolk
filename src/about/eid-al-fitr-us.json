@@ -1,0 +1,39 @@
+{
+  "id": "eid-al-fitr-us",
+  "summary": "Eid al-Fitr ends Ramadan, the Muslim month of fasting. After morning prayers people put on their best new clothes, share a festive breakfast, visit family and friends and give the children gifts or money. The greeting is 'Eid Mubarak'. The date here is the calculated one; some communities, who wait for a local sighting, keep the day a day later.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "phases": {
+        "small": "ready",
+        "dawn": ["dress", "lay"],
+        "morning": ["breakfast", "visit"],
+        "afternoon": ["visit", "fair"],
+        "dusk": ["visit", "home"],
+        "night": ["visit", "home"]
+      }
+    }
+  ],
+  "scenes": {
+    "ready": "The mother comes out of a house on one of the cards, looks over the child's new outfit while it still hangs by the door, looks up the street and goes back in. This quiet moment before the day is the show's own.",
+    "dress": "A child in morning clothes goes in, the outfit that hung by the door is taken in, and the child comes out in a new dress, turns about, and embraces the father. Putting on new clothes is part of the day; the way it is shown here is the show's own.",
+    "lay": "The mother and father lay the table beside the house, the cookies last, while the child looks on; after that the mother now and then looks out of the door. The table, its bread, fruit, jug and cookies dusted with sugar are the show's own picture.",
+    "breakfast": "The family comes out in new clothes and then sits at the laid table. One news report speaks of the Eid breakfast as an important meal after a month of fasting by day; the table's look is the show's own.",
+    "visit": "The family in new clothes walks over the cards to a relative's house. There is an embrace at the door, and the child is handed a wrapped box. On Eid people visit family and friends, greet each other and give the children gifts or money; the house is the show's own.",
+    "fair": "A man with a bunch of balloons twists one into an animal and gives it to the child while the mother watches. One source says American communities hold festivals with activities such as balloon twisting; the scene itself is the show's own.",
+    "home": "The family sits at the table by the lit window, the child's wrapped gift on it. This time at home, at dusk and in the evening, is the show's own."
+  },
+  "weather": {
+    "rain": "In rain those out of doors carry umbrellas, put away at the table, and the window of the house is lit; this is the show's own.",
+    "storm": "In a storm the walkers hurry under umbrellas; this is the show's own.",
+    "exceptional": "In exceptional weather the walkers hurry; this is the show's own.",
+    "snow": "In snow it settles on those out of doors and on the cards; this is the show's own.",
+    "fog": "In fog the window of the house is lit; this is the show's own.",
+    "freezing": "When it is freezing, breath shows in the air outdoors; this is the show's own.",
+    "hot": "In the heat those out of doors wear sunglasses; this is the show's own."
+  },
+  "sources": [
+    { "publisher": "Voice of America", "title": "American Muslims Mark End of Ramadan", "url": "https://www.voanews.com/a/american-muslims-mark-end-of-ramadan/1726401.html" },
+    { "publisher": "Associated Press", "title": "A look at Eid al-Fitr and how Muslims celebrate the Islamic holiday", "url": "https://abc7.com/post/look-eid-al-fitr-how-muslims-celebrate-islamic-holiday/18740348/" }
+  ]
+}

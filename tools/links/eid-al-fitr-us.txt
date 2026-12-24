@@ -1,0 +1,12 @@
+Small hours: the mother by the door, the outfit hung, the plate covered | eid-al-fitr-us:day,clear-night,night,rising,6
+Dawn: the child puts on the new dress, father and child embrace | eid-al-fitr-us:day,sunny,dawn,rising,cool,9
+Morning: breakfast at the table, cookies | eid-al-fitr-us:day,sunny,morning,rising,mild,15
+Afternoon: the visit, embrace and wrapped gift | eid-al-fitr-us:day,partlycloudy,afternoon,mild,17
+Afternoon, rain: the visit under umbrellas | eid-al-fitr-us:day,rainy,afternoon,11
+Afternoon, snow and freezing: snow on heads, breath | eid-al-fitr-us:day,snowy,afternoon,freezing,-4
+Afternoon, hot: sunglasses | eid-al-fitr-us:day,sunny,afternoon,hot,34
+Afternoon, windy: the visit | eid-al-fitr-us:day,windy,afternoon,14
+Afternoon, storm: a quicker visit | eid-al-fitr-us:day,lightning-rainy,afternoon,13
+Dusk: the visit by lamplight | eid-al-fitr-us:day,partlycloudy,dusk,12
+Evening: the visit, lit window | eid-al-fitr-us:day,clear-night,night,rising:0,8
+Fog: lamps lit | eid-al-fitr-us:day,fog,afternoon,9
