@@ -528,8 +528,9 @@ async function sharing(run, ctx, p, D) {
       }
       C.pose(a, a === K ? HOLDING : GIVE, a === P ? 1 : -1);
       tableTo(run, SLICES.indexOf(--left, ASIDE));
+      // the parent's goes straight from the front of the plate, below the crown
       const hand = SLICE_AT[kindOf(a)], to = onActor(a, [hand[0] + S.slice.w / 2, hand[1] + S.slice.h]);
-      if (!(await C.toss(S.slice, 0, { x: a === K ? cx - 14 : cx, y: box.y + box.h - 34 }, to, a === K ? 6 : 16, 600, { attrs: 'data-ef="slice"' }))) return false;
+      if (!(await C.toss(S.slice, 0, { x: a === K ? cx - 14 : cx, y: box.y + box.h - (a === P ? 26 : 34) }, to, a === Q ? 16 : a === K ? 6 : 0, 600, { attrs: 'data-ef="slice"' }))) return false;
       put(run, a, "slice", hand);
       if (!(await said) || !(await C.wait(150))) return false;
     }

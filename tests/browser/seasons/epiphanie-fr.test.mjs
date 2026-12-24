@@ -40,7 +40,7 @@ const watchSharing = (p, who, timeout = 60000) => p.evaluate(async ({ who, timeo
   const cut = (a, b) => (Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t))) / ((a.r - a.l) * (a.b - a.t));
   const hidden = (table, f) => {
     const people = Object.keys(FACE).map((n) => [n, one(n)]).filter(([, e]) => e && e.style.visibility !== "hidden" && +getComputedStyle(e).opacity > 0.5);
-    const props = q('img[data-look^="slice"], img[data-look="charm"], img[data-look="crown"]').map((e) => [e.dataset.look, box(e), e]), T = box(table), out = [];
+    const props = q('img[data-look^="slice"], img[data-look="charm"], img[data-look="crown"], [data-ef="slice"]').map((e) => [e.dataset.look || "slice in the air", box(e), e]), T = box(table), out = [];
     const things = [...people.map(([n, e]) => [`the ${n}'s face`, faceOf(n, e), e]), ...props.filter(([k]) => !k.startsWith("slice"))];
     if (f <= I.SERVED) things.push(["the crown on the table", { l: T.l + 2, r: T.l + 20, t: T.t + 18, b: T.t + 30 }, null]);
     for (const [what, r, own] of things) {
