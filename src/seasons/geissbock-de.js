@@ -391,6 +391,9 @@ const lxOf = (G, x) => (G.mirror ? G.W - (x - G.x) : x - G.x); // screen x → l
 // Away from the box along the card and off it, the outermost first (list:
 // from the box outwards). The husband's rope turns with him (ahead: the goat
 // now walks before him) and goes with the first of its two ends to leave.
+// The last one's jump ends just past the edge, and a long one (from a card
+// far from it) is still on the screen in its last drawn frame: a beat after
+// it lets a frame show him gone before the scene ends and he is removed.
 async function walkOff(X, C, G, leg, list, husband, ahead) {
   const d = -toBox(G), outer = list[list.length - 1], from = lxOf(G, outer.x), by = lxAt(G, Math.max(from, farEnd(G, from))) - outer.x;
   if (ahead != null) rope(X, husband, ahead);
@@ -398,7 +401,7 @@ async function walkOff(X, C, G, leg, list, husband, ahead) {
   const order = [...list].reverse();
   for (const a of order) {
     if (ahead != null && (a === husband || a.sp === X.S.goat)) { rope(X, husband, null); ahead = null; }
-    if (a === order[order.length - 1]) return $(C.exit(a, d));
+    if (a === order[order.length - 1]) { await $(C.exit(a, d)); return $(C.wait(250)); }
     C.exit(a, d);
     await $(C.wait(420));
   }
