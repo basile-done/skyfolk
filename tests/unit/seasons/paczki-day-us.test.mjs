@@ -80,17 +80,22 @@ describe("the story", () => {
 });
 
 describe("the pictures", () => {
-  test("the doughnut: round, filled, no hole, a paler stripe round the middle", () => {
-    const d = I.DOUGHNUT;
-    for (const r of d.slice(1, -1)) assert.doesNotMatch(r.replace(/^\.+|\.+$/g, ""), /\./, "no hole");
-    assert.match(d[3], /^jE+$/, "the stripe the whole width, the jam spot at its end");
-    assert.ok(d.filter((r) => r.includes("E")).length === 1 && d[2].includes("Q") && d[4].includes("Q"), "golden above and below");
-    assert.ok(I.BITTEN.join("").split("j").length > d.join("").split("j").length, "the bite shows the jam");
-    assert.ok(I.MINI.some((r) => /^E+$/.test(r)), "striped in the window too");
+  test("the doughnut: round, filled, no hole; a paler stripe curved round it, sugar over the top", () => {
+    const d = I.DOUGHNUT, bare = (r) => r.replace(/^\.+|\.+$/g, "");
+    for (const r of d) assert.doesNotMatch(bare(r), /\./, "no hole");
+    assert.ok(bare(d[0]).length < d[0].length - 4 && bare(d.at(-1)).length < d[0].length - 2, "rounded above and below");
+    const width = (y) => (d[y].match(/E/g) || []).length, ends = d.map((r) => r.indexOf("E"));
+    assert.deepEqual(d.map((r, y) => y).filter(width), [4, 5, 6], "one stripe round the middle, curved, with dough above and below it");
+    assert.ok(ends[4] < ends[5] && ends[5] < ends[6] && width(6) < d[6].length, "never a straight band from edge to edge");
+    assert.ok(text(d.slice(1, 5)).split(/[np]/).length > 13 && !/[np]/.test(text(d.slice(5))), "a soft patch of sugar over the top, not two or three dots");
+    assert.ok(!text(d).includes("j") && text(I.BITTEN).split("j").length > 5, "the jam shows only once bitten");
+    assert.ok(I.MINI.some((r) => /^qE+Q$/.test(r)), "striped in the window too");
   });
   test("the box counts its doughnuts", () => {
-    const stripes = (f) => I.BOXES[f].filter((r) => r.includes("E")).join("").match(/jE+/g)?.length || 0;
-    assert.deepEqual([0, 1, 2, 3, 4, 5].map(stripes), [0, 4, 3, 2, 1, 0]);
+    const stripes = (f) => I.BOXES[f].map((r) => r.match(/qE{7}q/g)?.length || 0).reduce((a, b) => a + b);
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(stripes), [0, 4, 3, 2, 1, 0, 1]);
+    assert.deepEqual([4, 5, 6].map((f) => text(I.BOXES[f]).includes("j")), [false, false, true], "the bitten one, put back");
+    assert.ok(text(I.BOXES[5].slice(9, 16)).split("n").length > 30, "sugar left in the empty one");
     assert.ok(text(I.TABLES[1]).includes("n") && !text(I.TABLES[0]).includes("n"), "sugar on the table");
   });
   test("the people: eight frames in the street, nine at home; scarves and snow", () => {

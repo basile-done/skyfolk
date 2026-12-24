@@ -17,8 +17,9 @@ const PZ_PAL = {
   ...PAL,
   M: "#9c5a48", m: "#83493a", T: "#2f8a80", t: "#54aaa0", // brick and its mortar, the awning
   L: "#ffe3a0", K: "#3f4a5c", W: "#8a5a34", // lit glass, dark glass, wood
-  Q: "#b0691f", q: "#d8933a", D: "#8a4d17", E: "#f3dc9c", j: "#c02f3d", // golden dough, its light, its shade, the pale stripe, jam
-  c: "#ded3b8", // inside the white box
+  Q: "#b0691f", q: "#c67f2c", D: "#e9a24a", E: "#efc47a", // golden-brown dough: its shade, itself, its light, the paler stripe
+  p: "#f3dfc0", j: "#c02f3d", // thin sugar and the crumb inside, jam
+  c: "#ded3b8", h: "#b8aa88", // inside the white box, and its folds
   1: "#3f6d9e", 2: "#5f7040", 3: "#7d4670", 4: "#7a5333", 5: "#70737c", 6: "#b23a3a", // coats
   7: "#e0b23a", 8: "#c5483c", 9: "#2f8c8a", z: "#4a63a8", // hats and scarves
   F: "#d9b98a", x: "#7d7f86",
@@ -87,14 +88,20 @@ const atHome = (top, arm, legs) => [...stand8(top, legs.slice(0, 7)), [...fr(top
 const GROWN = tint(atHome(HOME, HOME_ARM, LEGS), { X: "a", J: "9", T: "b", B: "k" }, true);
 const CHILD = tint(atHome(KHOME, KHOME_ARM, KLEGS), { X: "l", J: "7", T: "u", B: "k" }, true);
 
-// The doughnut: a flattened ball, golden, sugared on top, a paler stripe
-// round its middle and no hole; a spot of jam where the filling went in.
-// Bitten: the bite taken at that spot, the jam showing.
-const DOUGHNUT = ["..qqqqq..", ".qnqqnqq.", "qQQQQQQQq", "jEEEEEEEE", "QQQQQQQQQ", ".QQQQQQQ.", "..DDDDD.."];
-const BITTEN = ["...qqqq..", "..qqnqqq.", "....jQQQq", "...jjEEEE", "....jQQQQ", "..QQQQQQ.", "..DDDDD.."];
-const MINI = [".qnq.", "QQQQQ", "EEEEE", ".DDD."];
+// The doughnut: a flattened ball seen a little from above, golden brown,
+// lightly sugared on top (a soft patch in the dough's own light: a few white
+// dots are sesame, a white cap is icing). Round its middle runs a stripe only
+// a little paler than the dough, curved like the ball, with as much dough
+// below it as above; a straight, pale band makes a bun with cheese of it. No
+// hole. Bitten: the crumb and the jam show, which nothing does before.
+const DOUGHNUT = ["...qDDDq...", ".qDDpDpDDq.", "qDpDnpnDpqq", "qDDnpnpnDqq", "EqDDpDpDqqE", "qEEqqqqqEEq", "qqEEEEEEEqQ", "qqqqqqqqqQQ", ".QqqqqqQQQ.", "...QQQQQ..."];
+const BITTEN = [".....DDDq..", "....pDpDDq.", "...ppDnDpqq", "....pnpnDqq", "...pjppDqqE", "...pjjpqqEq", "...pjjjEEqQ", "....pjqqqQQ", "....pqqqQQ.", ".....QQQQ.."];
+const MINI = [".qDq.", "qpDpq", "qEEEQ", ".QQQ."];
 
-// The bakery front, 38 × 32: brick, a plain awning, the door on the queue's
+// rows drawn with pen P, their top left at (x, y)
+const put = (P, rows, x, y) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") P(x + i, y + j, ch); }));
+
+// The bakery front, 38 × 31: brick, a plain awning, the door on the queue's
 // side, the window with two shelves of doughnuts. Frames: 0 dark, 1 lit, 2
 // lit with the door open; 3-5 the same with snow on it. No lettering.
 function bakery(f) {
@@ -110,31 +117,39 @@ function bakery(f) {
   H(15, 35, 12, "a"); V(15, 13, 26, "a"); V(35, 13, 26, "a"); H(15, 35, 26, "a"); H(14, 36, 27, "l");
   for (let y = 13; y < 26; y++) H(16, 34, y, lit ? "L" : "K");
   H(16, 34, 18, "W"); H(16, 34, 25, "W");
-  if (lit) for (const y of [14, 21]) for (const x of [17, 23, 29]) MINI.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") P(x + i, y + j, ch); }));
+  if (lit) for (const y of [14, 21]) for (const x of [17, 23, 29]) put(P, MINI, x, y);
   if (snow) { H(1, 36, 0, "n"); H(0, 37, 5, "n"); H(14, 36, 27, "n"); for (let x = 2; x < 36; x += 5) P(x, 1, "n"); }
-  return out(g);
+  return out(g).filter((_, y) => y !== 11); // a row lower: no taller than the room the smallest platform has
 }
 const BAKERY = [0, 1, 2, 3, 4, 5].map(bakery);
 
-// The white box, 43 × 15, seen a little from above. Frames: 0 shut, 1-4 open
-// with four, three, two, one in it, 5 open and empty, sugar left inside.
-const BOX_AT = [2, 12, 22, 32];
+// The white box, 51 × 20, seen a little from above: its lid stands open
+// behind it on a fold, the front is low. Frames: 0 shut, 1-4 open with four,
+// three, two, one in it (each taken from the end nearest its eater), 5 open
+// and empty, sugar left along the bottom, 6 one in it and a bitten one put back.
+const SLOTS = [[], [0, 1, 2, 3], [0, 1, 2], [1, 2], [1], [], [1]];
 function box(f) {
-  const g = grid(43, 15), [P, H, V] = pen(g);
+  const g = grid(51, 20), [P, H, V] = pen(g);
   if (f === 0) {
-    for (let y = 6; y < 15; y++) H(0, 42, y, "w");
-    H(0, 42, 6, "n"); H(0, 42, 9, "c"); V(21, 9, 11, "c"); H(19, 23, 11, "c");
+    H(2, 48, 9, "n"); H(1, 49, 10, "n"); H(0, 50, 11, "n"); H(0, 50, 12, "h");
+    for (let y = 13; y < 20; y++) H(0, 50, y, "w");
+    H(23, 27, 13, "c"); H(23, 27, 14, "h");
     return out(g);
   }
-  for (let y = 0; y < 11; y++) H(1, 41, y, y === 0 || y === 1 ? "w" : "c");
-  V(1, 0, 10, "w"); V(41, 0, 10, "w");
-  const n = f === 5 ? 0 : 5 - f;
-  for (const x of BOX_AT.slice(0, n)) DOUGHNUT.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") P(x + i, 5 + j, ch); }));
-  if (f === 5) for (const [x, y] of [[5, 9], [6, 9], [7, 8], [13, 10], [18, 9], [19, 10], [24, 8], [30, 10], [31, 9], [37, 9]]) P(x, y, "n");
-  for (let y = 11; y < 15; y++) H(0, 42, y, y === 11 ? "n" : "w");
+  for (let y = 0; y < 8; y++) { const x = 4 - (y >> 1); H(x, 50 - x, y, "w"); P(x, y, "n"); P(50 - x, y, "n"); }
+  H(4, 46, 0, "n"); H(1, 49, 8, "h"); // the lid's edge, the fold
+  for (let y = 9; y < 16; y++) { H(1, 49, y, "c"); P(0, y, "w"); P(50, y, "w"); }
+  H(1, 49, 9, "h"); V(1, 9, 15, "h"); V(49, 9, 15, "h");
+  for (const i of SLOTS[f]) put(P, DOUGHNUT, 2 + i * 12, 6);
+  if (f === 6) put(P, BITTEN, 38, 6);
+  if (f === 5) {
+    H(4, 13, 15, "n"); H(17, 31, 15, "n"); H(35, 46, 15, "n"); H(6, 10, 14, "n"); H(20, 28, 14, "n"); H(38, 43, 14, "n");
+    for (const [x, y] of [[4, 13], [9, 12], [15, 14], [23, 13], [33, 14], [31, 12], [40, 13], [46, 13]]) P(x, y, "n");
+  }
+  H(0, 50, 16, "n"); for (let y = 17; y < 20; y++) H(0, 50, y, "w");
   return out(g);
 }
-const BOXES = [0, 1, 2, 3, 4, 5].map(box);
+const BOXES = [0, 1, 2, 3, 4, 5, 6].map(box);
 // The table, 60 × 11; frame 1 with sugar spilled on its top.
 function table(sugar) {
   const g = grid(60, 11), [P, H, V] = pen(g);
@@ -144,6 +159,8 @@ function table(sugar) {
   return out(g);
 }
 const TABLES = [table(0), table(1)];
+// The stool the child climbs at night, 9 × 5.
+const STOOL = ["lllllllll", "WWWWWWWWW", ".W.....W.", ".WWWWWWW.", ".W.....W."];
 // The box carried home, 9 × 5: white, shut.
 const CARRIED = ["nnnnnnnnn", "wwwwwwwww", "ccccccccc", "wwwwcwwww", "wwwwwwwww"];
 
@@ -152,7 +169,7 @@ const ART = {
   ...Object.fromEntries(STREET.flatMap((sheets, i) => sheets.map((f, s) => [`p${i}${s}`, art(f)]))),
   snow: art(SNOW_ON[0], { ring: false }), snowKid: art(SNOW_ON[1], { ring: false }),
   shades: art(SHADES[0], { ring: false }), shadesKid: art(SHADES[1], { ring: false }),
-  grown: art(GROWN), child: art(CHILD), bakery: art(BAKERY), box: art(BOXES), table: art(TABLES),
+  grown: art(GROWN), child: art(CHILD), bakery: art(BAKERY), box: art(BOXES), table: art(TABLES), stool: art([STOOL]),
   carried: art([CARRIED]), doughnut: art([DOUGHNUT, BITTEN]),
 };
 const sprites = lazyArt(ART);
