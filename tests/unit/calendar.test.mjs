@@ -152,6 +152,21 @@ describe("date rules", () => {
     assert.deepEqual(kd.how, ["fixedMoved", 4, 27, 0, -1, 1]);
     assert.deepEqual(DATE[kd.how[0]](...kd.how.slice(1)).occ(2031), kd.occ(2031), "made again from its data");
   });
+  test("DATE.fixedMoved(…, also): more weekdays to move on (Flora Day: 8 May, the Saturday before a Sunday or a Monday)", () => {
+    const o = (r, y) => r.occ(y).map(({ start, end }) => [iso(start), iso(end)]);
+    const flora = DATE.fixedMoved(5, 8, 0, -1, 1, [[1, -2]]);
+    for (let y = 1950; y <= 2100; y++) {
+      const wd = DAY.weekday(DAY.num(y, 5, 8)), day = wd === 0 ? 7 : wd === 1 ? 6 : 8;
+      assert.deepEqual(o(flora, y), [[`${y}-05-0${day}`, `${y}-05-0${day}`]], `${y}`);
+      if (day !== 8) assert.equal(DAY.weekday(flora.occ(y)[0].start), 6, `${y}: a Saturday`);
+    }
+    // it moves once: 1 May 2033, a Sunday, goes to Monday and not on from there
+    assert.deepEqual(o(DATE.fixedMoved(5, 1, 0, 1, 2, [[1, 1]]), 2033), [["2033-05-02", "2033-05-03"]], "one move, and a day count");
+    assert.deepEqual(flora.how, ["fixedMoved", 5, 8, 0, -1, 1, [[1, -2]]]);
+    assert.equal(flora.label, "8.5, -1 on weekday 0, -2 on weekday 1");
+    assert.deepEqual(DATE[flora.how[0]](...flora.how.slice(1)).occ(2028), flora.occ(2028), "made again from its data");
+    for (const none of [null, []]) assert.deepEqual(DATE.fixedMoved(4, 27, 0, -1, 1, none).how, ["fixedMoved", 4, 27, 0, -1, 1], "none: nothing more recorded");
+  });
 });
 
 describe("beats and the resolver", () => {
