@@ -1,6 +1,7 @@
 // Wassailing on the mock dashboard: the villagers round the tree and the
 // toast hung in the evening, the tree at either end of its card, dusk without
-// toast, the small hours, rain, a phone, one row of cards and no cards.
+// toast, the small hours, rain (early and late in the evening, the small
+// hours), a phone, one row of cards and no cards.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -11,9 +12,10 @@ const ID = "wassail-gb";
 const ON = { ...only(ID), shows: { cultures: ["uk"], holidays: { [ID]: true } } };
 const cfg = (wx) => ({ ...ON, seasonal_preview: `${ID}:day`, preview: { date: "2026-06-01", temperature: 4, ...wx } });
 const EVENING = { condition: "clear-night", phase: "night", rising: false };
-const install = (p, at = null) => p.evaluate((at) => {
+const install = (p, at = null, toast = null) => p.evaluate(([at, toast]) => {
   const I = sfTest.season("wassail-gb").internals;
   I.FORCE.at = at;
+  I.FORCE.toast = toast;
   window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor${name ? `="${name}"` : ""}]`)].filter((a) => {
     const r = __rect(a);
     return +getComputedStyle(a).opacity > 0.5 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
@@ -45,7 +47,7 @@ const install = (p, at = null) => p.evaluate((at) => {
     const v = out.v.sort((a, b) => a - b);
     return { ...out, bad: out.bad.slice(0, 5), names: [...out.names], v: v.length, speed: v.length ? Math.round(v[v.length >> 1]) : null };
   };
-}, at);
+}, [at, toast]);
 
 describe("Wassailing", () => {
   h.test("evening: round the tree, the pans struck, a slice of toast hung and kept in the next sequence", async (p) => {
@@ -86,11 +88,28 @@ describe("Wassailing", () => {
     assert.equal(await p.evaluate(() => { const b = __tree().querySelector(".wa-robin"), i = b.querySelector("img"); return Math.round(-new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 / parseFloat(b.style.width)); }), 1, "asleep");
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 60000 });
 
+  // who holds an umbrella: every free hand, nobody else
+  const umbrellas = (p, want) => until(p, (want) => {
+    const u = __seen().filter((a) => a.querySelector('[data-look="umbrella"]')).map((a) => a.dataset.sfActor).sort().join();
+    const all = __seen().map((a) => a.dataset.sfActor);
+    return u === want && all.includes("panner");
+  }, want, 30000);
   h.test("rain: two umbrellas, the pans still struck", async (p) => {
     await install(p);
-    await until(p, () => __seen().filter((a) => a.querySelector('[data-look="umbrella"]')).length === 2, null, 30000);
+    await umbrellas(p, "bearer,singer");
     await until(p, () => __seen().some((a) => __frame(a) === 7), null, 30000);
   }, { mode: "window", cfg: cfg({ ...EVENING, condition: "rainy" }), timeout: 90000 });
+
+  h.test("rain, later in the evening with three slices hung: still two umbrellas, the empty-handed villager's one of them", async (p) => {
+    await install(p, null, [0, 1, 2]);
+    await umbrellas(p, "singer,villager");
+    assert.equal(await p.evaluate(() => __toast()), 3);
+  }, { mode: "window", cfg: cfg({ ...EVENING, condition: "rainy" }), timeout: 90000 });
+
+  h.test("rain in the small hours: the one grown-up holds an umbrella", async (p) => {
+    await install(p);
+    await until(p, () => __seen("villager").length === 1 && !!__seen("villager")[0].querySelector('[data-look="umbrella"]'), null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "night", rising: true }), timeout: 60000 });
 
   h.test("phone: apart from each other and from the tree", async (p) => {
     await install(p);

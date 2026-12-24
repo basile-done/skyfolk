@@ -24,8 +24,12 @@ const WA_PAL = {
 // A person facing right on a 16 × 19 grid (the child: 12 × 14).
 // o: coat, hat; item ("pan" | "lids" | "toast" | "none" | "song" | "kid"); pose
 // ("stand" | "jump" | "raise" | "strike" | "reach" | "rub"); legs [a, b].
+// Only free hands are rubbed: whoever carries something keeps it in that
+// frame and simply stands.
+const FREE_HANDS = ["song", "none"];
 function person(o) {
-  const kid = o.item === "kid", g = grid(kid ? 12 : 16, kid ? 14 : 19), [p, h, v] = pen(g), pose = o.pose || "stand";
+  const kid = o.item === "kid", g = grid(kid ? 12 : 16, kid ? 14 : 19), [p, h, v] = pen(g);
+  const pose = o.pose === "rub" && !FREE_HANDS.includes(o.item) ? "stand" : o.pose || "stand";
   const top = kid ? 1 : 2, face = kid ? 3 : 4, coat = top + face + 1, hem = coat + (kid ? 3 : 5), foot = kid ? 13 : 18;
   h(3, 6, top - 1, o.hat); h(2, 7, top, o.hat); p(4, top - 2 < 0 ? 0 : top - 2, "n");
   for (let y = top + 1; y <= top + face; y++) h(2, 7, y, "s");
@@ -138,12 +142,13 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-// One scene per time of day (cell: the small hours, dawn, morning,
-// afternoon, dusk, the evening).
-const SCENE_OF = ["quiet", "dawn", "look", "ready", "arrive", "sing"];
+// The scene of each time of day (cell: the small hours, dawn, morning,
+// afternoon, dusk, the evening). The part plays at dusk and night only, so
+// dawn, morning and afternoon have none.
+const SCENE_OF = ["quiet", null, null, null, "arrive", "sing"];
 // who comes, the one who matters most first (a narrow card keeps the first)
 const CAST = {
-  quiet: ["bearerBare"], dawn: ["panner"], look: ["bearerBare", "child"], ready: ["panner", "lidder"],
+  quiet: ["bearerBare"],
   arrive: ["bearer", "panner", "lidder", "singer", "child"], sing: ["bearer", "panner", "lidder", "singer", "child"],
 };
 const SLICES = 3;
@@ -153,7 +158,7 @@ function plan(ctx, st = {}) {
   const f = ctx.family, scene = sceneOf(ctx), toast = st.toast || [], tie = scene === "sing" && toast.length < SLICES;
   return {
     // with every slice hung, the bearer comes empty-handed and only touches the limb
-    scene, cast: scene === "sing" && !tie ? CAST.sing.map((k) => (k === "bearer" ? "bearerBare" : k)) : CAST[scene], toast, tie,
+    scene, cast: !scene ? [] : scene === "sing" && !tie ? CAST.sing.map((k) => (k === "bearer" ? "bearerBare" : k)) : CAST[scene], toast, tie,
     frame: f === "snow" ? 2 : ctx.band === "freezing" ? 1 : 0,
     robin: f === "rain" || WILD(f) ? 2 : scene === "quiet" ? 1 : 0,
     wind: windOf(ctx), rub: ctx.band === "freezing",
@@ -173,9 +178,10 @@ function spots(l, r, tx, tw = TREE_W) {
   return out;
 }
 // Who stands where: side by side in turn, the roomier side first; k counts
-// outward from the tree on its side. → [{ kind, side, k, x }]
-function places(kinds, sp, first = 1) {
-  const big = sp[1].length === sp[-1].length ? first : sp[1].length > sp[-1].length ? 1 : -1;
+// outward from the tree on its side; prefer (-1, 1): the side the first
+// one stands on when it has a place there. → [{ kind, side, k, x }]
+function places(kinds, sp, prefer = 0) {
+  const big = prefer && sp[prefer].length ? prefer : sp[1].length >= sp[-1].length ? 1 : -1;
   const n = { "-1": 0, 1: 0 }, out = [];
   let turn = big;
   for (const kind of kinds) {
@@ -187,15 +193,26 @@ function places(kinds, sp, first = 1) {
   }
   return out;
 }
-// the slice's place on the tree: the bearer's limb (0 left, 1 right), the other, the middle
-const slotFor = (side, hung) => [side < 0 ? 0 : 1, side < 0 ? 1 : 0, 2].find((s) => !hung.includes(s));
+// The slices' places on the tree box (their top-left): 0 to 2 on the left
+// limbs, 3 to 5 the same on the right, each within the reach of the bearer's
+// raised hand on that side (the low limb's tip, the limb above it, the one
+// further in), none on the trunk.
+const SLOT = [[4, 29], [4, 18], [14, 18], [62, 29], [62, 18], [52, 22]];
+const sideOf = (s) => (s < 3 ? -1 : 1);
+// the next slice: on the bearer's side, the nearest free place first
+const slotFor = (side, hung) => [0, 1, 2].map((i) => i + (side < 0 ? 0 : 3)).find((s) => !hung.includes(s));
+// the side the slices hang on (the latest one's), 0 with none
+const hungSide = (hung) => (hung.length ? sideOf(hung[hung.length - 1]) : 0);
+// The robin's limb: across the tree from the bearer, never one with a slice
+// on it (0: no robin, both sides have slices).
+const robinSide = (side, hung) => (hung.some((s) => sideOf(s) === -side) ? 0 : -side);
 
 // ---- the tree, its robin and its toast
-const SLOT = [[4, 29], [62, 29], [32, 37]];
-// d: { frame, robin, rside (the robin's limb: -1 left, 1 right), toast, wind }
+// d: { frame, robin, rside (the robin's limb: -1 left, 1 right, 0 none), toast, wind }
+const toastHtml = (S, s) => frameHtml(S.toast, 0, SLOT[s][0], SLOT[s][1], { cls: "wa-toast", attrs: `data-slot="${s}"` });
 function treeHtml(S, d) {
   let h = frameHtml(S.tree, d.frame, 0, 0, { cls: "wa-tree" });
-  for (const s of d.toast) h += frameHtml(S.toast, 0, SLOT[s][0], SLOT[s][1], { cls: "wa-toast", attrs: `data-slot="${s}"` });
+  for (const s of d.toast) h += toastHtml(S, s);
   return h + robinHtml(S, d);
 }
 function drawTree(S, el, d) {
@@ -203,20 +220,23 @@ function drawTree(S, el, d) {
   el.dataset.waKey = `${d.frame} ${d.wind}`;
   for (const t of el.querySelectorAll(".wa-toast")) if (d.wind) sway(t, d.wind, { origin: "50% 0" });
 }
-const robinHtml = (S, d) => frameHtml(S.robin, d.robin, d.rside < 0 ? 18 : TREE_W - 18 - S.robin.w, 22, { cls: "wa-robin", flip: d.rside < 0 });
+const robinHtml = (S, d) => (d.rside ? frameHtml(S.robin, d.robin, d.rside < 0 ? 18 : TREE_W - 18 - S.robin.w, 22, { cls: "wa-robin", flip: d.rside < 0 }) : "");
 // The same tree with another robin or one more slice: only those change, so
 // the hung toast keeps swinging (a new frame or wind draws it all again).
 function patchTree(S, el, d) {
-  const robin = el.querySelector(".wa-robin"), have = [...el.querySelectorAll(".wa-toast")].map((t) => +t.dataset.slot);
-  if (!robin || el.dataset.waKey !== `${d.frame} ${d.wind}` || have.some((s) => !d.toast.includes(s))) return drawTree(S, el, d);
+  const have = [...el.querySelectorAll(".wa-toast")].map((t) => +t.dataset.slot);
+  if (!el.querySelector(".wa-tree") || el.dataset.waKey !== `${d.frame} ${d.wind}` || have.some((s) => !d.toast.includes(s))) return drawTree(S, el, d);
+  const robin = el.querySelector(".wa-robin");
+  if (robin) robin.remove();
   for (const s of d.toast) if (!have.includes(s)) {
-    robin.insertAdjacentHTML("beforebegin", frameHtml(S.toast, 0, SLOT[s][0], SLOT[s][1], { cls: "wa-toast", attrs: `data-slot="${s}"` }));
-    if (d.wind) sway(robin.previousElementSibling, d.wind, { origin: "50% 0" });
+    el.insertAdjacentHTML("beforeend", toastHtml(S, s));
+    if (d.wind) sway(el.lastElementChild, d.wind, { origin: "50% 0" });
   }
-  robin.outerHTML = robinHtml(S, d);
+  el.insertAdjacentHTML("beforeend", robinHtml(S, d));
 }
-// unit and browser tests place the tree: at (0 left … 1 right), kept there
-const FORCE = { at: null };
+// unit and browser tests place the tree: at (0 left … 1 right), kept there;
+// toast: the slices a date starts with (a later evening)
+const FORCE = { at: null, toast: null };
 function layTree(run, st, S) {
   return run.decorate({
     id: "tree", zone: "centre-top", at: FORCE.at != null ? FORCE.at : 0.5, slide: FORCE.at == null, w: TREE_W, h: S.tree.h, sink: 2, inset: 4, data: { ...st.data },
@@ -264,7 +284,8 @@ const WHO = {
 };
 const PANS = ["panner", "lidder", "child"];
 function villager(C, S, run, look, kind, speed) {
-  const holds = kind === "bearer" || kind === "singer";
+  // a free hand holds the umbrella: the bearer's other hand, the empty-handed villager's, the singer's
+  const holds = kind === "bearer" || kind === "bearerBare" || kind === "singer";
   return C.actor(S[kind], WHO[kind].name, {
     speed, cycle: look.hurry ? 340 : 480,
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: holds ? [1, -20] : null, strips: { snow: S[kind + "Snow"] }, mouth: [5, 13] }),
@@ -272,41 +293,47 @@ function villager(C, S, run, look, kind, speed) {
 }
 const every = (C, list, ms, ms1 = 420) => $(C.hold(list.map((m) => [m.a, m.frames, -m.side]), ms, ms1));
 const posed = (M, f) => M.map((m) => ({ a: m.a, side: m.side, frames: f(m) }));
+// cold hands: only free ones are rubbed (the others hold their things and stand)
+const RUBS = ["singer", "bearerBare"];
+const rubbed = (m) => (RUBS.includes(m.kind) ? [POSE.rub, POSE.stand] : [POSE.stand]);
 
 // The beat of each scene, everyone in place.
 const SCENES = {
-  quiet: async (X) => { const { C, M } = X; await every(C, posed(M, () => [POSE.stand]), 1400); await every(C, posed(M, () => [POSE.rub, POSE.stand]), 2800, 500); return every(C, posed(M, () => [POSE.stand]), 1200); },
-  dawn: async (X) => { const { C, M } = X; return every(C, posed(M, () => [POSE.stand]), 4000); },
-  look: async (X) => { const { C, M } = X; return every(C, posed(M, (m) => (m.kind === "child" ? [POSE.stand, POSE.raise] : [POSE.stand])), 4500, 700); },
-  ready: async (X) => { const { C, M } = X; await every(C, posed(M, () => [POSE.stand]), 1200); await every(C, posed(M, () => [POSE.raise]), 800); await every(C, posed(M, () => [POSE.strike]), 600); return every(C, posed(M, () => [POSE.stand]), 1600); },
+  quiet: async (X) => { const { C, M } = X; await every(C, posed(M, () => [POSE.stand]), 1400); await every(C, posed(M, rubbed), 2800, 500); return every(C, posed(M, () => [POSE.stand]), 1200); },
   arrive: async (X) => { await song(X, 3500); return bang(X, 1800, 2400); },
   sing: async (X) => {
-    const { C, M, run, S, st, P } = X;
+    const { M } = X;
     await song(X, 3600);
     await bang(X, 2200, 1800);
     const b = M.find((m) => m.kind === "bearer" || m.kind === "bearerBare");
-    if (b) {
-      const slot = slotFor(b.side, st.data.toast);
-      C.pose(b.a, POSE.reach, -b.side);
-      setTree(run, st, S, { robin: st.data.robin === 2 ? 2 : 3 });
-      await $(C.wait(900));
-      if (P.tie && b.kind === "bearer" && slot != null) {
-        const toast = [...st.data.toast, slot];
-        setTree(run, st, S, { toast });
-        diaryMark(st.diary, "toast", toast); // seen: it stays for the date
-        C.swap(b.a, S.bearerBare);
-        const snow = b.a.el.querySelector('img.st[data-look="snow"]');
-        if (snow) snow.src = S.bearerBareSnow.url; // no snow over the empty hand
-        const el = treeEl(st), t = el && el.querySelector(`.wa-toast[data-slot="${slot}"]`);
-        if (t) run.fx(t, [{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
-      }
-      await $(C.wait(1300));
-      setTree(run, st, S, { robin: P.robin });
-      C.pose(b.a, POSE.stand, -b.side);
-    }
+    // the others sing on and hold their pans up while the bearer reaches
+    const others = b ? M.filter((m) => m !== b) : [];
+    if (b) await Promise.all([reach(X, b), others.length ? song({ ...X, M: others }, 2200) : null]);
     return bang(X, 0, 2600);
   },
 };
+// the bearer reaches to the limb on its side and, while slices are wanted,
+// ties one there
+async function reach(X, b) {
+  const { C, run, S, st, P } = X;
+  const slot = slotFor(b.side, st.data.toast);
+  C.pose(b.a, POSE.reach, -b.side);
+  setTree(run, st, S, { robin: st.data.robin === 2 ? 2 : 3 });
+  await $(C.wait(900));
+  if (P.tie && b.kind === "bearer" && slot != null) {
+    const toast = [...st.data.toast, slot];
+    setTree(run, st, S, { toast });
+    diaryMark(st.diary, "toast", toast); // seen: it stays for the date
+    C.swap(b.a, S.bearerBare);
+    const snow = b.a.el.querySelector('img.st[data-look="snow"]');
+    if (snow) snow.src = S.bearerBareSnow.url; // no snow over the empty hand
+    const el = treeEl(st), t = el && el.querySelector(`.wa-toast[data-slot="${slot}"]`);
+    if (t) run.fx(t, [{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
+  }
+  await $(C.wait(1300));
+  setTree(run, st, S, { robin: P.robin });
+  C.pose(b.a, POSE.stand, -b.side);
+}
 // the singer sings, the others hold their pans up
 const song = (X, ms) => every(X.C, posed(X.M, (m) => (m.kind === "singer" ? [POSE.reach, POSE.raise] : PANS.includes(m.kind) ? [POSE.raise] : [POSE.stand])), ms, 600);
 // everyone with a pan bangs: in turn for a ms, then together for b
@@ -318,9 +345,9 @@ async function bang(X, a, b) {
 }
 
 // The tree's card: the one it stands on, else one with room for people
-// beside it (MIN_W at the least; `skip`: cards found too narrow), or null.
-function cardFor(pass, kept, own, skip = new Set()) {
-  const ok = pass.filter((c) => c.r - c.l >= MIN_W && !skip.has(c.el));
+// beside it (MIN_W at the least), or null.
+function cardFor(pass, kept, own) {
+  const ok = pass.filter((c) => c.r - c.l >= MIN_W);
   const k = ok.find((c) => c.el === kept);
   if (k || !ok.length) return k || null;
   const wide = blankFirst([...ok].sort((a, b) => b.r - b.l - (a.r - a.l)), { w: TREE_W, up: TREE_H - 2 });
@@ -335,17 +362,19 @@ const outFrom = (x, side, end) => x + side * Math.min(Math.abs(end - x), IN);
 // ---- one sequence: the villagers come, the scene's beat, they leave
 async function show(run, ctx) {
   const S = sprites(), look = LOOKS.of(ctx);
-  const st = run.wa || (run.wa = { first: 1, cardEl: null, tree: null, orchard: null, bottom: false, bottomEl: null, data: null, diary: null, narrow: new Set() });
+  const st = run.wa || (run.wa = { cardEl: null, tree: null, orchard: null, bottom: false, bottomEl: null, data: null, diary: null });
   if (!(await run.settle(1500))) return;
   st.diary = diaryOf(run, "waDate");
-  const P = plan(ctx, st.diary.st), first = st.first; // one side first for the window: the robin keeps its limb
+  if (FORCE.toast && !st.diary.st.toast) diaryMark(st.diary, "toast", FORCE.toast);
+  const P = plan(ctx, st.diary.st);
+  if (!P.scene) return run.sleep(1500);
   const pass = DECOR.forPass(run.owner);
-  let card = cardFor(pass, st.cardEl, ownCard(run), st.narrow);
+  const card = cardFor(pass, st.cardEl, ownCard(run));
   const standing = !!(propLive(st.tree) && firstBox(st.tree));
   st.bottom = !card && !standing;
   if (card) st.cardEl = card.el;
   if (st.bottomEl && !st.bottom) { st.bottomEl.remove(); st.bottomEl = null; }
-  const rside = st.data ? st.data.rside : -first;
+  const rside = st.data ? st.data.rside : -1;
   st.data = { frame: P.frame, robin: P.robin, rside, toast: P.toast, wind: P.wind };
   if (st.bottom) bottomTree(run, S, st);
   if (!propLive(st.tree)) st.tree = layTree(run, st, S);
@@ -353,30 +382,14 @@ async function show(run, ctx) {
   else setTree(run, st, S, st.data);
   if (!propLive(st.orchard)) st.orchard = layOrchard(run, st, S, ctx);
   else { st.orchard.data.frame = P.frame; DECOR.redraw(st.orchard); }
-  // where people stand: beside the tree's real box, on the whole card or the whole screen
-  const placesNow = () => {
-    const box = st.bottom ? { x: innerWidth / 2 - TREE_W / 2, w: TREE_W } : firstBox(st.tree);
-    if (!box || (!st.bottom && !card)) return null;
-    return places(P.cast, spots(st.bottom ? 0 : card.l, st.bottom ? innerWidth : card.r, box.x, box.w), first);
-  };
-  let M = placesNow();
-  if (M && !M.length && !st.bottom) {
-    // no place beside the tree on this card after all: the bottom of the screen, as with no cards
-    st.narrow.add(card.el);
-    st.cardEl = null;
-    card = null;
-    const b = firstBox(st.tree);
-    if (b) await run.fx(b.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" }).finished.catch(() => {});
-    if (run.dead) return;
-    st.bottom = true;
-    DECOR.redraw(st.tree);
-    bottomTree(run, S, st);
-    M = placesNow();
-  }
+  // where people stand: beside the tree's real box, on the whole card or the
+  // whole screen (every card given has a place: MIN_W); the bearer on the
+  // side the slices hang on when there is room there
+  const box = st.bottom ? { x: innerWidth / 2 - TREE_W / 2, w: TREE_W } : firstBox(st.tree);
+  const M = box && (st.bottom || card) ? places(P.cast, spots(st.bottom ? 0 : card.l, st.bottom ? innerWidth : card.r, box.x, box.w), hungSide(P.toast)) : null;
   if (!M || !M.length) return run.sleep(1500);
-  // the robin takes the limb on the side with fewer people
-  const count = (s) => M.filter((m) => m.side === s).length;
-  if (count(1) !== count(-1)) setTree(run, st, S, { rside: count(1) < count(-1) ? 1 : -1 });
+  // the robin across the tree from the bearer, never beside a slice
+  setTree(run, st, S, { rside: robinSide(M[0].side, P.toast) });
   const leg = st.bottom ? { c: null, y: innerHeight - 2 } : { c: card, x0: card.l + HALF, x1: card.r - HALF, y: card.top - (card.cap ? 2 : 0) };
   const g = st.bottom ? null : leg;
   const end = (s) => (st.bottom ? (s < 0 ? -HALF - 2 : innerWidth + HALF + 2) : s < 0 ? leg.x0 : leg.x1);
@@ -395,7 +408,7 @@ async function show(run, ctx) {
       return $(Promise.all([C.walk(m.a, g, m.x), C.move(m.a.el, [{ opacity: 0 }, { opacity: 1 }], FADE)]).then((r) => r.every(Boolean)));
     }));
     for (const m of M) C.pose(m.a, POSE.stand, -m.side);
-    if (P.rub && P.scene !== "quiet") await every(C, posed(M, () => [POSE.rub, POSE.stand]), 1200, 400);
+    if (P.rub && P.scene !== "quiet") await every(C, posed(M, rubbed), 1200, 400);
     await SCENES[P.scene]({ run, S, st, P, C, M });
     // out the way they came, the outermost first: off the card's end, or a
     // hop out where the walk ends on the card; faded out along the bottom
@@ -432,7 +445,7 @@ defineSeason({
     decor: { name: "the apple tree", id: "tree", min: 1 },
   },
   internals: {
-    WA_PARTS, ART, sprites, PEOPLE, POSE, TREE_FRAMES, ROBIN, TOAST, SCENE_OF, SCENES, CAST, SLICES, sceneOf, plan,
-    spots, places, slotFor, cardFor, outFrom, HALF, TREE_W, TREE_H, MIN_W, IN, SPEED, SLOT, FORCE,
+    WA_PARTS, PEOPLE, POSE, TREE_FRAMES, SCENE_OF, SCENES, CAST, sceneOf, plan,
+    spots, places, slotFor, sideOf, hungSide, robinSide, cardFor, outFrom, HALF, TREE_W, TREE_GAP, MIN_W, IN, SLOT, FORCE,
   },
 });
