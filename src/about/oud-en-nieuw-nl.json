@@ -1,6 +1,6 @@
 {
   "id": "oud-en-nieuw-nl",
-  "summary": "Oud en Nieuw, \"old and new\", is the Dutch turn of the year, 31 December and 1 January. It tastes of oliebollen, round balls of yeast dough fried in oil: people queue at stalls on the morning of the 31st or fry them at home, and a plate of them stands on the table all evening. At midnight glasses are raised. On New Year's Day thousands run into the cold North Sea and straight back out, a dive first held in the 1960s. Afterwards the discarded Christmas trees are dragged to places set aside for them.",
+  "summary": "Oud en Nieuw, \"old and new\", is the Dutch turn of the year, 31 December and 1 January. It tastes of oliebollen, round balls of yeast dough fried in oil: people queue at stalls on the morning of the 31st or fry them at home, and a plate of them stands on the table all evening. At midnight glasses are raised. On New Year's Day thousands run into the cold North Sea and straight back out, a dive first held in the 1960s. Afterwards, in some places, the discarded Christmas trees are collected.",
   "days": [
     {
       "match": {
@@ -62,7 +62,7 @@
     "home": "In the small hours a guest walks home past the clock, whose hands are past twelve. The show's own way home.",
     "dive": "In a corner of a card lies the sea. A child waits with the towels while two swimmers run in and straight back out. This is the New Year's dive: on 1 January thousands run into the North Sea together.",
     "stroll": "In the evening the parent and the child walk home over the cards. The show's own quiet end to the day.",
-    "trees": "A child drags a bare Christmas tree on a rope to a heap, one more each time, up to three; after that it stops to look at the heap. After the holidays children collected the discarded Christmas trees and dragged them to places the towns set aside."
+    "trees": "A child drags a bare Christmas tree on a rope to a heap, one more each time, up to three; after that it stops to look at the heap. In some places the discarded Christmas trees are collected after the holidays; this is from one source, and the day is the show's choice."
   },
   "weather": {
     "rain": "In rain everyone but the swimmers carries an umbrella.",

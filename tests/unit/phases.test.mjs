@@ -83,7 +83,7 @@ describe("every holiday plays something in every phase of every simulated day", 
           const own = T.forcedBeat(s, n);
           assert.ok(own, `${where}: ${s.id} has a beat`);
           // A part tied to some phases that another holiday wins this day
-          // (Leidens Ontzet's evening lead-up under Rosh Hashanah, 2 October
+          // (Leidens Ontzet's evening lead-up under Rosh Hashanah, 3 October
           // 2027) has nothing of its own to plan outside them.
           if (due.id !== s.id && own.phases && !own.phases.includes(st.phase)) { checked++; continue; }
           assert.ok(T.phaseOk(own, T.seasonCtx(el)), `${where}: ${s.id}'s own beat may play`);

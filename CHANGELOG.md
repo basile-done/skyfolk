@@ -95,6 +95,11 @@ More of the Germany calendar:
   once. If a calendar file is missing, that calendar's holidays do not
   play (one line in the browser console); the sky and the everyday shows
   carry on.
+- **Leidens Ontzet** moves to Monday 4 October when 3 October is a Sunday,
+  as in 2027, and its eve to the 3rd.
+- The "About today" texts of 22 shows were checked again against their
+  sources: a custom no source carries was taken out or is now named as the
+  show's own. Nothing changes on screen.
 - Manual install: twenty-seven new show files and thirty about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js`), and the seven new
   calendar files (`skyfolk-calendar-<calendar>.js`: france, germany,

@@ -1,6 +1,6 @@
 {
   "id": "sao-martinho-pt",
-  "summary": "On 11 November friends, families and schools in Portugal hold a magusto: chestnuts roasted on an open fire of brushwood, often in the street or a field, from the afternoon into the night. The new wine is tasted for the first time, and people smear each other's faces with soot from the embers. The proverb says: on Saint Martin's Day, fire, chestnuts and wine. Around this date a few mild, sunny days are expected, Saint Martin's summer, and the legend told with it is of a soldier who cut his cloak in two for a beggar in the rain, and the sun came out.",
+  "summary": "On 11 November friends, families and neighbours in Portugal hold a magusto: chestnuts roasted on an open fire, often in the street, from the afternoon into the night. The new wine is tasted for the first time, and people smear each other's faces with soot from the embers. The proverb says: on Saint Martin's Day, fire, chestnuts and wine. Around this date a few mild, sunny days are expected, Saint Martin's summer, and the legend told with it is of a soldier who cut his cloak in two for a beggar in the rain, and the sun came out.",
   "days": [
     {
       "match": {
@@ -30,8 +30,8 @@
         "night": "embers"
       },
       "weather": {
-        "clear": "Under a fair sky on the 11th a far rider crosses a ridge with half his red cloak, and a sun glow rises behind the crest: Saint Martin's summer has come.",
-        "partly": "Under a fair sky on the 11th a far rider crosses a ridge with half his red cloak: Saint Martin's summer has come."
+        "clear": "Under a fair sky on the 11th a far rider crosses a ridge with half his cloak, and a sun glow rises behind the crest: Saint Martin's summer has come.",
+        "partly": "Under a fair sky on the 11th a far rider crosses a ridge with half his cloak: Saint Martin's summer has come."
       }
     },
     {
@@ -50,13 +50,13 @@
     }
   ],
   "scenes": {
-    "watch": "A pile of brushwood stands laid on a card, and in the dark someone comes to pat it and look at the sky. On a clear night the Seven Stars show. The proverb says that by Saint Martin's the Seven Stars ride from rim to rim of the sky. The scene is the show's own.",
-    "gather": "Brushwood and a basket of chestnuts are carried in and the pile grows. The magusto is an open fire of brushwood; laying it on the eve comes from the show's maker, not from a source.",
-    "score": "In the afternoon the chestnuts are scored with a knife, and at dusk a child decorates a paper cone as the pile is finished. Schools hand out the chestnuts in paper cones the pupils have decorated; the scoring on the eve is the show's own.",
+    "watch": "A pile of brushwood stands laid on a card, and in the dark someone comes to pat it and look at the sky. On a clear night the Seven Stars show. One source gives a rhyme in which, by Saint Martin's, the Seven Stars ride from rim to rim of the sky. The scene is the show's own.",
+    "gather": "Brushwood and a basket of chestnuts are carried in and the pile grows. The magusto is an open fire; the brushwood and laying it on the eve are the show's own.",
+    "score": "In the afternoon the chestnuts are scored with a knife, and at dusk a child decorates a paper cone as the pile is finished. The scoring and the decorating on the eve are the show's own.",
     "light": "At dawn the pile of brushwood is lit and the first flames take. The show's own start to the day: the real roast begins in the afternoon.",
     "tap": "A cask is tapped and the first jug drawn, and chestnuts are tipped into the embers. On this day the new wine is tasted for the first time: a cask is tapped and the wine passed in jugs.",
     "roast": "The chestnuts are raked out of the embers with a stick and eaten, one hops out by itself, and somebody gets a dab of soot on the cheek. Chestnuts are raked out this way, and people smear each other's faces with soot and play round the fire.",
-    "share": "At dusk hot chestnuts are shared out to everyone in paper cones. A cone of newspaper is how they are handed round.",
+    "share": "At dusk hot chestnuts are shared out to everyone in paper cones. One source has them eaten from a paper cone.",
     "embers": "At night the fire is down to embers and the last chestnut goes into a cone. The roast runs from the afternoon into the night.",
     "tidy": "The day after, the embers go grey, and the paper cones and shells are picked up. From the show's maker, not from a source: what the roast leaves behind.",
     "ash": "Hands are held to the last warmth, and then the basket and the cones are carried home. The show's own ending."

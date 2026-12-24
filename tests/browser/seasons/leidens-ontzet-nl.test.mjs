@@ -124,19 +124,19 @@ describe("Leidens Ontzet", () => {
     assert.equal(await p.evaluate(() => ["tafel", "canal", "kamp", "waag", "carrousel"].some((k) => !!T.decor(k)[0])), false);
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning", rising: true }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
 
-  h.test("on its real dates, switched on: 2 October 2027 at dusk plays the eve, 3 October the day", async (p) => {
+  h.test("on its real dates, switched on: 3 October 2027, a Sunday, at dusk plays the eve", async (p) => {
     await install(p);
     assert.deepEqual(await ctxOf(p), [ID, "lead", 0]);
     await until(p, () => !!T.decor("tafel")[0], null, 30000);
-  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-10-02", condition: "cloudy", phase: "dusk" } }, timeout: 60000 });
+  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-10-03", condition: "cloudy", phase: "dusk" } }, timeout: 60000 });
 
-  h.test("3 October 2027 in the afternoon: the fair", async (p) => {
+  h.test("Monday 4 October 2027 in the afternoon: the fair", async (p) => {
     await install(p);
     assert.deepEqual(await ctxOf(p), [ID, "day", 0]);
     await until(p, () => !!T.decor("carrousel")[0], null, 30000);
-  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-10-03", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
+  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-10-04", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
 
-  for (const [date, phase, why] of [["2027-10-02", "afternoon", "the eve plays only from dusk"], ["2027-10-04", "afternoon", "the day after: Dierendag's"]]) {
+  for (const [date, phase, why] of [["2027-10-02", "dusk", "in 2027 the eve is the 3rd"], ["2027-10-03", "afternoon", "the eve plays only from dusk"], ["2028-10-04", "afternoon", "the day after: Dierendag's"]]) {
     h.test(`${date} in the ${phase} plays nothing of it (${why})`, async (p) => {
       const hit = await p.evaluate(async () => {
         for (let t = 0; t < 6000; t += 100) {
@@ -150,7 +150,7 @@ describe("Leidens Ontzet", () => {
     }, { mode: "window", cfg: { ...ON, preview: { date, condition: "cloudy", phase } }, timeout: 60000 });
   }
 
-  h.test("4 October 2027 with Dierendag on too: Dierendag plays", async (p) => {
+  h.test("4 October 2028 with Dierendag on too: Dierendag plays", async (p) => {
     assert.deepEqual(await ctxOf(p), ["dierendag-nl", "day", 0]);
-  }, { mode: "window", cfg: { ...only(ID, "dierendag-nl"), shows: { cultures: ["netherlands"], holidays: { [ID]: true, "dierendag-nl": true } }, preview: { date: "2027-10-04", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
+  }, { mode: "window", cfg: { ...only(ID, "dierendag-nl"), shows: { cultures: ["netherlands"], holidays: { [ID]: true, "dierendag-nl": true } }, preview: { date: "2028-10-04", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
 });

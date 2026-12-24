@@ -1,4 +1,4 @@
-// leidens-ontzet-nl: Leidens Ontzet (Zuid-Holland; 3 Oct with its eve: on the eve at dusk a flat-bottomed boat brings townsfolk up the canal to the long street table, where a neighbour ladles orange hutspot from a big pot; at night a child lifts the lid of an iron pot left by a dead fire in an empty camp, still steaming; on the day a queue at the weigh-house at dawn, each leaving with a herring and a white loaf, and the carousel at the fair from the afternoon; rain lets the water rise in the canal and round the camp, wind sends a gust)
+// leidens-ontzet-nl: Leidens Ontzet (Zuid-Holland; 3 Oct, the 4th when the 3rd is a Sunday, with its eve: on the eve at dusk a flat-bottomed boat brings townsfolk up the canal to the long street table, where a neighbour ladles orange hutspot from a big pot; at night a child lifts the lid of an iron pot left by a dead fire in an empty camp, still steaming; on the day a queue at the weigh-house at dawn, each leaving with a herring and a white loaf, and the carousel at the fair from the afternoon; rain lets the water rise in the canal and round the camp, wind sends a gust)
 //
 // The relief of Leiden on 3 October, kept in the town every year. Each
 // sequence is one scene on one card: its decorations (the canal and the
@@ -274,9 +274,9 @@ const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
 // The eve: at dusk the boat, then the table; in the evening the table opens
-// the window, then the camp; its small hours (the night of 1 to 2 October)
-// keep the table. The day: the small hours are still the night of 2 to 3
-// October (the camp opens, then the queue at the weigh-house); the
+// the window, then the camp; its small hours (the night before the eve)
+// keep the table. The day: the small hours are still the night of the eve
+// (the camp opens, then the queue at the weigh-house); the
 // weigh-house at dawn and in the morning; the fair from the afternoon.
 const DAY_OF = ["waag", "waag", "waag", "fair", "fair", "fair"];
 function sceneOf(ctx) {
@@ -548,7 +548,7 @@ defineSeason({
   name: "Leidens Ontzet",
   since: "0.3.0",
   cultures: ["netherlands"],
-  date: DATE.fixed(10, 3),
+  date: DATE.fixedMoved(10, 3, 0, 1), // 3 October; Monday the 4th when the 3rd is a Sunday
   region: "Zuid-Holland",
   parts: { lead: { days: 1, phases: ["dusk", "night"] }, after: { days: 0 } },
   play: show,

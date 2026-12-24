@@ -1,9 +1,10 @@
-// Leidens Ontzet (Zuid-Holland; 3 October with its eve): the
-// calendar (the eve on 2 October at dusk and at night only, the day on the
-// 3rd, Dierendag on the 4th), the scene for each part and time of day (the
+// Leidens Ontzet (Zuid-Holland; 3 October with its eve, a day later when
+// the 3rd is a Sunday): the calendar (the eve on 2 October at dusk and at
+// night only, the day on the 3rd, Dierendag on the 4th; in 2027 the 3rd and
+// the 4th, the 4th shared with Dierendag), the scene for each part and time of day (the
 // boat and the hutspot table at dusk on the eve, the table opening the
 // eve's evening before the empty camp, the camp opening the small hours of
-// the 3rd before the weigh-house, the weigh-house at dawn and in the morning,
+// the day before the weigh-house, the weigh-house at dawn and in the morning,
 // the fair from the afternoon), the weather's choices (the flood in rain and
 // storm, the gust in wind, the carousel still in wild weather), and the
 // sprite rules (no flame in the camp, the herring and the loaf in hand, the
@@ -25,25 +26,43 @@ const cells = (extra = {}) => CELLS.map(([phase, rising]) => ctx({ phase, rising
 const chars = (rows) => rows.join("");
 
 describe("Leidens Ontzet on the calendar", () => {
-  // by hand: 2 and 3 October 2027 (Sat, Sun), 2028 (Mon, Tue), 2029 (Tue, Wed), 2030 (Wed, Thu), 2031 (Thu, Fri)
-  test("2027 to 2031: the eve on 2 October, the day on 3 October, nothing on the 1st or the 4th", () => {
-    for (let y = 2027; y <= 2031; y++) {
+  // by hand: 3 October is a Sunday in 2027, a Tuesday in 2028, then a Wednesday, a Thursday and a Friday
+  test("2027, the 3rd a Sunday: the eve on 3 October, the day on Monday 4 October, nothing on the 2nd or the 5th", () => {
+    assert.equal(T.DAY.weekday(T.DAY.num(2027, 10, 3)), 0);
+    assert.equal(beat(2027, 10, 2), null);
+    assert.deepEqual(beat(2027, 10, 3), [ID, "lead", 0]);
+    assert.deepEqual(beat(2027, 10, 4), [ID, "day", 0]);
+    assert.equal(beat(2027, 10, 5), null);
+  });
+  test("every year from 1950 to 2100: one day, the 3rd, or the 4th when the 3rd is a Sunday; never a Sunday", () => {
+    for (let y = 1950; y <= 2100; y++) {
+      const occ = S.date.occ(y), third = T.DAY.num(y, 10, 3);
+      assert.equal(occ.length, 1);
+      assert.equal(occ[0].start, T.DAY.weekday(third) === 0 ? third + 1 : third, `${y}`);
+      assert.equal(occ[0].end, occ[0].start);
+      assert.notEqual(T.DAY.weekday(occ[0].start), 0, `${y}`);
+    }
+  });
+  test("2028 to 2031: the eve on 2 October, the day on 3 October, nothing on the 1st or the 4th", () => {
+    for (let y = 2028; y <= 2031; y++) {
       assert.equal(beat(y, 10, 1), null, `${y}`);
       assert.deepEqual(beat(y, 10, 2), [ID, "lead", 0], `${y}`);
       assert.deepEqual(beat(y, 10, 3), [ID, "day", 0], `${y}`);
       assert.equal(beat(y, 10, 4), null, `${y}`);
     }
   });
-  test("its neighbour: Dierendag has the 4th to itself, and the eve and the day stay ours with both on", () => {
+  test("its neighbour: Dierendag has the 4th to itself, and the eve and the day stay ours with both on; on 4 October 2027 the two main days take turns", () => {
     const both = [S, T.season("dierendag-nl")];
-    for (let y = 2027; y <= 2031; y++) {
+    assert.deepEqual(beat(2027, 10, 3, both), [ID, "lead", 0]);
+    assert.deepEqual(T.resolveAll(T.DAY.num(2027, 10, 4), both).map((b) => [b.id, b.part]), [["dierendag-nl", "day"], [ID, "day"]]);
+    for (let y = 2028; y <= 2031; y++) {
       assert.deepEqual(beat(y, 10, 2, both), [ID, "lead", 0]);
       assert.deepEqual(beat(y, 10, 3, both), [ID, "day", 0]);
       assert.deepEqual(beat(y, 10, 4, both), ["dierendag-nl", "day", 0]);
     }
   });
-  test("the facts: fixed 3 Oct, an eve at dusk and night, no afterglow, the Netherlands, Zuid-Holland (a regional holiday, by province), snow caps, its name", () => {
-    assert.deepEqual(S.date.how.slice(0, 3), ["fixed", 10, 3]);
+  test("the facts: 3 Oct, moved to the 4th when it is a Sunday, an eve at dusk and night, no afterglow, the Netherlands, Zuid-Holland (a regional holiday, by province), snow caps, its name", () => {
+    assert.deepEqual([...S.date.how], ["fixedMoved", 10, 3, 0, 1, 1]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     assert.deepEqual(S.parts.lead.phases, ["dusk", "night"]);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
@@ -61,7 +80,7 @@ describe("Leidens Ontzet on the calendar", () => {
 });
 
 describe("the story", () => {
-  test("the eve: the boat and the table at dusk, the table then the camp in the evening, the table alone in its small hours (the night of 1 to 2 October)", () => {
+  test("the eve: the boat and the table at dusk, the table then the camp in the evening, the table alone in its small hours (the night before the eve)", () => {
     const lead = (phase, rising) => { const p = I.plan(ctx({ part: "lead", phase, rising })); return [p.opener, p.scene]; };
     assert.deepEqual(lead("dusk", false), ["boats", "hutspot"]);
     assert.deepEqual(lead("night", false), ["hutspot", "camp"]);
