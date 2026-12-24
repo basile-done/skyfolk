@@ -21,28 +21,31 @@
 //     pudding; evening the mince pies, crowns on.
 //   day, 26 Dec: small hours the tree; dusk, evening, dawn and morning
 //     leftovers; afternoon a walk. Crowns askew all day.
-// Weather: indoor scenes take the indoor look. Father Christmas and the walk
-// of the 26th wear the shared looks (umbrellas, snow on heads, a hurry, one
-// slip on ice, breath, sweat, a glow at night and in fog); he puts the
-// weather's things away at the fireplace. Snow on the tree in snowfall.
+// Weather: an indoor scene keeps to the card of its table, fireplace or tree
+// (the room) and takes the indoor look; where no card has room for it, it
+// plays along the bottom of the screen, out of doors. Father Christmas and
+// the walk of the 26th cross the cards in the shared looks (umbrellas, snow on
+// heads, a hurry, one slip on ice, breath, sweat, a glow at night and in fog);
+// he puts the weather's things away at the fireplace.
 
 // ---- art
 const XG_PAL = {
   ...PAL, 1: "#1f6b42", 2: "#14462b", 3: "#2b6b37", 4: "#4f9dff", 5: "#c4e4ff", 6: "#4a2414", 7: "#6a9e3a",
-  p: "#a865d0", j: "#2f3e5c", m: "#d7a637", t: "#3a3a44", h: "#c9a063", i: "#b9bcc2", q: "#8a3f2a", c: "#b8613f", x: "#d08a2e", z: "#9a5c1e",
-}; // 1 2 robe green and its shade, 3 holly leaf, 4 5 blue flame, 6 pudding, 7 sprout, p purple, j navy, m mustard, t trousers, h hair, i tin, q c brick, x z roast
+  p: "#a865d0", j: "#2f3e5c", m: "#d7a637", t: "#3a3a44", h: "#c9a063", i: "#b9bcc2", q: "#8a3f2a", c: "#b8613f", x: "#d08a2e", z: "#9a5c1e", f: "#f0cf7a", 8: "#f7a8c0", 9: "#e0862a",
+}; // 1 2 robe green and its shade, 3 holly leaf, 4 5 blue flame, 6 pudding, 7 sprout, p purple, j navy, m mustard, t trousers, h hair, i tin, q c brick, x z roast, f potato, 8 the pink slip, 9 orange
 
 // The two at the table, 14 × 22, facing right, the feet on the bottom row.
 // Frames: walk 0–3, jump 4, slip 5, stand 6, sit 7, pull 8 (seated, the arm
 // forward with its hand at column 12, row 10, the same for both, so a cracker
-// lies level between them), reach 9 (standing, the same hand).
-const STAND = 6, SIT = 7, PULL = 8, REACH = 9;
-const HAND = [12, 10];
+// lies level between them, at the chest and under both chins), reach 9
+// (standing, the hand raised to row 9), tug 10 (standing, the hand of 8).
+const STAND = 6, SIT = 7, PULL = 8, REACH = 9, TUG = 10;
+const HAND = [12, 13], UP = 9;
 const FOOT = [[[4, 3, 2], [9, 10, 11]], [[5, 5, 5], [7, 7, 7]], [[5, 4, 3], [8, 9, 10]], [[6, 6, 6], [7, 8, 8]], [[3, 2, 1], [10, 11, 12]], [[2, 1, 0], [11, 12, 13]], [[5, 5, 5], [8, 8, 8]]];
 function person(kid, pose, carry, crown, umb) {
   const g = grid(14, 22), [P, H, V] = pen(g);
   const seated = pose === SIT || pose === PULL;
-  const top = (kid ? 7 : 3) + (seated ? (kid ? 1 : 2) : 0), neck = top + 5; // the head's top row, the shoulders'
+  const top = (kid ? 7 : 3) + (seated && !kid ? 2 : 0), neck = top + 5; // the head's top row, the shoulders'
   const hem = seated ? 17 : kid ? 16 : 15;
   H(4, 7, top, "H"); H(3, 8, top + 1, "H");
   H(3, 4, top + 2, "H"); H(5, 8, top + 2, "s");
@@ -55,7 +58,7 @@ function person(kid, pose, carry, crown, umb) {
   if (seated) {
     H(4, 10, 18, "L"); V(10, 19, 20, "L"); V(9, 19, 20, "L"); H(9, 11, 21, "B");
   } else {
-    const rows = 21 - hem, f = FOOT[pose === REACH ? STAND : pose];
+    const rows = 21 - hem, f = FOOT[pose >= REACH ? STAND : pose];
     for (const leg of f) {
       for (let k = 0; k < rows - 1; k++) { const x = leg[Math.min(2, Math.floor((k * 3) / (rows - 1)))]; P(x, hem + 1 + k, "L"); P(x + 1, hem + 1 + k, "L"); }
       if (pose !== 4 && pose !== 5) { P(leg[2], 21, "B"); P(leg[2] + 1, 21, "B"); P(leg[2] + 2, 21, "B"); }
@@ -65,7 +68,7 @@ function person(kid, pose, carry, crown, umb) {
   // the arms
   const sh = neck + 2;
   if (umb && pose !== SIT && pose !== PULL) { const hy = kid ? 15 : 12; line(g, 7, sh, 11, hy, "C"); line(g, 7, sh + 1, 11, hy + 1, "C"); P(11, hy, "s"); P(12, hy, "s"); } // the hand on the umbrella's shaft
-  else if (pose === PULL || pose === REACH) { line(g, 7, sh, 11, HAND[1], "C"); line(g, 7, sh + 1, 11, HAND[1] + 1, "C"); P(12, HAND[1], "s"); P(11, HAND[1], "s"); }
+  else if (pose >= PULL) { const hy = pose === REACH ? UP : HAND[1]; line(g, 7, sh, 11, hy, "C"); line(g, 7, sh + 1, 11, hy + 1, "C"); P(12, hy, "s"); P(11, hy, "s"); }
   else if (carry) { H(6, 9, 15, "C"); H(5, 8, 14, "C"); P(10, 15, "s"); P(11, 15, "s"); } // held low, under the chin
   else if (pose === 4) { line(g, 4, sh, 1, sh - 3, "C"); P(1, sh - 4, "s"); line(g, 8, sh, 11, sh - 3, "C"); P(11, sh - 4, "s"); }
   else if (pose === 5) { line(g, 3, sh, 0, sh - 1, "C"); P(0, sh - 2, "s"); line(g, 8, sh, 12, sh - 1, "C"); P(12, sh - 2, "s"); }
@@ -86,7 +89,7 @@ function person(kid, pose, carry, crown, umb) {
 }
 // H hair, C jumper, D the arm over it, L trousers, B shoes, Q the crown
 const INKS = { child: { H: "a", C: "r", D: "d", L: "j", B: "k", Q: "y" }, grown: { H: "h", C: "u", D: "j", L: "t", B: "k", Q: "p" } };
-const sheet = (who, carry, crown, umb) => tint(Array.from({ length: 10 }, (_, f) => person(who === "child", f, carry && f < 7, crown, umb)), INKS[who], true);
+const sheet = (who, carry, crown, umb) => tint(Array.from({ length: 11 }, (_, f) => person(who === "child", f, carry && f < 7, crown, umb)), INKS[who], true);
 const CROWNS = { "": null, Crown: "on", Askew: "askew" };
 
 // Father Christmas, 16 × 24, facing right: a ring of holly on white hair, a
@@ -132,16 +135,17 @@ const FATHER_UMB = Array.from({ length: 8 }, (_, f) => father(f, true));
 // crackers: a small toy and a blank slip on the cloth (5).
 const CHAIR = ["bb......", "bb......", "bb......", "bb......", "bb......", "bb......", "bb......", "bb......", "bbbbbbbb", "a......a", "a......a", "a......a"];
 const CLOTH = ["nnnnnnnnnnnnnnnnnn", "nwwwwwwwwwwwwwwwwn", "nwrwwwrwwwrwwwrwwn", ".wwwwwwwwwwwwwwww.", "..b............b..", "..b............b.."];
-const TURKEY = ["....xxxxx.....", "..xxxxxxxxxxn.", "7.xzxxxxxxzxn.", "y7xxzzzzzzxx7y", "iiiiiiiiiiiiii"];
-const PUDDING = ["....3r3....", "...33r33...", "...66666...", "..66a6666..", ".466666664.", ".54a6666a5.", ".445666544.", "nnnnnnnnnnn"];
+const TURKEY = ["........nn..", "...xxx.znn..", "..xfxxzxxz..", ".xxxxxzxxz..", ".xxxxxxzzkff", "77k77kxzkfff", "77k77kzzkffz", "iiiiiiiiiiii"];
+const PUDDING = ["....3r3....", "...33r33...", "...66666...", "..66a6666..", ".466666664.", ".546a66645.", "45466666454", "54454545445", "nnnnnnnnnnn"];
 const PIES = ["....lll....", "...llnll...", "...bbbbb...", ".lll...lll.", "llnll.llnll", "bbbbb.bbbbb", "iiiiiiiiiii"];
 const LEFTOVERS = ["...w........", "...w.xx.....", "..zxxxxz..7.", ".zzzzzzzz7y7", "iiiiiiiiiiii"];
-const TOY = [".y..", "uyuu", "uyuu"], SLIP = ["nnnn", "wwww"];
+const TOY = ["yuy", "uyu", "uyu"], SLIP = [".88", "888", "888", "888"];
 const BASE = stamp(stamp(stamp(blank(44, 16), CHAIR, 1, 4), mirror(CHAIR), 35, 4), CLOTH, 13, 10);
 const onCloth = (rows) => stamp(BASE, rows, 22 - Math.floor(rows[0].length / 2), 10 - rows.length);
-const TABLE = [BASE, onCloth(TURKEY), onCloth(PUDDING), onCloth(PIES), onCloth(LEFTOVERS), stamp(stamp(onCloth(TURKEY), TOY, 13, 7), SLIP, 28, 8)];
+const TABLE = [BASE, onCloth(TURKEY), onCloth(PUDDING), onCloth(PIES), onCloth(LEFTOVERS), stamp(stamp(onCloth(TURKEY), TOY, 13, 7), SLIP, 28, 6)];
 // The cold fireplace with its mantel, 22 × 20, the long stocking at its near
-// end: bare (0), hung (1), filled: a toy and an orange at its top (2).
+// end: bare (0), hung (1), filled: a small present and an orange
+// at its top (2), the present taken out (3).
 const HEARTH = (() => {
   const g = grid(22, 20), [P, H, V] = pen(g);
   H(2, 21, 3, "a"); H(2, 21, 4, "b");
@@ -152,8 +156,8 @@ const HEARTH = (() => {
   return out(g);
 })();
 const SOCK = ["nnnn..", "nnnn..", ".rrr..", ".rrr..", ".eee..", ".rrr..", ".rrr..", ".eee..", "rrrr..", "rrr..."];
-const FULL = ["y..u", "yu7u"];
-const HEARTHS = [HEARTH, stamp(HEARTH, SOCK, 1, 5), stamp(stamp(HEARTH, stamp(SOCK, ["rrrr", "rrrr"], 1, 6), 1, 5), FULL, 1, 3)];
+const BULGE = stamp(HEARTH, stamp(SOCK, ["rrrr", "rrrr"], 1, 6), 1, 5), ORANGE = [".99", ".99"];
+const HEARTHS = [HEARTH, stamp(HEARTH, SOCK, 1, 5), stamp(stamp(BULGE, ORANGE, 2, 3), TOY, 1, 2), stamp(BULGE, ORANGE, 2, 3)];
 // The crackers, each half 9 × 5 held by its end: whole and torn, red then
 // green. Outlined here, all round but the inner end, so that the two halves
 // read as one cracker until they part.
@@ -177,13 +181,13 @@ const snowOf = (frames) => XG(snowTop(frames, { rel: true }), { ring: false });
 const PEOPLE = Object.fromEntries(["grown", "child"].flatMap((who) => Object.entries(CROWNS).flatMap(([k, crown]) => [[who + k, sheet(who, false, crown)], [`${who}${k}Carry`, sheet(who, true, crown)], [`${who}${k}Umb`, sheet(who, false, crown, true)]])));
 const ART = {
   ...Object.fromEntries(Object.entries(PEOPLE).map(([k, f]) => [k, XG(f)])),
-  grownAskewSnow: snowOf(PEOPLE.grownAskew), childAskewSnow: snowOf(PEOPLE.childAskew),
+  ...Object.fromEntries(["grown", "child"].flatMap((who) => Object.keys(CROWNS).map((k) => [`${who}${k}Snow`, snowOf(PEOPLE[who + k])]))),
   father: XG(FATHER), fatherSnow: snowOf(FATHER), fatherUmb: XG(FATHER_UMB),
   table: XG(TABLE), hearth: XG(HEARTHS), cracker: XG(CRACKER, { ring: false }), crown: XG(CROWN), toy: XG([TOY]), slip: XG([SLIP]),
   pudding: XG([PUDDING]), pies: XG([PLATE_PIES]), leftovers: XG([PLATE_LEFT]), sock: XG([SOCK.map((r) => r.slice(0, 4))]),
 };
 const sprites = lazyArt(ART);
-// The tree: no topper (none is recorded for Britain), small electric lights, ornaments.
+// The tree: no topper (the sources read do not say what goes there), small electric lights, ornaments.
 const XG_TREE = { topper: "none", lightColours: ["y", "#fff1c0", "r"], baubles: ["r", "y", "u"] };
 
 // ---- the plan (pure; the unit tests pin it down)
@@ -212,32 +216,45 @@ function plan(ctx) {
 }
 
 // ---- the scenery: the tree, the fireplace and the table, each on a card of its own where there are enough
-function place(run, id, sp, f, avoid, minW) {
-  const D = (run.xgD = run.xgD || {}), old = D[id];
+// Left of the fireplace the box keeps clear card for whoever stands at the
+// stocking: BY px for one, BY2 for two (on a narrower card one comes alone).
+const BY = 32, BY2 = 64;
+// EDGE: px in from the card's sides. HEAD: px over a card for the tallest. WIDE: a card with a good walk on it, taken first.
+const EDGE = 3, HEAD = 56, WIDE = 180;
+function place(run, id, sp, f, avoid, must) {
+  const D = (run.xgD = run.xgD || {}), old = D[id], by = id === "hearth" ? BY : 0;
   if (old && !old.dead) { propSet(run, old, { f }, false); return old; }
-  const all = upperCards(DECOR.forDecor(run.owner), minW, 0.9), free = all.filter((c) => !avoid.includes(c.el));
-  const c = blankFirst([...free.filter((k) => k.room >= 48), ...free.filter((k) => k.room < 48)], { w: sp.w, up: sp.h - 2 })[0] || all[0];
+  const all = upperCards(DECOR.forDecor(run.owner), sp.w + by + 2 * EDGE, 0.9), roomy = all.filter((c) => c.room >= HEAD);
+  const fit = roomy.length ? roomy : all, wide = (c) => c.width >= WIDE;
+  const own = fit.filter((c) => !avoid.includes(c.el)), free = [...own.filter(wide), ...own.filter((c) => !wide(c))];
+  const c = blankFirst(free, { w: sp.w + by, up: sp.h - 2 })[0] || (must ? fit[0] : null);
   if (!c) return null;
+  const dx = by && c.width >= sp.w + BY2 + 2 * EDGE ? BY2 : by;
   return (D[id] = run.decorate({
-    id, zone: "top-left", w: sp.w, h: sp.h, inset: 6, sink: 2, data: { el: c.el, f },
+    id, zone: by ? "top-right" : "top-left", w: sp.w + dx, h: sp.h, inset: EDGE, sink: 2, data: { el: c.el, f, dx },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) {
       const k = box.data.f;
       // the pudding's flame: a small, still blue glow, low over the cloth
-      const flame = id === "table" && k === 2 ? steadyGlowHtml(26, box.w / 2, box.h - 16, { opacity: 0.55, bg: "radial-gradient(circle, rgba(90,160,255,.8), rgba(90,160,255,0) 65%)" }) : "";
-      box.el.innerHTML = flame + frameHtml(sp, k, 0, 0, { foot: true, attrs: `data-thing="${id}" data-frame="${k}"` });
+      const flame = id === "table" && k === 2 ? steadyGlowHtml(38, box.w / 2, box.h - 18, { opacity: 0.7, bg: "radial-gradient(circle, rgba(70,140,255,.85), rgba(70,140,255,.35) 45%, rgba(70,140,255,0) 70%)" }) : "";
+      box.el.innerHTML = flame + frameHtml(sp, k, dx, 0, { foot: true, attrs: `data-thing="${id}" data-frame="${k}"` });
     },
     grow: fadeIn,
   }));
 }
-const setThing = (run, id, f) => propSet(run, run.xgD && run.xgD[id], { f });
+// dip: a short fade as the frame changes; none where a hand makes the change.
+const setThing = (run, id, f, dip = true) => propSet(run, run.xgD && run.xgD[id], { f }, dip);
+// The thing the scene plays at comes first; the other one only where a card is free.
 function scenery(run, ctx, p) {
-  const S = sprites(), tree = treeOn(run, XG_TREE), taken = tree ? [tree.data.el] : [];
-  const hearth = p.hearth == null ? null : place(run, "hearth", S.hearth, p.hearth, taken, 90);
-  if (hearth) taken.push(hearth.data.el);
-  const table = p.table == null ? null : place(run, "table", S.table, p.table, taken, 110);
-  return { tree, hearth, table };
+  const S = sprites(), tree = treeOn(run, XG_TREE), taken = tree ? [tree.data.el] : [], at = { tree };
+  const main = AT_HEARTH.includes(p.scene) ? "hearth" : "table";
+  for (const id of main === "hearth" ? ["hearth", "table"] : ["table", "hearth"]) {
+    at[id] = p[id] == null ? null : place(run, id, S[id], p[id], taken, id === main);
+    if (at[id]) taken.push(at[id].data.el);
+  }
+  return at;
 }
+const AT_HEARTH = ["hang", "visit", "stocking"];
 
 // ---- the people
 const FIT = {
@@ -247,8 +264,8 @@ const FIT = {
 };
 // (the umbrella's shaft ends in the forward hand and stands in front of the face, never across it)
 // Where a carried thing sits (its corner in the figure's box).
-const HOLD = { pudding: [20, 16], pies: [18, 24], leftovers: [18, 24], sock: [20, 26], toy: [20, 24] };
-const HELD_UP = [24, 16]; // at the raised hand
+const HOLD = { pudding: [20, 14], pies: [18, 24], leftovers: [18, 24], sock: [20, 22], toy: [20, 24] };
+const HELD_UP = [24, 10], HUNG = [26, 14]; // on and from the raised hand
 function member(run, C, look, who, crown, prop) {
   const S = sprites(), f = FIT[who], key = (who === "father" ? "father" : who + crown) + (look.acc === "umbrella" ? "Umb" : prop ? "Carry" : "");
   const snow = S[who === "father" ? "fatherSnow" : `${who}${crown}Snow`];
@@ -260,42 +277,87 @@ function member(run, C, look, who, crown, prop) {
   });
   return { who, a };
 }
-// The cast walks over the cards to the thing `decor` and does `beat` there.
-// cast: [[who, carried], …], the first leads. beat(M, at) gets the members and
-// at = { x (the middle of the thing), y, d, met (the thing is really there) }.
-// spots(x, d): where each stands. Without two cards they stroll along the
-// bottom edge and the beat plays in the middle. → true when played to the end.
+// Out of doors: the cast walks over the cards in the weather's look, to the
+// fireplace (Father Christmas, who steps in there: o.decor) or to a stop on
+// the way, or along the bottom edge (o.edge), and does `beat` there.
+// cast: [[who, carried], …], the first leads. beat(C, M, at) gets the members
+// and at = { x (the middle of the thing), y, d, met (the thing is there) }.
+// spots(x, d, thing): where each stands. → true when played to the end.
 async function visit(run, ctx, p, o) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx, { indoor: !o.outdoor }), side = o.side || run.xgSide, k = look.hurry ? LOOKS.HURRY : 1;
-  const room = S.grown.h + 4, cards = DECOR.forPass(run.owner).filter((c) => c.room >= room);
-  const box = o.decor && firstBox(o.decor);
-  const legs = routeVia(run, { cards, side, max: 4, want: box ? new Set([box.card.el]) : undefined }) || null;
-  return castPass(run, { side, cards, legs, speed: (o.speed || 58) * k, cycle: 520 / k, stand: STAND }, async (C, L) => {
+  const S = sprites(), side = o.side || run.xgSide;
+  const look = { ...LOOKS.of(ctx) }, k = look.hurry ? LOOKS.HURRY : 1;
+  if (o.busy && look.acc === "umbrella") look.acc = null; // both hands are needed
+  const cards = o.edge ? [] : DECOR.forPass(run.owner).filter((c) => c.room >= HEAD), box = o.decor && firstBox(o.decor), el = box && box.card.el, home = el && cards.find((c) => c.el === el);
+  let legs = routeVia(run, { cards, side, max: 4, ...(home && { want: new Set([el]), start: (c) => c.el !== el, startTries: 8 }) });
+  if (home && legOnCard(legs, el) < 0) legs = [cardLeg(home, side, 20)];
+  return castPass(run, { side, cards, legs: legs || null, speed: (o.speed || 58) * k, cycle: 520 / k, stand: STAND }, async (C, L) => {
     const M = o.cast.map(([who, prop]) => member(run, C, look, who, p.crown, prop));
-    const stops = [];
-    if (o.beat) {
-      const found = L && box ? legOnCard(L, box.card.el) : -1;
-      const j = found >= 0 ? found : L ? Math.min(1, L.length - 1) : 0;
-      const g = L ? L[j] : edgeLeg(side, 24), d = legDir(g), x = found >= 0 ? box.x + box.w / 2 : L ? (g.x0 + g.x1) / 2 : innerWidth / 2;
-      const spots = o.spots(x, d, found >= 0 ? box : null);
-      if (L) stretchLeg(g, d > 0 ? Math.min(...spots) : Math.max(...spots), d > 0 ? Math.max(...spots) : Math.min(...spots), 16);
-      stops.push({
-        leg: j, x: onLeg(g, spots[0]), spots: spots.map((s) => ({ leg: j, x: onLeg(g, s) })),
-        indoor: !!o.decor, action: () => o.beat(C, M, { x, y: g.y, d, met: found >= 0 }), // the walk's stop stays out of doors
-      });
-    }
+    const j = home ? legOnCard(L, el) : L ? Math.min(1, L.length - 1) : 0, g = L ? L[j] : edgeLeg(side, 24), d = legDir(g);
+    const t = home ? thingOf(o.decor, box) : null, x = t ? (t.l + t.r) / 2 : L ? (g.x0 + g.x1) / 2 : innerWidth / 2, spots = o.spots(x, d, t);
+    if (L) stretchLeg(g, d > 0 ? Math.min(...spots) : Math.max(...spots), d > 0 ? Math.max(...spots) : Math.min(...spots), 16);
     return groupPass(C, L, M, {
-      side, gap: o.gap || 30, stops, stand: STAND, edge: 24, ready: () => {},
-      arrive: (m, s, g) => C.pose(m.a, STAND, Math.sign((s.spots.length > 1 ? (s.spots[0].x + s.spots[1].x) / 2 : s.x + legDir(g)) - m.a.x) || 1),
+      side, gap: o.gap || 30, stand: STAND, edge: 24, ready: () => {},
+      stops: [{ leg: j, x: onLeg(g, spots[0]), spots: spots.map((s) => ({ leg: j, x: onLeg(g, s) })), indoor: !!home, action: () => o.beat(C, M, { x, y: g.y, d, met: !!home }) }],
+      arrive: (m) => C.pose(m.a, STAND, Math.sign(x - m.a.x) || d),
       slip: look.slip && { who: (m) => m.who !== "child", frame: 5 },
     });
   });
 }
-// The two ends of the table: the leader goes to the far one.
+// The picture's own left and right in its box (the fireplace's box has room for people on its left).
+const thingOf = (decor, box) => ({ l: box.x + (decor.data.dx || 0), r: box.x + box.w });
+// Indoors: the scene keeps to the card of its thing, o.decor (docs/DECISIONS.md,
+// "Indoors"), so it takes the indoor look. The cast walks in at one end of the
+// card (door: -1 its left, 1 its right), does `beat` (as for visit) and walks
+// out the way it came. o.plan(thing, leg) → { door, x: where each stands (null:
+// no room, stays away), first: who comes in first }. Without the thing's card,
+// or room over it: visit along the bottom edge, out of doors.
+const WALK_IN = 160, FADE = 16; // px: the longest walk in from the nearest place; the walk's faded end
+async function indoors(run, ctx, p, o) {
+  if (!(await run.settle(1500))) return false;
+  const box = o.decor && firstBox(o.decor), c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= HEAD);
+  if (!c) return visit(run, ctx, p, { ...o, decor: null, edge: true });
+  const L = { c, x0: c.l + 18, x1: c.r - 18, y: c.top - (c.cap ? 2 : 0) }, t = thingOf(o.decor, box), g = o.plan(t, L), look = LOOKS.of(ctx, { indoor: true });
+  return castPass(run, { side: -g.door, legs: [L], speed: o.speed || 54, cycle: 520, stand: STAND }, async (C) => {
+    const M = o.cast.flatMap(([who, prop], i) => (g.x[i] == null ? [] : [Object.assign(member(run, C, look, who, p.crown, prop), { x: onLeg(L, g.x[i]) })]));
+    const mid = (t.l + t.r) / 2, near = g.door < 0 ? Math.min(...M.map((m) => m.x)) : Math.max(...M.map((m) => m.x)), from = onLeg(L, near + g.door * WALK_IN);
+    // walk a stretch while fading in or out: through the door
+    const fade = (a, x, y0) => {
+      const x0 = a.x;
+      C.pose(a, -1, Math.sign(x - x0) || a.d);
+      a.x = x;
+      return C.move(a.el, [{ ...C.at(a, x0, a.y), opacity: y0 }, { ...C.at(a, x, a.y), opacity: 1 - y0 }], Math.max(300, (Math.abs(x - x0) / a.speed) * 1000));
+    };
+    const enter = async (m, i) => {
+      const a = m.a, d = Math.sign(m.x - from) || -g.door;
+      C.place(a, from, L.y, d);
+      a.el.style.opacity = "0";
+      if (!(await C.wait((i === (g.first || 0) ? 0 : 1) * 900)) || !(await fade(a, from + d * Math.min(FADE, Math.abs(m.x - from)), 0)) || !(await C.walk(a, L, m.x))) return false;
+      C.pose(a, STAND, Math.sign(mid - a.x) || 1);
+      return true;
+    };
+    if (!(await Promise.all(M.map(enter))).every(Boolean)) return false;
+    if (!(await o.beat(C, M, { x: mid, y: L.y, d: -g.door, met: true }))) return false;
+    const out = M.slice().sort((m, n) => (n.a.x - m.a.x) * g.door);
+    return (await Promise.all(out.map(async (m, i) => (await C.wait(i * 600)) && (await C.walk(m.a, L, from - g.door * FADE)) && fade(m.a, from, 1)))).every(Boolean);
+  });
+}
+// The two ends of the table, 28 px each side of its middle.
 const ends = (x, d) => [x + d * 28, x - d * 28];
-// Both stand beside a thing, the leader nearest.
-const beside = (x, d, box) => { const e = box ? box.w / 2 : 20; return [x - d * (e + 12), x - d * (e + 40)]; };
+// At the table: they come from the side with more card, the first of the cast
+// to the far end and the second, with what is carried, to the near one; where
+// that walk would be under 60 px, the second goes round to the far end.
+function atTable(t, L) {
+  const x = (t.l + t.r) / 2, door = x - L.x0 >= L.x1 - x ? -1 : 1, near = x + door * 28, far = x - door * 28;
+  return ((door < 0 ? near - L.x0 : L.x1 - near) >= 60) ? { door, x: [far, near], first: 0 } : { door, x: [near, far], first: 1 };
+}
+// At the stocking, on its left: the first within reach of it, the second behind.
+const atStocking = (t, L) => ({ door: -1, x: [t.l - 8, t.l - 44 >= L.x0 ? t.l - 44 : null] });
+// By the tree, on the side with more card, the first nearest.
+function atTree(t, L) {
+  const door = t.l - L.x0 >= L.x1 - t.r ? -1 : 1, x = (k) => (door < 0 ? t.l - k : t.r + k), two = x(46);
+  return { door, x: [x(12), two >= L.x0 && two <= L.x1 ? two : null] };
+}
 // Sit at the two ends, facing each other; where the route missed the table
 // (no chairs to sit on) they stand.
 const sit = (C, M, at) => M.forEach((m) => C.pose(m.a, at.met ? SIT : STAND, Math.sign(at.x - m.a.x) || 1));
@@ -304,17 +366,17 @@ const setDown = (C, m, at, sheetName, frame, run) => {
   if (!at.met) return;
   propDrop(m.a);
   C.swap(m.a, sprites()[sheetName]);
-  setThing(run, "table", frame);
+  setThing(run, "table", frame, false);
 };
 const dressSheet = (C, m, crown) => { const sp = sprites()[m.who + crown]; C.swap(m.a, sp); };
 
 // ---- one cracker: held between them, a tug one way and the other, it comes
 // apart; the toy and the slip drop to the cloth, the crown goes to `wearer`.
 async function crack(run, C, M, at, colour, wearer, toyOut) {
-  const S = sprites();
-  const halves = (f) => M.map((m) => wearFrame(m.a.el, S.cracker, 24, 16, "cracker", f));
+  const S = sprites(), left = at.met ? {} : { keep: true, attrs: "data-left" }; // with no table they lie on the ground
+  const halves = (f) => M.map((m) => wearFrame(m.a.el, S.cracker, 24, 22, "cracker", f));
   const drop = () => M.forEach((m) => m.a.el.querySelectorAll('[data-look="cracker"]').forEach((e) => e.remove()));
-  M.forEach((m) => C.pose(m.a, at.met ? PULL : REACH));
+  M.forEach((m) => C.pose(m.a, at.met ? PULL : TUG));
   halves(colour);
   if (!(await C.wait(900))) return false;
   const home = M.map((m) => m.a.x), slide = (xs, ms) => Promise.all(M.map((m, i) => { const x0 = m.a.x; m.a.x = xs[i]; return C.move(m.a.el, [C.at(m.a, x0, m.a.y), C.at(m.a, xs[i], m.a.y)], ms, "ease-in-out"); })).then((r) => r.every(Boolean));
@@ -324,11 +386,12 @@ async function crack(run, C, M, at, colour, wearer, toyOut) {
   halves(colour + 2);
   const from = { x: at.x, y: at.y - 20 }, head = { x: wearer.a.x, y: wearer.a.y - (wearer.who === "child" ? 24 : 32) };
   const fall = [C.toss(S.crown, colour, from, head, 22, 800)];
-  if (toyOut) fall.push(C.toss(S.toy, 0, from, { x: at.x - 18, y: at.y - 12 }, 16, 650), C.toss(S.slip, 0, from, { x: at.x + 16, y: at.y - 12 }, 26, 900, { spin: 360 }));
+  if (toyOut) fall.push(C.toss(S.toy, 0, from, { x: at.x - 15, y: at.met ? at.y - 12 : at.y }, 16, 650, left), C.toss(S.slip, 0, from, { x: at.x + 15, y: at.met ? at.y - 12 : at.y }, 26, 1100, { ...left, spin: 360 }));
   if (!(await Promise.all(fall)).every(Boolean)) return false;
   dressSheet(C, wearer, "Crown");
-  if (toyOut && at.met) setThing(run, "table", 5);
-  if (!(await C.wait(900))) return false;
+  propDrop(wearer.a, "snow"); // under the crown
+  if (toyOut && at.met) setThing(run, "table", 5, false);
+  if (!(await C.wait(toyOut ? 1500 : 900))) return false;
   drop();
   sit(C, M, at);
   return slide(home, 260);
@@ -336,51 +399,53 @@ async function crack(run, C, M, at, colour, wearer, toyOut) {
 
 // ---- the scenes
 const SCENES = {
-  // the two walk to the tree and look at it
-  tree: (run, ctx, p, sc) => visit(run, ctx, p, {
-    cast: [["grown"], ["child"]], decor: sc.tree, spots: beside,
-    beat: async (C, M, at) => { M.forEach((m) => C.pose(m.a, STAND, at.d)); if (!(await C.wait(1400))) return false; C.pose(M[1].a, REACH, at.d); return C.wait(1600); },
+  // the two walk up to the tree and look at it
+  tree: (run, ctx, p, sc) => indoors(run, ctx, p, {
+    cast: [["child"], ["grown"]], decor: sc.tree, plan: atTree, spots: (x, d) => [x - d * 32, x - d * 66],
+    beat: async (C, M, at) => { M.forEach((m) => C.pose(m.a, STAND, at.d)); if (!(await C.wait(1400))) return false; C.pose(M[0].a, REACH, at.d); if (!(await C.wait(1600))) return false; C.pose(M[0].a, STAND); return C.wait(1500); },
   }),
   pies: (run, ctx, p, sc) => {
     setThing(run, "table", 0);
-    return visit(run, ctx, p, {
-      cast: [["grown", "pies"], ["child"]], decor: sc.table, spots: ends,
-      beat: async (C, M, at) => { setDown(C, M[0], at, "grown", 3, run); sit(C, M, at); return C.wait(3500); },
+    return indoors(run, ctx, p, {
+      busy: true, cast: [["child"], ["grown", "pies"]], decor: sc.table, plan: atTable, spots: ends,
+      beat: async (C, M, at) => { if (!(await C.wait(400))) return false; setDown(C, M[1], at, "grown", 3, run); sit(C, M, at); return C.wait(4000); },
     });
   },
   hang: (run, ctx, p, sc) => {
     setThing(run, "hearth", 0);
-    return visit(run, ctx, p, {
-      side: 1, cast: [["child", "sock"], ["grown"]], decor: sc.hearth, spots: (x, d, box) => { const n = box ? x - box.w / 2 : x; return [n - 6, n - 38]; },
+    return indoors(run, ctx, p, {
+      side: 1, busy: true, speed: 46, cast: [["child", "sock"], ["grown"]], decor: sc.hearth, plan: atStocking, spots: (x) => [x - 8, x - 44],
       beat: async (C, M, at) => {
-        const a = M[0].a;
-        C.pose(a, REACH, 1);
+        const a = M[0].a, lift = () => { propDrop(a); return run.wear(a.el, sprites().sock, HUNG[0], HUNG[1], "prop"); };
         C.swap(a, sprites().child);
-        if (!(await C.wait(900))) return false;
-        propDrop(a);
-        if (at.met) setThing(run, "hearth", 1);
         C.pose(a, REACH, 1);
-        if (!(await C.wait(1200))) return false;
-        C.pose(a, STAND, 1);
-        return C.wait(1200);
+        lift();
+        if (!(await C.wait(900))) return false;
+        if (at.met) { propDrop(a); setThing(run, "hearth", 1, false); }
+        if (!(await C.wait(1000))) return false;
+        if (at.met) C.pose(a, STAND, 1);
+        else { propDrop(a); C.swap(a, sprites().childCarry); run.wear(a.el, sprites().sock, HOLD.sock[0], HOLD.sock[1], "prop"); C.pose(a, STAND, 1); }
+        return C.wait(2200);
       },
     });
   },
-  // Father Christmas comes by himself, in the weather, and fills the stocking
+  // Father Christmas comes by himself, in the weather, and fills the stocking;
+  // with no fireplace to come to he stops to look about, and walks on
   visit: (run, ctx, p, sc) => {
     setThing(run, "hearth", 1);
     return visit(run, ctx, p, {
-      side: 1, outdoor: true, speed: 46, cast: [["father"]], decor: sc.hearth, spots: (x, d, box) => [(box ? x - box.w / 2 : x) - 9],
+      side: 1, speed: 46, cast: [["father"]], decor: sc.hearth, spots: (x, d, t) => [t ? t.l - 11 : x],
       beat: async (C, M, at) => {
         const a = M[0].a;
+        if (!at.met) return C.wait(1800);
         if (!(await C.wait(500))) return false;
         const wet = LOOKS.of(ctx).acc === "umbrella";
         if (wet) C.swap(a, sprites().father); // the umbrella is put away: the arm comes down
         C.pose(a, 7, 1);
-        const toy = run.wear(a.el, sprites().toy, 30, 22, "toy");
+        const toy = run.wear(a.el, sprites().toy, 30, 14, "toy");
         if (!(await C.wait(1300))) return false;
         toy.remove();
-        if (at.met) setThing(run, "hearth", 2);
+        setThing(run, "hearth", 2, false);
         if (!(await C.wait(900))) return false;
         C.pose(a, STAND, 1);
         if (!(await C.wait(1400))) return false;
@@ -389,63 +454,68 @@ const SCENES = {
       },
     });
   },
-  stocking: (run, ctx, p, sc) => visit(run, ctx, p, {
-    side: 1, cast: [["child"], ["grown"]], decor: sc.hearth, spots: (x, d, box) => { const n = box ? x - box.w / 2 : x; return [n - 6, n - 40]; },
-    beat: async (C, M) => {
-      const a = M[0].a;
-      C.pose(a, REACH, 1);
-      if (!(await C.wait(1200))) return false;
-      const toy = run.wear(a.el, sprites().toy, HELD_UP[0], HELD_UP[1], "prop");
-      if (!(await C.wait(2000))) return false;
-      toy.remove();
-      C.swap(a, sprites().childCarry);
-      run.wear(a.el, sprites().toy, HOLD.toy[0], HOLD.toy[1], "prop");
-      C.pose(a, STAND, 1);
-      return C.wait(500);
-    },
-  }),
+  stocking: (run, ctx, p, sc) => {
+    setThing(run, "hearth", 2);
+    return indoors(run, ctx, p, {
+      side: 1, busy: true, cast: [["child"], ["grown"]], decor: sc.hearth, plan: atStocking, spots: (x) => [x - 8, x - 44],
+      beat: async (C, M, at) => {
+        const a = M[0].a;
+        C.pose(a, REACH, 1);
+        if (!(await C.wait(1200))) return false;
+        const toy = run.wear(a.el, sprites().toy, HELD_UP[0], HELD_UP[1], "prop");
+        if (at.met) setThing(run, "hearth", 3, false);
+        if (!(await C.wait(2000))) return false;
+        toy.remove();
+        C.swap(a, sprites().childCarry);
+        run.wear(a.el, sprites().toy, HOLD.toy[0], HOLD.toy[1], "prop");
+        C.pose(a, STAND, 1);
+        return C.wait(1800);
+      },
+    });
+  },
   cracker: (run, ctx, p, sc) => {
     setThing(run, "table", 1);
-    return visit(run, ctx, p, {
-      cast: [["child"], ["grown"]], decor: sc.table, spots: ends,
+    return indoors(run, ctx, p, {
+      busy: true, cast: [["child"], ["grown"]], decor: sc.table, plan: atTable, spots: ends,
       beat: async (C, M, at) => {
         sit(C, M, at);
-        if (!(await C.wait(700))) return false;
+        if (!(await C.wait(1300))) return false;
         if (!(await crack(run, C, M, at, 0, M[0], true))) return false;
-        if (!(await C.wait(700))) return false;
+        if (!(await C.wait(900))) return false;
         if (!(await crack(run, C, M, at, 1, M[1], false))) return false;
-        return C.wait(3000);
+        if (!(await C.wait(3000))) return false;
+        run.stage.querySelectorAll("[data-left]").forEach((e) => e.remove()); // picked up
+        return true;
       },
     });
   },
   pudding: (run, ctx, p, sc) => {
     setThing(run, "table", 0);
-    return visit(run, ctx, p, {
-      speed: 50, gap: 60, cast: [["child"], ["grown", "pudding"]], decor: sc.table, spots: ends,
+    return indoors(run, ctx, p, {
+      busy: true, speed: 46, gap: 60, cast: [["child"], ["grown", "pudding"]], decor: sc.table, plan: atTable, spots: ends,
       beat: async (C, M, at) => {
-        const [child, grown] = M;
-        sit(C, [child], at);
+        sit(C, [M[0]], at);
         if (!(await C.wait(600))) return false;
-        setDown(C, grown, at, "grownCrown", 2, run);
+        setDown(C, M[1], at, "grownCrown", 2, run);
         sit(C, M, at);
-        return C.wait(5000);
+        return C.wait(5500);
       },
     });
   },
-  evening: (run, ctx, p, sc) => visit(run, ctx, p, {
-    cast: [["child"], ["grown"]], decor: sc.table, spots: ends,
+  evening: (run, ctx, p, sc) => indoors(run, ctx, p, {
+    cast: [["child"], ["grown"]], decor: sc.table, plan: atTable, spots: ends,
     beat: async (C, M, at) => { sit(C, M, at); if (!(await C.wait(3000))) return false; C.pose(M[0].a, at.met ? PULL : REACH); if (!(await C.wait(1500))) return false; sit(C, M, at); return C.wait(3000); },
   }),
   leftovers: (run, ctx, p, sc) => {
     setThing(run, "table", 0);
-    return visit(run, ctx, p, {
-      speed: 40, cast: [["grown", "leftovers"], ["child"]], decor: sc.table, spots: ends,
-      beat: async (C, M, at) => { setDown(C, M[0], at, "grownAskew", 4, run); sit(C, M, at); return C.wait(6000); },
+    return indoors(run, ctx, p, {
+      busy: true, speed: 40, cast: [["child"], ["grown", "leftovers"]], decor: sc.table, plan: atTable, spots: ends,
+      beat: async (C, M, at) => { if (!(await C.wait(500))) return false; setDown(C, M[1], at, "grownAskew", 4, run); sit(C, M, at); return C.wait(6000); },
     });
   },
   // a slow walk in the real weather, with a stop to look about
   walk: (run, ctx, p) => visit(run, ctx, p, {
-    outdoor: true, speed: 40, cast: [["grown"], ["child"]], decor: null,
+    speed: 40, cast: [["grown"], ["child"]], decor: null,
     spots: (x, d) => [x + d * 16, x - d * 16],
     beat: async (C, M, at) => { M.forEach((m) => C.pose(m.a, STAND, at.d)); if (!(await C.wait(900))) return false; C.pose(M[1].a, REACH, at.d); return C.wait(1500); },
   }),
@@ -478,5 +548,5 @@ defineSeason({
     actor: { name: "the child", select: '[data-sf-actor="child"]' },
     decor: { name: "the dinner table", id: "table", min: 1 },
   },
-  internals: { ART, XG_PAL, XG_TREE, PEOPLE, FATHER, TABLE, HEARTHS, CRACKER, PUDDING, STAND, SIT, PULL, REACH, HAND, person, father, plan, sprites },
+  internals: { ART, XG_PAL, XG_TREE, PEOPLE, FATHER, TABLE, HEARTHS, CRACKER, PUDDING, STAND, SIT, PULL, REACH, TUG, HAND, atTable, atStocking, atTree, person, father, plan, BY, BY2, EDGE, sprites },
 });

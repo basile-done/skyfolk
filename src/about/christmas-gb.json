@@ -48,12 +48,12 @@
     }
   ],
   "scenes": {
-    "tree": "A grown-up and a child walk over the cards and stop by a decorated Christmas tree, which stands indoors; its small lights glow from dusk. In Victorian times trees carried candles and trinkets, according to one source. The show puts nothing on top, as none is recorded for Britain.",
+    "tree": "A child and a grown-up come up to a decorated Christmas tree, which stands indoors; its small lights glow from dusk. In Victorian times trees carried candles and trinkets, according to one source. The show puts nothing on top: the pages read do not say what goes there in Britain.",
     "pies": "A plate of mince pies is carried to the table and set down. Mince pies, small covered pies, are eaten through the Christmas season, according to one source; bringing them out on the afternoon of the 24th is the show's own choice.",
     "hang": "A child carries a long stocking to the fireplace and hangs it there. On Christmas Eve children hang up a stocking by the fireplace for Father Christmas to fill with small presents overnight. The hearth is cold in the show.",
     "visit": "Father Christmas, an old bearded man in a long robe trimmed with white fur, a ring of holly on his head and a staff in his hand, walks to the fireplace, fills the stocking and goes. His gown is red in modern pictures and other colours in older ones; the show draws it green.",
     "stocking": "The child takes a small present out of the full stocking while a grown-up looks on. The stocking hung on Christmas Eve is found filled; Father Christmas is said to have filled it in the night.",
-    "cracker": "Two sit at the dinner table and pull a cracker between them, a paper tube twisted at both ends, until it comes apart. A paper crown, a small gift and a slip with a joke are inside; crowns, a little too big or too small, are worn through the meal. The first crackers were made by a London sweet-maker in 1847. On the table is roast turkey with potatoes and sprouts.",
+    "cracker": "Two sit at the dinner table and pull a cracker between them, a paper tube twisted at both ends, until it comes apart. A paper crown, a small gift and a slip with a joke are inside; crowns, a little too big or too small, are worn through the meal. The first crackers were made by a London sweet-maker in 1847. On the table is roast turkey with potatoes and sprouts; where no card is wide enough for it, the two stand at the bottom of the screen.",
     "pudding": "A round dark pudding with a sprig of holly on top is carried to the table with a low blue flame round it. By custom it is made weeks ahead, warmed on the day, doused in brandy and lit. One source says the holly stands for the crown of thorns.",
     "evening": "The two sit on at the table in their paper crowns, a plate of mince pies between them. A quiet end to Christmas Day; the scene is the show's own.",
     "leftovers": "A slow day with the paper crowns askew: a plate of leftovers is carried to the table and the two sit down to it. Boxing Day, the 26th, is a public holiday; the leftovers and the crowns still on are the show's own.",
@@ -62,7 +62,7 @@
   "weather": {
     "rain": "In rain Father Christmas, and the two on their Boxing Day walk, carry umbrellas.",
     "storm": "In a storm Father Christmas, and the two on their walk, hurry under umbrellas.",
-    "snow": "In snowfall there is snow on the tree, on Father Christmas and on the two on their walk.",
+    "snow": "In snowfall there is snow on Father Christmas and on the two on their Boxing Day walk.",
     "fog": "In fog the tree's lights are lit, and a warm glow goes with Father Christmas and with the two on their walk.",
     "freezing": "When it is freezing you can see breath on the Boxing Day walk and as Father Christmas comes, and a grown figure may slip on the ice."
   },
@@ -96,6 +96,11 @@
       "publisher": "English Heritage",
       "title": "Victorian Christmas Traditions",
       "url": "https://www.english-heritage.org.uk/christmas/victorian-christmas-traditions/"
+    },
+    {
+      "publisher": "English Heritage",
+      "title": "Christmas crafts and traditions",
+      "url": "https://www.english-heritage.org.uk/christmas/christmas-traditions"
     },
     {
       "publisher": "Wikipedia",

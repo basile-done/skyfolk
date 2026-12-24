@@ -1,7 +1,7 @@
 // Christmas in the United Kingdom: the window on the calendar (the Eve, then
-// 25 and 26 Dec), the scene each part and phase plays, and the sprite and
-// content rules (hands level across the table, Father Christmas's long gown,
-// nothing that moves in the pudding's flame).
+// 25 and 26 Dec), the scene each part and phase plays, where the figures stand
+// on cards of every width, and the sprite and content rules (hands level
+// across the table, what lies on it, Father Christmas's long gown).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
@@ -50,12 +50,68 @@ describe("christmas-gb: the scene per part and phase", () => {
   });
 });
 
+// Every card from the narrowest that holds the thing to 700 px, the thing anywhere on it.
+function* cards(w, room = (width) => 0) {
+  for (let width = w + 2 * I.EDGE; width <= 700; width += width < 260 ? 3 : 40) {
+    const lo = 20 + I.EDGE + room(width), hi = 20 + width - I.EDGE - w + room(0);
+    for (let k = 0; k <= 4; k++) if (hi >= lo) { const l = lo + ((hi - lo) * k) / 4; yield { t: { l, r: l + w }, L: { x0: 20 + 18, x1: 20 + width - 18 }, width }; }
+  }
+}
+describe("christmas-gb: where they stand, cards of 98 to 700 px", () => {
+  test("the table: one at each end, and what is carried is walked in 56 px or more", () => {
+    let n = 0;
+    for (const { t, L, width } of cards(92)) {
+      const g = I.atTable(t, L), mid = (t.l + t.r) / 2;
+      assert.deepEqual([...g.x].sort((a, b) => a - b), [mid - 28, mid + 28], `card ${width}`);
+      const from = g.door < 0 ? L.x0 : L.x1;
+      assert.ok(Math.abs(g.x[1] - from) >= 56, `card ${width}: the carrier walks ${Math.abs(g.x[1] - from)} px`);
+      assert.ok((g.x[1] - from) * g.door < 0, `card ${width}: in from the door`);
+      n++;
+    }
+    assert.ok(n > 200, "cards tried");
+  });
+  test("the stocking: nobody in front of it, the two apart and on the card", () => {
+    const W = 48;
+    let alone = 0, two = 0;
+    for (let width = W + I.BY + 2 * I.EDGE; width <= 700; width += 3) {
+      const dx = width >= W + I.BY2 + 2 * I.EDGE ? I.BY2 : I.BY;
+      for (const l of [20 + I.EDGE + dx, 20 + width - I.EDGE - W]) { // the fireplace as far left and as far right as it goes
+        const L = { x0: 38, x1: 20 + width - 18 }, { x } = I.atStocking({ l, r: l + W }, L);
+        assert.ok(x[0] + 12 <= l + 4, `card ${width}: the first stands clear of the stocking`);
+        assert.ok(x[0] - 16 >= 20, `card ${width}: on the card`);
+        if (x[1] == null) { alone++; continue; }
+        two++;
+        assert.ok(x[0] - x[1] >= 32 && x[1] >= L.x0, `card ${width}: apart, both on the card`);
+      }
+    }
+    assert.ok(alone && two, "both cases met");
+  });
+  test("the tree: both beside it, or the child alone", () => {
+    const g = I.atTree({ l: 200, r: 240 }, { x0: 30, x1: 260 });
+    assert.deepEqual([g.door, ...g.x], [-1, 188, 154]);
+    assert.deepEqual(I.atTree({ l: 80, r: 120 }, { x0: 38, x1: 130 }).x, [68, null]);
+  });
+});
+
 describe("christmas-gb: the pictures", () => {
   test("every frame of a figure has one size; both hold their end of the cracker at one height", () => {
     for (const [name, frames] of [...Object.entries(PEOPLE), ["father", FATHER], ["table", TABLE], ["hearth", HEARTHS], ["cracker", CRACKER]]) {
       for (const f of frames) assert.deepEqual([f.length, ...new Set(f.map((r) => r.length))], [frames[0].length, frames[0][0].length], name);
     }
     for (const who of ["grown", "child", "childCrown"]) assert.equal(PEOPLE[who][PULL][HAND[1]][HAND[0]], "s", who);
+  });
+  test("the hand on the cracker is under both chins", () => {
+    for (const who of ["grown", "child", "childCrown"]) {
+      const f = PEOPLE[who][PULL], face = f.map((r, y) => (r.slice(3, 9).includes("s") ? y : -1));
+      assert.ok(Math.max(...face) < HAND[1], `${who}: chin at row ${Math.max(...face)}`);
+    }
+  });
+  test("on the table: turkey, potatoes and sprouts; the toy and the slip only after the crackers; blue flame along the pudding's plate", () => {
+    const n = (f, ch) => TABLE[f].join("").split(ch).length - 1;
+    for (const f of [1, 5]) assert.ok(n(f, "x") > 20 && n(f, "f") >= 4 && n(f, "7") >= 8, `frame ${f}`);
+    assert.deepEqual([0, 1, 2, 3, 4].map((f) => n(f, "8")), [0, 0, 0, 0, 0]);
+    assert.ok(n(5, "8") >= 8 && n(5, "u") >= 4, "the slip and the toy lie on the cloth");
+    assert.ok(I.PUDDING.at(-2).split("").filter((ch) => ch === "4" || ch === "5").length >= 10);
   });
   test("every ink is in the palette", () => {
     for (const [name, a] of Object.entries(I.ART)) {
