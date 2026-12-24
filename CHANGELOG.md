@@ -9,8 +9,8 @@ Eighteen more shows for the United States calendar (#86):
   in by a doorstep at dusk), **Mother's Day** (the second Sunday of May: a
   folded card and a single pink carnation, the family meal, a grown child
   arriving with flowers), **Memorial Day** (the last Monday of May: the
-  flag at half-staff until noon, small flags, flowers and a poppy at the
-  graves, a moment of quiet) and **Juneteenth** (19 June: a quiet visit to
+  flag at half-staff until noon, then raised to the top, small flags,
+  flowers and a poppy at the graves, a moment of quiet) and **Juneteenth** (19 June: a quiet visit to
   the graves, the cookout and the red table, a reading at dusk).
 - Regional: **Patriots' Day** (Massachusetts and Maine; two lanterns in
   the steeple on the eve, the town green before sunrise, a fife and drum
@@ -30,7 +30,8 @@ Eighteen more shows for the United States calendar (#86):
   small fireworks), **Slaviq** (Alaska; 7 to 9 January: carollers follow a
   spinning star from house to house), **Kwanzaa** (African American
   communities; 26 December to 1 January: one more candle lit each evening,
-  the feast on the 31st) and **Eid al-Fitr** (Muslim communities; 1 Shawwal:
+  black first, then red and green in turn from the middle out, the feast on
+  the 31st) and **Eid al-Fitr** (Muslim communities; 1 Shawwal:
   new clothes, visits, sugared cookies, a balloon fair).
 - Regional, on dates of their own: **Diwali** (Indian and South Asian
   American communities; the new-moon night by New Delhi's almanac date,
@@ -41,14 +42,12 @@ Eighteen more shows for the United States calendar (#86):
 - **Arbor Day gives way to Greek Easter's Good Friday:** when the last
   Friday of April is Orthodox Good Friday (2027, 2030), Arbor Day plays a
   week earlier.
-- **Kwanzaa** lights the red and green candles in turn from the middle
-  out, as its research gives it.
-- **Memorial Day:** a page opened in the hour after solar noon shows the
-  flag at the top from the first moment, no longer at half-staff first.
-- **Boys' Day:** in rain the umbrella's shaft ends at the chest of every
-  figure; on the boys it ran down to their legs.
-- **Pączki Day:** two details that rest on one source each are now worded
-  so in "About today".
+- **Date rules may declare the years they cover:** Diwali's date rule
+  (`DATE.diwali`) covers the years of its table, 1990 to 2100, and the
+  show checks are made over those years.
+- **Geißbockversteigerung:** at dawn the last one to walk off is off the
+  screen before he is taken away; at a low frame rate he could vanish
+  while still in view.
 - Manual install: eighteen new show files and their about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each). Copy every
   `.js` file of the release, as always.
