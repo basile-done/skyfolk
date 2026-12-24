@@ -89,6 +89,66 @@ describe("stations and places", () => {
   });
 });
 
+describe("the games' places", () => {
+  // the CSS px a frame's pixels of the given letters cover, for a figure centred at c facing d (one art pixel is 2 px, the outline adds one each side)
+  const span = (rows, c, d, re = /[^.]/) => {
+    const w = rows[0].length, xs = [];
+    for (const r of rows) [...r].forEach((ch, i) => { if (re.test(ch)) xs.push(d > 0 ? i : w - 1 - i); });
+    const l = c - (w + 2), lo = Math.min(...xs), hi = Math.max(...xs);
+    return [l + 2 * lo + 2, l + 2 * hi + 4];
+  };
+  const overlap = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
+  test("the dooker's bent head is over the basin and its feet beside it, on either side; the minder stands off the basin and the dooker", () => {
+    const B = I.ART.basin.frames[3], kid = I.ART.kid.frames, w = I.BOX.basin.w;
+    for (const x of [100, 300]) for (const s of [1, -1]) {
+      const [kx, ax] = I.dookAt(x, w, s), d = -s;
+      const water = [x + 2, x + 2 + 2 * B[0].length], bottom = span([B[9]], x + B[0].length + 2, 1);
+      const head = span(kid[I.FR.bent].slice(4, 8), kx, d, /[bsk]/), feet = span([kid[I.FR.bent][15]], kx, d);
+      assert.ok(overlap(head, water) >= 2, `side ${s}: head ${head} over the water ${water}`);
+      assert.ok(overlap(feet, bottom) <= 0, `side ${s}: feet ${feet} off the basin ${bottom}`);
+      assert.ok(Math.abs(ax - kx) >= 28 && overlap([ax - 12, ax + 12], [x, x + w]) <= 0, `side ${s}: the minder at ${ax}`);
+    }
+  });
+  test("the biters stand between the strings, each facing its scone, its mouth at the scone's edge and not through it", () => {
+    const x = 100, at = I.biteAt(x), sw = I.ART.scone.frames[0][0].length * 2 + 4;
+    const strings = I.SCONE_AT.map((col) => x + 2 * col + 2);
+    at.forEach(([c, d], i) => {
+      assert.ok(c > strings[0] && c < strings[1], `biter ${i} at ${c}, strings ${strings}`);
+      assert.equal(d, i ? 1 : -1, "faces its own scone");
+      const scone = [strings[i] - sw / 2 + 1, strings[i] + sw / 2 + 1], face = span(I.ART.kid.frames[5].slice(2, 6), c, d, /[s]/);
+      const o = overlap(face, scone);
+      assert.ok(o >= -2 && o <= 6, `biter ${i}: face ${face}, scone ${scone}`);
+    });
+    assert.ok(Math.abs(at[1][0] - at[0][0]) >= 28, "apart");
+  });
+});
+
+describe("the knife and the snow", () => {
+  const px = (rows, x0, y0, re) => rows.flatMap((r, y) => [...r].flatMap((ch, x) => (re.test(ch) ? [[x0 + 2 * x + 2, y0 + 2 * y + 2]] : [])));
+  const gap = (A, B) => Math.min(...A.flatMap(([ax, ay]) => B.map(([bx, by]) => Math.max(Math.abs(ax - bx), Math.abs(ay - by)) - 2)));
+  test("the carver holds the knife by its handle at the hand, the blade pointing away, in both strokes", () => {
+    const knife = I.ART.knife.frames[0];
+    for (const f of [I.FR.out, I.FR.low]) {
+      const [x0, y0] = I.GRIP[f], rows = I.ART.adult.frames[f];
+      const hand = px(rows.slice(7), 0, 14, /s/).filter(([x]) => x >= 20);
+      const handle = px(knife, x0, y0, /a/), blade = px(knife, x0, y0, /n/);
+      assert.ok(hand.length && gap(handle, hand) <= 2, `frame ${f}: the handle at the hand`);
+      assert.ok(gap(blade, hand) > gap(handle, hand) + 2, `frame ${f}: the blade away from the hand`);
+    }
+  });
+  test("the knife lies on the step by the turnip, on the carver's side, its handle towards the carver; it lies there only by day", () => {
+    const nw = 36, kw = 14, w = I.BOX.door.w;
+    assert.equal(I.knifeAt(1, w - nw, nw, kw) + kw, w);
+    assert.equal(I.knifeAt(-1, 0, nw, kw), 0);
+  });
+  test("snow on the roof is two pixels deep, under the roof's outline", () => {
+    const snow = I.roofSnow(I.HOUSE[0]);
+    const cols = (y) => [...snow[y]].filter((c) => c === "n").length;
+    assert.equal(cols(0), 0, "the outline row stays");
+    assert.ok(cols(1) >= 14 && cols(2) >= 14, `${cols(1)} and ${cols(2)}`);
+  });
+});
+
 describe("the sprites", () => {
   test("three guisers and a child of one size, ten and nine frames; no slip frame is used", () => {
     for (const id of I.GUISERS) assert.equal(I.ART[id].frames.length, 10, id);
@@ -96,7 +156,11 @@ describe("the sprites", () => {
     assert.equal(I.ART.adult.frames.length, 9);
     assert.equal(I.FR.slip, undefined);
   });
-  test("the masks and the sheet show card and cloth where a face would be, no skin and no paint", () => {
+  test("the four children of the afternoon (watcher, dooker, two biters) each have a colouring of their own", () => {
+    const look = (id) => I.ART[id].frames[5].join("");
+    assert.equal(new Set(["kidC", "kidD", "kid", "kidB"].map(look)).size, 4);
+  });
+  test("the masks and the sheet show card and cloth where a face would be, and a hand at most", () => {
     for (const id of I.GUISERS) for (const f of I.ART[id].frames) for (const row of f.slice(0, 6)) {
       assert.ok(!/[rdbuvgeo]/.test(row), `${id}: ${row}`);
       assert.ok((row.match(/[s12]/g) || []).length <= 1, `${id}: a hand at most, ${row}`);

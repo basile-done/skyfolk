@@ -120,7 +120,7 @@ function neepFrame(k) {
 }
 const NEEP = [0, 1, 2, 3].map(neepFrame);
 const HANDLAMP = [["..k..", ".mmm.", "tYtYt", "ttYtt", ".ttt."]];
-const KNIFE = [["....a", "nnnaa"]];
+const KNIFE = [["a....", "aannn"]]; // the handle on the left, at the hand; the blade points ahead
 const SACK = [[".aa..", "llll.", "lllll", "lllll", ".lll."]];
 const APPLE = [[".a.", "rrr", "rrr"], [".a.", "eee", "eee"]];
 const SWEET = [["q.Y.q", ".YYY."], ["..a..", ".rrr."], [".yyy.", ".yyy."]]; // a wrapped sweet, an apple, a coin
@@ -179,7 +179,17 @@ function houseFrame(f, lit) {
   return out(g);
 }
 const HOUSE = [0, 1, 2, 3, 4].map((f) => houseFrame(f, false)), HOUSE_LIT = [0, 1, 2, 3, 4].map((f) => houseFrame(f, true));
-const HOUSE_SNOW = [snowTop([HOUSE[0]], { maxRow: 6 })[0]];
+// Snow two pixels deep on the roof, under the house's outline (on the ringed grid, as snowTop draws).
+function roofSnow(f) {
+  const g = Array.from({ length: f.length + 2 }, () => Array(f[0].length + 2).fill("."));
+  for (let x = 0; x < f[0].length; x++) {
+    let y = 0;
+    while (y < 5 && f[y][x] === ".") y++;
+    for (let d = 0; d < 2; d++) if (y + d < 5 && f[y + d][x] !== ".") g[y + d + 1][x + 1] = "n";
+  }
+  return g.map((r) => r.join(""));
+}
+const HOUSE_SNOW = [roofSnow(HOUSE[0])];
 
 const art = (frames, o = {}) => ({ frames, pal: HG_PAL, ...o });
 const flat = { ring: false };
@@ -187,6 +197,8 @@ const ART = {
   ...Object.fromEntries(GUISERS.flatMap((id) => [[id, art(guiserFrames(COSTUMES[id]))], [`${id}Snow`, art(snowOf(guiserFrames(COSTUMES[id])), flat)]])),
   kid: art(KID), kidSnow: art(snowOf(KID), flat),
   kidB: art(KID.map((f) => f.map((r) => r.replace(/s/g, "1").replace(/y/g, "j")))), kidBSnow: art(snowOf(KID), flat),
+  kidC: art(KID.map((f) => f.map((r) => r.replace(/s/g, "2").replace(/y/g, "x").replace(/b/g, "a")))), kidCSnow: art(snowOf(KID), flat),
+  kidD: art(KID.map((f) => f.map((r) => r.replace(/y/g, "q").replace(/b/g, "o")))), kidDSnow: art(snowOf(KID), flat),
   adult: art(ADULT), adultSnow: art(snowOf(ADULT), flat), other: art(OTHER),
   neep: art(NEEP), handlamp: art(HANDLAMP), knife: art(KNIFE), sack: art(SACK), apple: art(APPLE), sweet: art(SWEET), note: art(NOTE, flat),
   basin: art(BASIN), posts: art(POSTS), scone: art(SCONE), house: art(HOUSE), houseLit: art(HOUSE_LIT), houseSnow: art(HOUSE_SNOW, flat),
@@ -209,7 +221,7 @@ function plan(ctx, st = {}) {
     scene: SCENES[ci], ci, neep, apples, scone,
     stations: ci < 2 ? ["door", "basin"] : ["door", "basin", "scones"],
     lit: ci >= 4 || ctx.family === "fog", ajar: ctx.band === "hot", cold: ctx.band === "freezing" || ctx.band === "cold",
-    hurry: WILD(ctx.family), wind: windOf(ctx), snow: ctx.family === "snow",
+    hurry: WILD(ctx.family), wind: windOf(ctx),
   };
 }
 // Which stations stand, on n cards (turn: the sequence's number): the
@@ -235,6 +247,14 @@ const narrowest = (k) => BOX[k].w + NEED[k] + 12;
 const sideOf = (x, w, l, r) => (r - (x + w) >= x - l ? 1 : -1);
 // The centres of n figures standing on side s of a box, the first nearest it.
 const places = (x, w, s, n, o = {}) => Array.from({ length: n }, (_, i) => (s > 0 ? x + w : x) + s * ((o.first != null ? o.first : 4 + 14) + i * (o.step || 30)));
+// At the basin: the dooker's centre 4 px off its box, so the bent head is over
+// the water and the feet beside it, and the minder behind: [dooker, minder].
+const dookAt = (x, w, s) => { const kx = places(x, w, s, 1, { first: 4 })[0]; return [kx, kx + s * (HALF.child + GAP + HALF.adult)]; };
+// Under the frame: a biter 15 px inside each string, facing its scone, the
+// mouth at the scone's edge: [centre, facing] per scone.
+const biteAt = (x) => SCONE_AT.map((col, i) => [x + 2 * col + 2 + (i ? -15 : 15), i ? 1 : -1]);
+// The knife laid on the step: in the empty corner under the turnip on the callers' side.
+const knifeAt = (s, nx, nw, kw) => (s > 0 ? nx + nw - kw : nx);
 
 // ---- the stations
 const IDS = { door: "hg-door", basin: "hg-basin", scones: "hg-scones" };
@@ -255,9 +275,12 @@ function stationHtml(kind, v, s, snow, ctx) {
   let html = frameHtml(sp, v.door, hx, h - sp.h, { attrs: "data-house", flip: s < 0 });
   if (snow) html += frameHtml(S.houseSnow, 0, hx, h - sp.h, { attrs: "data-snow", flip: s < 0 });
   if (v.neep === 3) html += steadyGlowHtml(ctx && ctx.family === "fog" ? 60 : 46, nx + 18, h - 16, { opacity: 0.55 });
-  return html + frameHtml(S.neep, v.neep, nx, h - S.neep.h, { attrs: "data-neep" });
+  html += frameHtml(S.neep, v.neep, nx, h - S.neep.h, { attrs: "data-neep" });
+  // the knife lies with its handle towards the carver
+  if (v.knife) html += frameHtml(S.knife, 0, knifeAt(s, nx, S.neep.w, S.knife.w), h - S.knife.h, { attrs: "data-knife", flip: s > 0 });
+  return html;
 }
-const valuesOf = (p, door) => ({ apples: p.apples, scone: p.scone, neep: p.neep, lit: p.lit, door });
+const valuesOf = (p, door) => ({ apples: p.apples, scone: p.scone, neep: p.neep, lit: p.lit, door, knife: p.ci === 2 || p.ci === 3 });
 const cardsFor = (run) => upperCards(DECOR.forDecor(run.owner), narrowest("basin"), 0.85).filter((c) => c.room >= BOX.door.h);
 // The cards of the standing stations: the doorstep keeps the widest it needs.
 function cardsOf(run, kinds) {
@@ -319,7 +342,7 @@ function onStage(run, k, v, ctx) {
 }
 
 // ---- the figures
-const UMB = { sheet: [8, -16], coat: [8, -16], blanket: [8, -16], adult: [6, -16], other: [6, -16], kid: [6, -16], kidB: [6, -16] };
+const UMB = { sheet: [8, -16], coat: [8, -16], blanket: [8, -16], adult: [6, -16], other: [6, -16], kid: [6, -16], kidB: [6, -16], kidC: [6, -16], kidD: [6, -16] };
 function figure(X, kind, name, look) {
   const { C, S, run } = X;
   return C.actor(S[kind], name, {
@@ -338,19 +361,24 @@ async function comeIn(C, a, x, y, d) {
 const vanish = (C, a) => $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], 500));
 const mark = (X, k, v) => diaryMark(X.D, k, v);
 
-// The knife: in the hand for the cut, put down after it.
+// The knife: taken up from the step by the handle, held for both strokes of a
+// cut (the hand of frame out, then low), and laid on the step again after it.
+const GRIP = { [FR.out]: [24, 16], [FR.low]: [24, 22] }; // the knife's outline on the body's, the handle at the hand
 async function cut(X, W, a) {
   const { C, run } = X;
-  run.wear(a.el, X.S.knife, 22, 16, "knife");
-  C.pose(a, FR.out, a.d);
-  await $(C.wait(350));
-  propDrop(a, "knife");
-  run.wear(a.el, X.S.knife, 22, 24, "knife");
   C.pose(a, FR.low, a.d);
+  await $(C.wait(300));
+  W.set({ knife: false });
+  const k = run.wear(a.el, X.S.knife, ...GRIP[FR.low], "knife");
+  const hold = (f) => { C.pose(a, f, a.d); k.style.left = `${GRIP[f][0]}px`; k.style.top = `${GRIP[f][1]}px`; };
+  hold(FR.out);
   await $(C.wait(350));
+  hold(FR.low);
   const nx = W.x + (W.s > 0 ? W.w - 18 : 18);
   puff(run, nx, W.y - 26, { n: 3, spread: 8, colour: "#e8d8aa", ms: 500 });
+  await $(C.wait(550));
   propDrop(a, "knife");
+  W.set({ knife: true });
   C.pose(a, FR.stand, a.d);
   await $(C.wait(300));
 }
@@ -390,7 +418,7 @@ async function fill(X, W) {
 }
 // Morning and afternoon at the step: the grown-up with the knife, the child watching.
 async function carve(X, W) {
-  const { C, S } = X, a = figure(X, "adult", "carver", X.look), k = figure(X, "kid", "watcher", X.look);
+  const { C, S } = X, a = figure(X, "adult", "carver", X.look), k = figure(X, "kidC", "watcher", X.look);
   const [ax] = places(W.x, W.w, W.s, 1), kx = ax + W.s * (HALF.adult + 10 + HALF.child);
   await comeIn(C, a, ax, W.y, -W.s);
   await comeIn(C, k, kx, W.y, -W.s);
@@ -414,8 +442,8 @@ async function hang(X, W) {
 }
 // The basin: a child bends, the head dips in for a moment and comes up with an apple; a grown-up watches.
 async function dook(X, W) {
-  const { C } = X, k = figure(X, "kid", "dooker", X.inLook), a = figure(X, "other", "minder", X.inLook);
-  const kx = places(W.x, W.w, W.s, 1, { first: 4 })[0], ax = kx + W.s * (HALF.child + GAP + HALF.adult);
+  const { C } = X, k = figure(X, "kidD", "dooker", X.inLook), a = figure(X, "other", "minder", X.inLook);
+  const [kx, ax] = dookAt(W.x, W.w, W.s);
   await comeIn(C, a, ax, W.y, -W.s);
   await comeIn(C, k, kx, W.y, -W.s);
   await $(C.wait(800));
@@ -434,9 +462,9 @@ async function dook(X, W) {
 // The scones: two children under them, hands behind their backs, jump and bite.
 async function bite(X, W) {
   // each stands on the inner side of its scone, the mouth at its edge, facing it
-  const { C, run } = X, x = SCONE_AT.map((col, i) => W.x + 2 * col + 2 + (i ? -15 : 15));
+  const { C } = X, at = biteAt(W.x);
   const order = W.s > 0 ? [1, 0] : [0, 1];
-  const kids = order.map((i, n) => ({ a: figure(X, n ? "kidB" : "kid", n ? "biter2" : "biter", X.inLook), x: x[i], d: i ? 1 : -1 }));
+  const kids = order.map((i, n) => ({ a: figure(X, n ? "kidB" : "kid", n ? "biter2" : "biter", X.inLook), x: at[i][0], d: at[i][1] }));
   for (const q of kids) await comeIn(C, q.a, q.x, W.y, q.d);
   for (let n = 0; n < kids.length; n++) {
     const q = kids[n];
@@ -545,7 +573,8 @@ async function play(run, ctx) {
   let stage = null;
   if (!Object.values(W).some(Boolean)) { stage = onStage(run, kinds[0], v, ctx); W[kinds[0]] = stage; }
   const list = Object.values(W).filter(Boolean);
-  const look = LOOKS.of(ctx), inLook = LOOKS.of(ctx, { indoor: true });
+  // the games on the screen's bottom edge are out of doors (docs/DECISIONS.md, "Indoors")
+  const look = LOOKS.of(ctx), inLook = stage ? look : LOOKS.of(ctx, { indoor: true });
   try {
     await castPass(run, { legs: stage ? null : list.map((w) => w.leg), speed: P.hurry ? 87 : 58, cycle: P.hurry ? 320 : 480, stand: FR.stand }, async (C) => {
       const X = { run, ctx, S, C, P, D, look, inLook };
@@ -572,8 +601,7 @@ async function play(run, ctx) {
 
 defineSeason({
   id: "halloween-gb",
-  name: "Hallowe'en",
-  aka: ["Halloween"],
+  name: "Halloween (United Kingdom)",
   since: "0.3.4",
   cultures: ["uk"],
   date: DATE.fixed(10, 31),
@@ -587,5 +615,5 @@ defineSeason({
     actor: { name: "the guiser in the sheet", select: '[data-sf-actor="sheet"]' },
     decor: { name: "the doorstep", id: "hg-door", min: 1 },
   },
-  internals: { ART, HG_PAL, sprites, PARTS, SCENES, TURNS, FR, BOX, NEED, GUISERS, narrowest, sideOf, places, standing, plan },
+  internals: { ART, HG_PAL, sprites, PARTS, SCENES, TURNS, FR, BOX, NEED, GUISERS, narrowest, sideOf, places, standing, plan, dookAt, biteAt, knifeAt, roofSnow, SCONE_AT, HALF, GRIP, HOUSE },
 });

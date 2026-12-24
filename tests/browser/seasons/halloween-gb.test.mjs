@@ -1,6 +1,6 @@
 // Halloween in Scotland on the mock dashboard: the turn at the door (performed
 // before anything is given), the turnip lantern, what stands and plays by day,
-// the small hours with no child, the weather, one column, and no cards.
+// the small hours with no child, the weather, and no cards.
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -50,7 +50,9 @@ describe("Halloween (Scotland)", () => {
 
   h.test("the afternoon: the face is cut with a knife, a child dooks for an apple, a scone is bitten", async (p) => {
     await install(p);
-    await until(p, () => __n('[data-look="knife"]') > 0, null, 30000);
+    // the knife is taken up from the step for a cut and laid there again after it
+    await until(p, () => __n('[data-look="knife"]') > 0 && __st("[data-knife]").length === 0, null, 30000);
+    await until(p, () => __n('[data-look="knife"]') === 0 && __st("[data-knife]").length === 1, null, 10000);
     await until(p, () => __seen("dooker").some((a) => __frame(a) === 7), null, 30000);
     await until(p, () => __n('[data-scone="bitten"]') > 0, null, 40000);
     await until(p, () => __part("neep") === 2, null, 40000);
