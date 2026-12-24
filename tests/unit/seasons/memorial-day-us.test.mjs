@@ -4,6 +4,7 @@
 // flag is independence-day-us's, never on the ground; nothing on a stone).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { T, card, only } from "../env.mjs";
 
 const ID = "memorial-day-us";
@@ -95,6 +96,13 @@ describe("the story", () => {
     }
     assert.deepEqual([...seen].sort(), ["flowers", "lower", "lowering", "pause", "raise", "tend", "visit"]);
   });
+  test("the about text says what follows the two scenes that play once in an afternoon", () => {
+    const about = JSON.parse(readFileSync(new URL(`../../../src/about/${ID}.json`, import.meta.url), "utf8"));
+    assert.equal(I.beatOf(ctx("afternoon", { noon: true }), { at: "top" }, true), "visit");
+    assert.match(about.scenes.raise, /visitors come to the graves one at a time until the hour is over/);
+    assert.equal(I.beatOf(ctx("afternoon"), { at: "top", paused: true }, true), "visit");
+    assert.match(about.scenes.pause, /For the rest of the afternoon visitors come/);
+  });
   test("what was laid stays: the graves are dressed one after another, one a window, and never emptied", () => {
     for (const [w, bare] of [[160, 1], [230, 1], [240, 2], [600, 2]]) {
       const L = I.layout(w), graves = Array.from({ length: L.stones }, (_, i) => i);
@@ -143,6 +151,28 @@ describe("the story", () => {
       }
       assert.ok(I.stickX(L, L.stones - 1) + 34 <= L.w, `${w}: the last stone is inside the box`);
     }
+  });
+  test("the card it stands on: the one the date knows while it fits, a blank spot for the whole scene first", () => {
+    const text = (l, r) => ({ l, r, t: 260, b: 290, k: 1 });
+    const card = (el, left, o = {}) => ({ el, left, top: 300, width: 300, height: 80, l: left, r: left + 300, room: 200, free: 200, ink: [], ...o });
+    const at = (cards, kept, rnd = 0) => { const p = I.placeOn(cards, kept, { rnd: () => rnd }); return p && [p.c.el, p.L.stones]; };
+    const all = ["a", "b", "c", "d"].map((el, i) => card(el, 10 + 320 * i));
+    for (const el of ["a", "b", "c", "d"]) for (const rnd of [0, 0.5, 0.99]) assert.deepEqual(at(all, el, rnd), [el, 3], "the kept card, whatever chance says");
+    assert.deepEqual(at(all, "gone", 0.99), ["d", 3], "a kept card that is gone: any other");
+    assert.deepEqual(at(all, undefined, 0), ["a", 3], "none kept yet");
+    // the kept card no longer fits: too narrow, no room under the line, or something drawn above it now
+    for (const o of [{ width: 150, r: 160 }, { room: 40 }, { ink: [text(10, 310)] }]) assert.deepEqual(at([card("a", 10, o), all[1]], "a"), ["b", 3], JSON.stringify(o));
+    const full = (el, left) => card(el, left, { ink: [text(left, left + 300)] });
+    assert.deepEqual(at([full("a", 10), full("b", 330)], "b"), ["b", 3], "nothing blank anywhere: it stays where it is");
+    const tight = all.map((c) => ({ ...c, room: 40 }));
+    for (const rnd of [0, 0.99]) assert.deepEqual(at(tight, "b", rnd), ["b", 3], "no room anywhere: the same");
+    // 190 px blank: not enough for three stones, so a card blank all along comes first, else two stones stand there
+    const part = card("a", 10, { ink: [text(200, 310)] });
+    assert.deepEqual(at([part, all[1]], undefined), ["b", 3]);
+    assert.deepEqual(at([part, full("b", 330)], undefined, 0.99), ["a", 2]);
+    assert.ok(I.layout(I.TWO_STONES).w + 8 <= 192, "which fit");
+    assert.equal(at([card("a", 10, { width: 159 })], "a"), null, "no card wide enough: the bottom of the screen");
+    assert.equal(at([], "a"), null);
   });
 });
 

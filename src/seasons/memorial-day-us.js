@@ -16,13 +16,14 @@
 //              later window's visitor does the next bare stone, if there is
 //              one. What was laid stays for the date. Then quiet visits.
 //   noon       (ctx.noon, the hour after solar noon) once a date the flag
-//              goes from half-staff to the top.
+//              goes from half-staff to the top. Then quiet visits.
 //   afternoon  top. Once a date two people stop what they are doing and stand
 //              quiet. Then quiet visits.
 //   dusk       once a date the visitor lowers the flag and takes it away.
 // The card's diary keeps where the flag was last seen and what was laid on the
 // graves (helpers/diary.js), so a repeated sequence never drops a flag that
-// has been raised and never empties a grave.
+// has been raised and never empties a grave; and the card the scene stands
+// on, so the pole and the graves stay in their place from window to window.
 // Weather: rain and storms bring an umbrella, held over the flowers at a
 // stone; flags are still in rain and wave faster in wind and storms; snow on
 // the stones and the visitor; breath in a frost, dark glasses in dry heat.
@@ -223,16 +224,31 @@ function drawScene(el, d) {
   }
 }
 
+// The card the scene stands on and its layout there: { c, L } or null. kept:
+// the card it stood on last (its element). A blank spot for the whole scene
+// comes first, then one for two stones on a wider card, then any card; the
+// kept card goes first in each, while it is still there and fits.
+const ROOM = 92, TWO_STONES = 184;
+function placeOn(cards, kept, o = {}) {
+  const roomy = (k) => k.width >= MIN_CARD && (k.room == null || k.room >= ROOM);
+  const one = (list) => pickCard(list, MIN_CARD, { ...o, room: ROOM, spot: null }), pick = (list) => one(list.filter((k) => k.el === kept)) || one(list);
+  for (const lay of [(k) => layout(k.width), (k) => layout(Math.min(k.width, TWO_STONES))]) {
+    const c = pick(cards.filter((k) => roomy(k) && !blankCost(k, spotNeed({ w: lay(k).w, up: BOX_H - 2 }))));
+    if (c) return { c, L: lay(c) };
+  }
+  const c = pick(cards.filter(roomy)) || pick(cards);
+  return c && { c, L: layout(c.width) };
+}
+
 // The scene on a card, or at the bottom of the screen without one. →
 // { d (its data), box() → { el, x, y, left } or null, set(data): at once,
 // fade(data): by a cross-fade (the time of day or the weather has changed) }
 const FADE = 1500;
-function makeScene(run, data) {
-  const cards = DECOR.forPass(run.owner), own = ownCard(run), o = { own, room: 92 };
-  const c = cards.length ? pickCard(cards, MIN_CARD, o) : null;
+function makeScene(run, data, D) {
+  const place = placeOn(DECOR.forPass(run.owner), D.card, { own: ownCard(run) });
   const differs = (more) => Object.keys(more).some((k) => data[k] !== more[k]);
-  if (c) {
-    const L = layout(c.width);
+  if (place) {
+    const { c, L } = place;
     Object.assign(data, { stones: L.stones, gap: L.gap, extra: L.extra });
     const deco = run.decorate({
       id: "memorial", zone: "centre-top", at: 0.5, w: L.w, h: BOX_H, inset: 4, sink: 2,
@@ -242,6 +258,7 @@ function makeScene(run, data) {
       grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" }),
     });
     if (!deco.dead && firstBox(deco)) {
+      D.card = c.el;
       return {
         d: data, fixed: false, deco,
         box: () => { const b = firstBox(deco); return b ? { el: b.el, x: b.x, y: b.y, left: b.card.l != null ? b.card.l : b.card.left } : null; },
@@ -254,7 +271,7 @@ function makeScene(run, data) {
   }
   const L = layout(Math.min(300, innerWidth));
   Object.assign(data, { stones: L.stones, gap: L.gap, extra: L.extra });
-  const el = document.createElement("div"), x = Math.round((innerWidth - L.w) / 2), y = innerHeight - BOX_H - 2;
+  const el = document.createElement("div"), vw = innerWidth, vh = innerHeight, x = Math.round((vw - L.w) / 2), y = vh - BOX_H - 2;
   el.dataset.sfFixed = "";
   el.dataset.memorial = "";
   el.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${L.w}px;height:${BOX_H}px`;
@@ -262,7 +279,7 @@ function makeScene(run, data) {
   run.stage.appendChild(el);
   run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
   return {
-    d: data, fixed: true,
+    d: data, fixed: true, vw, vh,
     box: () => ({ el, x, y, left: 0 }),
     els: () => [el],
     set: (more) => { if (differs(more)) { Object.assign(data, more); drawScene(el, data); } },
@@ -516,10 +533,12 @@ async function play(run, ctx) {
   const bare = night ? ctx.rising === true : !noon && (ph === "dawn" || ph === "morning");
   const now = { pole: !night, flag: flagAt(ctx, D.st.at), laid: bare ? D.st.laid || 0 : ALL, flowersOnly: night, snow: ctx.family === "snow", wind: windOf(ctx) };
   if (!(await run.settle(1200))) return;
-  const sc0 = st.sc, fresh = !sc0 || (!sc0.fixed && (sc0.deco.dead || !sc0.box()));
+  // drawn anew when its card has gone or, without a card, the screen has another size
+  const sc0 = st.sc, fresh = !sc0 || (sc0.fixed ? sc0.vw !== innerWidth || sc0.vh !== innerHeight : sc0.deco.dead || !sc0.box());
   if (fresh) {
-    if (sc0 && !sc0.fixed) DECOR.remove(sc0.deco, false);
-    st.sc = makeScene(run, { ...now });
+    if (sc0 && sc0.fixed) sc0.els().forEach((el) => el.remove());
+    else if (sc0) DECOR.remove(sc0.deco, false);
+    st.sc = makeScene(run, { ...now }, D);
   }
   const sc = st.sc, i = toTend(sc.d, now.laid, st.tended);
   const beat = beatOf(ctx, D.st, i < 0);
@@ -564,6 +583,6 @@ defineSeason({
   },
   internals: {
     ART, MD_PAL, FLAG, HAND_FLAG, VISITOR, STONE, F, AT, POLE_X, FLAG_R,
-    plan, flagAt, beatOf, graveState, bareOf, toTend, ALL, layout, stickX, graveSpots,
+    plan, flagAt, beatOf, graveState, bareOf, toTend, ALL, placeOn, TWO_STONES, layout, stickX, graveSpots,
   },
 });
