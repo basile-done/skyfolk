@@ -173,8 +173,12 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
   });
 
   if (s.kind === "date") {
-    test("date rule: occurrences for 1950–2100, each starting in its year, 1–31 days long", () => {
-      for (let y = 1950; y <= 2100; y++) {
+    // Each rule over the years it declares (rule.years: DATE.diwali's table,
+    // 1990–2100), else 1950–2100 (the maintainer, 24 December 2026).
+    test("date rule: occurrences for 1950–2100 (or the years the rule declares), each starting in its year, 1–31 days long", () => {
+      const [from, to] = s.date.years || [1950, 2100];
+      assert.ok(from <= 2026 && to >= 2100, `declared years ${from}–${to}: from this year to 2100 at least`);
+      for (let y = from; y <= to; y++) {
         const occ = s.date.occ(y);
         assert.ok(Array.isArray(occ) && occ.length >= 1, `${y}`);
         for (const o of occ) {

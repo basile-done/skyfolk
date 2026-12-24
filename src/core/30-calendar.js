@@ -206,14 +206,16 @@ function islamicTable(table) {
 // records how the rule was made (["fixed", 12, 25, 12, 25]), so the build can
 // write it into the core as data and the core can make it again
 // (DATE[how[0]](...how.slice(1))); null for DATE.custom, which is code.
-const rule = (label, occ, how = null) => Object.freeze({ label, occ, how: how && Object.freeze(how) });
+// rule.years: [first, last], the years the rule has an occurrence in, when
+// it declares them (a table with no fallback: DATE.diwali); null: every year.
+const rule = (label, occ, how = null, years = null) => Object.freeze({ label, occ, how: how && Object.freeze(how), years: years && Object.freeze(years) });
 // The rule of a feast once a year: day(y) → its day number (or null: none)
-// + offset days, `days` long; how: DATE's name for it.
-const yearlyRule = (how, label, day, offset, days) => rule(`${label}${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
+// + offset days, `days` long; how: DATE's name for it; years: as rule's.
+const yearlyRule = (how, label, day, offset, days, years = null) => rule(`${label}${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
   const out = [];
   for (const yy of [y - 1, y, y + 1]) { const n = day(yy); if (n != null && DAY.ymd(n + offset)[0] === y) out.push({ start: n + offset, end: n + offset + days - 1 }); }
   return out;
-}, [how, offset, days]);
+}, [how, offset, days], years);
 const DATE = {
   // A fixed month/day, or a range to (m2, d2); a range may cross New Year
   // (DATE.fixed(12, 31, 1, 1) is 31 Dec – 1 Jan). 29 Feb becomes 1 Mar in
@@ -301,8 +303,8 @@ const DATE = {
   // occurrence.
   midAutumn: (offset = 0, days = 1) => yearlyRule("midAutumn", "Mid-Autumn Festival", midAutumn, offset, days),
   // Diwali's main night + offset days, `days` long: the table of 1990–2100
-  // (DIWALI_DAYS), else no occurrence.
-  diwali: (offset = 0, days = 1) => yearlyRule("diwali", "Diwali", diwali, offset, days),
+  // (DIWALI_DAYS), else no occurrence (years: 1990–2100).
+  diwali: (offset = 0, days = 1) => yearlyRule("diwali", "Diwali", diwali, offset, days, [CNY_FROM, CNY_FROM + DIWALI_DAYS.length - 1]),
   // Day d of month m of the Islamic calendar, `days` long: Ramazanski
   // bajram is islamic(10, 1, 3, table). table: the first days as published,
   // { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"], … }; for
