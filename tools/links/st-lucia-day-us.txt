@@ -1,0 +1,11 @@
+Small hours: the laid table with six buns and the unlit crown, the grown-up straightening the plate | st-lucia-day-us:day,clear-night,night,rising,-3
+Dawn: the doorway, Lucia first in her crown of candles, attendants and star boys, singing | st-lucia-day-us:day,clear-night,dawn,rising,-4
+Morning: the procession sings and the tray of buns goes round | st-lucia-day-us:day,sunny,morning,rising,0
+Afternoon: the crown unlit on the table, three buns, the grown-up sitting | st-lucia-day-us:day,sunny,afternoon,2
+Dusk: the same table, the grown-up looks at the crown | st-lucia-day-us:day,partlycloudy,dusk,rising:0,1
+Evening: two buns, the warm room light | st-lucia-day-us:day,cloudy,night,rising:0,0
+Dawn, snow: snow past the window and on the sill; no snow on anyone | st-lucia-day-us:day,snowy,dawn,rising,freezing,-6
+Dawn, storm: a dark window, slanting rain; no umbrellas, no hurry | st-lucia-day-us:day,lightning-rainy,dawn,rising,5
+Morning, fog: a milky pane | st-lucia-day-us:day,fog,morning,rising,2
+Morning, hot: the window open, Lucia does not sweat | st-lucia-day-us:day,sunny,morning,rising,hot,33
+Phone: room and company on one card (shoot at 390) | st-lucia-day-us:day,cloudy,dawn,rising,-1
