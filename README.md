@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 147 small pixel-art shows
+- **Holidays come to life.** Around holidays, 165 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. There is also a snowman for snowy days, and fireflies for clear,
@@ -26,7 +26,7 @@ here? Go to the [Quick start](#quick-start).
 | --- | --- | --- |
 | Netherlands (`netherlands`) | 20 | 10 |
 | Germany (`germany`) | 36 | 23 |
-| United States (`usa`) | 30 | 20 |
+| United States (`usa`) | 48 | 34 |
 | Romania (`romania`) | 26 | 8 |
 | France (`france`) | 8 | 0 |
 | Portugal (`portugal`) | 21 | 12 |
@@ -540,35 +540,53 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 
 | Id | Show | When |
 | --- | --- | --- |
+| `pork-and-sauerkraut-us` | New Year's pork and sauerkraut (Pennsylvania): a pig roots forward along the cards while a hen scratches backward, then the lidded pot is brought to the family table | 1 Jan |
+| `mummers-us` | Mummers Parade (Philadelphia): a string band in feathered suits struts by, a comic under a tiered umbrella in the afternoon; in rain they wait under an awning | 1 Jan |
 | `three-kings-day-us` | Three Kings Day (Puerto Rico): fresh grass cut into a shoebox for the kings' horses on the eve, presents where the grass was in the morning, then the ring cake and its tiny figure | 5–6 Jan (day 6 Jan) |
+| `epiphany-us` | Epiphany in Tarpon Springs (Florida): sponge boats at the dock, the white dove rises, boys dive from small boats and the cross is held high, then food and music on the docks | 6 Jan |
+| `slaviq-us` | Slaviq (Alaska): Orthodox Christmas, carollers following a spinning tinsel star from house to house, fed at each | 7–9 Jan |
 | `lunar-new-year-us` | Lunar New Year (Chinese, Vietnamese and Korean Americans): the cleaning and the red paper by the door, the reunion dinner on the eve, red envelopes and a lion and a dragon dance on the day, then the visits and lanterns | The two days before to the two days after the first day of the lunar year (late January to mid February) |
 | `groundhog-day-us` | Groundhog Day: a groundhog looks for its shadow under the real sky | 2 Feb |
 | `valentines-day-us` | Valentine's Day: paper-lace cards made and posted on the 13th; a card in the letterbox, schoolchildren swapping cards, roses and a heart-shaped box, two doves and a small Cupid with hearts | 13–14 Feb (day 14 Feb) |
 | `mardi-gras-us` | Mardi Gras (Gulf Coast): the king cake at home, small parades by day and by torchlight, then on Tuesday the maskers, the great parade with beads to raised hands, the trucks, and at dusk the mask hung up | Sunday to Shrove Tuesday (day Shrove Tuesday) |
+| `paczki-day-us` | Pączki Day (Polish American communities of the Midwest): a queue in winter coats at a bakery door from before dawn, white boxes carried home, round filled doughnuts at the table | Shrove Tuesday |
 | `fastnacht-day-us` | Fastnacht Day (Pennsylvania Dutch): doughnuts fried before light, the last one out of bed teased as the Fastnacht, the frying fat rubbed on the farm tools; on Ash Wednesday the same sleepyhead carries out the ashes | Shrove Tuesday and Ash Wednesday |
 | `st-patricks-day-us` | St. Patrick's Day: shamrocks set out before dawn, the river turned green, a pipe band and step dancers over the cards, a pinch for whoever forgot green, supper at dusk | 17 Mar |
+| `st-urhos-day-us` | St. Urho's Day (Finnish American communities, Minnesota, Michigan): purple and green, a bearded man shouts bird-sized grasshoppers away from the grapes, a parade over at once, fish soup at dusk | 16 Mar |
 | `st-josephs-day-us` | St. Joseph's Day (Louisiana): a three-tier altar of breads, lemons and candles, a lucky fava bean for every visitor, a meatless meal at a long table, bread carried to a neighbour | 19 Mar |
 | `purim-us` | Purim (Jewish communities): a quiet fast-day eve, then rattles whirled at the evening reading; costumes, three-cornered pastries in a basket for a neighbour, a parade and the feast | The eve and 14 Adar (14 Adar II in a leap year; February or March) |
+| `eid-al-fitr-us` | Eid al-Fitr (Muslim communities): a family in new clothes visits relatives, an embrace and a wrapped gift for the child, sugared cookies, a balloon fair, lit windows from dusk | 1 Shawwal (calculated; it moves through the year) |
 | `easter-us` | Easter: nests made from hats for the hare, baskets of coloured eggs at dawn, the egg hunt and Monday's egg race | Holy Saturday to Easter Monday (days Easter Sunday and Monday, Western date) |
 | `april-fools-day-us` | April Fools' Day: the newest workmate sent for a tool that does not exist, an unlikely story in the paper, the untied shoelace, brown-paper brownies and a purse on a string | 1 Apr |
 | `maine-maple-sunday-us` | Maine Maple Sunday (Maine): a sugarhouse open for two days, buckets on the maples, the fire lit at dawn, pancakes, the boil and a taste of syrup, a hay wagon rolling past; the real frost decides whether the sap runs | The fourth Sunday of March and the Saturday before |
+| `patriots-day-us` | Patriots' Day (Massachusetts, Maine): two lanterns in the steeple on the eve; on the day a crowd on the town green before sunrise, a rider's warning, a fife and drum parade, runners passed cups of water, a lantern walk to an old bridge | The Sunday before and the third Monday of April |
+| `arbor-day-us` | Arbor Day: schoolchildren plant a sapling in turns, a seedling handed to a child, a young tree set in by a doorstep at dusk | The last Friday of April (a week earlier when that is Orthodox Good Friday) |
 | `dyngus-day-us` | Dyngus Day (Polish American communities): children splash each other by turns and tap back with pussy willow, a walk in red and white, a polka and pierogi | Easter Monday (Western date) |
 | `pascha-us` | Greek Easter (Greek American communities): red eggs and the braided bread on Thursday, a quiet Friday, the light passed candle to candle and carried home in Sunday's small hours, the eggs knocked end to end | Holy Thursday to Easter Sunday (Orthodox date) |
 | `passover-us` | Passover (Jewish communities): the search for leaven by candlelight with a feather and spoon, the bag burned in the morning, the seder table laid, and on both evenings the reading, the four questions, the hidden matzah and the opened door | The evening before and 14–15 Nisan (March or April) |
 | `lei-day-us` | Lei Day (Hawaiʻi): a lei strung and laid over a friend's shoulders, a court of eight in the islands' colours, contest lei on a rail and the hula; on 2 May lei laid one by one on a plain stone tomb | 1–2 May (day 1 May) |
+| `boys-day-us` | Boys' Day (Hawaiʻi): carp windsocks on a bamboo pole, the father's on top and the sons' below, swimming in the wind; a leaf-wrapped rice cake for each boy | 5 May |
+| `mothers-day-us` | Mother's Day: a folded card and a single pink carnation in the morning, the family meal, a grown child arriving with flowers | The second Sunday of May |
+| `memorial-day-us` | Memorial Day: a quiet scene at the graves, the flag at half-staff until noon, small flags, flowers and a poppy, a moment of quiet, the flag taken down at dusk | The last Monday of May |
+| `juneteenth-us` | Juneteenth: a family's quiet visit to the graves, the cookout and the red table, a reading at dusk, a festival far off at night | 19 Jun |
 | `independence-day-us` | Independence Day: bunting, a hometown parade, a cookout and small fireworks | 3–4 Jul (day 4 Jul) |
 | `noche-de-san-juan-us` | Noche de San Juan (Puerto Rico): a family camps on the sand with a small fire and falls backwards into the sea an odd number of times in the evening, a last plunge at first light | 23–24 Jun |
+| `pioneer-day-us` | Pioneer Day (Utah): a family pulls a handcart, leads a parade in the morning, stops by a rodeo arena, and sups under small far fireworks | 24 Jul |
 | `labor-day-carnival-us` | Labor Day Carnival (Brooklyn's Caribbean carnival): J'Ouvert's steelband and paint before dawn, feathered mas bands, a speaker truck and the flags of seven home countries by day, one pan in the evening | The first Monday of September |
 | `rosh-hashanah-us` | Rosh Hashanah (Jewish communities): a round loaf, apples and honey on the eve, crumbs cast on running water in the afternoon, a pomegranate on the second evening | The eve and 1–2 Tishrei (September or October) |
+| `mid-autumn-us` | Mid-Autumn Festival (Chinese and Vietnamese American communities): children carry lit lanterns in a line at dusk, a family outdoors cuts a mooncake into wedges in the evening | The 15th day of the 8th lunar month (September or early October) |
 | `sukkot-us` | Sukkot (Jewish communities): the booth's roof of branches finished and hung with fruit and paper chains, candles and the first meal on the eve, then a week of meals in the booth with the stars between the branches; rain sends the plates indoors | The eve and seven days from 15 Tishrei (September or October) |
 | `halloween-us` | Halloween: pumpkins carved, then trick-or-treating card to card | 29 Oct – 1 Nov (day 31 Oct) |
 | `thanksgiving-us` | Thanksgiving: the journey home and the pies, the dinner, then the leftovers | Tuesday to Friday (day the fourth Thursday of November) |
+| `diwali-us` | Diwali (Indian and South Asian American communities): small clay lamps set in rows and lit at dusk, a round pattern of petals at the door, a box of sweets taken to the neighbours | The new-moon night, New Delhi's date (October or November) |
 | `hanukkah-us` | Hanukkah (Jewish communities): a lamp in a window gains one light each evening, lit from its helper candle, with the dreidel, latkes and a small gift | The eve and the eight days from 25 Kislev (late November to late December) |
 | `st-nicholas-day-us` | St. Nick's Day (Wisconsin and Ohio): shoes polished and set out with a carrot on the eve, full by morning with nobody seen, an orange, nuts and candy canes | 5–6 Dec (day 6 Dec) |
+| `st-lucia-day-us` | St. Lucia Day (Swedish American communities): in the dark morning a girl with a crown of candles walks in with her attendants and star boys and sings, then saffron buns go round | 13 Dec |
 | `guadalupe-us` | Our Lady of Guadalupe (Mexican American communities): pilgrims walking through the night, the dawn serenade outside a parish church, roses carried to its door all day | 11–12 Dec (day 12 Dec) |
 | `farolitos-us` | Farolitos (New Mexico): paper bags with sand and a candle set along the card tops, lit one by one at dusk, glowing at night beside a small wood fire while walkers stroll past with bowls of stew | 24 Dec |
 | `bonfires-on-the-levee-us` | Bonfires on the Levee (Louisiana): tall cones of logs topped off on the 23rd, lawn chairs set out, and in the evening of the 24th the cones lit one by one, burning with a steady glow | 23–24 Dec (day 24 Dec) |
 | `christmas-us` | Christmas: baking, house lights on at dusk, stockings by the fireplace, cookies and milk for Santa, presents by the tree in the morning | 23–25 Dec (day 25 Dec) |
+| `kwanzaa-us` | Kwanzaa (African American communities): a table of mat, corn, fruit, cup and seven candles, one more lit each evening, a feast on the 31st, the children's gifts on the 1st | 26 Dec – 1 Jan |
 | `new-year-us` | New Year: a crowd in winter coats watches the ball slide down its pole, paper hats, horns, confetti and fireworks at midnight | 31 Dec – 1 Jan |
 
 </details>

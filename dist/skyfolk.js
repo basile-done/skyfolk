@@ -73,42 +73,45 @@
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
  * on the first line of its code, "// <id>: …"):
- *   a-festa-pt, advent-de, anul-nou-ro, april-fools-day-us, armindeni-ro,
- *   bevrijdingsdag-nl, biikebrennen-de, bloemencorso-bollenstreek-nl,
- *   bloemencorso-zundert-nl, boboteaza-ro, bonfires-on-the-levee-us, bozic-rs,
- *   brunnenfest-de, caloianul-ro, caretos-pt, carnaval-nl, chandeleur-fr,
- *   christmas-us, craciun-ro, cucii-ro, dauwtrappen-nl, dia-da-espiga-pt,
- *   dierendag-nl, djurdjevdan-rs, dragobete-ro, driekoningen-nl,
- *   dyngus-day-us, easter-us, een-april-brielle-nl, erntedank-de,
- *   erster-mai-de, espirito-santo-pt, farolitos-us, fastnacht-day-us,
- *   fastnacht-de, festa-da-coca-pt, festzug-muenchen-de,
+ *   a-festa-pt, advent-de, anul-nou-ro, april-fools-day-us, arbor-day-us,
+ *   armindeni-ro, bevrijdingsdag-nl, biikebrennen-de,
+ *   bloemencorso-bollenstreek-nl, bloemencorso-zundert-nl, boboteaza-ro,
+ *   bonfires-on-the-levee-us, boys-day-us, bozic-rs, brunnenfest-de,
+ *   caloianul-ro, caretos-pt, carnaval-nl, chandeleur-fr, christmas-us,
+ *   craciun-ro, cucii-ro, dauwtrappen-nl, dia-da-espiga-pt, dierendag-nl,
+ *   diwali-us, djurdjevdan-rs, dragobete-ro, driekoningen-nl, dyngus-day-us,
+ *   easter-us, een-april-brielle-nl, eid-al-fitr-us, epiphany-us,
+ *   erntedank-de, erster-mai-de, espirito-santo-pt, farolitos-us,
+ *   fastnacht-day-us, fastnacht-de, festa-da-coca-pt, festzug-muenchen-de,
  *   fete-de-la-musique-fr, fireflies, florii-ro, fogaceiras-pt,
  *   friedensfest-de, fronleichnam-de, funkenfeuer-de, geissbock-de,
  *   groundhog-day-us, guadalupe-us, halloween-us, hanukkah-us, ignat-ro,
- *   ijsheiligen-nl, independence-day-us, jour-de-l-an-fr, junii-brasovului-ro,
- *   karneval-de, kerst-nl, kirchweih-de, koningsdag-nl, labor-day-carnival-us,
- *   lambertusfest-de, lazarelul-ro, lei-day-us, leidens-ontzet-nl,
- *   leonhardifahrt-de, luilak-nl, lunar-new-year-us, madeiro-pt, maias-pt,
- *   maine-maple-sunday-us, maios-pt, mardi-gras-us, mariae-himmelfahrt-de,
- *   martensmann-de, martinisingen-de, martinstag-de, martisor-ro,
- *   maslenita-ro, midwinterhoorn-nl, mos-nicolae-ro, natal-pt, new-year-us,
- *   nicolinas-pt, nikolaus-de, nikoljdan-rs, noche-de-san-juan-us, noel-fr,
- *   nova-godina-rs, opt-martie-ro, osterbrunnen-de, ostern-de,
- *   osterraederlauf-de, oud-en-nieuw-nl, paasvuren-nl, pao-por-deus-pt,
- *   paparuda-ro, paques-fr, pascha-us, pascoa-pt, pasen-nl,
- *   passagem-de-ano-pt, passover-us, paste-ro, poisson-d-avril-fr,
- *   premier-mai-fr, prvi-maj-rs, purim-us, quatorze-juillet-fr,
- *   ramazanski-bajram-novi-pazar-rs, reis-pt, rosh-hashanah-us,
- *   rummelpottlaufen-de, rusalii-ro, sambra-oilor-ro, santo-amaro-pt,
- *   santo-antonio-pt, sanziene-ro, sao-joao-pt, sao-martinho-pt,
- *   schwoermontag-de, senhora-da-agonia-pt, sf-andrei-ro, sf-ilie-ro,
- *   sf-maria-ro, siebenschlaefer-de, silvester-de, sinterklaas-nl, snowman,
- *   sommertagszug-de, sretenje-rs, st-josephs-day-us, st-nicholas-day-us,
- *   st-patricks-day-us, sternsinger-de, sukkot-us, sveti-sava-rs, tanjaua-ro,
- *   thanksgiving-us, three-kings-day-us, unu-iunie-ro, valentines-day-us,
- *   vaskrs-rs, vatertag-de, vierdaagse-nl, vinte-e-cinco-de-abril-pt,
- *   vogelhochzeit-de, vrbica-rs, weihnachten-de, wolfauslassen-de,
- *   ziua-nationala-ro
+ *   ijsheiligen-nl, independence-day-us, jour-de-l-an-fr, juneteenth-us,
+ *   junii-brasovului-ro, karneval-de, kerst-nl, kirchweih-de, koningsdag-nl,
+ *   kwanzaa-us, labor-day-carnival-us, lambertusfest-de, lazarelul-ro,
+ *   lei-day-us, leidens-ontzet-nl, leonhardifahrt-de, luilak-nl,
+ *   lunar-new-year-us, madeiro-pt, maias-pt, maine-maple-sunday-us, maios-pt,
+ *   mardi-gras-us, mariae-himmelfahrt-de, martensmann-de, martinisingen-de,
+ *   martinstag-de, martisor-ro, maslenita-ro, memorial-day-us, mid-autumn-us,
+ *   midwinterhoorn-nl, mos-nicolae-ro, mothers-day-us, mummers-us, natal-pt,
+ *   new-year-us, nicolinas-pt, nikolaus-de, nikoljdan-rs,
+ *   noche-de-san-juan-us, noel-fr, nova-godina-rs, opt-martie-ro,
+ *   osterbrunnen-de, ostern-de, osterraederlauf-de, oud-en-nieuw-nl,
+ *   paasvuren-nl, paczki-day-us, pao-por-deus-pt, paparuda-ro, paques-fr,
+ *   pascha-us, pascoa-pt, pasen-nl, passagem-de-ano-pt, passover-us, paste-ro,
+ *   patriots-day-us, pioneer-day-us, poisson-d-avril-fr,
+ *   pork-and-sauerkraut-us, premier-mai-fr, prvi-maj-rs, purim-us,
+ *   quatorze-juillet-fr, ramazanski-bajram-novi-pazar-rs, reis-pt,
+ *   rosh-hashanah-us, rummelpottlaufen-de, rusalii-ro, sambra-oilor-ro,
+ *   santo-amaro-pt, santo-antonio-pt, sanziene-ro, sao-joao-pt,
+ *   sao-martinho-pt, schwoermontag-de, senhora-da-agonia-pt, sf-andrei-ro,
+ *   sf-ilie-ro, sf-maria-ro, siebenschlaefer-de, silvester-de, sinterklaas-nl,
+ *   slaviq-us, snowman, sommertagszug-de, sretenje-rs, st-josephs-day-us,
+ *   st-lucia-day-us, st-nicholas-day-us, st-patricks-day-us, st-urhos-day-us,
+ *   sternsinger-de, sukkot-us, sveti-sava-rs, tanjaua-ro, thanksgiving-us,
+ *   three-kings-day-us, unu-iunie-ro, valentines-day-us, vaskrs-rs,
+ *   vatertag-de, vierdaagse-nl, vinte-e-cinco-de-abril-pt, vogelhochzeit-de,
+ *   vrbica-rs, weihnachten-de, wolfauslassen-de, ziua-nationala-ro
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -1180,14 +1183,16 @@ function islamicTable(table) {
 // records how the rule was made (["fixed", 12, 25, 12, 25]), so the build can
 // write it into the core as data and the core can make it again
 // (DATE[how[0]](...how.slice(1))); null for DATE.custom, which is code.
-const rule = (label, occ, how = null) => Object.freeze({ label, occ, how: how && Object.freeze(how) });
+// rule.years: [first, last], the years the rule has an occurrence in, when
+// it declares them (a table with no fallback: DATE.diwali); null: every year.
+const rule = (label, occ, how = null, years = null) => Object.freeze({ label, occ, how: how && Object.freeze(how), years: years && Object.freeze(years) });
 // The rule of a feast once a year: day(y) → its day number (or null: none)
-// + offset days, `days` long; how: DATE's name for it.
-const yearlyRule = (how, label, day, offset, days) => rule(`${label}${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
+// + offset days, `days` long; how: DATE's name for it; years: as rule's.
+const yearlyRule = (how, label, day, offset, days, years = null) => rule(`${label}${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
   const out = [];
   for (const yy of [y - 1, y, y + 1]) { const n = day(yy); if (n != null && DAY.ymd(n + offset)[0] === y) out.push({ start: n + offset, end: n + offset + days - 1 }); }
   return out;
-}, [how, offset, days]);
+}, [how, offset, days], years);
 const DATE = {
   // A fixed month/day, or a range to (m2, d2); a range may cross New Year
   // (DATE.fixed(12, 31, 1, 1) is 31 Dec – 1 Jan). 29 Feb becomes 1 Mar in
@@ -1205,14 +1210,19 @@ const DATE = {
   },
   // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one. On
   // Orthodox Easter Sunday it moves onOrthodoxEaster days (0: it stays).
+  // onOrthodoxEaster [at, by]: in a year when the day falls on Orthodox
+  // Easter + at, it moves `by` days (Arbor Day, the last Friday of April, a
+  // week earlier when that is Orthodox Good Friday:
+  // nthWeekday(4, 5, -1, 1, [-2, -7])).
   nthWeekday(m, weekday, n, days = 1, onOrthodoxEaster = 0) {
-    return rule(`weekday ${weekday} #${n} of ${m}${onOrthodoxEaster ? `, Orthodox Easter ${onOrthodoxEaster > 0 ? "+" : ""}${onOrthodoxEaster}` : ""}`, (y) => {
+    const [at, by] = Array.isArray(onOrthodoxEaster) ? onOrthodoxEaster : [0, onOrthodoxEaster];
+    return rule(`weekday ${weekday} #${n} of ${m}${by ? `, Orthodox Easter${at ? (at > 0 ? "+" : "") + at : ""} ${by > 0 ? "+" : ""}${by}` : ""}`, (y) => {
       let s;
       if (n > 0) { const first = DAY.num(y, m, 1); s = first + ((weekday - DAY.weekday(first) + 7) % 7) + 7 * (n - 1); }
       else { const last = DAY.num(y, m + 1, 0); s = last - ((DAY.weekday(last) - weekday + 7) % 7); }
-      if (onOrthodoxEaster && s === orthodoxEaster(y)) s += onOrthodoxEaster;
+      if (by && s === orthodoxEaster(y) + at) s += by;
       return [{ start: s, end: s + days - 1 }];
-    }, ["nthWeekday", m, weekday, n, days, ...(onOrthodoxEaster ? [onOrthodoxEaster] : [])]);
+    }, ["nthWeekday", m, weekday, n, days, ...(by ? [Array.isArray(onOrthodoxEaster) ? [at, by] : by] : [])]);
   },
   // The first weekday (0 = Sunday) on or after m/d, then `offset` days,
   // `days` long: the first Sunday of Advent is weekdayOnOrAfter(11, 27, 0).
@@ -1275,8 +1285,8 @@ const DATE = {
   // occurrence.
   midAutumn: (offset = 0, days = 1) => yearlyRule("midAutumn", "Mid-Autumn Festival", midAutumn, offset, days),
   // Diwali's main night + offset days, `days` long: the table of 1990–2100
-  // (DIWALI_DAYS), else no occurrence.
-  diwali: (offset = 0, days = 1) => yearlyRule("diwali", "Diwali", diwali, offset, days),
+  // (DIWALI_DAYS), else no occurrence (years: 1990–2100).
+  diwali: (offset = 0, days = 1) => yearlyRule("diwali", "Diwali", diwali, offset, days, [CNY_FROM, CNY_FROM + DIWALI_DAYS.length - 1]),
   // Day d of month m of the Islamic calendar, `days` long: Ramazanski
   // bajram is islamic(10, 1, 3, table). table: the first days as published,
   // { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"], … }; for
@@ -5270,7 +5280,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, better, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, hopOut, imgHtml, inkCost, innermost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puddlesOn, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
+const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, better, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, diwali, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, hopOut, imgHtml, inkCost, innermost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, midAutumn, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puddlesOn, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
@@ -6519,7 +6529,7 @@ const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, 
 // the frame (editor/45-frame.js).
 const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDARS, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, calendarsArrived, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDARS, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, calendarsArrived, cardSettings, countryName, culturesOf, defaultCultures, diwali, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
