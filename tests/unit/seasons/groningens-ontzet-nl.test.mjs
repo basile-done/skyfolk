@@ -1,10 +1,13 @@
 // Groningens Ontzet (28 August; the 27th when the 28th is a Sunday): the date
 // on the calendar, morning and afternoon only, what each phase and weather
-// changes, and the sprite rules (the tower's cross, the frame counts, four
-// different horses each with a halter that shows, the turn about with the
-// groom in front of the horse, the riders' faces, the sprites there are).
+// changes, the sprite rules (the tower's cross and its two bells, the frame
+// counts, four different horses each with a halter that shows, the turn about
+// with the groom in front of the horse and its head in sight, the riders'
+// faces, where snow lies, the sprites there are), and the about text's
+// sentences true in the phase and on the dashboard they are read on.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { T, card } from "../env.mjs";
 
 const S = T.season("groningens-ontzet-nl");
@@ -77,7 +80,7 @@ describe("the art", () => {
   test("sizes and frame counts (the loops read exactly these)", () => {
     assert.deepEqual(size("tower"), [42, 54, 10]); // ringing 0–3, at rest 4; then lit
     assert.deepEqual(size("carousel"), [46, 42, 48]); // 12 turns, × riders, × lit
-    assert.deepEqual(size("squareWide"), [148, 22, 3]);
+    assert.deepEqual(size("squareWide"), [120, 22, 3]);
     assert.deepEqual(size("squareMid"), [104, 22, 3]);
     assert.deepEqual(size("squareNarrow"), [82, 22, 3]);
     assert.deepEqual(size("squareSmall"), [68, 22, 3]);
@@ -109,6 +112,29 @@ describe("the art", () => {
       }
     });
   });
+  test("the turn about: on every step the horse's whole face is to be seen beside the groom, never only its ears", () => {
+    I.HORSES.forEach(([X, H], i) => {
+      for (const k of [`rig${i}0`, `rig${i}1`, `rig${i}0Wet`, `rig${i}1Wet`]) A[k].frames.slice(9).forEach((f, n) => {
+        const eyes = f[3].indexOf(`${X}k${H}k${X}`);
+        assert.ok(eyes >= 0, `${k}, step ${n}: both eyes`);
+        for (const y of [4, 5]) assert.equal(f[y].slice(eyes, eyes + 5), `${X}${X}${H}${X}${X}`, `${k}, step ${n}, row ${y}`);
+      });
+    });
+  });
+  test("snow on a horse and groom: on the horse's ears and poll, never along its neck, and on the top row of the groom's own hair or hat", () => {
+    I.GROOMS.forEach((o, i) => {
+      const body = A[`rig${i}0`].frames, snow = A[`rigSnow${i}`].frames; // one pixel more each side
+      body.forEach((f, k) => {
+        const at = snow[k].flatMap((r, y) => [...r].flatMap((ch, x) => (ch === "n" ? [[x - 1, y - 1]] : [])));
+        const horse = at.filter(([x, y]) => I.HORSES[i].slice(0, 3).includes(f[y][x])), groom = at.filter(([x, y]) => [o.hair, o.hat].includes(f[y][x]) && y >= 3);
+        assert.ok(horse.length >= 2 && horse.every(([, y]) => y <= 2), `groom ${i}, frame ${k}: the horse's ${JSON.stringify(horse)}`);
+        assert.ok(groom.length >= 3, `groom ${i}, frame ${k}: the groom's ${groom.length}`);
+        const top = Math.min(...groom.map(([, y]) => y));
+        assert.equal(top, o.hat ? 3 : 4, `groom ${i}, frame ${k}: on the top row of his head`);
+        assert.ok(at.every(([x, y]) => f[y][x] !== "." && (y === 0 || f[y - 1][x] === ".")), `groom ${i}, frame ${k}: on something, open to the sky`);
+      });
+    });
+  });
   test("the walk frames differ, the standing frames do not", () => {
     const f = A.rig00.frames;
     assert.notEqual(f[0].join(), f[2].join());
@@ -123,6 +149,22 @@ describe("the art", () => {
       assert.ok(faces >= 2, `at least two of the three faces clear, turn ${r}: ${faces}`);
     }
   });
+  test("the tower has two bells, a pier between them; they swing one behind the other, and hang still at rest", () => {
+    const bells = A.tower.frames.map((f) => [[12, 18], [22, 28]].map(([a, b]) => f.slice(17, 25).map((r) => r.slice(a, b + 1))));
+    bells.forEach((two, k) => two.forEach((b, i) => assert.ok(b.join("").split("G").length - 1 >= 20, `frame ${k}, bell ${i}`)));
+    for (const f of A.tower.frames) for (const r of f.slice(17, 25)) assert.match(r.slice(19, 22), /^U+$/, "the pier");
+    for (const lit of [0, 5]) {
+      const rest = bells[lit + 4][0].join();
+      assert.equal(bells[lit + 4][1].join(), rest);
+      for (let k = 0; k < 4; k++) assert.equal(bells[lit + k].filter((b) => b.join() !== rest).length, 1, `one swung out, step ${k}`);
+      for (const i of [0, 1]) assert.equal(new Set([0, 1, 2, 3].map((k) => bells[lit + k][i].join())).size, 3, `bell ${i} swings to both sides`);
+    }
+  });
+  test("every colour the palette adds is used", () => {
+    const used = new Set(Object.values(A).flatMap((a) => a.frames.flat().flatMap((r) => [...r])));
+    const own = Object.keys(I.GO_PAL).filter((k) => /[A-Z0-9]/.test(k) && k !== "C");
+    assert.deepEqual(own.filter((k) => !used.has(k)), []);
+  });
   test("the tower carries the plain cross, also under snow", () => {
     for (const f of A.tower.frames) assert.ok(f.slice(0, 3).join("").includes("C"), "the cross");
     const snow = A.towerSnow.frames[0]; // one pixel more each side
@@ -131,5 +173,29 @@ describe("the art", () => {
   test("nothing is drawn but the tower, the merry-go-round, the square, its people and the horses", () => {
     const base = (n) => n.replace(/(Snow|Shades|Um|Wet|Wide|Mid|Narrow|Small)$/, "").replace(/^rig.*/, "rig");
     assert.deepEqual([...new Set(Object.keys(A).map(base))].sort(), ["carousel", "child", "grown", "hand", "judgeA", "judgeB", "parent", "rig", "square", "tower"]);
+  });
+});
+
+// The dialog shows a weather sentence in the morning and in the afternoon
+// alike, and the scenes on every dashboard, one without a card for the tower,
+// the square or the merry-go-round too.
+describe("the about text", () => {
+  const about = JSON.parse(readFileSync(new URL("../../../src/about/groningens-ontzet-nl.json", import.meta.url), "utf8"));
+  const part = (t, word) => t.split(/[.;]\s*|, and (?=in the)/).filter((x) => word.test(x));
+  test("weather: the judges, the groom and the horses only 'in the afternoon', the tower only 'in the morning'", () => {
+    let n = 0;
+    for (const [k, t] of Object.entries(about.weather)) {
+      for (const x of part(t, /judge|groom|horse/)) { n++; assert.match(x, /in the afternoon/, `${k}: ${x}`); }
+      for (const x of part(t, /tower|roof/)) { n++; assert.match(x, /in the morning/, `${k}: ${x}`); }
+    }
+    assert.ok(n >= 5, `${n} such sentences`);
+  });
+  test("scenes: the tower, the square's crowd and the merry-go-round stand 'where a card has room'", () => {
+    for (const [k, word] of [["bells", /rises over/], ["horses", /small crowd/], ["fair", /stands for the funfair/]]) {
+      const [x] = part(about.scenes[k], word);
+      assert.match(x, /where a card has room/i, k);
+    }
+    assert.match(about.scenes.bells, /elsewhere the two walk past/);
+    assert.match(about.scenes.bells, /two bells/);
   });
 });
