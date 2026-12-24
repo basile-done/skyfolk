@@ -121,9 +121,14 @@ describe(ID, () => {
   }, { mode: "window", cfg: { ...only(ID), breaks: false, test_minute: 40000, seasonal_preview: `${ID}:day`, preview: { date: "2027-05-31", condition: "sunny", temperature: 18 } }, timeout: 240000 });
 
   h.test("a redraw in the middle of the raising shows the flag where it ends", async (p) => {
+    // half-staff seen in the morning, then solar noon from the sun entity: the raising
+    const sun = (rising, noonIn) => p.evaluate(([rising, noonIn]) => mock.setSun({ elevation: 40, rising, next_noon: new Date(Date.now() + noonIn).toISOString() }), [rising, noonIn]);
+    await sun(true, 3600e3);
+    await until(p, (s) => document.querySelector(`${s} [data-flag][data-at="half"]`), SCENE, 30000);
+    await sun(false, 864e5 - 60e3);
     const r = await p.evaluate(async (s) => {
       const flag = () => document.querySelector(`${s} [data-flag][data-at="top"]`);
-      await T.until(() => flag() && flag().getAnimations().length, 30000, 10);
+      await T.until(() => flag() && flag().getAnimations().length, 60000, 10);
       const was = flag(), moving = was.getAnimations().length > 0;
       dispatchEvent(new Event("resize"));
       await T.until(() => flag() && flag() !== was && T.capOpacity() > 0.9, 30000, 10); // drawn anew, and in view
@@ -132,7 +137,7 @@ describe(ID, () => {
     }, SCENE);
     assert.ok(r.moving && r.still, JSON.stringify(r));
     assert.ok(near(r.h, AT.top), `${r.h}`);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", noon: true }), timeout: T_OUT });
+  }, { mode: "window", cfg: { ...only(ID), breaks: false, test_minute: 40000, seasonal_preview: `${ID}:day`, preview: { date: "2027-05-31", condition: "sunny", temperature: 18 } }, timeout: 240000 });
 
   h.test("opened later in the afternoon: at the top at once; two people stop and stand quiet, once", async (p) => {
     await until(p, (sel) => document.querySelector(sel), OTHER, 30000);
@@ -307,15 +312,14 @@ describe(ID, () => {
     await until(p, (v) => { const a = document.querySelector(v); return a && +getComputedStyle(a).opacity > 0.9; }, VISITOR, 45000);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning" }), query: { cols: "1", stack: "0" }, timeout: T_OUT });
 
-  h.test("a page opened in the hour after noon: the raising begins almost at once", async (p) => {
-    const ms = await p.evaluate(async (s) => {
-      await T.until(() => document.querySelector(`${s} [data-flag]`), 30000, 10);
-      const t0 = performance.now();
-      await T.until(() => document.querySelector(`${s} [data-flag][data-at="top"]`), 30000, 10);
-      return performance.now() - t0;
-    }, SCENE);
-    assert.ok(ms < 2500, `at half-staff for ${Math.round(ms)} ms`);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon", noon: true }), timeout: T_OUT });
+  h.test("a page opened in the hour after noon: the flag at the top from the first frame, never at half-staff", async (p) => {
+    await until(p, (s) => document.querySelector(`${s} [data-flag]`), SCENE, 30000);
+    const first = await watch(p, 45000, goneAfterSeen), rec = await p.evaluate(() => flagSeen);
+    assert.deepEqual(rec.at.map((x) => x[0]), ["top"], `its places: ${JSON.stringify(rec.at)}`);
+    assert.ok(near(rec.at[0][1], AT.top), `first drawn at ${rec.at[0][1]}`);
+    assert.ok(rec.low >= AT.top - 2, `never lower: ${rec.low}`);
+    assert.ok(first.some((s) => s.v) && flags(first).every((x) => near(x, AT.top)), "a visit, the flag at the top all along");
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon", noon: true }), init: recordFlag, timeout: T_OUT });
 
   h.test("no cards: the same scene at the bottom of the screen, at half-staff in the morning", async (p) => {
     await until(p, (sel) => document.querySelector(sel), VISITOR, 30000);

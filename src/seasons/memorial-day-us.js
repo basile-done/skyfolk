@@ -16,7 +16,9 @@
 //              later window's visitor does the next bare stone, if there is
 //              one. What was laid stays for the date. Then quiet visits.
 //   noon       (ctx.noon, the hour after solar noon) once a date the flag
-//              goes from half-staff to the top. Then quiet visits.
+//              goes from half-staff to the top, where the date has seen it
+//              at half; a page opened in this hour finds it at the top
+//              already, from the first frame. Then quiet visits.
 //   afternoon  top. Once a date two people stop what they are doing and stand
 //              quiet. Then quiet visits.
 //   dusk       once a date the visitor lowers the flag and takes it away.
@@ -139,12 +141,12 @@ function plan(ctx) {
 }
 // Where the pole's flag stands as a sequence starts: "none" (not on the
 // pole), "half" or "top". at: where the date last saw it ("half", "top",
-// "gone": taken down at dusk).
+// "gone": taken down at dusk; undefined: nothing yet, a page just opened).
 function flagAt(ctx, at) {
   const ph = ctx.phase;
   if (ph === "night") return "none";
   if (ph === "dusk" && at === "gone") return "none";
-  if (ctx.noon === true) return at === "top" ? "top" : "half"; // then raised
+  if (ctx.noon === true) return at === "half" ? "half" : "top"; // then raised; a page opened now finds it raised
   if (ph === "morning") return "half";
   if (ph === "dawn") return at === "half" ? "half" : "none"; // then run up
   return "top"; // the afternoon, and dusk until it is taken down
@@ -154,7 +156,7 @@ function flagAt(ctx, at) {
 function beatOf(ctx, D = {}, tended) {
   const ph = ctx.phase, noon = ctx.noon === true;
   if (ph === "night") return "flowers";
-  if (noon && D.at !== "top" && !(ph === "dusk" && D.at === "gone")) return "raise";
+  if (noon && D.at === "half") return "raise";
   if (!noon && ph === "dawn" && D.at !== "half") return "lowering";
   if (!noon && ph === "morning" && !tended) return "tend";
   if (!noon && ph === "afternoon" && !D.paused) return "pause";
@@ -410,9 +412,10 @@ async function lowering(run, C, sc, b, look, D) {
   umbrella(run, a, "leave");
   return walkOff(run, C, a, P.poleFrom);
 }
-// Solar noon: from half-staff to the top, where it stays. now: the scene has
-// only just been drawn (a page opened in the hour after noon): the visitor is
-// at the line already, so the flag hangs at half no longer than it must.
+// Solar noon: from half-staff to the top, where it stays (only where the date
+// has seen it at half: beatOf). now: the scene has only just been drawn again
+// (its card gone, another screen size): the visitor is at the line already,
+// so the flag hangs at half no longer than it must.
 async function raise(run, C, sc, b, look, D, ctx, now) {
   const P = spots(sc, b), a = person(run, C, "visitor", VISITOR_NAME.name, look, { poppy: ctx.phase !== "dawn" });
   sc.set({ flag: "half" });
@@ -545,7 +548,7 @@ async function play(run, ctx) {
   if (fresh ? !(await run.sleep(beat === "raise" ? 300 : 900)) : !(await sc.fade(now))) return;
   // what the date sees of the flag's place as it stands
   if (!night && ph === "morning" && !noon) diaryMark(D, "at", "half");
-  else if (!night && !noon && ph === "afternoon") diaryMark(D, "at", "top");
+  else if (!night && (noon ? D.st.at !== "half" && D.st.at !== "gone" : ph === "afternoon")) diaryMark(D, "at", "top");
   if (night) diaryMark(D, "at", "none");
   if (beat === "flowers") return void (await run.sleep(12000));
   const beats = { lowering: (C, b) => lowering(run, C, sc, b, look, D), raise: (C, b) => raise(run, C, sc, b, look, D, ctx, fresh), lower: (C, b) => lower(run, C, sc, b, look, D),

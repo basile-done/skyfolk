@@ -75,7 +75,10 @@ describe("the story", () => {
       const noon = ctx(ph, { noon: true });
       assert.equal(I.flagAt(noon, "half"), "half", "where the raising starts");
       assert.equal(I.beatOf(noon, { at: "half" }, true), "raise");
-      assert.equal(I.beatOf(noon, {}, true), "raise", "a page opened in the noon hour sees it too");
+      assert.equal(I.flagAt(noon, undefined), "top", "a page opened in the noon hour: at the top from the first frame");
+      assert.equal(I.beatOf(noon, {}, true), "visit", "a page opened in the noon hour: no raising from half-staff");
+      assert.equal(I.flagAt(noon, "none"), "top");
+      assert.equal(I.beatOf(noon, { at: "none" }, true), "visit");
       assert.equal(I.flagAt(noon, "top"), "top");
       assert.equal(I.beatOf(noon, { at: "top" }, true), "visit", "once");
     }
