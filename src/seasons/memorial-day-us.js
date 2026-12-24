@@ -129,12 +129,15 @@ const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
 // The beats of a phase: `opener` is the one the date sees once (the morning's
 // tending: once for each bare stone), `scene` what follows it. In the afternoon the
-// opener is the raising, which plays only in the hour after solar noon.
-function plan(ctx) {
+// opener is the raising, which plays only in the hour after solar noon. st:
+// what the date has seen ({ at }, the diary's); in that hour the raising opens
+// only where the date has seen the flag at half-staff, so a page opened then
+// (nothing seen) plays visits alone, the flag already at the top.
+function plan(ctx, st = {}) {
   const ph = ctx.phase, noon = ctx.noon === true;
   if (ph === "night") return { scene: "flowers" };
+  if (noon) return st.at === "half" ? { opener: "raise", scene: "visit" } : { scene: "visit" };
   if (ph === "afternoon") return { opener: "raise", scene: "pause" };
-  if (noon) return { opener: "raise", scene: "visit" };
   if (ph === "dawn") return { opener: "lowering", scene: "visit" };
   if (ph === "morning") return { opener: "tend", scene: "visit" };
   return { opener: "lower", scene: "visit" }; // dusk

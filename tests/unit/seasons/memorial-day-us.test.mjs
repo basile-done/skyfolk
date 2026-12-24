@@ -51,7 +51,11 @@ describe("the story", () => {
     assert.deepEqual(I.plan(ctx("morning")), { opener: "tend", scene: "visit" });
     assert.deepEqual(I.plan(ctx("afternoon")), { opener: "raise", scene: "pause" });
     assert.deepEqual(I.plan(ctx("dusk")), { opener: "lower", scene: "visit" });
-    assert.deepEqual(I.plan(ctx("morning", { noon: true })), { opener: "raise", scene: "visit" });
+    for (const ph of ["morning", "afternoon"]) {
+      assert.deepEqual(I.plan(ctx(ph, { noon: true })), { scene: "visit" }, `${ph}, noon: a page opened then plays visits, the flag already at the top`);
+      assert.deepEqual(I.plan(ctx(ph, { noon: true }), { at: "top" }), { scene: "visit" }, `${ph}, noon: raised already`);
+      assert.deepEqual(I.plan(ctx(ph, { noon: true }), { at: "half" }), { opener: "raise", scene: "visit" }, `${ph}, noon: seen at half-staff, then raised`);
+    }
     for (const fam of ["rain", "storm", "snow", "fog"]) for (const ph of PHASES) assert.deepEqual(I.plan(ctx(ph, { family: fam })), I.plan(ctx(ph)), `${ph} ${fam}`);
   });
   test("a page opened at any moment: half-staff all morning, the top in the afternoon, no flag at night", () => {
@@ -87,15 +91,20 @@ describe("the story", () => {
   test("the scenes that play are the ones plan names (the about text is held against plan)", () => {
     const seen = new Set();
     for (const ph of PHASES) for (const noon of [false, true, null]) for (const rising of [false, true]) {
-      const c = ctx(ph, { noon, rising }), p = I.plan(c), named = [p.opener, p.scene, ...(ph === "afternoon" ? ["visit"] : [])]; // the pause is once a date, then visits
-      const first = new Set();
-      for (const at of [undefined, "none", "half", "top", "gone"]) for (const paused of [undefined, true]) for (const tended of [false, true]) {
-        const b = I.beatOf(c, { at, paused }, tended);
-        assert.ok(named.includes(b), `${ph}, noon ${noon}, ${at}: ${b} is not in ${named}`);
-        first.add(b);
-        seen.add(b);
+      const c = ctx(ph, { noon, rising });
+      for (const at of [undefined, "none", "half", "top", "gone"]) {
+        const p = I.plan(c, { at }), named = [p.opener, p.scene, ...(ph === "afternoon" ? ["visit"] : [])]; // the pause is once a date, then visits
+        const first = new Set();
+        for (const paused of [undefined, true]) for (const tended of [false, true]) {
+          const b = I.beatOf(c, { at, paused }, tended);
+          assert.ok(named.includes(b), `${ph}, noon ${noon}, ${at}: ${b} is not in ${named}`);
+          first.add(b);
+          seen.add(b);
+        }
+        // the date's openers play where the date has not seen them yet
+        if (p.opener && noon === true) assert.ok(first.has(p.opener), `${ph}, noon, ${at}: ${p.opener} never plays`);
+        if (p.opener && noon !== true && ph !== "afternoon" && at === undefined) assert.ok(first.has(p.opener), `${ph}, noon ${noon}: ${p.opener} never plays`);
       }
-      if (p.opener && !(ph === "afternoon" && !noon)) assert.ok(first.has(p.opener), `${ph}, noon ${noon}: ${p.opener} never plays`);
     }
     assert.deepEqual([...seen].sort(), ["flowers", "lower", "lowering", "pause", "raise", "tend", "visit"]);
   });
