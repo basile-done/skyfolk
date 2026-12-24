@@ -127,9 +127,11 @@ describe("Bogojavljenje: the eve's winds", () => {
     for (let k = 1; k < 4; k++) assert.ok(crown[k] > crown[k - 1] + 1, `${crown}`);
     for (const f of I.TREE) assert.equal(f[17], I.TREE[0][17], "the foot stays");
   });
-  test("somebody carries a bottle of water home past the hill; no food on a fast day", () => {
-    for (const [, o] of EVES) for (const w of WEATHERS) {
-      const p = P({ part: "lead", ...o, ...w }), x = [0, 6, 12].map((t) => { const d = byKey(I.compose(t, 96, p), "w0"); assert.match(d.s, /^carry/); return d.x; });
+  test("somebody carries a bottle of water home past the hill; no food on a fast day: nothing but the hill, trees, winds, leaves and that one person", () => {
+    for (const [kind, o] of EVES) for (const w of WEATHERS) {
+      const p = P({ part: "lead", ...o, ...w });
+      for (const t of times(0, I.lasts(96, p), 0.5)) for (const d of I.compose(t, 96, p)) assert.match(d.s, /^(hill|tree|wind|gust|leaf|breath|umbrella|carryWoman)/, `${kind} at ${t}`);
+      const x = [0, 6, 12].map((t) => { const d = byKey(I.compose(t, 96, p), "w0"); assert.match(d.s, /^carry/); return d.x; });
       assert.ok(new Set(x).size > 1, "walks");
     }
   });
@@ -154,7 +156,7 @@ describe("Bogojavljenje: the swim", () => {
       for (const t of times(0, T0.end, 0.1)) for (const d of I.compose(t, W, p)) {
         if (/^s\d$/.test(d.k) && /^(swim|hold)/.test(d.s)) {
           assert.ok(d.x >= shore, `${W} at ${t.toFixed(1)}: ${d.k} ${d.s} at ${d.x}, the water from ${shore}`);
-          assert.ok(d.x + 16 <= W + 0.5 && d.y + d.s.length > 0 && d.y + 26 > I.surface(p), `${W} at ${t.toFixed(1)}: ${d.k} inside the picture`);
+          assert.ok(d.x + 16 <= W + 0.5 && d.y >= 0 && d.y < I.surface(p) && d.y + I.ART[d.s].frames[0].length > I.surface(p), `${W} at ${t.toFixed(1)}: ${d.k} inside the picture, half in the water`);
         }
         if (/^(help|wrap)/.test(d.s || "") && !d.over) assert.ok(d.x + 12 <= I.flatOf(W) + 5, `${W} at ${t.toFixed(1)}: ${d.s} on the bank`);
         // wading: as deep as the shore is where they stand, never on top of the water
@@ -193,10 +195,28 @@ describe("Bogojavljenje: the swim", () => {
         assert.equal(byKey(i, "cross"), undefined, `${t}: not left on the water as well`);
         assert.deepEqual(i.filter((d) => d.held).map((d) => [d.k, d.rot]), [["s0", undefined]], `${t}: in his hands, never tipped or waved`);
       }
+      // lifted or brought down, its crossbar is never across his eyes or mouth
+      for (const f of I.HOLD) {
+        const bar = f.findIndex((r) => r.includes("CCCCCCCC")), mouth = f.findIndex((r) => r.includes("rr")), eyes = f.findIndex((r) => (r.match(/k/g) || []).length === 2 || /sks/.test(r));
+        assert.ok(bar + 1 < eyes || bar > mouth, `the crossbar at ${bar}, eyes ${eyes}, mouth ${mouth}`);
+      }
       // the way back: before his chest, the legs walking
       const back = times(T0.wade + 0.1, T0.home[0] - 0.1, 0.1).map((t) => byKey(at(t), "s0"));
       assert.ok(back.every((d) => d.s === `wade${ice}`) && new Set(back.map((d) => d.f)).size > 1);
       assert.match(byKey(at(T0.end), "s0").s, new RegExp(`^wrap0${ice}$`));
+    }
+  });
+  test("on the way back the cross is before his chest: over his body, its top under his mouth", () => {
+    for (const [i, f] of I.CARRY_CROSS.entries()) {
+      const top = f.findIndex((r) => /[CD]/.test(r)), bar = f.findIndex((r) => r.includes("CCCCCCCC")), left = f[bar].indexOf("C");
+      assert.ok(top >= 5 && !I.MAN[i].slice(top + 1).some((r) => r.includes("k")), `frame ${i}: from row ${top}`);
+      assert.ok(left <= 5 && left + 7 >= 8 && left + 7 <= 12, `frame ${i}: the crossbar at columns ${left} to ${left + 7}`);
+    }
+  });
+  test("the helpers' faces are clear of the blankets they hold", () => {
+    for (const W of SWIMS) for (const t of times(0, I.swimTimes(W).end, 0.5)) {
+      const i = I.compose(t, W, P());
+      for (const b of i.filter((d) => /^fold/.test(d.s || ""))) for (const h of i.filter((d) => /^help/.test(d.s || "") && !d.over)) assert.ok(b.y >= h.y + 8 || b.x > h.x + 13 || b.x + 8 < h.x, `${W} at ${t}: ${b.k} at ${b.y - h.y} rows under the top of ${h.k}`);
     }
   });
   test("a helper holds a blanket for each; it passes from the helper's arms to that swimmer, one after the other, in its own colours", () => {
@@ -258,7 +278,7 @@ describe("Bogojavljenje: the rest of the day", () => {
     }
     assert.ok(seen > 1000 && under > 200, `${seen} ${under}`);
   });
-  test("everybody out of doors gets what the weather puts on them, the child too", () => {
+  test("everybody walking home gets an umbrella in rain, snow on the head in snow, shades in the heat, the child too", () => {
     const i = (o, W = 120) => I.compose(1, W, P({ phase: "afternoon", ...o }));
     const who = i({}).filter((d) => /^w\d$/.test(d.k)).map((d) => d.k);
     assert.deepEqual(i({}).filter((d) => /^w\d$/.test(d.k)).map((d) => d.s), ["carryWoman", "child", "carryMan"]);
@@ -284,6 +304,8 @@ describe("Bogojavljenje: the rest of the day", () => {
       assert.ok(byKey(i, "lamp") && byKey(i, "glow"), phase);
       assert.ok(!i.some((d) => /swim|hold|wade|cross|^man|^woman/.test(d.s || "")), `${phase} ${t}`);
     }
+    // the late walker ends beside the lamp's post, not on it
+    for (const w of WEATHERS) for (const W of widths("empty")) { const p = P({ phase: "dusk", rising: false, ...w }), i = I.compose(I.lasts(W, p), W, p); assert.ok(byKey(i, "w0").x >= byKey(i, "lamp").x + 6, `${W}`); }
     assert.ok(!byKey(I.compose(1, 100, P({ phase: "dawn" })), "lamp"));
     assert.ok(byKey(I.compose(1, 100, P({ phase: "dawn", family: "fog" })), "lamp"));
   });
@@ -328,36 +350,48 @@ describe("Bogojavljenje: the rest of the day", () => {
 
 describe("Bogojavljenje: the place on a card", () => {
   globalThis.innerHeight ??= 800;
+  globalThis.innerWidth ??= 1280;
   const cardOf = (width, ink = [], o = {}) => ({ el: { w: width, ...o }, left: 100, top: 400, width, height: 100, room: 300, free: 0, ink, ...o });
   const text = (l, r, up, h = 14) => ({ l: 100 + l, r: 100 + r, t: 400 - up, b: 400 - up + h, k: 1 });
-  test("the usual card widths: the picture fits its card; a small card still gets the narrowest one, over both its sides", () => {
-    for (const width of [186, 228, 250, 300, 358, 384, 400]) for (const scene of Object.keys(I.SCENES)) {
-      const p = I.placeOn(cardOf(width), scene, 28), [lo, hi] = I.SCENES[scene];
-      assert.ok(p.W >= lo && p.W <= hi, `${scene} on ${width}: ${p.W}`);
-      assert.ok(p.x >= 100 && p.x + 2 * p.W <= 100 + width, `${scene} on ${width}: inside`);
-      assert.equal(p.W, Math.min(hi, Math.floor((width - 6) / 2)), `${scene} on ${width}: as wide as it may be`);
+  const PLANS = { swim: P(), bank: P({ phase: "dawn" }), empty: P({ phase: "dusk", rising: false }), water: P({ phase: "afternoon" }), window: P({ phase: "night" }), gather: P({ part: "lead", phase: "dawn" }), wrestle: P({ part: "lead" }), settle: P({ part: "lead", phase: "dusk" }) };
+  // what the picture covers where the core puts it, px²
+  const covered = (c, W, p) => T.TOOLKIT.blankCost(c, T.TOOLKIT.spotNeed(I.spotOf(c, W, p)));
+  test("an empty card: the picture is as wide as the card and the scene allow; a small card gets the narrowest one, over both its sides", () => {
+    for (const width of [186, 228, 250, 300, 358, 384, 400]) for (const [scene, p] of Object.entries(PLANS)) {
+      assert.equal(p.scene, scene);
+      const [lo, hi] = I.SCENES[scene], { W } = I.placeOf([cardOf(width)], p, null);
+      assert.ok(W >= lo && W <= hi && 2 * W + 6 <= width && W > Math.min(hi, Math.floor((width - 6) / 2)) - 2, `${scene} on ${width}: ${W}`);
     }
-    const s = I.placeOn(cardOf(120), "swim", 28);
+    const c = cardOf(120), s = I.placeOf([c], PLANS.swim, null);
     assert.equal(s.W, I.SCENES.swim[0]);
-    assert.ok(Math.abs(s.x + s.W - 160) <= 1, "over its middle");
+    assert.equal(I.spotOf(c, s.W, PLANS.swim).inset, (120 - 2 * s.W) / 2, "as much on each side");
   });
-  test("words above the card: the tall bank keeps off them, turned round if need be; the low river may pass under", () => {
-    const c = cardOf(360, [text(10, 80, 46)]), p = I.placeOn(c, "swim", 28);
-    assert.equal(p.mirror, true, "the bank at the other end");
-    assert.equal(p.W, I.SCENES.swim[1], "the whole width");
-    const covered = (c, p, scene) => I.partsOf(scene, p.W, 28).reduce((s, [a, b, up, k]) => s + (k < 1 ? 0 : T.TOOLKIT.inkCost(c, p.x + 2 * (p.mirror ? p.W - b : a), 2 * (b - a), 2 * up - 3)), 0);
-    assert.equal(covered(c, p, "swim"), 0);
-    // words over half the card: a narrower picture beside them
-    const half = cardOf(380, [text(0, 180, 40, 30)]), q = I.placeOn(half, "wrestle", 30);
-    assert.ok(q.x >= 280 && q.W < I.SCENES.wrestle[1] + 1, JSON.stringify(q));
-    assert.equal(covered(half, q, "wrestle"), 0);
+  test("a narrower picture that covers nothing wins over a wider one that covers something, for every scene; the lifted cross counts like the rest", () => {
+    const icon = cardOf(384, [text(0, 160, 40, 20)]);
+    for (const p of Object.values(PLANS)) {
+      const { W } = I.placeOf([icon], p, null);
+      assert.equal(covered(icon, W, p), 0, `${p.scene} at ${W}`);
+    }
+    // something small, only where the raised arms of the widest picture would be
+    const { W } = I.placeOf([cardOf(384, [text(340, 370, 50, 10)])], PLANS.swim, null);
+    assert.ok(W < I.SCENES.swim[1], `${W}`);
   });
-  test("the card where it covers least comes first, never the weather card while there is another", () => {
-    const full = cardOf(384, [text(0, 384, 50, 48)]), blank = cardOf(200), own = cardOf(384);
-    assert.equal(I.placeOf([full, blank], "swim", 28, null).c, blank);
-    assert.equal(I.placeOf([own, full], "swim", 28, own.el).c, full);
-    assert.equal(I.placeOf([own], "swim", 28, own.el).c, own);
-    assert.equal(I.placeOf([], "swim", 28, null), null);
+  test("a card with an empty spot comes before one without; with none the narrowest picture, where it covers least; never the weather card while there is another", () => {
+    const full = cardOf(384, [text(0, 384, 50, 48)]), worse = cardOf(384, [text(0, 384, 54, 54)]), blank = cardOf(200), own = cardOf(384), p = PLANS.swim;
+    assert.equal(I.placeOf([full, blank], p, null).c, blank);
+    assert.deepEqual(I.placeOf([worse, full], p, null), { c: full, W: I.SCENES.swim[0] });
+    assert.equal(I.placeOf([own, full], p, own.el).c, full);
+    assert.equal(I.placeOf([own], p, own.el).c, own);
+    assert.equal(I.placeOf([], p, null), null);
+  });
+  test("in the rain the picture stands far enough in for the umbrella on the bank, which is measured with it", () => {
+    for (const phase of ["morning", "dawn", "afternoon", "dusk"]) {
+      const p = P({ phase, rising: phase === "morning" || phase === "dawn", ...RAIN }), c = cardOf(374), { W } = I.placeOf([c], p, null), s = I.spotOf(c, W, p);
+      for (const t of times(0, I.lasts(W, p), 0.5)) for (const u of I.compose(t, W, p).filter((d) => d.s === "umbrella")) {
+        assert.ok(2 * u.x >= -s.reach.l && s.reach.l <= s.inset, `${p.scene} at ${t}: ${u.x}`);
+        assert.ok(2 * (u.x + T.TOOLKIT.UMBRELLA[0].length) <= 2 * W + s.reach.r, `${p.scene} at ${t}: ${u.x} of ${W}`);
+      }
+    }
   });
 });
 
@@ -371,7 +405,7 @@ describe("Bogojavljenje: what is drawn", () => {
         if (d.s && d.s !== "umbrella") assert.ok(I.ART[d.s] && I.ART[d.s].frames[d.f], `${d.s} ${d.f}`);
       }
     }
-    const ok = /^((bank|shore|hill)(Earth|Snow)(Trod)?|water(Shore|End)?(Ice)?(Dusk|Night)?|wake|splash|breath|lamp|glow|umbrella|cross(Wood|Ice)|(hold|wade|wrap0)(Wood|Ice)|(swim)?(Man2?|Woman)|man2?|woman|wrap[12]|(fold|open)[012]|(carry|help)(Man|Woman)(Up|Snow|Shades)?|waitMan(Up|Snow|Shades)?|child(Up|Snow|Shades)?|looker|house(Lit)?(Snow)?|star|tree|(wind|gust)(Left|Right)|leaf)$/;
+    const ok = /^((bank|shore|hill)(Earth|Snow)(Trod)?|water(Shore|End)?(Ice)?(Dusk|Night)?|wake|splash|breath|lamp|glow|umbrella|cross(Wood|Ice)|(hold|wade|wrap0)(Wood|Ice)|(swim)?(Man2?|Woman)|man2?|woman|wrap[12]|(fold|open)[012]|(carry|help)(Man|Woman)(Up|Snow|Shades)?|waitMan(Up|Snow|Shades)?|child(Up|Snow|Shades)?|looker(Out)?|house(Lit)?(Snow)?|star|tree|(wind|gust)(Left|Right)|leaf)$/;
     for (const s of seen) assert.match(s, ok);
     assert.deepEqual(Object.keys(I.ART).filter((k) => !seen.has(k)), [], "drawn somewhere");
   });
@@ -383,7 +417,7 @@ describe("Bogojavljenje: what is drawn", () => {
     for (const f of [...I.HOLD, ...I.CARRY_CROSS]) {
       const top = f.findIndex((r) => /C/.test(r)), left = f[top].indexOf("CC") - 3;
       x.forEach((row, y) => [...row].forEach((ch, i) => { if (ch !== ".") assert.equal(f[top + y][left + i], ch, `row ${y}`); }));
-      assert.ok(f.some((r) => /sCDs/.test(r)), "a hand on each side of the upright");
+      assert.ok(f.some((r) => /sC[CD]s/.test(r)), "a hand on each side of the upright");
     }
     const up = I.HOLD[I.HOLD.length - 1];
     assert.ok(up.findIndex((r) => r.includes("skssks")) > 9, "lifted: his face is clear below it");

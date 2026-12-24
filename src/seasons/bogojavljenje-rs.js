@@ -2,9 +2,9 @@
 //
 // One show, one picture at a time: a scene on the top of one card, drawn by
 // compose(t, W, P), a pure function of the time in the scene, so a redraw
-// after a scroll shows the same moment. The scene is as wide as the card and
-// what is drawn above it allow (SCENES, placeOf): on a wide card three swim
-// and two hold blankets, on a narrow one two swim and one holds them. The
+// after a scroll shows the same moment. The scene is as wide as an empty spot
+// above a card allows (SCENES, placeOf): in a wide one three swim and two
+// hold blankets, in a narrow one two swim and one holds them. The
 // cross is small and plain and stands on the water; the first swimmer to
 // reach it lifts it with both hands, holds it still, then carries it before
 // his chest to the bank. No priest, blessing, procession, officials or flags.
@@ -12,7 +12,7 @@
 // Weather: snow or a freezing feel: the cross is ice and the bank white
 // (ice bits on the river); else the cross is wood and the bank earth. Rain
 // and storm: umbrellas for the clothed, in the hand that holds no bottle.
-// Snow on heads and roof, shades in the heat, a lamp from dusk and in fog,
+// Snow on heads and roof, shades in the heat, a lamp by the river from dusk and in fog,
 // steaming breath in freezing, cold and cool weather, one careful wobble on
 // ice. The midnight sky shows its stars only when it is clear. The eve: in
 // windy weather or a storm one wind wins and the trees stay bent; otherwise
@@ -92,10 +92,11 @@ const BUN = [[3, 1, "l"], [4, 1, "l"], [2, 2, "l"], [3, 2, "l"], [4, 2, "l"], [5
 const womanSwim = (f) => dots(col(col(dots(f, BUN), "a", "l"), "U", "R"), [[6, 7, "R"], [9, 7, "R"]]);
 const SWIM_MAN = SWIM_ROWS, SWIM_WOMAN = SWIM_ROWS.map(womanSwim);
 // The one who got there first, 16 × 26, facing us, up to the chest in the
-// river, the cross in both hands: u 0 before his chest … 1 over his head.
-const LIFTS = 6;
-function holder(u) {
-  const g = grid(16, 26), [, Hl] = pen(g), cy = Math.round(mix(12, 0, u)), hand = cy + (u > 0.9 ? 7 : 6);
+// river, the cross in both hands: before his chest, then up to over his head.
+// CROSS_AT: its top row in each frame; its crossbar is never at his eyes or mouth.
+const CROSS_AT = [15, 8, 6, 4, 2, 0], LIFTS = CROSS_AT.length;
+function holder(cy, i) {
+  const g = grid(16, 26), [, Hl] = pen(g), u = i / (LIFTS - 1), hand = cy + (i ? (u > 0.9 ? 7 : 6) : 5);
   [["aaaa", 6], ["aaaaaa", 5], ["assssa", 5], ["skssks", 5], ["ssssss", 5], ["srrs", 6]].forEach(([r, x], i) => [...r].forEach((ch, k) => px(g, x + k, 9 + i, ch)));
   Hl(7, 8, 15, "s"); Hl(4, 11, 16, "s"); Hl(3, 12, 17, "s");
   for (let y = 18; y < 23; y++) Hl(4, 11, y, "s");
@@ -108,13 +109,13 @@ function holder(u) {
   let f = stamp(out(g), CROSS, 4, cy);
   return dots(f, [[6, hand, "s"], [9, hand, "s"]]);
 }
-const HOLD = Array.from({ length: LIFTS }, (_, i) => holder(i / (LIFTS - 1)));
+const HOLD = CROSS_AT.map(holder);
 // Wading back, 18 × 18, facing right: the cross upright before his chest,
-// a hand on each side of it, his legs walking.
+// under his chin, a hand on each side of it, his legs walking.
 const CARRY_CROSS = MAN.map((f) => {
-  const bare = f.map((r, y) => (y > 7 && y < 12 ? r.slice(0, 2).replace("s", ".") + r.slice(2, 8) + "...." : r));
-  const arms = dots(padTo(bare, 18), [[7, 8, "s"], [8, 9, "s"], [9, 9, "s"], [10, 9, "s"], [8, 8, "s"], [9, 8, "s"], [10, 8, "s"]]);
-  return dots(stamp(arms, CROSS, 9, 2), [[11, 8, "s"], [11, 9, "s"], [14, 8, "s"], [14, 9, "s"]]);
+  const bare = f.map((r, y) => (y > 8 && y < 12 ? r.slice(0, 7) + "....." : r));
+  const arms = dots(padTo(bare, 18), [[9, 8, "s"], [10, 9, "s"], [10, 10, "s"]]);
+  return dots(stamp(arms, CROSS, 4, 5), [[6, 10, "s"], [6, 11, "s"], [9, 10, "s"], [9, 11, "s"]]);
 });
 // Out of the water, a blanket round the shoulders, the cross still in both hands, 14 × 18.
 const HOLD_WRAP = [
@@ -176,6 +177,11 @@ const CHILD_UP = CHILD.map((f) => dots(f, [[0, 4, "s"], [0, 5, "e"], [0, 6, "e"]
 // A child at a window, the head tilted back and the eye up to the sky, 11 × 10.
 const LOOKER = [
   "....ssss...", "...sskss.s.", "..assssss..", ".aaassss...", ".aaaasss...", "..aaass....", "..rrssr....", ".rrrrrrr...", ".rrrrrrrrs.", "rrrrrrrrrss",
+];
+
+// The same child looking straight out for somebody, 11 × 10.
+const LOOKER_OUT = [
+  "..aaaa.....", ".aaaaaa....", ".aassss....", ".aassks....", "..sssss....", "...sss.....", "..rrrrr....", ".rrrrrrr...", ".rrrrrrrrs.", "rrrrrrrrrss",
 ];
 
 // The river bank: tiles 34 × 6 of flat ground (a tuft row above it), its
@@ -312,7 +318,7 @@ const ART = {
   ...each(BLANKET, ([i]) => [[`fold${i}`, art([inBlanket(FOLDED, i)])], [`open${i}`, art([inBlanket(OPENED, i)])]]),
   ...each(PEOPLE, ([k, [f, coat]]) => [[k, art(dress(f, coat))], [`${k}Up`, art(dress(handUp(f, coat), coat))], ...overlays(k, f)]),
   child: art(CHILD), childUp: art(CHILD_UP), ...Object.fromEntries(overlays("child", CHILD)),
-  looker: art([LOOKER]),
+  looker: art([LOOKER]), lookerOut: art([LOOKER_OUT]),
   ...each({ Earth: false, Snow: true }, ([k, snow]) => [
     [`bank${k}`, art([bankRows(snow, false)], { ring: false })], [`bank${k}Trod`, art([bankRows(snow, true)], { ring: false })],
     [`shore${k}`, art([shoreRows(snow)], { ring: false })], [`hill${k}`, art([hillRows(snow)])],
@@ -400,6 +406,7 @@ const wobble = (t, P, u) => (P.slip && u > 0.35 && u < 0.45 ? [0, -9, 8, -6, 4, 
 // whatever stands in it.
 const flatOf = (W) => (W >= WIDE ? 68 : 34); // how long the bank is flat
 const waterAt = (W) => flatOf(W) + 3; // where the water begins
+const LAMP_X = 1; // the lamp's post, at the bank's near end
 const surface = (P) => P.H - 5;
 const crossAt = (W) => W - 17; // the cross's left edge: far out from the bank
 // How deep a figure (its middle at x) stands under the top of the bank.
@@ -414,8 +421,8 @@ function river(list, P, t, W, o = {}) {
   list.push(it("waterEnd0", `water${look}`, Math.min(x, W - 44), top, { f, z: 5 }));
   list.push(it("waterEnd", `waterEnd${look}`, W - 20, top, { f, z: 5 }));
   if (P.lamp && o.lamp) {
-    list.push(it("lamp", "lamp", 1, P.H - 21, { z: 2 }));
-    list.push({ k: "glow", glow: 24, x: 3.5, y: P.H - 18, z: 3, op: 1 });
+    list.push(it("lamp", "lamp", LAMP_X, P.H - 21, { z: 2 }));
+    list.push({ k: "glow", glow: 24, x: LAMP_X + 2.5, y: P.H - 18, z: 3, op: 1 });
   }
 }
 const onWater = (list, P, t, W) => {
@@ -483,7 +490,7 @@ function swim(t, W, P) {
   const H = helpersAt(t, W, T, C);
   for (const h of H) {
     folk(L, P, h.k, h.who, h.x, feet, t, { f: h.walk ? walking(t, P) : 4, d: h.d, z: 3.6, n: 3 });
-    h.holds.filter((i) => t < T.home[i] + HANDOVER[0]).forEach((i, j) => L.push(it(`blanket${i}`, `fold${i}`, h.x + (h.d > 0 ? 6 : -1), feet - 9 - j * 3, { z: 3.8, flip: h.d < 0 })));
+    h.holds.filter((i) => t < T.home[i] + HANDOVER[0]).forEach((i, j) => L.push(it(`blanket${i}`, `fold${i}`, h.x + (h.d > 0 ? 6 : -1), feet - 7 - j * 3, { z: 3.8, flip: h.d < 0 })));
     for (const i of h.holds) {
       const u = (t - T.home[i] - HANDOVER[0]) / (HANDOVER[1] - HANDOVER[0]);
       if (u >= 0 && u < 1) L.push(it(`blanket${i}`, `open${i}`, mix(h.x + h.d * 6, C.back[i], u), feet - 15 + 2 * u, { z: 4.8 }));
@@ -517,9 +524,10 @@ function bank(t, W, P) {
   return breathe(L);
 }
 // The river empty, the bank trodden: one late walker looks out over it, then takes a bottle home.
-const emptyTimes = (W) => ({ go: 5, end: 5 + (flatOf(W) - 15) / 7 });
+const LAST = LAMP_X + 7; // he ends beside the lamp's post, not on it
+const emptyTimes = (W) => ({ go: 5, end: 5 + (flatOf(W) - 14 - LAST) / 7 });
 function empty(t, W, P) {
-  const L = [], T = emptyTimes(W), u = span(5 + (t - 5) * P.hurry, T.go, T.end), x = mix(flatOf(W) - 14, 1, u);
+  const L = [], T = emptyTimes(W), u = span(5 + (t - 5) * P.hurry, T.go, T.end), x = mix(flatOf(W) - 14, LAST, u);
   river(L, P, t, W, { trod: true, lamp: true });
   folk(L, P, "w0", "carryMan", x, P.H - 6, t, { d: u > 0 ? -1 : 1, f: u > 0 && u < 1 ? walking(t, P) : 4, rot: W >= WIDE ? wobble(t, P, u) : 0 });
   return breathe(L);
@@ -532,7 +540,7 @@ function water(t, W, P) {
   const L = [], who = walkersOf(W), s = t * P.hurry, dx = W - (W >= 108 ? 104 : 88);
   const open = who.some(([, x]) => s > inAt(x + dx) - 1.6 && s < inAt(x + dx) + 0.9);
   L.push(it("house", `house${P.lamp ? "Lit" : ""}${P.ice ? "Snow" : ""}`, 0, P.H - 28, { f: open ? 1 : 0, z: 1 }));
-  L.push(it("home", "looker", 5, P.H - 28 + 13, { z: 2 })); // somebody at home looks out for them
+  L.push(it("home", "lookerOut", 5, P.H - 28 + 13, { z: 2 })); // somebody at home looks out for them
   who.forEach(([w, from], i) => {
     const u = span(s, 1.5, inAt(from + dx)), x = mix(from + dx, DOOR, u), gone = span(s, inAt(from + dx) + 0.1, inAt(from + dx) + 0.6);
     if (gone >= 1) return;
@@ -615,40 +623,26 @@ function lasts(W, P) {
 const compose = (t, W, P) => (EVE.includes(P.scene) ? eve(P.scene, t, W, P) : { swim, bank, empty, water, window: windowScene }[P.scene](t, W, P));
 
 // ---- the place
-// What a picture covers above its card, in parts [x0, x1, rows, weight] (art
-// px): the bank with its people is tall, the river low, so a river may lie
-// under words that its bank must keep off.
-function partsOf(scene, W, H) {
-  if (RIVER.includes(scene)) return [[0, flatOf(W) + 4, H, 1], [flatOf(W) + 4, W, 15, 1], ...(scene === "swim" ? [[W - 22, W, H, 0.1]] : [])];
-  if (scene === "water") return [[0, 34, H, 1], [34, W, H - 4, 1]];
-  return [[0, W, H, 1]];
+// The core puts the picture where the card above is empty: it slides along
+// its card (dev/SEASONS.md, "The place you ask for is a wish the core may
+// move"). The show chooses the card and the picture's width.
+const INSET = 3, SINK = 3, BRIM = 14, RING = 2; // how far an umbrella on the bank, or a figure's outline, reaches past the picture, px
+const brimOf = (P) => P.umbrella && !EVE.includes(P.scene); // (the eve's picture is cut at its sides)
+// The decoration of a picture W art px wide on card c: over both sides of a card too small for it.
+function spotOf(c, W, P) {
+  const brim = brimOf(P);
+  return { zone: "centre-top", w: 2 * W, h: 2 * P.H, sink: SINK, inset: Math.min(brim ? BRIM : INSET, Math.floor((c.width - 2 * W) / 2)), reach: EVE.includes(P.scene) ? 0 : { l: brim ? BRIM : RING, r: brim ? 4 : RING } };
 }
-const INSET = 3, SINK = 3;
-// The width, the place along the card and the side of the bank or the house
-// (mirror) that cover the least of what is drawn above card c; a wider
-// picture is worth covering a little more (3 px² an art px). → { cost, W, x, mirror }
-function placeOn(c, scene, H) {
-  const [lo, hi] = SCENES[scene], room = Math.floor((c.width - 2 * INSET) / 2), best = { cost: Infinity };
-  if (room < lo) return { cost: 1e7 - c.width, W: lo, x: c.left + c.width / 2 - lo, mirror: false }; // a small card: over its sides
-  for (let W = Math.min(hi, room); W >= lo; W = W > lo ? Math.max(lo, W - 12) : 0) {
-    const parts = partsOf(scene, W, H), a = c.left + INSET, z = c.left + c.width - INSET - 2 * W;
-    for (const mirror of EVE.includes(scene) ? [false] : [false, true]) for (let i = 0, n = Math.max(1, Math.ceil((z - a) / 12)); i <= n; i++) {
-      const x = a + ((z - a) * i) / n;
-      const cost = (hi - W) * 3 + parts.reduce((s, [p, q, up, k]) => s + k * inkCost(c, x + 2 * (mirror ? W - q : p), 2 * (q - p), 2 * up - SINK), 0) + Math.abs(i / n - 0.5);
-      if (cost < best.cost) Object.assign(best, { cost, W, x, mirror });
-    }
-  }
-  return best;
-}
-// The card a scene stands on: in view, not the weather card, the one it covers least on.
-function placeOf(cards, scene, H, own) {
-  const seen = byTop(cards, (c) => c.top < innerHeight - 8), others = seen.filter((c) => c.el !== own);
-  let best = null;
-  for (const c of others.length ? others : seen) {
-    const p = placeOn(c, scene, H);
-    if (!best || p.cost < best.cost - 0.5) best = { ...p, c };
-  }
-  return best;
+// The widest picture that has an empty spot above a card, the topmost such
+// card; with no empty spot anywhere the narrowest, where it covers least.
+// Never the weather card while there is another. → { c, W }, or null
+function placeOf(cards, P, own) {
+  const seen = byTop(cards, (c) => c.top < innerHeight - 8), others = seen.filter((c) => c.el !== own), list = others.length ? others : seen;
+  const [lo, hi] = SCENES[P.scene], cost = (c, W) => blankCost(c, spotNeed(spotOf(c, W, P))), side = brimOf(P) ? BRIM : INSET;
+  for (let W = hi; W >= lo; W -= 2) for (const c of list) if (c.width >= 2 * (W + side) && !cost(c, W)) return { c, W };
+  const holds = list.filter((c) => c.width >= 2 * (lo + INSET)), mid = (c) => c.left + c.width / 2, on = list.filter((c) => mid(c) >= lo && mid(c) + lo <= innerWidth);
+  const least = (holds.length ? holds : on.length ? on : list).reduce((b, c) => { const k = cost(c, lo); return !b || k < b.k ? { c, k } : b; }, null);
+  return least && { c: least.c, W: lo };
 }
 
 // ---- drawing
@@ -688,6 +682,7 @@ function paintItems(root, items) {
     st.transition = fresh ? "none" : `transform ${TICK}ms linear`;
     st.transform = `translate(${(d.x - pad) * 2}px,${(d.y - pad) * 2}px)${d.rot ? ` rotate(${Math.round(d.rot)}deg)` : ""}`;
     e.el.firstChild.style.transform = d.flip ? "scaleX(-1)" : "";
+    e.el.dataset.f = d.f;
     setFrame(e.el, spriteOf(d.s), d.f);
   }
   for (const [k, e] of have) if (!seen.has(k)) { e.el.remove(); have.delete(k); }
@@ -699,26 +694,20 @@ function paintBox(box) {
   Object.assign(root.dataset, { scene: d.P.scene, t: d.t.toFixed(1), w: d.W });
   // the wind and the leaves end at the picture's side; an umbrella may reach a little past it
   root.style.clipPath = EVE.includes(d.P.scene) ? "inset(0)" : "inset(0 -14px)";
-  root.style.transform = d.mirror ? "scaleX(-1)" : "";
   paintItems(root, compose(d.t, d.W, d.P));
 }
-// The decoration of one scene. Its width, its place and its side are chosen
-// together with its card, by what the picture really covers (placeOf), so
-// the core's slide, which weighs the whole box as one, is off. The card is
-// kept while it is in view.
+// The decoration of one scene. pick gives it its card and, with it, its
+// width; the card is kept while it is in view.
 function scene(run, data) {
   return run.decorate({
-    id: "bg-scene", zone: "centre-top", w: 2 * SCENES[data.P.scene][0], h: data.P.H * 2, sink: SINK, slide: false, data,
+    id: "bg-scene", ...spotOf({ width: 0 }, data.W, data.P), data,
     pick(cards, d) {
-      const D = d.data;
-      let p = D.card && cards.find((c) => c.el === D.card && c.top < innerHeight - 8 && c.width === D.cardW);
-      if (p) p = { c: p, W: D.W, x: p.left + D.dx, mirror: D.mirror };
-      else if (!(p = placeOf(cards, D.P.scene, D.P.H, ownCard(run)))) return [];
-      const c = p.c, w = p.W * 2, x = Math.round(clamp(p.x, 0, Math.max(0, innerWidth - w)));
-      Object.assign(D, { card: c.el, cardW: c.width, W: p.W, dx: p.x - c.left, mirror: p.mirror });
-      // the core's box: w wide, its middle at `at` of the card's width; a picture wider than its card hangs over both sides
-      Object.assign(d, { w, inset: Math.min(INSET, Math.min(x - c.left, c.left + c.width - x - w)), at: (x + w / 2 - c.left) / c.width });
-      return [c];
+      const D = d.data, kept = D.card && cards.find((c) => c.el === D.card && c.top < innerHeight - 8 && c.width === D.cardW);
+      const p = kept ? { c: kept, W: D.W } : placeOf(cards, D.P, ownCard(run));
+      if (!p) return [];
+      Object.assign(D, { card: p.c.el, cardW: p.c.width, W: p.W });
+      Object.assign(d, spotOf(p.c, p.W, D.P));
+      return [p.c];
     },
     draw(box) {
       box.el.innerHTML = '<div class="bg-scene" style="position:absolute;inset:0"></div>';
@@ -734,7 +723,7 @@ async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   const P = plan(ctx);
   let d = run.bg;
-  if (d && !d.dead && !d.leaving && d.data.P.scene === P.scene && d.data.P.H === P.H) {
+  if (d && !d.dead && !d.leaving && d.data.P.scene === P.scene && d.data.P.H === P.H && d.data.P.umbrella === P.umbrella) {
     // the last picture fades, the first comes again: nothing jumps
     for (const b of boxesOf(d)) run.fx(b.el, [{ opacity: 1 }, { opacity: 0 }, { opacity: 0 }, { opacity: 1 }], { duration: 700 });
     if (!(await run.sleep(300))) return;
@@ -771,7 +760,7 @@ defineSeason({
     decor: { name: "the river, the window or the walk home", id: "bg-scene", min: 1 },
   },
   internals: {
-    ART, BG_PAL, CROSS, HOLD, MAN, WOMAN, CARRY_CROSS, TREE, BLANKET, HANDOVER, SCENES, WIDE, FIGURE,
-    plan, sceneOf, compose, push, lean, verdictAt, lasts, swimTimes, emptyTimes, waterAt, flatOf, crossAt, surface, depthAt, placeOn, placeOf, partsOf,
+    ART, BG_PAL, CROSS, HOLD, CROSS_AT, MAN, WOMAN, CARRY_CROSS, TREE, BLANKET, HANDOVER, SCENES, WIDE, FIGURE,
+    plan, sceneOf, compose, push, lean, verdictAt, lasts, swimTimes, emptyTimes, waterAt, flatOf, crossAt, surface, depthAt, placeOf, spotOf, LAMP_X,
   },
 });

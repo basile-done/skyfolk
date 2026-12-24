@@ -23,7 +23,7 @@ const look = (p) => p.evaluate(() => {
   const items = {};
   for (const e of root.children) {
     const m = /translate\((-?[\d.]+)px/.exec(e.style.transform), img = e.querySelector("img");
-    items[e.dataset.k] = { s: e.dataset.s, t: e.style.transform, x: m ? +m[1] / 2 : 0, op: +e.style.opacity, flip: /scaleX\(-1\)/.test(e.firstElementChild.style.transform), img: img ? img.style.cssText + img.parentElement.style.cssText : "" };
+    items[e.dataset.k] = { s: e.dataset.s, t: e.style.transform, x: m ? +m[1] / 2 : 0, f: +e.dataset.f, op: +e.style.opacity, flip: /scaleX\(-1\)/.test(e.firstElementChild.style.transform), img: img ? img.style.cssText + img.parentElement.style.cssText : "" };
   }
   return { scene: root.dataset.scene, at: +root.dataset.t, W: +root.dataset.w, items };
 });
@@ -52,7 +52,7 @@ describe("bogojavljenje-rs", () => {
     await scene(p, "wrestle", 16.5);
     const end = await look(p);
     assert.ok(end.items.windLeft && !end.items.windRight, "one wind has won");
-    assert.equal(end.items.tree0.flip, false, "bent to the right");
+    for (const k of ["tree0", "tree1"]) assert.ok(end.items[k].f >= 2 && !end.items[k].flip, `${k} still bent to the right: frame ${end.items[k].f}`);
     assert.ok(end.items.w0, "somebody still there");
   }, { mode: "window", cfg: day(EVE, { condition: "windy", phase: "afternoon" }), timeout: 120000 });
 
@@ -116,11 +116,14 @@ describe("bogojavljenje-rs", () => {
     assert.ok(Object.values(v.items).filter((i) => /^carry|^child/.test(i.s)).length >= 2);
     const fit = await placed(p);
     assert.ok(fit.on && fit.screen, JSON.stringify(fit));
-    const w1 = v.items.w1.x;
-    await scene(p, "water", 6);
+    assert.equal(v.items.house.f, 0, "the door still shut");
+    // the first one comes to the door, it is open, and is gone in the doorway
+    const seen = [];
+    for (let u = v; u && u.scene === "water" && u.at >= v.at && u.items.w0; u = await look(p)) { seen.push([u.items.w0.x, u.items.house.f]); await p.waitForTimeout(100); }
+    const [x, door] = seen[seen.length - 1];
+    assert.ok(x <= 20 && door === 1 && x < seen[0][0], `last seen at ${x}, the door ${door ? "open" : "shut"}`);
     const u = await look(p);
-    assert.ok(!u.items.w0 || u.items.w0.x < v.items.w0.x, "nearer the door, or in");
-    assert.ok(u.items.w1.x < w1);
+    assert.ok(u.scene === "water" && u.items.w1 && u.items.w1.x < v.items.w1.x, "the next one is on the way");
   }, { mode: "window", cfg: day(DAY, { condition: "sunny", phase: "afternoon" }), timeout: 120000 });
 
   h.test("19 Jan at dusk, on a phone: the river empty, the bank trodden, a lamp lit, one late walker, inside the screen", async (p) => {
@@ -132,26 +135,56 @@ describe("bogojavljenje-rs", () => {
     assert.ok(r.on && r.screen, JSON.stringify(r));
   }, { mode: "window", viewport: PHONE, cfg: day(DAY, { condition: "cloudy", phase: "dusk" }), timeout: 120000 });
 
-  // On the demo dashboard, nothing the scenes draw lies over the words of the card above.
-  for (const [name, viewport] of [["1280 px", undefined], ["390 px", PHONE]]) for (const [part, phase, s] of [["the eve", "morning", "wrestle"], ["the day", "morning", "swim"]])
-    h.test(`the demo dashboard at ${name}, ${part}: the ${s} covers no words of the cards`, async (p) => {
-      await scene(p, s, 6);
-      const r = await p.evaluate(() => {
-        const box = T.decor("bg-scene")[0], range = document.createRange(), words = [], card = wb.shadowRoot.querySelector("ha-card");
-        const ours = (n) => n.closest && n.closest(`#${sfTest.ids.SHOW_ID}, #${sfTest.ids.DECOR_ID}, #${sfTest.ids.LAYER_ID}`);
-        for (const e of T.deepAll((n) => !ours(n) && !card.contains(n))) for (const t of e.childNodes) if (t.nodeType === 3 && /\S/.test(t.data) && !/^(style|script)$/.test(e.localName)) {
-          range.selectNodeContents(t);
-          const q = range.getBoundingClientRect();
-          if (q.width > 1 && q.height > 1) words.push([t.data.trim(), q.left, q.top, q.right, q.bottom]);
+  // On the demo dashboard, looked at all through the scene, the cross held up
+  // among it. Home has an empty spot beside the volume slider's handle:
+  // nothing drawn, lights included, lies over a word, an icon, or the filled
+  // part or the handle of a slider. Outside has none (three buttons stand
+  // over every card there): no words are covered, and no icon by the lifted
+  // cross or whoever holds it.
+  const clear = (s, spot) => async (p) => {
+    await scene(p, s, 0.5);
+    const things = await p.evaluate(() => {
+      const range = document.createRange(), out = [], card = wb.shadowRoot.querySelector("ha-card");
+      const ours = (n) => n.closest && n.closest(`#${sfTest.ids.SHOW_ID}, #${sfTest.ids.DECOR_ID}, #${sfTest.ids.LAYER_ID}`);
+      const add = (w, q) => { if (q.width > 1 && q.height > 1 && q.bottom > 0 && q.top < innerHeight) out.push([w, q.left, q.top, q.right, q.bottom]); };
+      for (const e of T.deepAll((n) => !ours(n) && !card.contains(n))) {
+        for (const t of e.childNodes) if (t.nodeType === 3 && /\S/.test(t.data) && !/^(style|script)$/.test(e.localName)) { range.selectNodeContents(t); add(`"${t.data.trim()}"`, range.getBoundingClientRect()); }
+        const q = e.getBoundingClientRect(), bg = getComputedStyle(e).backgroundColor, painted = !e.firstElementChild && !/^(transparent|rgba\(.*, 0\))$/.test(bg);
+        const control = /^(ha-icon|button|input|ha-slider|ha-switch|ha-icon-button)$/.test(e.localName) || /^(button|slider|switch)$/.test(e.getAttribute("role") || "");
+        // an icon, a small control or a painted part of one (a slider's fill, its handle)
+        if (q.height <= 44 && (control || painted || e.localName === "svg")) add(`<${e.localName}>`, q);
+      }
+      return out;
+    });
+    assert.ok(things.length > 20, `${things.length} words, icons and controls`);
+    const hit = new Set(), seen = new Set();
+    let last = 0, looks = 0;
+    for (;;) {
+      const r = await p.evaluate((things) => {
+        const root = T.decor("bg-scene")[0]?.querySelector(".bg-scene");
+        if (!root) return null;
+        const over = [], drawn = [], cut = /inset\(0/.test(root.style.clipPath) && !/-/.test(root.style.clipPath) ? __rect(root) : null; // the eve's picture is cut at its sides
+        for (const e of root.children) {
+          if (+e.style.opacity < 0.05) continue;
+          drawn.push(`${e.dataset.s} ${e.dataset.f}`);
+          let k = __rect(e.dataset.s === "glow" ? e.firstElementChild : e.querySelector("img").parentElement);
+          if (cut) k = { left: Math.max(k.left, cut.left), right: Math.min(k.right, cut.right), top: Math.max(k.top, cut.top), bottom: Math.min(k.bottom, cut.bottom) };
+          for (const [w, l, t, r, b] of things) if (Math.min(r, k.right) - Math.max(l, k.left) > 1 && Math.min(b, k.bottom) - Math.max(t, k.top) > 1) over.push(`${e.dataset.s} over ${w}`);
         }
-        const hit = [];
-        for (const m of box.querySelectorAll("img")) {
-          const k = __rect(m.parentElement); // the frame's window
-          for (const [w, l, t, r, b] of words) if (Math.min(r, k.right) - Math.max(l, k.left) > 1 && Math.min(b, k.bottom) - Math.max(t, k.top) > 1) hit.push(`${m.closest("[data-k]").dataset.s} over "${w}"`);
-        }
-        return { words: words.length, hit: [...new Set(hit)] };
-      });
-      assert.ok(r.words > 10, `${r.words} words`);
-      assert.deepEqual(r.hit, []);
-    }, { mode: "window", viewport, query: { demo: "home" }, cfg: day(part === "the eve" ? EVE : DAY, { condition: "sunny", temperature: 3, phase }), timeout: 120000 });
+        return { scene: root.dataset.scene, at: +root.dataset.t, over, drawn };
+      }, things);
+      if (!r || r.scene !== s || r.at < last) break;
+      last = r.at; looks++;
+      for (const o of r.over) hit.add(o);
+      for (const d of r.drawn) seen.add(d);
+      await p.waitForTimeout(200);
+    }
+    assert.ok(looks > 20 && last > 8, `${looks} looks, to ${last} s`);
+    if (s === "swim") assert.ok(seen.has("holdWood 5") || seen.has("holdIce 5"), "the cross held up was looked at");
+    if (s === "window") assert.ok(seen.has("glow undefined"), "its light was looked at");
+    assert.deepEqual([...hit].filter((o) => spot || /^hold/.test(o) || / over "/.test(o)), []);
+  };
+  for (const [name, viewport] of [["1280 px", undefined], ["390 px", PHONE]]) for (const [demo, date, s, o] of [["home", EVE, "wrestle", {}], ["home", DAY, "swim", {}], ["outside", DAY, "swim", {}], ["home", DAY, "window", { condition: "clear-night", phase: "night", rising: true }]])
+    h.test(`the demo's ${demo} view at ${name}: the ${s} covers no words${demo === "home" ? ", icons or slider handles" : ", the lifted cross no icons"}, from start to end`, clear(s, demo === "home"),
+      { mode: "window", viewport, query: { demo }, cfg: day(date, { condition: "sunny", temperature: 3, phase: "morning", ...o }), timeout: 120000 });
 });
