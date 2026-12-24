@@ -5,7 +5,7 @@ Afternoon: the whole mooncake ready, two walk past | mid-autumn-us:day,partlyclo
 Dusk: lanterns lit, four children in a line, the star first | mid-autumn-us:day,sunny,dusk,rising:0
 Evening: the mooncake cut and a wedge to the child, then the lanterns | mid-autumn-us:day,clear-night,night,rising:0
 Rain at night: the umbrella over the table, umbrellas on the walkers | mid-autumn-us:day,rainy,night,rising:0
-Storm at dusk: the umbrella folded, the walkers hurry | mid-autumn-us:day,lightning-rainy,dusk,rising:0
+Storm at dusk: the umbrella up over the table, the lanterns swing, the walkers hurry | mid-autumn-us:day,lightning-rainy,dusk,rising:0
 Snow at night: snow on the posts and heads | mid-autumn-us:day,snowy,night,rising:0,-4
 Fog by day: the lanterns lit | mid-autumn-us:day,fog,afternoon
 Hot afternoon: dark glasses on the walkers | mid-autumn-us:day,sunny,afternoon,33

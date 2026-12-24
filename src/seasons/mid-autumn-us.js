@@ -59,11 +59,13 @@ const KID_LEGS = [
 ];
 const KID = [...[0, 1, 2, 3, 4, 5].map((i) => [...KID_TOP, ...KID_LEGS[i]]), [...KID_UP, ...KID_LEGS[5]]];
 const cast = (frames, H, C, L) => tint(frames, { H, C, L, T: "k" });
-// Who walks: [frames, hair, top, trousers].
-const PEOPLE = {
-  grandparent: cast(ADULT, "i", "m", "t"), neighbour: cast(ADULT, "H", "j", "t"),
-  kid0: cast(KID, "H", "c", "t"), kid1: cast(KID, "H", "q", "t"), kid2: cast(KID, "H", "f", "t"), kid3: cast(KID, "H", "z", "t"),
+// Hair and top of who walks and who sits. The neighbour is not one of the
+// family: brown hair and a green top no seated figure has.
+const WEAR = {
+  grandparent: ["i", "m"], neighbour: ["b", "e"], kid0: ["H", "c"], kid1: ["H", "q"], kid2: ["H", "f"], kid3: ["H", "z"],
 };
+const SEAT_WEAR = { gp: ["i", "m"], par: ["H", "j"], kid: ["H", "z"] };
+const PEOPLE = Object.fromEntries(Object.entries(WEAR).map(([k, [H, C]]) => [k, cast(k.startsWith("kid") ? KID : ADULT, H, C, "t")]));
 // Dark glasses on each frame's eye, found in the head's rows only (the
 // shoes are dark too), on the ringed sprite's grid.
 const shadesOf = (frames, head) => shadesOn(frames, (f) => {
@@ -81,9 +83,10 @@ const bust = (b) => [
   fr(b, { 9: "CCssCCssCC", 10: "CCCCCCCCCC" }),
 ];
 // (A, the wedge at the mouth, is kept: tint leaves out a letter its map does not name)
-const SEATS = { gp: tint(bust(BUST), { H: "i", C: "m", A: "A" }), par: tint(bust(BUST), { H: "H", C: "j", A: "A" }) };
+const seat = (frames, [H, C]) => tint(frames, { H, C, A: "A" });
+const SEATS = { gp: seat(bust(BUST), SEAT_WEAR.gp), par: seat(bust(BUST), SEAT_WEAR.par) };
 const KID_BUST = ["..HHHH..", ".HHHHHH.", ".HssssH.", ".skssks.", "..ssss..", ".CCCCCC.", "CCCCCCCC", "sCCCCCCs", ".CCCCCC.", ".CCCCCC."];
-SEATS.kid = tint([KID_BUST, fr(KID_BUST, { 1: ".HssssH.", 2: ".skssks." }), fr(KID_BUST, { 4: "..sssAA.", 5: ".CCCCCsA" })], { H: "H", C: "z", A: "A" });
+SEATS.kid = seat([KID_BUST, fr(KID_BUST, { 1: ".HssssH.", 2: ".skssks." }), fr(KID_BUST, { 4: "..sssAA.", 5: ".CCCCCsA" })], SEAT_WEAR.kid);
 
 // The mooncake, seen a little from above: a low round cake with a scalloped
 // rim and a plain top. Frames: whole, one cut, quartered, the wedges eased
@@ -139,7 +142,7 @@ const SNOW = Array.from({ length: 34 }, (_, y) => Array.from({ length: 60 }, (_,
   return y === 23 && x > 5 && x < 55 && x % 7 < 4 ? "n" : ".";
 }).join(""));
 const DROP = [".v.", "vvv", ".v."];
-const PLATES = [".55555.", "6666666", ".55555.", "6666666", ".55555.", "6666666"];
+const PLATES = [".55555.", "6666666", ".55555.", "6666666"];
 // Lantern bodies: A paper, E ribs, K the dark caps. [dark, lit] per colour.
 const ROUND = ["..KKK..", ".AAAAA.", "AAEAEAA", "AAEAEAA", "AAEAEAA", ".AAAAA.", "..KKK.."];
 const DRUM = [".KKKKK.", "AEAEAEA", "AEAEAEA", "AEAEAEA", "AEAEAEA", "AEAEAEA", "AEAEAEA", ".KKKKK."];
@@ -231,7 +234,7 @@ function frameOf(id, s) {
     case "saucerKid": return on(s.plates || s.cake >= 4);
     case "plate": return on(s.cake);
     case "cake": return on(s.cake, s.cake - 1);
-    case "wedge": return on(s.cake === 5);
+    case "wedge": return on(s.cake === 5 && s.kidF !== 2); // at the child's mouth, not on the saucer too
     case "knife": return on(s.cake >= 4);
     case "hand": return on(s.hand);
     case "sweatGp": return on(s.sweat && s.gp);
@@ -366,7 +369,8 @@ function dress(run, el, look, m, across) {
     box.dataset.frame = f;
     if (m.lit) el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(34, hx - 2 + sp.w / 2, hy - sp.h + 16, { opacity: 0.85 }));
   }
-  if (m.stack) run.wear(el, S.plates, hx - 8, hy - S.plates.h + 4, "stack");
+  // the stack at the hands, its top below the chin (the face ends at 14 px)
+  if (m.stack) run.wear(el, S.plates, hx - 8, hy - 6, "stack");
 }
 // The walkers come one after another, stop (the leader at lead, the others
 // GAP px behind each other), do what the scene does there and walk on to
@@ -392,19 +396,11 @@ async function walkers(run, ctx, p) {
       if (Math.abs(to - g.start) > 2) await $(C.walk(a, L, to));
       C.pose(a, STAND, g.d);
     }));
-    // at the place: a look at the sky; the child holds its lantern high
+    // at the place: a look at the sky, the lantern kept in the hand
     if (p.scene !== "parade" && p.scene !== "cut") {
-      A.forEach((a, i) => {
-        const l = a.el.querySelector('[data-look="lantern"]');
-        if (l && list[i].who.startsWith("kid")) l.style.transform = "translateY(-8px)";
-        C.pose(a, LOOK, g.d);
-      });
+      A.forEach((a) => C.pose(a, LOOK, g.d));
       await $(C.wait(1500));
-      A.forEach((a) => {
-        const l = a.el.querySelector('[data-look="lantern"]');
-        if (l) l.style.transform = "";
-        C.pose(a, STAND, g.d);
-      });
+      A.forEach((a) => C.pose(a, STAND, g.d));
     } else await $(C.wait(300));
     const back = Math.sign(g.end - g.lead) || g.d;
     await Promise.all(A.map(async (a) => {
@@ -427,7 +423,11 @@ async function cutCake(run, D) {
   if (!(await step({ hand: 2 }, 800))) return false;
   if (!(await step({ cake: 3 }, 900))) return false;
   if (!(await step({ parF: 0, hand: 0, cake: 4 }, 900))) return false;
-  return step({ cake: 5, kidF: 2 }, 900);
+  // the wedge lands on the saucer, the child lifts it, then puts it down
+  if (!(await step({ cake: 5 }, 700))) return false;
+  if (!(await step({ kidF: 2 }, 1400))) return false;
+  setTable(run, { kidF: 0 });
+  return true;
 }
 // Cut already: the wedges are shared.
 async function share(run) {
@@ -488,5 +488,5 @@ defineSeason({
     actor: { name: "a child with a lantern", select: '[data-sf-actor="child"]' },
     decor: { name: "the table", id: "table", min: 1 },
   },
-  internals: { ART, MA_PAL, PEOPLE, ADULT, KID, CAKE, CARRY, HUNG, LAYERS, SCENE_NAMES, STAND, LOOK, GAP, plan, frameOf, beside, CLEAR, BOX, sprites },
+  internals: { ART, MA_PAL, PEOPLE, WEAR, SEAT_WEAR, CAKE, CARRY, HUNG, LAYERS, STAND, LOOK, GAP, plan, frameOf, beside, BOX },
 });

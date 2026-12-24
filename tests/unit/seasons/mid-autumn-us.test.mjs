@@ -18,8 +18,8 @@ const plans = (extra = {}, st) => CELLS.map(([phase, rising]) => I.plan(ctx({ ph
 const kids = (p) => p.walk.filter((m) => m.who.startsWith("kid"));
 
 describe("Mid-Autumn Festival on the calendar", () => {
-  test("2027 to 2031: the one day, nothing the day before or after", () => {
-    const days = { 2027: [9, 15], 2028: [10, 3], 2029: [9, 22], 2030: [9, 12], 2031: [10, 1] };
+  test("the research's sample dates, 2026 to 2030: the one day, nothing the day before or after", () => {
+    const days = { 2026: [9, 25], 2027: [9, 15], 2028: [10, 3], 2029: [9, 22], 2030: [9, 12] };
     for (const [y, [m, d]] of Object.entries(days)) {
       const n = T.DAY.num(+y, m, d), at = (k) => { const b = T.resolveDate(n + k, [S]); return b && [b.id, b.part]; };
       assert.deepEqual(at(0), [ID, "day"], y);
@@ -98,6 +98,18 @@ describe("the story", () => {
       assert.ok(f.slice(0, 6).join("").includes("n"));
       assert.ok(!f.slice(6).join("").includes("n"));
     }
+  });
+});
+
+describe("who is who", () => {
+  test("no walker wears the hair and top of a figure seated at the table in the same scene", () => {
+    for (const family of FAMILIES) for (const st of [{}, { cut: true }]) for (const p of plans({ family }, st)) {
+      const seated = Object.keys(I.SEAT_WEAR).filter((k) => p.table[k]).map((k) => I.SEAT_WEAR[k].join(""));
+      for (const m of p.walk) assert.ok(!seated.includes(I.WEAR[m.who].join("")), `${p.scene}: ${m.who}`);
+    }
+  });
+  test("the neighbour is none of the family", () => {
+    for (const w of Object.values(I.SEAT_WEAR)) assert.notDeepEqual(I.WEAR.neighbour, w);
   });
 });
 
