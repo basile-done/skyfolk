@@ -141,6 +141,44 @@ describe("where the figures stand", () => {
       }
     }
   });
+  test("the crowd by the tower: whole figures on the card, off the tower and the pole, on cards of 124, 150 and 250 px", () => {
+    const TW = 44, P = I.PERSON;
+    const check = (c, tb, pb, why) => {
+      const L = I.crowdAt(c, tb, pb);
+      if (!L) return null;
+      for (const x of [...L.spots, L.from]) {
+        assert.ok(x - P >= c.l && x + P <= c.r, `${why}: a figure at ${x} off the card [${c.l}, ${c.r}]`);
+        assert.ok(x + P <= tb.x || x - P >= tb.x + tb.w, `${why}: a figure at ${x} in the tower`);
+        if (pb) assert.ok(x + P <= pb.x || x - P >= pb.x + pb.w, `${why}: a figure at ${x} on the pole's box`);
+      }
+      return L;
+    };
+    for (const W of [124, 150, 250]) {
+      const c = card(0, W, 300);
+      // the tower alone on the card: somebody always has room
+      for (let x = 2; x <= W - 2 - TW; x += 6) assert.ok(check(c, { x, w: TW }, null, `${W} alone at ${x}`), `${W}: nobody beside the tower at ${x}`);
+      // with the pole's box on the same card
+      for (let px = 2; px <= W - 2 - I.BOX_W; px += 6) for (let x = 2; x <= W - 2 - TW; x += 6) check(c, { x, w: TW }, box(px), `${W} pole ${px} tower ${x}`);
+    }
+    // the review's case: a 150 px card, the pole at 2, the tower asked at 0.92 lies on the pole's box
+    assert.equal(I.crowdAt(card(0, 150, 300), { x: 104, w: TW }, box(2)), null);
+    // a 250 px card holds the pole and the tower with two of the crowd between them
+    assert.equal(check(card(0, 250, 300), { x: 204, w: TW }, box(2), "250").spots.length, 2);
+  });
+  test("the walkers at dusk stop beside the pole on its card, all on the card, or not there at all", () => {
+    for (const W of [124, 140, 186, 250, 400]) for (let x0 = 2; x0 <= W - 2 - I.BOX_W; x0 += 4) for (const n of [1, 2]) {
+      const c = card(0, W, 300), L = I.strollBy(c, box(x0), n);
+      if (!L) continue;
+      const at = Array.from({ length: n }, (_, i) => L.stop - L.dir * I.WALK_STEP * i);
+      for (const x of [...at, L.from]) {
+        assert.ok(x - I.PERSON >= 0 && x + I.PERSON <= W, `${W}/${x0}/${n}: a walker at ${x} off the card`);
+        assert.ok(x + I.PERSON <= x0 || x - I.PERSON >= x0 + I.BOX_W, `${W}/${x0}/${n}: a walker on the pole's box`);
+      }
+      assert.ok((L.stop - L.from) * L.dir >= 0, "they walk towards the pole");
+    }
+    assert.equal(I.strollBy(card(0, 140, 300), box(10), 1), null, "a 140 px card has no room beside the pole");
+    assert.ok(I.strollBy(card(0, 400, 300), box(140), 2), "a wide card has");
+  });
   test("the ring and its children stay on the pole's card", () => {
     for (const x0 of [0, 30, 66]) {
       const L = I.standAt(card(0, 186, 300), box(x0), [], GROUP, 50), cx = x0 + I.BOX_W / 2;

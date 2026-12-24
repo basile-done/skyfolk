@@ -319,8 +319,10 @@ function standAt(card, pb, others, need, ring) {
 }
 
 // ---- decorations
-function poleDecor(run, S, card) {
-  const tall = card.room >= 104, sp = tall ? S.pole : S.poleShort;
+// the tall pole or tower where the card has the room for it, else the short;
+// a decoration keeps the size it was made with (st.poleSp)
+const sizeFor = (c, tall, short) => (c.room >= 104 ? tall : short);
+function poleDecor(run, S, card, sp) {
   return run.decorate({
     id: "maypole", zone: "centre-top", at: 0.45, w: BOX_W, h: sp.h, inset: 2, sink: 3,
     pick: (cards) => cards.filter((c) => c.el === card.el),
@@ -333,7 +335,7 @@ function poleDecor(run, S, card) {
   });
 }
 function towerDecor(run, S, card, at) {
-  const sp = card.room >= 104 ? S.tower : S.towerShort;
+  const sp = sizeFor(card, S.tower, S.towerShort);
   return run.decorate({
     id: "tower", zone: "centre-top", at, w: sp.w, h: sp.h, inset: 2, sink: 3,
     pick: (cards) => cards.filter((c) => c.el === card.el),
@@ -343,6 +345,32 @@ function towerDecor(run, S, card, at) {
   });
 }
 const legOf = (c) => ({ c, x0: c.l + 16, x1: c.r - 16, y: c.top - (c.cap ? 2 : 0) });
+const PERSON = 15, CROWD_STEP = 32, WALK_GAP = 24, WALK_STEP = 34; // px
+// The crowd by the tower's box tb on card c ({ l, r }), clear of the pole's
+// box pb when the two share the card: up to three places on the tower's
+// roomier side, each a whole figure (PERSON px each side) on the card, and
+// where they come in from. null: the tower is on the pole's box, or nobody
+// fits. Pure.
+function crowdAt(c, tb, pb) {
+  if (pb && tb.x < pb.x + pb.w && pb.x < tb.x + tb.w) return null;
+  const l = pb && pb.x < tb.x ? pb.x + pb.w : c.l, r = pb && pb.x > tb.x ? pb.x : c.r;
+  const free = { [1]: r - (tb.x + tb.w), [-1]: tb.x - l };
+  const side = free[1] >= free[-1] ? 1 : -1, edge = side > 0 ? tb.x + tb.w : tb.x;
+  const room = free[side] - PERSON - 2, n = Math.min(3, Math.floor((room - 20) / CROWD_STEP) + 1);
+  if (n < 1) return null;
+  return { side, spots: Array.from({ length: n }, (_, i) => edge + side * (20 + CROWD_STEP * i)), from: edge + side * Math.min(room, 20 + CROWD_STEP * n) };
+}
+// The walkers (n) at dusk and in the evening on the pole's own card c: they
+// come in from the card's roomier end and stop WALK_GAP px short of the
+// pole's box pb, each behind the other WALK_STEP px further out, all on the
+// card. null: no room for them there. Pure.
+function strollBy(c, pb, n) {
+  const s = pb.x - c.l >= c.r - (pb.x + pb.w) ? -1 : 1;
+  const stop = s < 0 ? pb.x - WALK_GAP : pb.x + pb.w + WALK_GAP, last = stop + s * WALK_STEP * (n - 1);
+  const from = s < 0 ? c.l + PERSON + 2 : c.r - PERSON - 2;
+  if ((last - from) * s > 0) return null;
+  return { dir: -s, from, stop, to: 0, on: s, n };
+}
 
 // ---- the cast
 // true when every one of the moves finished (false once the scene is halted)
@@ -482,6 +510,9 @@ async function dance(X, ms, grow) {
     }
   }
   for (const el of pieces) C.move(el, [{ opacity: 1 }, { opacity: 0 }], 400);
+  // the children let go: the ribbons hang from the pole again
+  if (X.pole) setDecor(X.pole, "f", poleIndex(P.hang, stage, P.snow));
+  if (X.poleActor) C.pose(X.poleActor, poleIndex(P.hang, stage, P.snow), 1);
   C.move(strip, [{ opacity: 1 }, { opacity: 0 }], 400, "linear", 400);
   return $(allOf(kids.map((a, i) => vanish(C, a, i * 90))));
 }
@@ -506,7 +537,7 @@ async function crowning(X, G) {
   if (!P.crown) return true;
   C.pose(f0, 5, s);
   await $(C.wait(1800));
-  const head = { x: xs[1], y: y - q.h + 14 };
+  const head = { x: xs[1], y: y - q.h + 6 };
   await $(C.toss(S.ring, 0, { x: xs[0] + s * 12, y: y - 24 }, head, 10, 1300, { wait: 400, attrs: 'data-md="ring"' }));
   C.swap(q, G.sheet);
   diaryMark(D, "crowned");
@@ -601,9 +632,10 @@ async function crowd(X) {
 }
 
 // dusk and the evening: walkers stop to look up at the plaited pole
+const walkersOf = (X) => (X.P.scene === "dusk" ? ["queenCrowned", "friend1"] : X.turnNo % 2 ? ["adult0"] : ["adult2", "adult1"]);
 async function stroll(X) {
   const { C, P } = X, L = X.lay;
-  const kinds = P.scene === "dusk" ? ["queenCrowned", "friend1"] : X.turnNo % 2 ? ["adult0"] : ["adult2", "adult1"];
+  const kinds = walkersOf(X).slice(0, L.n || 2);
   const who = kinds.map((k) => actorOf(X, k, k === "queenCrowned" ? "queen" : P.scene === "dusk" ? "friend" : "walker", { speed: 38 }));
   const d = L.dir;
   // the leader goes farthest; the one behind stops short of it
@@ -633,36 +665,45 @@ async function onCards(run, X, pass) {
   const card = find(st.poleEl) || pick(330) || pick(250) || pick(124);
   if (!card) return false;
   st.poleEl = card.el;
-  if (st.pole && (st.pole.dead || st.poleOn !== card.el)) { DECOR.retire(st.pole); st.pole = null; }
-  if (!st.pole) { st.pole = poleDecor(run, S, card); st.poleOn = card.el; }
+  // made again on another card, or when this card no longer has the room for
+  // the size it was made with (after a scroll: no box)
+  if (st.pole && (st.pole.dead || st.poleOn !== card.el || !firstBox(st.pole))) { DECOR.retire(st.pole); st.pole = null; }
+  if (!st.pole) { st.poleSp = sizeFor(card, S.pole, S.poleShort); st.pole = poleDecor(run, S, card, st.poleSp); st.poleOn = card.el; }
   X.pole = st.pole;
-  X.sp = card.room >= 104 ? S.pole : S.poleShort;
+  X.sp = st.poleSp;
   // until the dancers take them, the ribbons hang from the pole
   setDecor(st.pole, "lamp", P.lamp ? 1 : 0);
   setDecor(st.pole, "f", poleIndex(P.hang, P.stage, P.snow));
   if (!P.tower && st.tower) { DECOR.retire(st.tower); st.tower = null; }
-  let tc = null;
-  if (P.tower) {
-    tc = find(st.towerEl) || pick(200, [card.el]) || pick(160, [card.el]) || card;
-    st.towerEl = tc.el;
-    if (st.tower && st.tower.dead) st.tower = null;
-    if (!st.tower) st.tower = towerDecor(run, S, tc, tc === card ? 0.92 : 0.2);
-  }
   const pb = firstBox(st.pole);
-  if (!pb) return true;
+  if (!pb) return false;
   X.cx = pb.x + BOX_W / 2;
   const onCard = (c) => ({ leg: legOf(c), y: legOf(c).y });
   let stage = onCard(card);
-  if (P.scene === "wait" || P.scene === "choir") {
-    const tb = firstBox(st.tower);
-    if (!tb) return true;
+  if (P.tower) {
+    // the tower where the crowd has room beside it, never on the pole's box:
+    // its own card, another wide card, the pole's card, a narrower card
+    const at = (tc) => {
+      if (st.tower && (st.tower.dead || st.towerOn !== tc.el || !firstBox(st.tower))) { DECOR.retire(st.tower); st.tower = null; }
+      if (!st.tower) { st.tower = towerDecor(run, S, tc, tc === card ? 0.92 : 0.2); st.towerOn = tc.el; }
+      const tb = firstBox(st.tower), lay = tb && crowdAt(tc, tb, tc === card ? pb : null);
+      return lay && { tc, tb, lay };
+    };
+    let got = null;
+    const tried = [];
+    for (const tc of [find(st.towerOn), pick(200, [card.el]), pick(160, [card.el]), card, pick(90, [card.el])]) {
+      if (!tc || tried.includes(tc)) continue;
+      tried.push(tc);
+      if ((got = at(tc))) break;
+    }
+    if (!got) {
+      // no card holds the tower and its crowd: along the bottom
+      if (st.tower) { DECOR.retire(st.tower); st.tower = null; }
+      return false;
+    }
+    const { tc, tb } = got;
     stage = onCard(tc);
-    const sameCard = tc === card;
-    const l = sameCard && pb.x < tb.x ? pb.x + pb.w : tc.l, r = sameCard && pb.x > tb.x ? pb.x : tc.r;
-    const side = r - (tb.x + tb.w) >= tb.x - l ? 1 : -1;
-    const edge = side > 0 ? tb.x + tb.w : tb.x, free = side > 0 ? r - edge : edge - l;
-    const n = Math.max(1, Math.min(3, Math.floor((free - 4) / 32)));
-    X.lay = { side, spots: Array.from({ length: n }, (_, i) => edge + side * (20 + 32 * i)), from: edge + side * Math.min(free - 14, 20 + 32 * n) };
+    X.lay = got.lay;
     X.tower = { x: tb.x + tb.w / 2, top: tb.y, set: (f) => setDecor(st.tower, "f", f) };
     X.tower.set((P.scene === "choir" ? 1 : 0) + 6 * (P.towerLit ? 1 : 0) + 12 * (P.snow ? 1 : 0));
   } else if (P.children) {
@@ -672,16 +713,23 @@ async function onCards(run, X, pass) {
     X.lay = standAt(card, pb, others, need, P.ring);
     X.ring = X.lay.ring;
   } else {
-    const other = pick(200, [card.el]) || pick(150, [card.el]);
-    const c = other || card;
-    stage = onCard(c);
-    const d = X.turnNo % 2 ? 1 : -1;
-    if (other) X.lay = { dir: d, from: d > 0 ? c.l + 18 : c.r - 18, stop: (c.l + c.r) / 2 + d * 16, to: d > 0 ? c.r - 18 : c.l + 18, on: d };
-    else {
-      // on the pole's own card: up to 24 px short of it, and back
-      const s = pb.x - c.l >= c.r - (pb.x + pb.w) ? -1 : 1;
-      const stop = s < 0 ? pb.x - 24 : pb.x + pb.w + 24;
-      X.lay = { dir: -s, from: s < 0 ? c.l + 14 : c.r - 14, stop, to: 0, on: s };
+    // beside the pole on its own card; else across another card level with
+    // it or lower, so that the pole is above them; else one walker beside
+    // it; else along the bottom of the screen
+    const n = walkersOf(X).length, d = X.turnNo % 2 ? 1 : -1;
+    const level = pass.filter((c) => c.el !== card.el && c.top >= card.top - 4);
+    const other = pickCard(level, 150, { own });
+    X.lay = strollBy(card, pb, n);
+    if (!X.lay && other) {
+      stage = onCard(other);
+      X.lay = { dir: d, from: d > 0 ? other.l + 18 : other.r - 18, stop: (other.l + other.r) / 2 + d * 16, to: d > 0 ? other.r - 18 : other.l + 18, on: d, n };
+    }
+    if (!X.lay && n > 1) X.lay = strollBy(card, pb, 1);
+    if (!X.lay) {
+      // the pole goes with them: one maypole, along the bottom
+      DECOR.retire(st.pole);
+      st.pole = null;
+      return false;
     }
   }
   X.y = stage.y;
@@ -769,5 +817,5 @@ defineSeason({
     actor: { name: "jack", select: '[data-sf-actor="jack"]' },
     decor: { name: "the maypole", id: "maypole", min: 1 },
   },
-  internals: { ART, sprites, PEOPLE, FRAMES, JACK, SCENE_OF, PARTS, plan, sides, standAt, ribbonBow, ribbonBelly, JACK_HALF, QUEEN_NEED, poleIndex, poleRows, towerRows, plaitRow, START, WAY, BOX_W, GROUP, JACK_NEED, TALL, SHORT },
+  internals: { ART, sprites, crowdAt, strollBy, PERSON, WALK_GAP, WALK_STEP, PEOPLE, FRAMES, JACK, SCENE_OF, PARTS, plan, sides, standAt, ribbonBow, ribbonBelly, JACK_HALF, QUEEN_NEED, poleIndex, poleRows, towerRows, plaitRow, START, WAY, BOX_W, GROUP, JACK_NEED, TALL, SHORT },
 });

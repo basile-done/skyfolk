@@ -93,6 +93,14 @@ describe("May Day", () => {
     assert.equal(await p.evaluate(() => __pole()[1]), 4, "the next sequence keeps it");
   }, { mode: "window", cfg: cfg(AFTERNOON), timeout: 150000 });
 
+  h.test("a small scroll in the middle of the dance: the pole stays drawn and the dancers come back", async (p) => {
+    await install(p);
+    await until(p, () => __seen("dancer").length === 4, null, 40000);
+    await p.evaluate(() => T.scrollBy(40));
+    await until(p, () => __seen("dancer").length === 0, null, 40000);
+    await until(p, () => __seen("dancer").length === 4 && T.decor("maypole").length === 1 && !!__pole(), null, 40000);
+  }, { mode: "window", cfg: cfg(AFTERNOON), timeout: 150000 });
+
   h.test("rain: the children plait on under hoods, the held ribbons sag heavy and dark", async (p) => {
     await install(p);
     await until(p, () => __seen("dancer").length === 4 && __ribbons().length === 4, null, 40000);
@@ -128,6 +136,9 @@ describe("May Day", () => {
     await install(p);
     await until(p, () => __seen("queen").length === 1 && __seen("friend").length === 1, null, 30000);
     assert.deepEqual(await p.evaluate(() => [__seen("dancer").length, __pole()]), [0, [1, 4]]);
+    // on the pole's own card, beside it
+    const [qb, pb] = await p.evaluate(() => [__seen("queen")[0].getBoundingClientRect(), document.querySelector('[data-md="pole"]').getBoundingClientRect()].map((r) => ({ b: r.bottom, l: r.left, r: r.right })));
+    assert.ok(Math.abs(qb.b - pb.b) < 8 && Math.min(Math.abs(qb.r - pb.l), Math.abs(qb.l - pb.r)) < 60, JSON.stringify([qb, pb]));
   }, { mode: "window", cfg: cfg({ phase: "dusk" }), timeout: 90000 });
 
   h.test("evening: a grown-up walks home, a steady glow at the pole", async (p) => {
