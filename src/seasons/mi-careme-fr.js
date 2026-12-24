@@ -9,10 +9,13 @@
 //              black, all in step at a quick walk over the cards. The passes
 //              differ: who walks where, one or two calls of the conch, the
 //              people by the way clapping or stepping on the spot, on the beat.
-//   Dusk       the same group passes on, the people by the way wave and go
-//              home, one last drum slows and fades, and a street lamp is
-//              left lit over an empty street (the lamp and this ending are
-//              the show's own).
+//   Dusk       once an evening: the same group passes on, the people by the
+//              way wave and go home, and once it is out of sight one last
+//              drum comes alone, slows and fades. From then on the street
+//              rests under a lit lamp: now and then someone in everyday
+//              clothes walks home and stops a moment in its light. The card
+//              remembers this for the date (diary), so neither the group nor
+//              the people who went home come back. All of it the show's own.
 // Plain everyday clothes; no masks, paint or costumes, and no headwear.
 // Weather (the show's own): umbrellas in the hand of those with one free in
 // rain and storm (nobody claps with one), a hurried walk in a storm or wild
@@ -187,6 +190,11 @@ const PEOPLE = {
   lookA: { role: "look", skin: "2", hair: "twists", top: "r", bottom: "K", skirt: true },
   lookB: { role: "look", skin: "4", hair: "crop", tone: "M", top: "u", bottom: "a", broad: true },
   lookC: { role: "look", skin: "1", hair: "bun", tone: "G", top: "w", bottom: "e", skirt: true, short: true, broad: true },
+  // walking home at dusk: other people, none of them in red and black
+  homeA: { role: "walker", skin: "3", hair: "bun", top: "w", bottom: "u" },
+  homeB: { role: "walker", skin: "1", hair: "crop", tone: "G", top: "u", bottom: "a", broad: true },
+  homeC: { role: "walker", skin: "4", hair: "twists", tone: "M", top: "a", bottom: "u", skirt: true },
+  homeD: { role: "walker", skin: "2", hair: "round", top: "w", bottom: "a", short: true },
 };
 // The street lamp at dusk, 7 × 28: an iron post, a lit lantern.
 const LAMP = [[".KKKKK.", "KKKKKKK", ".KFFFK.", ".KFFFK.", ".KFFFK.", "..KKK..", ...Array(20).fill("...K..."), "..KKK..", ".KKKKK."]];
@@ -222,17 +230,30 @@ const SPEED = 108; // px/s
 // One walk cycle is two steps, eight frames of STRIDE px (two screen px
 // each): the feet go back exactly as fast as the body goes forward.
 const cycleOf = (speed) => (8 * STRIDE * 2 * 1000) / speed;
-// One sequence: { scene, group (front to back), last (the drum that stays
-// behind at dusk), lamp, speed (px/s), cycle (ms a walk cycle), wind, join,
-// rest, calls }. turn: which pass of the window it is.
-function plan(ctx, phone = false, turn = 0) {
-  const scene = sceneOf(ctx), T = TURNS[turn % TURNS.length], speed = SPEED * (LOOKS.of(ctx).hurry ? LOOKS.HURRY : 1);
-  const last = scene === "passing" ? "drumC" : null;
-  return { scene, group: T.group.filter((k) => k !== last && (!phone || PHONE_GROUP.includes(k))), last, lamp: scene === "passing", speed, cycle: cycleOf(speed), wind: windOf(ctx), join: scene === "passing" ? "wave" : T.join, rest: T.rest || null, calls: T.calls };
+const HOMEWARD = ["homeA", "homeB", "homeC", "homeD"], STROLL = 70; // px/s
+// One sequence: { scene, step, group (front to back), last (the drum that
+// comes after it at dusk), home and side (who walks home, and from where),
+// lamp, speed (px/s), cycle (ms a walk cycle), wind, join, rest, calls }.
+// turn: which pass of the window it is; st: what the date has seen at dusk
+// (passed: the group; drum: the last drum; homes: how many walked home).
+// The evening goes one way: "group", then "drum" (only when a scroll cut it
+// off), then "rest". Who walked home one way comes by next the other way.
+function plan(ctx, phone = false, turn = 0, st = {}) {
+  const scene = sceneOf(ctx), dusk = scene === "passing", hurry = LOOKS.of(ctx).hurry ? LOOKS.HURRY : 1;
+  const step = !dusk || !st.passed ? "group" : st.drum ? "rest" : "drum", n = st.homes || 0;
+  const T = TURNS[dusk ? 0 : turn % TURNS.length], speed = (step === "rest" ? STROLL : SPEED) * hurry, last = dusk && step !== "rest" ? "drumC" : null;
+  return {
+    scene, step, last, lamp: dusk, speed, cycle: cycleOf(speed), wind: windOf(ctx), wet: LOOKS.of(ctx).acc === "umbrella",
+    group: step === "group" ? T.group.filter((k) => k !== last && (!phone || PHONE_GROUP.includes(k))) : [],
+    home: step === "rest" ? HOMEWARD[n % HOMEWARD.length] : null,
+    side: step === "rest" ? ((n + Math.floor(n / HOMEWARD.length)) % 2 ? -1 : 1) : !dusk && turn % 2 ? -1 : 1,
+    join: dusk ? "wave" : T.join, rest: dusk ? null : T.rest || null, calls: T.calls,
+  };
 }
 
 // ---- the people
 const ROOM = 60;
+const EDGE = 48; // px off the screen, without cards: past the shell and an umbrella held out in front
 const ACTORS = { drum: { name: "drummer" }, shaker: { name: "shaker" }, conch: { name: "conch" }, walker: { name: "walker" } };
 // Where an umbrella goes on a figure held in its hand (the top left corner
 // of the picture, px in the figure's box), and the fingers over the shaft.
@@ -374,25 +395,25 @@ function byTheWay(X, C, lead, crowd, length) {
 function goHome(X, crowd, s) {
   if (s.gone || crowd.dead) return;
   s.gone = true;
+  diaryMark(X.D, "passed"); // who went home stays home, so the group has been
   const box = crowd.boxes && crowd.boxes.get(s.el);
   if (box) X.run.fx(box.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 1100 }), (box.el.style.opacity = "0");
 }
 
-// ---- the last drum (dusk): behind the rest, it walks a way, stops, slows
-// and fades until it is gone
+// ---- the last drum (dusk): alone once the group is out of sight, it walks a
+// way, stops, slows and fades until it is gone
 async function lastDrum(X, C, legs) {
-  const { run, P, side } = X;
-  if (!(await C.wait(5200))) return false;
-  const speed = P.speed * 0.8, m = person(X, C, P.last, "lastdrum", speed), a = m.a;
+  const { P, D } = X, speed = P.speed * 0.8, m = person(X, C, P.last, "lastdrum", speed), a = m.a;
   if (legs) {
     const k = Math.min(1, legs.length - 1), Lg = legs[k];
-    if (!(await walkRoute(C, legs, m, k, (Lg.x0 + Lg.x1) / 2, { speed }))) return false;
+    if (!(await walkRoute(C, legs, m, k, (Lg.x0 + Lg.x1) / 2, { speed, frame: JUMP }))) return false;
   } else {
-    const Lg = edgeLeg(side);
-    C.place(a, Lg.x0, Lg.y, side);
+    const Lg = edgeLeg(P.side, EDGE);
+    C.place(a, Lg.x0, Lg.y, P.side);
     a.el.style.opacity = "";
     if (!(await C.walk(a, Lg, innerWidth / 2, speed))) return false;
   }
+  diaryMark(D, "drum");
   const fade = C.move(a.el.sq, [{ opacity: 1 }, { opacity: 0 }], 4200, "linear");
   for (const ms of [P.cycle, P.cycle * 1.6, P.cycle * 2.6]) { // the beat slows
     C.pose(a, { from: BEAT_A, n: 2, ms }, a.d);
@@ -403,20 +424,58 @@ async function lastDrum(X, C, legs) {
 }
 
 // ---- one pass of the group, over the cards (or along the bottom edge)
+// Nobody sets out, or leaves a card, sooner after the one in front than they
+// walk behind: after a stall of the page, when several are due at once, each
+// waits its turn, so that they never go on one on top of the other.
+function inTurn(C, M, late) {
+  const left = M.map(() => ({}));
+  return async (m, g = -1) => { // g: the card it leaves, -1 the start
+    const i = M.indexOf(m);
+    while (i && left[i - 1][g] == null) if (!(await C.wait(30))) return false;
+    const due = i ? left[i - 1][g] + late(i) - late(i - 1) - performance.now() : 0;
+    if (due > 50) {
+      C.pose(m.a, STAND);
+      if (!(await C.wait(due))) return false;
+    }
+    left[i][g] = performance.now();
+    return true;
+  };
+}
 async function groupWalk(X, crowd) {
-  const { run, S, P, side } = X;
+  const { run, S, P, D } = X, { side } = P, dusk = P.scene === "passing";
   const want = new Set(crowd ? crowd.data.spots.map((s) => s.el) : []);
   const legs = routeVia(run, { side, room: ROOM, max: 4, want }), behind = spacing(S, P);
   // the people by the way turn to where the group comes from
   if (crowd) for (const s of crowd.data.spots) { const k = legOnCard(legs, s.el); pose(crowd, s, STAND, (k < 0 ? side : legDir(legs[k])) > 0); }
   return castPass(run, { side, legs, speed: P.speed, cycle: P.cycle, jump: JUMP }, async (C) => {
-    const M = P.group.map((k) => person(X, C, k));
-    M.forEach((m) => X.walking.add(m));
-    inStep(X, C);
-    byTheWay(X, C, M[0], crowd, behind[behind.length - 1]);
-    const band = groupPass(C, legs, M, { side, lag: (i) => (behind[i] / P.speed) * 1000, stand: STAND, maxMs: 60000 });
-    await Promise.all([band, P.last ? lastDrum(X, C, legs) : null]);
-    if (P.scene === "passing" && !C.halted && crowd) for (const s of crowd.data.spots) goHome(X, crowd, s);
+    if (P.group.length) {
+      const M = P.group.map((k) => person(X, C, k)), late = (i) => (behind[i] / P.speed) * 1000, turn = inTurn(C, M, late);
+      M.forEach((m) => X.walking.add(m));
+      inStep(X, C);
+      byTheWay(X, C, M[0], crowd, behind[behind.length - 1]);
+      await groupPass(C, legs, M, {
+        side, edge: EDGE, lag: late, stand: STAND, maxMs: 60000, legEnd: turn, beat: "each",
+        stops: [{ leg: 0, x: (legs || [edgeLeg(side, EDGE)])[0].x0, action: (m) => turn(m) }],
+        // the evening has seen the group once its leader is on the last card
+        legStart: (m, g) => { if (dusk && m === M[0] && (!legs || g === legs.length - 1)) diaryMark(D, "passed"); },
+      });
+      if (C.halted || !dusk) return;
+      if (crowd) for (const s of crowd.data.spots) goHome(X, crowd, s);
+    }
+    if (P.last) await lastDrum(X, C, legs);
+  });
+}
+
+// ---- the street at rest (dusk, once the last drum is gone): someone walks
+// home at an easy pace and stops a moment in the light of the lamp
+async function walkHome(X, lamp) {
+  const { run, P, D } = X, { side } = P, s = lamp && lamp.data.spots[0];
+  const legs = routeVia(run, { side, room: ROOM, max: 3, want: new Set(s ? [s.el] : []) }), k = s ? legOnCard(legs, s.el) : -1;
+  return castPass(run, { side, legs, speed: P.speed, cycle: P.cycle, jump: JUMP }, (C) => {
+    const m = person(X, C, P.home, "homeward");
+    diaryMark(D, "homes", (D.st.homes || 0) + 1);
+    const stops = k < 0 ? [] : [{ leg: k, x: onLeg(legs[k], s.cx - legDir(legs[k]) * 22), action: () => C.wait(2200) }];
+    return groupPass(C, legs, [m], { side, edge: EDGE, stops, stand: STAND, maxMs: 60000 });
   });
 }
 
@@ -425,22 +484,25 @@ async function groupWalk(X, crowd) {
 // scrolled away from it) leaves, so that a new one takes cards in view.
 const lost = (d) => propLive(d) && !d.boxes.size;
 async function play(run, ctx) {
-  const S = sprites(), W = run.mc || (run.mc = { step: 0 }), phone = innerWidth < 600;
-  const turn = W.step++, side = turn % 2 ? -1 : 1, P = plan(ctx, phone, turn);
-  const X = { run, S, ctx, P, side, phone, look: LOOKS.of(ctx), walking: new Set() };
+  const S = sprites(), W = run.mc || (run.mc = { step: 0 }), D = diaryOf(run, "mcDate"), phone = innerWidth < 600;
+  const P = plan(ctx, phone, W.step++, D.st);
+  const X = { run, S, ctx, P, D, phone, look: LOOKS.of(ctx), walking: new Set() };
   if (!(await run.settle(1500))) return;
   // the lamp stands through the dusk sequences; by day there is none
   if (propLive(W.lamp) && (!P.lamp || lost(W.lamp))) await DECOR.retire(W.lamp);
-  if (propLive(W.crowd) && (lost(W.crowd) || W.crowd.data.spots.some((s) => s.gone))) await DECOR.retire(W.crowd);
-  if (!propLive(W.crowd)) W.crowd = crowdOn(X, side);
+  // people by the way only while there is a group to look at
+  if (propLive(W.crowd) && (P.step !== "group" || lost(W.crowd) || W.crowd.data.spots.some((s) => s.gone))) await DECOR.retire(W.crowd);
+  if (P.step !== "group") W.crowd = null;
+  else if (!propLive(W.crowd)) W.crowd = crowdOn(X, P.side);
   else if (W.look !== lookKey(ctx)) DECOR.redraw(W.crowd);
   W.look = lookKey(ctx);
   if (W.crowd) W.crowd.data.spots.forEach((s) => { s.greeted = false; });
   if (P.lamp && !propLive(W.lamp)) W.lamp = lampOn(X, W.crowd);
   if (!(await run.sleep(500))) return;
-  await groupWalk(X, W.crowd);
-  // at dusk the street stands empty a moment under the lamp
-  await run.sleep(P.scene === "passing" ? 2200 : 900);
+  if (P.step === "rest") await walkHome(X, propLive(W.lamp) ? W.lamp : null);
+  else await groupWalk(X, W.crowd);
+  // at dusk the street lies empty a while under the lamp, longer once it rests
+  await run.sleep(P.step === "rest" ? 7000 : P.lamp ? 4000 : 900);
 }
 
 defineSeason({
@@ -459,5 +521,5 @@ defineSeason({
     actor: { name: "a drummer", select: '[data-sf-actor="drummer"]' },
     decor: { name: "the people by the way", id: "mc-crowd", min: 1 },
   },
-  internals: { ART, MC_PAL, PEOPLE, FRAMES, TURNS, PHONE_GROUP, STRIDE, FOOT, LIFT, STROKE, STEP_A, STEP_B, WALK, JUMP, STAND, BEAT_A, BEAT_B, figure, sheet, sceneOf, plan, grip, sprites },
+  internals: { ART, MC_PAL, HOMEWARD, CONCH, PEOPLE, FRAMES, TURNS, PHONE_GROUP, STRIDE, FOOT, LIFT, STROKE, STEP_A, STEP_B, WALK, JUMP, STAND, BEAT_A, BEAT_B, figure, sheet, sceneOf, plan, grip, sprites },
 });
