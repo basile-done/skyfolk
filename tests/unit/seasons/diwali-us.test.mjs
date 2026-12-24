@@ -77,15 +77,34 @@ describe("the art and the places", () => {
     const n = [1, 2, 3, 4].map((k) => I.rangoli(k).join("").replace(/\./g, "").length);
     assert.ok(n[0] < n[1] && n[1] < n[2] && n[2] <= n[3], `${n}`);
   });
-  test("figures stand in the gaps or past the open end, never on the house, a lamp of the path or the pattern", () => {
+  // a sprite's width in px: its art, one ringed pixel each side, at scale 2
+  const px = (k) => (I.ART[k].frames[0][0].length + (I.ART[k].ring === false ? 0 : 2)) * 2;
+  test("figures stand in the gaps or past the open end, never on the house, a lamp of the path, the pattern or each other", () => {
+    const half = Math.max(px("parent"), px("kid"), px("neighbour")) / 2;
     for (const w of [I.WIDE, I.SMALL]) {
-      const L = I.layout(w), house = [L.hx - 2, L.hx + 90], path = L.full ? [0, L.path[3] + 14] : null;
-      for (const x of [L.A, L.B]) {
-        assert.ok(x + 14 <= house[0] || x - 14 >= house[1], `${w}: ${x} off the house`);
-        if (path) assert.ok(x - 14 >= path[1], `${w}: ${x} off the path lamps`);
+      const L = I.layout(w), Q = I.spots(w, I.BOXH), house = [L.hx - 2, L.hx - 2 + px("house")];
+      const lamps = [...Q.path, ...Q.row].map((s) => [s.x, s.x + px("lamp")]), pattern = [L.pattern, L.pattern + px("rangoli")];
+      const free = (x, [l, r]) => x + half <= l || x - half >= r;
+      for (const x of [L.A, L.B, L.C, L.N]) {
+        assert.ok(free(x, house) && free(x, pattern), `${w}: ${x} off the house and the pattern`);
+        for (const l of lamps) assert.ok(free(x, l), `${w}: ${x} off the lamp at ${l}`);
       }
-      assert.ok(L.B + 14 <= L.pattern && L.C - 14 >= L.pattern + 48, `${w}: off the pattern`);
+      assert.ok(L.N - L.C >= 2 * half && L.N - L.C <= 40, `${w}: the visitor beside the one who meets them`);
     }
+  });
+  test("every lamp stands on the sill, the step or the ground, within 70 px of the stand it is set from; on a narrow box the extra row is on the step", () => {
+    for (const w of [I.WIDE, I.SMALL]) {
+      const L = I.layout(w), Q = I.spots(w, I.BOXH), h = px("lamp"), sill = I.BOXH - 32, step = I.BOXH;
+      for (const s of Q.row) assert.ok([sill, step].includes(s.y + h - 2) || s.y + h === step, `${w}: row lamp at ${s.y}`);
+      for (const s of Q.path) {
+        assert.ok(s.y + h >= step - 6 && s.y + h <= step, `${w}: the extra lamp at ${s.x},${s.y} stands on the step or the ground`);
+        assert.ok(Math.abs(s.x + h / 2 - L.A) <= 70, `${w}: the extra lamp at ${s.x} is near A (${L.A})`);
+      }
+      const box = [L.hx + 62 + 2, L.hx + 62 + px("box") - 2];
+      for (const s of [...Q.path, ...Q.row]) assert.ok(s.x + h - 2 <= box[0] || s.x + 2 >= box[1], `${w}: lamp at ${s.x} clear of the sweets box`);
+      assert.ok(Q.basket.x >= L.A + px("parent") / 2 || Q.basket.x + px("basket") <= L.A - px("parent") / 2, `${w}: the basket is not under the figure at A`);
+    }
+    assert.ok(I.spots(I.SMALL, I.BOXH).path.every((s) => s.y > I.BOXH - 30), "nothing on the roof");
   });
   test("mirrored at the right end of a card, and no place past the open end without room", () => {
     const c = { left: 0, width: 400 };
@@ -93,12 +112,15 @@ describe("the art and the places", () => {
     assert.deepEqual([left.o, right.o], [1, -1]);
     assert.ok(left.C > left.B && right.C < right.B);
     assert.equal(I.places({ x: 2, w: I.WIDE, card: { left: 0, width: 265 } }).C, null);
+    assert.equal(I.places({ x: 2, w: I.WIDE, card: { left: 0, width: 300 } }).N, null, "no visitor without room beside C");
+    assert.ok(I.places({ x: 2, w: I.WIDE, card: { left: 0, width: 340 } }).N > left.C);
   });
   test("every frame of a sheet the same size, every colour in its palette", () => {
     for (const [k, a] of Object.entries(I.ART)) for (const f of a.frames) {
       assert.equal(f.length, a.frames[0].length, k);
       for (const r of f) { assert.equal(r.length, a.frames[0][0].length, k); for (const ch of r) if (ch !== "." && ch !== "o") assert.ok(a.pal[ch], `${k}: ${ch}`); }
     }
+    assert.equal(I.FLAME.length, 2);
     assert.equal(I.PEOPLE.parent.length, 7);
     assert.equal(I.PEOPLE.kid.length, 7);
   });

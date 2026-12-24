@@ -14,9 +14,10 @@
 //   afternoon "rangoli": the pattern is laid ring by ring.
 //   dusk "light": lamps set on the sill and step, then lit one by one.
 //   evening "sweets": the path lamps set and lit, sweets to the neighbours.
-// Lamps are still pictures with a still glow. Weather changes the flame's
-// lean, a cloth awning over the path in rain, the roof's snow and the shared
-// looks; no weather stops the day.
+// Lamps are still pictures with a still glow: a clay cup that stays as it is,
+// and, once lit, its flame and glow over it. Weather changes the flame's lean,
+// a cloth awning over the path in rain, the roof's snow and the shared looks;
+// no weather stops the day.
 
 // ---- art
 const DV_PAL = {
@@ -78,13 +79,11 @@ function house(f) {
   H(0, 43, 36, "w"); H(0, 43, 37, "i");
   return out(g);
 }
-// A lamp: a shallow clay cup, 5 wide, its lip to the right; 0 unlit, 1 lit,
-// 2 lit with the flame leaning (wind).
-const LAMP = [
-  [".....", ".....", "...k.", "TTTTT", ".tTt."],
-  ["...q.", "..qf.", "...k.", "TTTTT", ".tTt."],
-  ["..q..", "..qf.", "...k.", "TTTTT", ".tTt."],
-];
+// A lamp: a shallow clay cup, 5 wide, its lip to the right, with its wick.
+const LAMP = [[".....", ".....", "...k.", "TTTTT", ".tTt."]];
+// Its flame, drawn over the wick and never mirrored, so that in wind every
+// flame leans the same way: 0 still, 1 leaning two pixels to the left.
+const FLAME = [["..q..", ".qf.."], ["q....", ".qf.."]];
 // The floor pattern, 22 × 8: a flat circle seen from the side, in rings and
 // petal points, the same turned left to right and top to bottom. Frame k
 // holds k steps: 0 the heart, then the next ring, the outer ring, the points.
@@ -114,7 +113,7 @@ const BASKET = [["..TT..TT..", ".TTTTTTTT.", "cccccccccc", "cecececece", ".ccccc
 const BROOM = [["...a", "...a", "...a", "..a.", "..a.", "..a.", ".a..", ".a..", "lll.", "llll", "llll"]];
 const BOWL = [["MPWMPW", "cccccc", ".cccc."]];
 const TAPER = [["....a", "...a.", "..a..", ".a...", "a...."]];
-const TRAY = [["..q....q....q..", "..f....f....f..", "TTTT.TTTTT.TTTT", ".tt...tTt...tt.", "aaaaaaaaaaaaaaa"]];
+const TRAY = [["..k....k....k..", "TTTT.TTTTT.TTTT", ".tt...tTt...tt.", "aaaaaaaaaaaaaaa"]]; // three lamps, not yet lit
 const art = (frames, o) => ({ frames, pal: DV_PAL, ...o });
 const ART = {
   parent: art(PEOPLE.parent), kid: art(PEOPLE.kid), neighbour: art(PEOPLE.neighbour),
@@ -124,7 +123,7 @@ const ART = {
   parentShades: art(shadesOn(PEOPLE.parent, shadesAt([], true)), { ring: false }),
   kidShades: art(shadesOn(PEOPLE.kid, shadesAt([], true)), { ring: false }),
   neighbourShades: art(shadesOn(PEOPLE.neighbour, shadesAt([], true)), { ring: false }),
-  house: art([0, 1, 2].map(house)), lamp: art(LAMP), rangoli: art(RANGOLI), box: art(BOX),
+  house: art([0, 1, 2].map(house)), lamp: art(LAMP), flame: art(FLAME), rangoli: art(RANGOLI), box: art(BOX),
   basket: art(BASKET), broom: art(BROOM), bowl: art(BOWL), taper: art(TAPER, { ring: false }), tray: art(TRAY),
 };
 const sprites = lazyArt(ART);
@@ -152,41 +151,59 @@ function plan(ctx, st = {}) {
 // that its open end faces the middle of the card
 const WIDE = 260, SMALL = 204, BOXH = 80;
 // The places of the parts in a box w px wide, from the closed end: the lamps
-// of the path, the gap A, the house, the gap B, the pattern; C is past the end.
+// of the path, the gap A, the house, the gap B, the pattern; C is past the end
+// (N, the neighbour's, beyond it).
 function layout(w) {
   const full = w >= WIDE, a = full ? 56 : 0, hx = a + 34, b = hx + 88;
-  return { full, hx, A: full ? a + 17 : 16, B: b + 17, C: w + 18, pattern: b + 34, path: [0, 14, 28, 42] };
+  return { full, hx, A: full ? a + 17 : 16, B: b + 17, C: w + 18, N: w + 50, pattern: b + 34, path: [0, 14, 28, 42] };
+}
+// Where the lamps and the basket stand in a box w x h, from the closed end
+// (each 14 px square): three on the sill and three on the step; the path's
+// four on the ground at the closed end, or in a narrow box a second row on
+// the step, behind the first and closer set; the basket at the closed end,
+// or on the sill.
+const LAMP_PX = 14;
+function spots(w, h) {
+  const L = layout(w), sill = h - HOUSE_H * 2 + 46 - LAMP_PX, step = h - LAMP_PX;
+  return {
+    row: [0, 1, 2, 3, 4, 5].map((i) => ({ x: L.hx + 2 + (i % 3) * 14, y: i < 3 ? sill : step })),
+    path: L.path.map((x, i) => (L.full ? { x, y: step } : { x: L.hx + 5 + i * 12, y: step - 6 })),
+    basket: L.full ? { x: L.path[1], y: h - 14 } : { x: L.hx + 12, y: sill },
+  };
 }
 const mirrored = (box) => box.x + box.w / 2 > box.card.left + box.card.width / 2 + 1;
 // A part w px wide at x from the closed end, in a box boxW wide.
 const at = (flip, boxW, x, w) => (flip ? boxW - x - w : x);
 function drawStep(box) {
-  const S = sprites(), v = box.data.v, L = layout(box.w), flip = mirrored(box), place = (x, w) => at(flip, box.w, x, w);
-  let h = frameHtml(S.house, v.panes, place(L.hx - 2, 92), box.h - S.house.h, { flip, attrs: 'data-k="house"' });
-  const lamp = (x, y, lit, key) => {
-    const px0 = place(x, S.lamp.w);
-    const glow = lit ? steadyGlowHtml(v.fog ? 30 : 20, px0 + S.lamp.w / 2, y + 4, { opacity: v.fog ? 0.55 : 0.36 }) : "";
-    return `${glow}${frameHtml(S.lamp, lit ? (v.lean ? 2 : 1) : 0, px0, y, { flip, attrs: `data-k="${key}" data-lit="${lit ? 1 : 0}"` })}`;
+  const S = sprites(), v = box.data.v, L = layout(box.w), Q = spots(box.w, box.h), flip = mirrored(box), place = (x, w) => at(flip, box.w, x, w);
+  let h = frameHtml(S.house, v.panes, place(L.hx - 2, S.house.w), box.h - S.house.h, { flip, attrs: 'data-k="house"' });
+  // The cup is the same picture lit or not, so lighting it never redraws it:
+  // only the flame and its glow are new, keyed apart, and come up together.
+  const lamp = ({ x, y }, lit, key) => {
+    const px0 = place(x, S.lamp.w), wick = px0 + (flip ? 4 : 8), cup = frameHtml(S.lamp, 0, px0, y, { flip, attrs: `data-k="${key}" data-lit="${lit ? 1 : 0}"` });
+    if (!lit) return cup;
+    const glow = steadyGlowHtml(v.fog ? 30 : 20, wick + 1 - (v.lean ? 4 : 0), y + 4, { opacity: v.fog ? 0.55 : 0.36, attrs: `data-k="glow-${key}"` });
+    return glow + cup + frameHtml(S.flame, v.lean ? 1 : 0, wick - 6, y, { attrs: `data-k="flame-${key}"` });
   };
-  // the sill row first, then the step's
-  for (let i = 0; i < v.set; i++) h += lamp(L.hx + 2 + (i % 3) * 14, i < 3 ? box.h - HOUSE_H * 2 + 46 - S.lamp.h : box.h - S.lamp.h, i < v.lit, `row${i}`);
-  // the path: at the closed end; in a narrow box, on the porch's edge
-  for (let i = 0; i < v.path; i++) h += L.full ? lamp(L.path[i], box.h - S.lamp.h, i < v.pathLit, `path${i}`) : lamp(L.hx + 14 + i * 16, box.h - HOUSE_H * 2 + 10 - S.lamp.h, i < v.pathLit, `path${i}`);
+  // the path first (in a narrow box its row stands behind the step's), then the sill and the step
+  for (let i = 0; i < v.path; i++) h += lamp(Q.path[i], i < v.pathLit, `path${i}`);
+  for (let i = 0; i < v.set; i++) h += lamp(Q.row[i], i < v.lit, `row${i}`);
   if (v.awning && L.full) h += `<div data-k="awning" style="position:absolute;left:${place(0, 58)}px;top:${box.h - 34}px;width:58px;height:7px;background:repeating-linear-gradient(90deg,#c23a55 0 8px,#f1dfae 8px 16px);border:1px solid #33201f"></div>`
-    + [2, 54].map((x) => `<div style="position:absolute;left:${place(x, 2)}px;top:${box.h - 27}px;width:2px;height:27px;background:#8b5a2e"></div>`).join("");
+    + [2, 54].map((x, i) => `<div data-k="awning-post${i}" style="position:absolute;left:${place(x, 2)}px;top:${box.h - 27}px;width:2px;height:27px;background:#8b5a2e"></div>`).join("");
   if (v.snow) h += `<div data-k="snow" style="position:absolute;left:${place(L.hx + 2, 86)}px;top:${box.h - HOUSE_H * 2}px;width:86px;height:4px;background:#fff;border-radius:3px"></div>`;
   if (v.box !== "none") h += frameHtml(S.box, v.box === "closed" ? 2 : v.full ? 1 : 0, place(L.hx + 62, S.box.w), box.h - S.box.h, { attrs: `data-k="box" data-box="${v.box}"` });
-  if (v.basket && L.full) h += frameHtml(S.basket, 0, place(L.path[1], S.basket.w), box.h - S.basket.h, { attrs: 'data-k="basket"' });
+  if (v.basket) h += frameHtml(S.basket, 0, place(Q.basket.x, S.basket.w), Q.basket.y, { attrs: 'data-k="basket"' });
   if (v.rings) h += frameHtml(S.rangoli, v.rings - 1, place(L.pattern, S.rangoli.w), box.h - S.rangoli.h + 2, { attrs: `data-k="rangoli" data-rings="${v.rings}"` });
   box.el.innerHTML = h;
 }
-// A change to the doorstep's view, redrawn at once; what is new fades in.
+// A change to the doorstep's view, redrawn at once; what is new (by its key
+// alone) fades in to its own opacity, and what was there stays as it was.
 function show(run, d, patch) {
   if (!propLive(d)) return;
-  const had = new Set(boxesOf(d).flatMap((b) => [...b.el.querySelectorAll("[data-k]")].map((e) => e.dataset.k + (e.dataset.lit || ""))));
+  const had = new Set(boxesOf(d).flatMap((b) => [...b.el.querySelectorAll("[data-k]")].map((e) => e.dataset.k)));
   d.data.v = { ...d.data.v, ...patch };
   DECOR.redraw(d);
-  for (const b of boxesOf(d)) for (const e of b.el.querySelectorAll("[data-k]")) if (!had.has(e.dataset.k + (e.dataset.lit || ""))) run.fx(e, [{ opacity: 0.001 }, { opacity: 1 }], { duration: 400 });
+  for (const b of boxesOf(d)) for (const e of b.el.querySelectorAll("[data-k]")) if (!had.has(e.dataset.k)) run.fx(e, [{ opacity: 0.001 }, { opacity: +(e.style.opacity || 1) }], { duration: 400 });
 }
 // The doorstep's card, kept for the window.
 function doorstep(run, v) {
@@ -215,7 +232,8 @@ const WHO = { parent: { name: "parent" }, kid: { name: "kid" }, neighbour: { nam
 function actor(X, kind) {
   const { C, S, run, look, ctx } = X, k = look.hurry ? LOOKS.HURRY : 1;
   const shades = ctx.phase === "night" || ctx.phase === "dusk" ? null : S[kind + "Shades"];
-  const dress = (el) => LOOKS.dress(run, el, look, { umbrella: kind === "kid" ? [-5, -12] : [-3, -14], strips: { snow: S[kind + "Snow"], shades }, glow: 50, mouth: kind === "kid" ? [6, 9] : [8, 9] });
+  // the umbrella's shaft just in front of the face, at the hand
+  const dress = (el) => LOOKS.dress(run, el, look, { umbrella: kind === "kid" ? [2, -12] : [4, -14], strips: { snow: S[kind + "Snow"], shades }, glow: 50, mouth: kind === "kid" ? [6, 9] : [8, 9] });
   return C.actor(S[kind], WHO[kind].name, { speed: 56 * k, cycle: 480 / k, dress });
 }
 // Something in the hands (the box at the middle, its foot on them).
@@ -226,25 +244,29 @@ const stepIn = (X, a, x, d) => routeStepIn(X, a, x, d, 700, X.L.y, STAND);
 const stepOut = (X, ...list) => Promise.all(list.filter(Boolean).map((a) => X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y), opacity: 0 }], 600)));
 const wait = (X, ms) => $(X.C.wait(ms));
 // The places on the card from the doorstep's real box: A and B in its gaps,
-// C past its open end (null without room there). o: the way to the open end.
+// C past its open end and N, a visitor's, beyond C (each null without room
+// there). o: the way to the open end; full: the wide box, whose path and
+// basket lie beyond A at the closed end (in a narrow one they are on the
+// house, the other way from A).
 function places(box) {
   const L = layout(box.w), flip = mirrored(box), o = flip ? -1 : 1;
   const x = (u) => box.x + (flip ? box.w - u : u);
-  const c = x(L.C), fits = c - 16 >= box.card.left && c + 16 <= box.card.left + box.card.width;
-  return { o, A: x(L.A), B: x(L.B), C: fits ? c : null };
+  const fits = (u) => u - 16 >= box.card.left && u + 16 <= box.card.left + box.card.width;
+  const c = fits(x(L.C)) ? x(L.C) : null;
+  return { o, full: L.full, A: x(L.A), B: x(L.B), C: c, N: c != null && fits(x(L.N)) ? x(L.N) : null };
 }
 
 // ---- the scenes (X: the run, the cast, the leg, the doorstep, the diary)
 const SCENES = {
   async quiet(X) {
-    const { P } = X, a = actor(X, "parent");
-    await stepIn(X, a, P.A, -P.o);
+    const { P } = X, a = actor(X, "parent"), d = P.full ? -P.o : P.o; // towards the basket
+    await stepIn(X, a, P.A, d);
     await wait(X, 1600);
     nod(X.run, a);
     await wait(X, 1200);
-    X.C.pose(a, REACH, -P.o);
+    X.C.pose(a, REACH, d);
     await wait(X, 2200);
-    X.C.pose(a, STAND, -P.o);
+    X.C.pose(a, STAND, d);
     await wait(X, 1400);
     await stepOut(X, a);
     return wait(X, 2500);
@@ -263,7 +285,7 @@ const SCENES = {
     return wait(X, 2000);
   },
   async box(X) {
-    const { P, S, run, st, D } = X, a = actor(X, "parent"), k = P.C != null ? actor(X, "kid") : null;
+    const { P, run, st, D } = X, a = actor(X, "parent"), k = P.C != null ? actor(X, "kid") : null;
     await stepIn(X, a, P.B, -P.o);
     if (k) await stepIn(X, k, P.C, -P.o);
     if (!st.box) {
@@ -347,11 +369,11 @@ const SCENES = {
   async sweets(X) {
     const { P, S, run, D } = X;
     if ((D.st.pathLit || 0) < PATH) {
-      const a = actor(X, "parent"), k = actor(X, "kid");
-      await stepIn(X, a, P.A, -P.o);
+      const a = actor(X, "parent"), k = actor(X, "kid"), d = P.full ? -P.o : P.o; // towards the path's lamps
+      await stepIn(X, a, P.A, d);
       await stepIn(X, k, P.B, -P.o);
       for (let i = (D.st.path || 0) + 1; i <= PATH; i++) {
-        X.C.pose(a, REACH, -P.o);
+        X.C.pose(a, REACH, d);
         show(run, X.d, { path: i });
         diaryMark(D, "path", i);
         await wait(X, 450);
@@ -364,29 +386,44 @@ const SCENES = {
         await wait(X, 300);
       }
       propDrop(a, "taper");
-      X.C.pose(a, STAND, -P.o);
+      X.C.pose(a, STAND, d);
       await wait(X, 800);
       await stepOut(X, a, k);
       return carry(X);
     }
     // a neighbour calls and someone goes out, by turns
-    const turn = D.st.n || 0, done = turn % 2 === 0 && P.C != null ? await visit(X) : await carry(X);
+    const turn = D.st.n || 0, done = turn % 2 === 0 && P.N != null ? await visit(X) : await carry(X);
     diaryMark(D, "n", turn + 1);
     return done;
   },
 };
-// The sweets to the neighbours: out with the box past the open end, along the
-// card (to a neighbour on the next card when there is one) and off.
+// The sweets to the neighbours: from the gap beside the step, where the box
+// is taken up from the step as it comes into the hands (or, once the step is
+// bare, brought out of the house), with a hop over the pattern past its open
+// end, along the card (to a neighbour on the next card when there is one)
+// and off. The box does not come back to the step.
 async function carry(X) {
   const { C, P, S, run, D, L } = X, inside = P.C == null, o = P.o;
-  const a = actor(X, "parent"), sweets = give(X, a, "parent", S.box, "sweets", 2);
-  // without room past the open end the box is taken from the gap, up and away
-  await stepIn(X, a, inside ? P.B : P.C, o);
-  show(run, X.d, { box: "none" });
-  diaryMark(D, "away");
-  await wait(X, 500);
-  const end = o > 0 ? X.L.c.r - 14 : X.L.c.l + 14;
-  if (!inside && (end - a.x) * o > 20) await $(C.walk(a, L, end));
+  const a = actor(X, "parent"), onStep = X.d.data.v.box !== "none";
+  let sweets = onStep ? null : give(X, a, "parent", S.box, "sweets", 2);
+  await stepIn(X, a, P.B, -o);
+  if (onStep) {
+    C.pose(a, REACH, -o);
+    await wait(X, 600);
+    show(run, X.d, { box: "none" });
+    sweets = give(X, a, "parent", S.box, "sweets", 2);
+    diaryMark(D, "away");
+    await wait(X, 600);
+  }
+  C.pose(a, STAND, o);
+  await wait(X, 400);
+  // without room past the open end the box is taken up and away from the gap
+  if (!inside) {
+    await $(C.jump(a, P.C, L.y, 30));
+    C.land(a, L);
+    const end = o > 0 ? X.L.c.r - 14 : X.L.c.l + 14;
+    if ((end - a.x) * o > 20) await $(C.walk(a, L, end));
+  }
   const next = X.other;
   if (next && !inside) {
     const n = actor(X, "neighbour"), g = cardLeg(next, o, 26), nx = (g.x0 + g.x1) / 2;
@@ -403,31 +440,31 @@ async function carry(X) {
     await stepOut(X, n);
   }
   await $(C.exit(a, o));
-  diaryMark(D, "away", false);
-  show(run, X.d, { box: "closed" });
   return wait(X, 1000);
 }
-// A neighbour comes with a box, from the open end of the card to just past
-// the doorstep, where someone steps out to welcome them.
+// A neighbour comes with a box, from the open end of the card to N; someone
+// steps out at C, beside them, takes it from their hands and carries it in
+// with a hop back over the pattern.
 async function visit(X) {
   const { C, P, S, run, L } = X, o = P.o, n = actor(X, "neighbour"), end = o > 0 ? L.c.r - 14 : L.c.l + 14;
   const gift = give(X, n, "neighbour", S.box, "sweets", 2);
-  await stepIn(X, n, (end - P.C) * o > 0 ? end : P.C, -o);
-  await $(C.walk(n, L, P.C));
+  await stepIn(X, n, (end - P.N) * o > 0 ? end : P.N, -o);
+  await $(C.walk(n, L, P.N));
+  C.pose(n, STAND, -o);
   const a = actor(X, "parent");
-  await stepIn(X, a, P.B, o);
+  await stepIn(X, a, P.C, o);
   nod(run, n);
   await wait(X, 900);
-  gift.remove();
   C.pose(a, REACH, o);
+  gift.remove();
   give(X, a, "parent", S.box, "sweets", 2);
-  await wait(X, 1600);
+  await wait(X, 1400);
   C.pose(a, STAND, o);
-  diaryMark(X.D, "away", false);
-  show(run, X.d, { box: "closed" });
   nod(run, a); nod(run, n);
-  await wait(X, 1800);
-  await stepOut(X, a, n);
+  await wait(X, 1600);
+  await Promise.all([stepOut(X, n), $(C.jump(a, P.B, L.y, 30)).then(() => C.land(a, L))]);
+  await wait(X, 500);
+  await stepOut(X, a);
   return wait(X, 1000);
 }
 // Without cards, or a doorstep no figure can reach: along the bottom of the
@@ -440,7 +477,7 @@ function stroll(X) {
     if (scene === "sweep") wearFrame(a.el, X.S.broom, 18, a.h - X.S.broom.h, "held");
     else give(Y, a, "parent", X.S[CARRIED[scene]], "held", scene === "box" || scene === "sweets" ? 2 : 0);
     const k = scene === "quiet" ? null : actor(Y, "kid");
-    if (k && scene === "sweets") give(Y, k, "kid", X.S.lamp, "held", 1);
+    if (k && scene === "sweets") give(Y, k, "kid", X.S.lamp, "held", 0); // a lamp not yet lit
     const first = C.stroll(a, side, 11000);
     const second = k && C.wait(1100).then((ok) => ok && C.stroll(k, side, 11000));
     await Promise.all([first, second]);
@@ -460,6 +497,7 @@ async function play(run, ctx) {
     if (d) {
       const n = plan(ctx, { ...D.st, full: true, box: true, rings: RINGS, set: SILL, lit: SILL, path: PATH, pathLit: PATH });
       show(run, d, n);
+      if (p.c === 2) { diaryMark(D, "full"); diaryMark(D, "box"); }
       if (p.c === 3) diaryMark(D, "rings", RINGS);
       if (p.c === 4) { diaryMark(D, "set", SILL); diaryMark(D, "lit", SILL); }
       if (p.c === 5) { diaryMark(D, "path", PATH); diaryMark(D, "pathLit", PATH); }
@@ -491,5 +529,5 @@ defineSeason({
     actor: { name: "the parent", select: '[data-sf-actor="parent"]' },
     decor: { name: "the doorstep", id: "doorstep", min: 1 },
   },
-  internals: { ART, sprites, PEOPLE, LAMP, RANGOLI, SILL, PATH, RINGS, SCENE_AT, SCENES, WIDE, SMALL, plan, layout, places, house, rangoli },
+  internals: { ART, sprites, PEOPLE, LAMP, FLAME, RANGOLI, SILL, PATH, RINGS, SCENE_AT, SCENES, WIDE, SMALL, BOXH, HOUSE_W, plan, layout, spots, places, house, rangoli },
 });
