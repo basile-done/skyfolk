@@ -212,9 +212,10 @@ function plan(ctx, st = {}) {
 const STEP = 24, BAKE_W = 80;
 const fullLine = (width) => Math.max(2, Math.min(6, Math.floor((width - BAKE_W - (width < 184 ? 16 : 24)) / STEP)));
 // The line as the scene opens: two before light (three once the third has
-// come), one short at dawn until made up, full once the door is open.
+// come), one short at dawn until made up (but never fewer than before light,
+// on a card that holds two or three), full once the door is open.
 const beforeLight = (st, n) => Math.min(n, st.early ? 3 : 2);
-const lineAtStart = (scene, st, n) => (scene === "early" ? beforeLight(st, n) : scene === "line" && !st.gathered ? n - 1 : n);
+const lineAtStart = (scene, st, n) => (scene === "early" ? beforeLight(st, n) : scene === "line" && !st.gathered ? Math.max(n - 1, beforeLight(st, n)) : n);
 // The box's frame as the scene opens: once three are taken, the last one and
 // the bitten one that was put back.
 const boxAtStart = (scene, st) => (scene === "box" ? (st.opened ? [1, 2, 3, 6][Math.min(3, st.taken || 0)] : 0) : 5);
@@ -391,10 +392,10 @@ function customer(X, k, white) {
 // Out of the door with a white box, home past the whole line (as far as the
 // card goes).
 async function comeOut(X, k) {
-  const { C, S, d } = X, b = firstBox(d), { L } = X;
+  const { C, S, d } = X, b = firstBox(d), L = { ...X.L, y: X.L.y + 3 }; // a little nearer than the line: in front of it, not through it
   if (!b) return true;
   const a = customer(X, k, true), n = d.data.line.length - 1;
-  await routeStepIn(X, a, vx(X, bakerX(b) + 16), -1, 500);
+  await routeStepIn({ ...X, L }, a, vx(X, bakerX(b) + 16), -1, 500);
   await $(C.walk(a, L, Math.max(L.x1, vx(X, placeOf(S, b, n, d.data.line[n]).x) - 24)));
   return fadeAway(X, a);
 }
