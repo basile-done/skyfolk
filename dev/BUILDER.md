@@ -173,7 +173,8 @@ DATE.lunarNewYear()              // the Chinese New Year (a table for 1990–210
                                  //   DATE.lunarNewYear(-1, 2): its eve and the day
 DATE.midAutumn()                 // the Mid-Autumn Festival, 15th day of the 8th Chinese month (the same: a table, then the browser)
 DATE.diwali()                    // Diwali's main night by the Indian almanacs' rule for New Delhi (a table for 1990–2100, then none);
-                                 //   both take (offset, days) like lunarNewYear
+                                 //   both take (offset, days) like lunarNewYear; DATE.diwali() declares the
+                                 //   years it covers (rule.years: [1990, 2100]), every other rule none
 DATE.islamic(10, 1, 3, { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"] })
                                  // 1 Shawwal, 3 days: the table's years as published (a year it leaves out
                                  //   inside its span has none), any other year the browser's Umm al-Qura calendar
@@ -487,11 +488,12 @@ From [SEASONS.md, "Step by step"](SEASONS.md#step-by-step):
 From [SEASONS.md, "The conformance suites (automatic)"](SEASONS.md#the-conformance-suites-automatic):
 
 - **unit** (`tests/unit/conformance.test.mjs`): shape and field types; the
-  date rule for 1950–2100; the resolver returns it on every main day in
-  2026–2035, alone or taking turns, and its window resolves to it, to a show
-  it takes turns with, or to a higher-ranked beat; shows that take turns are
-  never starved, in any phase of the day (`defineSeason` rejects a
-  `priority` field); each
+  date rule for 1950–2100, or for the years it declares (`rule.years`, which
+  must reach from this year to 2100 at least: `DATE.diwali`, 1990–2100);
+  the resolver returns it on every main day in 2026–2035, alone or taking
+  turns, and its window resolves to it, to a show it takes turns with, or
+  to a higher-ranked beat; shows that take turns are never starved, in any
+  phase of the day (`defineSeason` rejects a `priority` field); each
   `seasonal_preview` part; `seasons:` switches it off; sprite data (sizes,
   palette); the self-test descriptor; every function in your `internals`
   whose first parameter is `ctx` (`plan`, `weatherOf`, …) called for every
