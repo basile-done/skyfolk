@@ -30,7 +30,7 @@ const install = (p) => p.evaluate(() => {
 });
 
 describe("Kwanzaa", () => {
-  h.test("the third evening: the black candle, then the outermost red, then the next, with one taper; three flames stay", async (p) => {
+  h.test("the third evening: the black candle, then the red beside it, then the green beside it, with one taper; three flames stay", async (p) => {
     await install(p);
     await until(p, () => __flames() && __flames().length === 1, null, 30000);
     assert.deepEqual(await p.evaluate(() => __flames()), [3]);
@@ -43,7 +43,7 @@ describe("Kwanzaa", () => {
     });
     await until(p, () => __flames().length === 3, null, 20000);
     assert.equal(await p.evaluate(() => { window.__stop = true; return !window.__out && __tapers.size === 1; }), true);
-    assert.deepEqual(await p.evaluate(() => __flames()), [3, 0, 1]);
+    assert.deepEqual(await p.evaluate(() => __flames()), [3, 2, 4]);
     assert.equal(await p.evaluate(() => __count("[data-candle]")), 7);
     assert.ok(await p.evaluate(() => __seen("mother").length === 1));
     assert.deepEqual(await p.evaluate(() => __overlaps()), []);
@@ -114,7 +114,7 @@ describe("Kwanzaa", () => {
     await until(p, () => __flames() && __flames().length === 3 && __seen("mother").length === 1, null, 60000);
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="table"]').length), 0);
     assert.equal(await p.evaluate(() => !!__box().closest('[data-sf-actor="table"]')), true);
-    assert.deepEqual(await p.evaluate(() => __flames()), [3, 0, 1]);
+    assert.deepEqual(await p.evaluate(() => __flames()), [3, 2, 4]);
     assert.equal(await p.evaluate(() => __most), 1);
     assert.deepEqual(await p.evaluate(() => __overlaps()), []);
   }, { mode: "window", cfg: cfg(2, EVE), query: { sections: "4", tiles: "1", cols: "1", stack: "0" }, timeout: 120000 });

@@ -3,8 +3,9 @@
 // One low table on one card: a plain indigo cloth, a straw mat, ears of
 // corn, a bowl of fruit, a cup, parcels under it and the kinara, seven
 // candles in one row (three red, one black, three green). The black candle
-// is lit first; each evening adds one: the reds from the outermost inwards,
-// then the greens from the centre outwards, so evening n shows n flames.
+// is lit first; each evening adds one, red (left) and green (right) in
+// turn from the centre outwards, so evening n shows n flames (the
+// research's order, which no reader has confirmed yet).
 // The flames are steady pictures with a still glow, faded in once.
 //
 // The story, by date and time of day (plan() decides; the unit tests pin it):
@@ -154,7 +155,7 @@ const sprites = lazyArt(ART);
 // ---- the plan (pure)
 // places left to right: red red red black green green green; ORDER is the
 // order of lighting, the first n of it on evening n
-const COLOURS = [0, 0, 0, 1, 2, 2, 2], ORDER = [3, 0, 1, 2, 4, 5, 6];
+const COLOURS = [0, 0, 0, 1, 2, 2, 2], ORDER = [3, 2, 4, 1, 5, 0, 6];
 const dayOf = (ctx) => Math.max(0, Math.min(6, ctx.dayIndex | 0));
 function plan(ctx, st = {}) {
   const c = cell(ctx), k = dayOf(ctx), eve = c >= 4;
