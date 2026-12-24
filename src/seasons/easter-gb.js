@@ -15,28 +15,31 @@
 //
 // The story, by day and phase (plan() decides; the unit tests pin it down).
 // The day of the lead-up is read from the days to go, so a shorter lead-up
-// (GB_PARTS) needs no other change: two days to go is Good Friday, one is
-// the Saturday.
+// (GB_PARTS) needs no other change here: two days to go is Good Friday, one
+// is the Saturday. The first line above, the about file's days and the link
+// list name both days and have to follow by hand.
 //   Good Friday: in the small hours the table with the buns, nobody; in the
 //     afternoon the quietest scene: someone sits, splits a bun and eats it,
 //     the toaster unused; else someone sits, takes a bun, splits it, toasts
 //     the halves, butters them and eats them.
 //   Saturday: in the small hours the pot and the empty bowl; else one egg a
-//     sequence: wrapped, into the pot, out gold into the bowl; four there,
-//     someone sits by them.
+//     sequence: wrapped, into the pot, out gold into the bowl; four there
+//     (no raw one left), someone sits by them.
 //   Easter Sunday: in the small hours the foil eggs stand on the table; at
 //     dawn, dusk and night a grown-up gives a child a chocolate egg, which
 //     it unwraps and eats; in the morning and afternoon the same first, then
 //     a child finds three eggs in a garden, then the giving again.
 //   Easter Monday: in the small hours the hill; by day two children roll
 //     eggs down it and run after them, a crowd along the slope; in the
-//     evening a child picks two eggs out of the grass at the foot.
+//     evening a child picks two eggs out of the grass at the foot, and once
+//     both are picked it stands with them on the crest.
 // The date keeps what it has seen (eggs boiled, the first gift, the garden
-// eggs found), marked the moment it happens: nothing goes back.
+// eggs found, the eggs picked in the evening), marked the moment it happens: nothing goes back.
 // Weather: LOOKS on the people (umbrellas, snow on heads, lantern glow at
 // night and in fog, a hurry in storms, breath in a frost, sweat in the
 // heat); the crowd on the hill is small in rain, storm, snow and fog, and
-// biggest in sunshine. At the table everyone is indoors.
+// biggest in sunshine; in snow the grass is white on top. At the table
+// everyone is indoors.
 
 // Lead-up and afterglow, in one place (the maintainer confirms the length).
 const GB_PARTS = { lead: { days: 2 }, after: { days: 0 } };
@@ -46,7 +49,8 @@ const GB_PAL = {
   ...PAL,
   h: "#dba160", x: "#3c8c8c", z: "#4a4f63", t: "#c99a63", c: "#eee6d2", i: "#c9ced4", j: "#8b939b", q: "#f3dca4",
   g: "#e8b83a", m: "#b4761f", p: "#a9713c", e: "#5a9e3e", f: "#8cc152", v: "#7a4fb0", B: "#9a5320", C: "#5b341c",
-}; // h bun top light, c cloth and plate shade, i steel, q crumb, g gold, m its mottle, p onion skin, e grass, f young grass, B bun crust, C chocolate
+  K: "#8a5230", V: "#54327f", D: "#b59be0", R: "#f2958c", U: "#1d3f7d", W: "#86aee6",
+}; // K milk chocolate (C its shade), V D purple foil's shade and light, R red's light, U W blue's shade and light; h bun top light, c cloth and plate shade, i steel, q crumb, g gold, m its mottle, p onion skin, e grass, f young grass, B bun crust, C currants
 
 // The adult, 12 × 16, facing right: H hair, J jumper, L trousers, B shoes.
 // Frames: walk 0–3, jump 4, slip 5, stand 6, reach 7 (arm out), sit 8, eat 9
@@ -85,7 +89,7 @@ const people = (who) => tint(PEOPLE[who][0], PEOPLE[who][1]);
 const STAND = 6, A_REACH = 7, A_SIT = 8, A_EAT = 9, A_OUT = 10, JUMP = 4, STOOP = 7, HOLD = 8, EAT = 9;
 
 // The hot cross bun, 11 × 6: a glossy brown crust, currants (C), the pale
-// cross (c) over the top. The big plate holds a pile of three of them.
+// cross (c) over the top. The big plate holds two, one on the other.
 const BUN = [
   "...BBcBB...",
   ".BhhBcBCBB.",
@@ -94,20 +98,21 @@ const BUN = [
   "BBCBBcBBCBB",
   ".BBBBcBBBB.",
 ];
-// Its halves, 11 × 3: the bottom half cut side up, the top with the cross;
+// Its halves, 11 wide: the bottom half cut side up, the top with the cross;
 // then both toasted (golden) and buttered.
 const HALF_BASE = [".qqqqqqqqq.", "BqCqqqqqCqB", ".BBBBBBBBB."];
-const HALF_TOP = ["..BBcccBB..", ".hBBccccBB.", "cccccccccc."];
+const HALF_TOP = ["..hBBcBB...", ".hBBBcBBBB.", "ccccccccccc", ".BBBBcBBBB."];
 const HALF_TOASTED = [".ttttmtttt.", "BtCtmtttCtB", ".BBBBBBBBB."];
 const HALF_BUTTERED = [".tttyyytt..", "BtCtyyytCtB", ".BBBBBBBBB."];
-const HALVES = [stamp(stamp(blank(22, 4), HALF_BASE, 0, 1), HALF_TOP, 11, 1), stamp(stamp(blank(22, 4), HALF_TOASTED, 0, 1), HALF_TOASTED, 11, 1), stamp(stamp(blank(22, 4), HALF_BUTTERED, 0, 1), HALF_BUTTERED, 11, 1)];
+const HALVES = [stamp(stamp(blank(22, 4), HALF_BASE, 0, 1), HALF_TOP, 11, 0), stamp(stamp(blank(22, 4), HALF_TOASTED, 0, 1), HALF_TOASTED, 11, 1), stamp(stamp(blank(22, 4), HALF_BUTTERED, 0, 1), HALF_BUTTERED, 11, 1)];
+// The bun as it opens, 11 × 8: the top lifted off the crumb.
+const OPEN = stamp(stamp(blank(11, 8), HALF_TOP, 0, 0), HALF_BASE, 0, 5);
 // One half in the hand: 7 × 4, buttered, or plain (a bun not toasted).
 const BITE = [[".yyyyy.", "ttyytCt", "BBBBBBB", "......."], [".qqqqq.", "qqCqqqq", "BBBBBBB", "......."]];
 const PLATE = ["nnnnnnnnnnnnn", ".ccccccccccc."];
-// three buns, each with its own dark edge so they read as three
-const EDGED = (g) => stamp(stamp(stamp(stamp(stamp(blank(g[0].length + 2, g.length + 2), ink(g), 0, 1), ink(g), 2, 1), ink(g), 1, 0), ink(g), 1, 2), g, 1, 1);
 const ink = (g) => g.map((r) => r.replace(/[^.]/g, "o"));
-const PILE = stamp(stamp(stamp(blank(21, 13), EDGED(BUN), 0, 5), EDGED(BUN), 8, 5), EDGED(BUN), 4, 0);
+// two buns, a dark edge between them so they read as two
+const PILE = stamp(stamp(stamp(blank(12, 11), BUN, 0, 5), ink(BUN), 1, 1), BUN, 1, 0);
 // The toaster, 12 × 11: 0 empty, 1 the halves down in it, 2 popped up toasted.
 const TOASTER_BODY = [".iiiiiiiiii.", "ijkkiiikkjii", "iiiiiiiiiiki", "injiiiiiiiii", "iiiiiiiiiiii", "iiiiiiiiiiii", ".kk......kk."];
 const TOASTER = [
@@ -115,68 +120,76 @@ const TOASTER = [
   stamp(stamp(blank(12, 11), ["qq...qq", "BB...BB"], 2, 3), TOASTER_BODY, 0, 4),
   stamp(stamp(blank(12, 11), ["tt...tt", "tt...tt", "BB...BB", "BB...BB"], 2, 0), TOASTER_BODY, 0, 4),
 ];
-// Eggs 5 × 6: brown raw, wrapped in onion skins, mottled gold.
-const EGG_RAW = ["..t..", ".tqt.", "ttttt", "ttttt", "ttttt", ".ttt."];
-const EGG_WRAP = ["..p..", ".pap.", "papap", "apppa", "ppapp", ".pap."];
-const EGG_GOLD = ["..g..", ".gqg.", "gmggg", "gggmg", "gmggg", ".gmg."];
-// Two raw eggs standing on the cloth and loose onion skins beside them, 13 × 6.
-const SKINS = ["p...p", "pp.pp", ".ppp.", ".tpt."];
-const RAWBOX = stamp(stamp(stamp(blank(13, 6), EGG_RAW, 0, 0), EGG_RAW, 4, 0), SKINS, 8, 2);
+// Eggs 6 × 7: brown raw, wrapped in onion skins, mottled gold.
+const EGG_RAW = ["..tt..", ".tqtt.", ".tqtt.", "tttttt", "tttttl", "tttttl", ".ttll."];
+const EGG_WRAP = ["..pa..", ".pppa.", ".appp.", "pppapp", "pappap", "appppa", ".papp."];
+const EGG_GOLD = ["..gg..", ".gqgm.", ".gqgg.", "mggggg", "ggmggm", "gggmgg", ".mggm."];
+// The raw eggs waiting on the cloth, 19 × 7: none, one or two, apart, and a
+// low heap of loose onion skins beside them.
+const SKINS = [".a..p", "pppap", "apppa"];
+const RAWS = [0, 1, 2].map((n) => (n ? stamp([0, 7].slice(2 - n).reduce((g, x) => stamp(g, EGG_RAW, x, 0), blank(19, 7)), SKINS, 14, 4) : blank(19, 7)));
 // The pot on its ring, 14 × 6, and the steam over it while it boils, 12 × 6 (no outline).
 const POT = ["iiiiiiiiiiii..", "jiiiiiiiiijkkk", "jiiiiiiiiij...", "jjiiiiiiijj...", ".jjjjjjjjj....", "kkkkkkkkkkkk.."];
 const STEAM = [["..j.....j...", ".j.....j....", "..j.....j...", "...j.....j..", "..j.....j...", ".j.....j...."], [".j.....j....", "..j.....j...", "...j.....j..", "..j.....j...", ".j.....j....", "..j.....j..."]];
-// The bowl, 14 × 9, with 0 to 4 gold eggs in it (the back ones first).
+// The bowl, 14 × 11, with 0 to 4 gold eggs in it (the back ones first),
+// each with its own dark edge.
 const BOWL_FRONT = ["uvvvvvvvvvvvvu", ".uvvvvvvvvvvu.", "..uvvvvvvvvu..", "...uuuuuuuu..."];
-const BOWL_AT = [[0, 1], [9, 1], [3, 0], [6, 0]];
-const BOWL = [0, 1, 2, 3, 4].map((n) => stamp(BOWL_AT.slice(0, n).reduce((g, [x, y]) => stamp(g, EGG_GOLD, x, y), blank(14, 9)), BOWL_FRONT, 0, 5));
-// Chocolate eggs, 6 × 8. Frames: 0–3 whole in foil (gold, purple, red,
-// blue), 4–7 half unwrapped, 8 the chocolate, 9 bitten, 10 a last piece.
-const FOIL = ["..XX..", ".XnXX.", ".XnXX.", "XXXXXX", "XXXXXX", "XXXXXX", ".XXXX.", "..XX.."];
-const CHOC = FOIL.map((r) => r.replace(/X/g, "C").replace(/n/g, "l"));
-const HALFWAY = FOIL.map((r, y) => (y < 4 ? CHOC[y] : y === 4 ? "XCXXCX" : r));
-const BITTEN = CHOC.map((r, y) => (y < 2 ? "......" : y === 2 ? ".C..C." : y === 3 ? "CC.CCC" : r));
-const SCRAP = [...blank(6, 5), ".CC...", "CCCC..", ".CCC.."];
-const EGG_INKS = [{ X: "g" }, { X: "v" }, { X: "r" }, { X: "u" }];
-const CHOCEGGS = [...EGG_INKS.flatMap((ink) => tint([FOIL], ink)), ...EGG_INKS.flatMap((ink) => tint([HALFWAY], { ...ink, C: "C" })), CHOC, BITTEN, SCRAP];
-const HALF_AT = 4, CHOC_AT = 8, BITTEN_AT = 9, SCRAP_AT = 10;
-// The table, 52 × 14 art: a chair at the left, a cloth.
-const TABLE_W = 52, TABLE_TOP = 7;
+const BOWL_AT = [[4, 0], [0, 2], [8, 2], [4, 4]];
+const edged = (g, e, x, y) => stamp([[-1, 0], [1, 0], [0, -1]].reduce((q, [dx, dy]) => stamp(q, ink(e), x + dx, y + dy), g), e, x, y);
+const BOWL = [0, 1, 2, 3, 4].map((n) => stamp(BOWL_AT.slice(0, n).reduce((g, [x, y]) => edged(g, EGG_GOLD, x, y), blank(14, 11)), BOWL_FRONT, 0, 7));
+// Chocolate eggs, 8 × 10. Frames: 0–3 whole in crinkled foil (gold, purple,
+// red, blue), 4–7 half unwrapped, the foil's edge torn, 8 the chocolate, 9
+// a bite out of its right side, 10 half eaten, 11 a last piece.
+const FOIL = ["...XX...", "..ZXXY..", ".XnZXXY.", ".ZnXYXX.", "XXZXXYXY", "XYXZXXYX", "XXYXXZXY", "YXXYXXYX", ".YXXYXY.", "..YXYY.."];
+const CHOC = ["...KK...", "..KlKK..", ".KlKKKC.", ".KlKKKC.", "KKKKKKKC", "KKKKKKKC", "KKKKKKKC", "KKKKKKCC", ".KKKKCC.", "..CCCC.."];
+const HALFWAY = [...CHOC.slice(0, 4), "XKKKKKKX", "ZXKXKXXY", ...FOIL.slice(6)];
+const BITTEN = fr(CHOC, { 1: "..KlC...", 2: ".KlC....", 3: ".KlKC...", 4: "KKKC....", 5: "KKKKC..C" });
+const HALF_EATEN = [...blank(8, 4), "KC......", "KKC.....", "KKKC..C.", "KKKKCKCC", ".KKKKCC.", "..CCCC.."];
+const SCRAP = [...blank(8, 6), "...KKC..", "..KKKKC.", "...CCC..", "........"];
+const FOIL_INKS = [{ X: "g", Y: "m", Z: "q" }, { X: "v", Y: "V", Z: "D" }, { X: "r", Y: "d", Z: "R" }, { X: "u", Y: "U", Z: "W" }];
+const CHOCEGGS = [...FOIL_INKS.flatMap((ink) => tint([FOIL], ink)), ...FOIL_INKS.flatMap((ink) => tint([HALFWAY], { ...ink, K: "K", C: "C" })), CHOC, BITTEN, HALF_EATEN, SCRAP];
+const HALF_AT = 4, CHOC_AT = 8, BITTEN_AT = 9, HALF_EATEN_AT = 10, SCRAP_AT = 11;
+// The table, 62 × 14 art: a chair at the left, a cloth.
+const TABLE_W = 62, TABLE_TOP = 7;
 const TABLE = (() => {
   let g = blank(TABLE_W, 14);
   g = stamp(g, ["b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b"], 1, 2);
   g = stamp(g, ["bbbbbbbb", "b......b", "b......b", "b......b"], 1, 10);
-  g = stamp(g, ["t".repeat(42), "c".repeat(42), "c.".repeat(21)], 10, TABLE_TOP);
-  return dots(g, [13, 49].flatMap((x) => [10, 11, 12, 13].flatMap((y) => [[x, y, "b"], [x - 1, y, "b"]])));
+  g = stamp(g, ["t".repeat(52), "c".repeat(52), "c.".repeat(26)], 10, TABLE_TOP);
+  return dots(g, [13, 59].flatMap((x) => [10, 11, 12, 13].flatMap((y) => [[x, y, "b"], [x - 1, y, "b"]])));
 })();
-// A tuft of grass, 12 × 3, low, that hides the foot of an egg.
+// A tuft of grass, 12 × 3, low, that hides the foot of an egg; 1: in snow.
 const TUFT = [".f..f..f..f.", "fef.fefffefe", "eeeeeeeeeeee"];
-// The small egg of the garden and the hill, 5 × 6, foil or gold.
-const SMALL_EGG = ["..X..", ".XnX.", "XnXXX", "XXXXX", "XXXXX", ".XXX."];
-const GARDEN_INKS = [{ X: "g" }, { X: "v" }, { X: "r" }];
-const GARDEN_EGGS = GARDEN_INKS.flatMap((ink) => tint([SMALL_EGG], ink));
+const TUFTS = [TUFT, [".n..n..n..n.", "nen.nennnene", "eeeneeeeenee"]];
+// The small foil eggs of the garden, 6 × 7.
+const SMALL_EGG = ["..XX..", ".XnXY.", ".ZXXX.", "XXYXXY", "XYXZXX", "XXXYXY", ".YXXY."];
+const GARDEN_EGGS = FOIL_INKS.slice(0, 3).flatMap((ink) => tint([SMALL_EGG], ink));
 // An egg rolling, 6 × 6, four turns (upright, on its side, upside down, on
 // its other side): 0 the onion-skin gold, 1 a chocolate one in red foil.
 const ROLL_UP = ["..XX..", ".XnXX.", ".XXXX.", "XXXXXX", "AXAXAX", ".XXXX."];
 const ROLL_SIDE = ["......", ".XAXX.", "XnXAXX", "XXAXXX", "XXXAX.", ".XXX.."];
 const ROLL_BASE = [ROLL_UP, ROLL_SIDE, ROLL_UP.slice().reverse(), mirror(ROLL_SIDE)];
 const ROLLS = [...tint(ROLL_BASE, { X: "g", A: "m" }), ...tint(ROLL_BASE, { X: "r", A: "y" })];
-// The hill, 96 art wide: a flat crest, a slope down to the right, a flat
-// foot. LANE_UP(x) is how high the grass the eggs roll on stands (art px);
-// the far side of the hill rises behind it, where the crowd stands.
-const HILL_W = 96, HILL_H = 18, CREST = 12, FOOT = 2, SLOPE0 = 20, SLOPE1 = 68, BACK = 6;
+// The hill, 102 art wide: a flat crest, a slope down to the right, a flat
+// foot, both ends rounded off. LANE_UP(x) is how high the grass the eggs
+// roll on stands (art px); the far side of the hill rises behind it, where
+// the crowd stands. Frames: 0 grass, 1 white on top in snow.
+const HILL_W = 102, HILL_H = 18, CREST = 12, FOOT = 2, SLOPE0 = 27, SLOPE1 = 74, BACK = 6;
 const LANE_UP = (x) => {
   if (x <= SLOPE0) return CREST;
   if (x >= SLOPE1) return FOOT;
   const u = (x - SLOPE0) / (SLOPE1 - SLOPE0);
   return CREST - (CREST - FOOT) * u * u * (3 - 2 * u);
 };
-const SKY_UP = (x) => Math.round(LANE_UP(x)) + BACK - (x > HILL_W - 5 ? x - (HILL_W - 5) : 0) - (x < 3 ? 3 - x : 0);
-const HILL = [Array.from({ length: HILL_H }, (_, y) => Array.from({ length: HILL_W }, (_, x) => {
+const LEFT_END = [11, 8, 6, 4, 2, 1]; // how much lower the first columns are
+const SKY_UP = (x) => Math.round(LANE_UP(x)) + BACK - (x > HILL_W - 5 ? x - (HILL_W - 5) : 0) - (LEFT_END[x] || 0);
+const HILL = [false, true].map((snow) => Array.from({ length: HILL_H }, (_, y) => Array.from({ length: HILL_W }, (_, x) => {
   const up = HILL_H - y, lane = Math.round(LANE_UP(x)), far = SKY_UP(x);
   if (up > far) return ".";
+  if (snow && (up >= far - 1 || up === lane || (x * 7 + y * 5) % 29 === 0)) return "n";
   if (up === lane || up === lane - 1) return "f";
   return (x * 7 + y * 5) % 23 === 0 ? "f" : "e";
-}).join(""))];
+}).join("")));
 // The crowd, 6 × 12 art: 0 watching, 1 an arm up, 2 under an umbrella, 3
 // with snow on the head. A small figure: it stands further off.
 const PERSON = ["......", "......", "......", "......", "..HH..", ".Hsss.", "..ss..", ".JJJJ.", "sJJJJs", ".JJJJ.", ".L..L.", ".B..B."];
@@ -189,19 +202,22 @@ const snowOf = (frames) => GB(snowTop(frames, { rel: true }), { ring: false });
 const ART = {
   ...Object.fromEntries(Object.keys(PEOPLE).flatMap((who) => [[who, GB(people(who))], [`${who}Snow`, snowOf(people(who))]])),
   ...Object.fromEntries(CROWD.map((f, i) => [`crowd${i}`, GB(f)])),
-  table: GB([TABLE]), bun: GB([BUN]), pile: GB([PILE]), plate: GB([PLATE]), halves: GB(HALVES), bite: GB(BITE), toaster: GB(TOASTER),
-  eggs: GB([EGG_RAW, EGG_WRAP, EGG_GOLD]), rawbox: GB([RAWBOX]), pot: GB([POT]), steam: GB(STEAM, { ring: false }), bowl: GB(BOWL), choc: GB(CHOCEGGS),
-  tuft: GB([TUFT]), garden: GB(GARDEN_EGGS), rolls: GB(ROLLS), hill: GB(HILL),
+  table: GB([TABLE]), bun: GB([BUN]), pile: GB([PILE]), plate: GB([PLATE]), halves: GB(HALVES), open: GB([OPEN]), bite: GB(BITE), toaster: GB(TOASTER),
+  eggs: GB([EGG_RAW, EGG_WRAP, EGG_GOLD]), raws: GB(RAWS), pot: GB([POT]), steam: GB(STEAM, { ring: false }), bowl: GB(BOWL), choc: GB(CHOCEGGS),
+  tuft: GB(TUFTS), garden: GB(GARDEN_EGGS), rolls: GB(ROLLS), hill: GB(HILL),
 };
 const sprites = lazyArt(ART);
 const RAW = 0, WRAPPED = 1, GOLD = 2; // the frames of "eggs"
 
 // ---- the plan (pure; the unit tests pin it down)
 // st: what this date has seen: boiled (gold eggs in the bowl), given (a
-// chocolate egg given today), found (every garden egg found). → { day
+// chocolate egg given today), found (every garden egg found), picked (the
+// eggs picked in Monday's evening, a bit each). → { day
 // ("fri", "sat", "sun", "mon"), scene, opener (plays first, then not again),
 // table: what stands on the table, or null }
 const BOWL_FULL = 4;
+// The eggs in the grass at the foot on Monday evening: px along the hill, frame of "rolls".
+const LEFT_EGGS = [{ x: 148, f: 0 }, { x: 168, f: 4 }], ALL_PICKED = (1 << LEFT_EGGS.length) - 1;
 function plan(ctx, st = {}) {
   const small = smallHours(ctx), ph = ctx.phase;
   // the lead-up days by days to go, so a shorter lead-up needs no other change
@@ -213,14 +229,15 @@ function plan(ctx, st = {}) {
     if ((ph === "morning" || ph === "afternoon") && !st.found) return { day, scene: "hunt", opener: st.given ? null : "give" };
     return { day, scene: "give" };
   }
-  return { day, scene: small ? "hill" : ph === "night" ? "gather" : "roll" };
+  if (ph === "night" && !small) return { day, scene: "linger", opener: st.picked === ALL_PICKED ? null : "gather" };
+  return { day, scene: small ? "hill" : "roll" };
 }
 // How many stand along the slope: few in poor weather, most in sunshine (s96).
 const POOR = ["rain", "storm", "snow", "fog", "exceptional"];
 const CROWD_POOR = 2, CROWD_SOME = 4, CROWD_SUN = 7;
 const crowdOf = (ctx) => (POOR.includes(ctx.family) ? CROWD_POOR : ctx.condition === "sunny" ? CROWD_SUN : CROWD_SOME);
 // Where the crowd stands (art x along the hill), in the order they come.
-const CROWD_X = [24, 33, 42, 51, 60, 70, 82];
+const CROWD_X = [30, 39, 48, 57, 66, 75, 87];
 const CROWD_ORDER = [3, 5, 1, 6, 2, 4, 0];
 const TABLE_PX = TABLE_W * 2, TABLE_BOX_H = 38, HILL_PX = HILL_W * 2, HILL_BOX_H = 60, GARDEN_PX = 236, GARDEN_BOX_H = 18; // low: it stays in the gap over a card, off the text above
 // The widest or first cards that hold each thing (pure but for the screen's
@@ -231,8 +248,8 @@ function layout(cards) {
     const roomy = fit.filter((c) => c.room == null || c.room >= up + 24);
     return blankFirst(roomy.length ? roomy : fit, () => ({ w, up }))[0] || null;
   };
-  const table = pick(TABLE_PX + 100, TABLE_PX, TABLE_BOX_H);
-  const hill = pick(HILL_PX + 12, HILL_PX, HILL_BOX_H);
+  const table = pick(TABLE_PX + 88, TABLE_PX, TABLE_BOX_H);
+  const hill = pick(HILL_PX + 8, HILL_PX, HILL_BOX_H);
   const garden = pick(GARDEN_PX + 12, GARDEN_PX, GARDEN_BOX_H, table ? [table.el] : []);
   return { table: table && { el: table.el }, hill: hill && { el: hill.el }, garden: garden && { el: garden.el } };
 }
@@ -257,11 +274,13 @@ const setThing = (d, patch) => {
   DECOR.redraw(d);
 };
 
+// The raw eggs still to do, as many as the cloth shows (n: gold ones).
+const rawLeft = (n) => Math.min(RAWS.length - 1, BOWL_FULL - n);
 // The table: its box is TABLE_BOX_H high, the table at its foot; what lies
 // on it stands on the cloth, centred at px x from the table's left.
 const TOP_Y = TABLE_BOX_H - 14; // the cloth's top in the box
 const onTable = (sp, f, x, attr) => frameHtml(sp, f, x - sp.w / 2, TOP_Y - sp.h + 2, { attrs: attr });
-const OWN_X = 36, PILE_X = 66, TOASTER_X = 91, BOWL_X = 62, POT_X = 89;
+const OWN_X = 43, PILE_X = 83, TOASTER_X = 112, RAW_X = 41, BOWL_X = 79, POT_X = 110; // each clear of the next
 function tableHtml(d, run) {
   const S = sprites();
   let h = frameHtml(S.table, 0, 0, TABLE_BOX_H - S.table.h, { attrs: 'data-gb="table"' });
@@ -269,21 +288,24 @@ function tableHtml(d, run) {
     h += onTable(S.plate, 0, PILE_X, 'data-gb="bigplate"') + frameHtml(S.pile, 0, PILE_X - S.pile.w / 2, TOP_Y - S.pile.h, { attrs: 'data-gb="pile"' });
     h += onTable(S.plate, 0, OWN_X, 'data-gb="plate"');
     if (d.own === "bun") h += frameHtml(S.bun, 0, OWN_X - S.bun.w / 2, TOP_Y - S.bun.h, { attrs: 'data-gb="bun"' });
+    if (d.own === "open") h += frameHtml(S.open, 0, OWN_X - S.open.w / 2, TOP_Y - S.open.h + 1, { attrs: 'data-gb="open"' });
     if (d.own === "half") h += frameHtml(S.bite, d.plain ? 1 : 0, OWN_X - S.bite.w / 2, TOP_Y - S.bite.h + 3, { attrs: 'data-gb="half"' });
     if (d.own === "split" || d.own === "buttered") h += frameHtml(S.halves, d.own === "split" ? 0 : 2, OWN_X - S.halves.w / 2, TOP_Y - S.halves.h + 1, { attrs: `data-gb="halves" data-state="${d.own}"` });
     h += onTable(S.toaster, d.toaster || 0, TOASTER_X, `data-gb="toaster" data-state="${d.toaster || 0}"`);
   } else if (d.set === "boil") {
-    h += onTable(S.rawbox, 0, OWN_X - 4, 'data-gb="rawbox"');
+    if (d.raw) h += onTable(S.raws, d.raw, RAW_X, `data-gb="raws" data-n="${d.raw}"`);
     h += onTable(S.bowl, d.bowl, BOWL_X, `data-gb="bowl" data-n="${d.bowl}"`);
     h += onTable(S.pot, 0, POT_X, `data-gb="pot" data-boil="${+!!d.pot}"`);
     if (d.pot) h += frameHtml(S.steam, 0, POT_X - S.pot.w / 2, TOP_Y - S.pot.h - S.steam.h + 4, { attrs: 'data-gb="steam"' });
   } else {
-    [0, 1, 2].forEach((i) => { h += onTable(S.choc, i, 40 + i * 20, `data-gb="foil" data-n="${i}"`); });
+    // the middle one half out of its foil, so that they read as chocolate
+    [0, HALF_AT + 1, 2].forEach((f, i) => { h += onTable(S.choc, f, 44 + i * 28, `data-gb="foil" data-n="${i}"`); });
   }
   return h;
 }
 function table(run, p) {
   const set = p.day === "fri" ? "buns" : p.day === "sat" ? "boil" : "choc";
+  const boiled = Math.min(BOWL_FULL, run.gb.D.st.boiled || 0);
   const d = thing(run, run.gb.at.table, {
     id: "table",
     zone: "centre-top", at: 0.45, w: TABLE_PX, h: TABLE_BOX_H,
@@ -293,7 +315,7 @@ function table(run, p) {
       box.el.innerHTML = tableHtml(D, run);
       this.steam = D.set === "boil" && D.pot ? run.loop(box.el.querySelector('[data-gb="steam"] img'), sprites().steam.w, 800, 2, 0) : null;
     },
-  }, { set, own: null, plain: false, toaster: 0, pot: false, bowl: Math.min(BOWL_FULL, run.gb.D.st.boiled || 0) });
+  }, { set, own: null, plain: false, toaster: 0, pot: false, bowl: boiled, raw: rawLeft(boiled) });
   return d;
 }
 
@@ -305,10 +327,10 @@ function garden(run) {
     id: "garden",
     zone: "centre-top", at: 0.5, w: GARDEN_PX, h: GARDEN_BOX_H,
     draw(box) {
-      const S = sprites(), found = box.data.found;
+      const S = sprites(), found = box.data.found, snow = box.ctx && box.ctx.family === "snow";
       let h = "";
       GARDEN_X.forEach((x, i) => { if (!(found & (1 << i))) h += frameHtml(S.garden, i, x - S.garden.w / 2, 0, { attrs: `data-gb="hidden" data-n="${i}"` }); });
-      for (const x of [4, 36, 62, 98, 124, 160, 188, 212]) h += frameHtml(S.tuft, 0, x, GARDEN_BOX_H - S.tuft.h, { attrs: 'data-gb="tuft"' });
+      for (const x of [4, 36, 62, 98, 124, 160, 188, 212]) h += frameHtml(S.tuft, +!!snow, x, GARDEN_BOX_H - S.tuft.h, { attrs: 'data-gb="tuft"' });
       box.el.innerHTML = h;
     },
   }, { found: run.gb.D.st.got || 0 });
@@ -324,7 +346,7 @@ function hillHtml(d, ctx) {
     const f = wet ? 2 : d.cheer ? 1 : snow ? 3 : 0;
     h += frameHtml(sp, f, x * 2 - sp.w / 2, HILL_BOX_H - 2 * SKY_UP(x) - sp.h + 3, { attrs: `data-gb="crowd" data-frame="${f}"` });
   }
-  h += frameHtml(S.hill, 0, 0, HILL_BOX_H - S.hill.h + 1, { attrs: 'data-gb="slope"' });
+  h += frameHtml(S.hill, +!!snow, 0, HILL_BOX_H - S.hill.h + 1, { attrs: 'data-gb="slope"' });
   (d.left || []).forEach((e) => { const r = S.rolls; h += frameHtml(r, e.f, e.x - r.w / 2, LANE_Y(e.x) - r.h + 3, { attrs: 'data-gb="resting"' }); });
   return h;
 }
@@ -334,7 +356,7 @@ function hill(run, ctx, p) {
     zone: "centre-top", at: 0.5, w: HILL_PX, h: HILL_BOX_H,
     draw(box) { box.el.innerHTML = hillHtml(box.data, box.ctx); },
   }, { crowd: 0, cheer: false, left: [] });
-  setThing(d, { crowd: p.scene === "roll" ? crowdOf(ctx) : 0, cheer: false, left: p.scene === "gather" ? [{ x: 150, f: 0 }, { x: 172, f: 4 }] : [] });
+  setThing(d, { crowd: p.scene === "roll" ? crowdOf(ctx) : 0, cheer: false, left: p.opener === "gather" ? LEFT_EGGS.filter((_, i) => !((run.gb.D.st.picked || 0) & (1 << i))) : [] });
   return d;
 }
 
@@ -353,7 +375,7 @@ function legOf(run, d, h) {
 }
 // Someone fades in where they stand (quietly) and fades out again.
 const fadeActor = (C, a, from, to, ms = 800) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: from }, { ...C.at(a, a.x, a.y), opacity: to }], ms);
-async function appear(C, a, x, y, d, frame) {
+async function fadeInAt(C, a, x, y, d, frame) {
   C.place(a, x, y, d);
   C.pose(a, frame, d);
   return fadeActor(C, a, 0, 1);
@@ -368,14 +390,13 @@ async function atChair(run, ctx, beat) {
     const a = actorFor(run, C, "grownup", L ? look : LOOKS.of(ctx), { speed: 45 });
     if (!L) { await C.stroll(a, 1, 9000); return; }
     const T = { x: found.box.x, y: found.leg.y };
-    if (!(await appear(C, a, T.x + 12, T.y, 1, A_SIT))) return;
+    if (!(await fadeInAt(C, a, T.x + 12, T.y, 1, A_SIT))) return;
     if (!(await beat(C, a, T))) return;
     await fadeActor(C, a, 1, 0);
   });
 }
 // Points on the table (screen px): where something lies or is thrown from.
 const onCloth = (T, x, up = 0) => ({ x: T.x + x, y: T.y - 12 - up });
-const toMouth = (T) => ({ x: T.x + 24, y: T.y - 20 });
 
 // ---- the scenes
 // Nothing moves: the table (Good Friday's small hours, the Saturday's, the
@@ -385,11 +406,14 @@ async function still(run) {
 }
 // Good Friday: someone sits down at the table, takes a bun, splits it,
 // toasts the halves (in the toaster), butters them and eats them; quiet:
-// the toaster is left alone, the bun eaten slowly as it is.
+// the toaster is left alone, the bun eaten slowly as it is. Nothing is
+// thrown on this day: the halves fade from the plate and stand in the
+// toaster, and the same back.
 async function bun(run, ctx, p) {
   const d = run.gb.table, quiet = p.scene === "quiet", S = sprites();
   setThing(d, { own: null, toaster: 0, plain: quiet });
-  await atChair(run, ctx, async (C, a, T) => {
+  const fadeHalves = (C, from, to) => { const e = firstBox(d).el.querySelector('[data-gb="halves"]'); return e ? C.move(e, [{ opacity: from }, { opacity: to }], 600) : C.wait(600); };
+  await atChair(run, ctx, async (C, a) => {
     if (!(await C.wait(900))) return false;
     C.pose(a, A_OUT);
     if (!(await C.wait(500))) return false;
@@ -398,19 +422,19 @@ async function bun(run, ctx, p) {
     if (!(await C.wait(quiet ? 2400 : 1400))) return false;
     C.pose(a, A_OUT);
     if (!(await C.wait(600))) return false;
+    setThing(d, { own: "open" });
+    if (!(await C.wait(900))) return false;
     setThing(d, { own: "split" });
     C.pose(a, A_SIT);
     if (!(await C.wait(quiet ? 1800 : 1200))) return false;
     if (!quiet) {
-      setThing(d, { own: null });
-      if (!(await C.toss(S.halves, 0, onCloth(T, OWN_X), onCloth(T, TOASTER_X, 16), 14, 600))) return false;
-      setThing(d, { toaster: 1 });
+      if (!(await fadeHalves(C, 1, 0))) return false;
+      setThing(d, { own: null, toaster: 1 });
       if (!(await C.wait(2800))) return false;
       setThing(d, { toaster: 2 });
       if (!(await C.wait(900))) return false;
-      setThing(d, { toaster: 0 });
-      if (!(await C.toss(S.halves, 1, onCloth(T, TOASTER_X, 16), onCloth(T, OWN_X), 14, 600))) return false;
-      setThing(d, { own: "buttered" });
+      setThing(d, { toaster: 0, own: "buttered" });
+      if (!(await fadeHalves(C, 0, 1))) return false;
       if (!(await C.wait(1400))) return false;
     }
     for (let k = 0; k < 2; k++) {
@@ -432,12 +456,13 @@ async function bun(run, ctx, p) {
 // the bowl; all four there, someone sits by them.
 async function wrap(run, ctx) {
   const d = run.gb.table, D = run.gb.D, S = sprites(), bowl = () => Math.min(BOWL_FULL, D.st.boiled || 0);
-  setThing(d, { pot: false, bowl: bowl() });
+  setThing(d, { pot: false, bowl: bowl(), raw: rawLeft(bowl()) });
   await atChair(run, ctx, async (C, a, T) => {
     if (bowl() >= BOWL_FULL) return C.wait(6000);
     if (!(await C.wait(900))) return false;
     C.pose(a, A_OUT);
-    const held = wearFrame(a.el, S.eggs, 22, 8, "egg", RAW);
+    const held = wearFrame(a.el, S.eggs, 22, 6, "egg", RAW);
+    setThing(d, { raw: rawLeft(bowl() + 1) });
     if (!(await C.wait(1200))) return false;
     setFrame(held, S.eggs, WRAPPED);
     if (!(await C.wait(1400))) return false;
@@ -459,44 +484,47 @@ async function wrap(run, ctx) {
 async function give(run, ctx) {
   if (!(await run.settle(1500))) return;
   const S = sprites(), found = legOf(run, run.gb.table, S.grownup.h + 4), who = kidOf(run.gbSide);
-  const look = LOOKS.of(ctx, { indoor: true }), foil = run.gbGift = ((run.gbGift || 0) + 1) % 4;
+  const look = LOOKS.of(ctx, { indoor: true }), foil = run.gbGift = run.gbGift == null ? 0 : (run.gbGift + 1) % FOIL_INKS.length; // gold first
   await castPass(run, { side: 1, legs: found ? [found.leg] : null, stand: STAND, speed: 55 }, async (C, L) => {
     const lk = L ? look : LOOKS.of(ctx);
     const g = actorFor(run, C, "grownup", lk), k = actorFor(run, C, who, lk);
-    if (!L) { await Promise.all([C.stroll(g, run.gbSide, 8000), C.wait(1200).then((ok) => ok && C.stroll(k, run.gbSide, 8000))]); return; }
+    if (!L) { diaryMark(run.gb.D, "given"); await Promise.all([C.stroll(g, run.gbSide, 8000), C.wait(1200).then((ok) => ok && C.stroll(k, run.gbSide, 8000))]); return; }
     const { box, leg } = found, s = leg.c.r - (box.x + box.w) >= box.x - leg.c.l ? 1 : -1, edge = s > 0 ? box.x + box.w : box.x;
-    const clamp = (x) => Math.max(leg.c.l + 12, Math.min(leg.c.r - 12, x)), gx = clamp(edge + s * 14), kx = clamp(edge + s * 50);
+    const clamp = (x) => Math.max(leg.c.l + 12, Math.min(leg.c.r - 12, x)), gx = clamp(edge + s * 14), kx = clamp(edge + s * 66);
     if (!(await C.drop(g, leg, gx, s))) return;
     if (!(await C.wait(300)) || !(await C.drop(k, leg, kx, -s))) return;
     C.pose(k, STAND, -s);
     C.pose(g, A_REACH, s);
-    const hand = () => ({ x: g.x + s * 12, y: g.y - 12 });
-    const egg = (f, x, y) => { const e = frameEl(S.choc, f, x - S.choc.w / 2, y - S.choc.h, { attrs: 'data-gb="gift"' }); run.stage.appendChild(e); return e; };
+    const hand = () => ({ x: g.x + s * 18, y: g.y - 8 });
+    // the bite is on the picture's right: turned, it is always the child's side
+    const egg = (f, x, y) => { const e = frameEl(S.choc, f, x - S.choc.w / 2, y - S.choc.h, { attrs: 'data-gb="gift"', flip: s < 0 }); run.stage.appendChild(e); return e; };
     let e = egg(foil, hand().x, hand().y);
     const clean = () => e && e.remove();
     try {
       if (!(await C.wait(900))) return;
       e.remove();
       C.pose(k, HOLD, -s);
-      const to = { x: k.x - s * 13, y: k.y - 6 };
+      const to = { x: k.x - s * 20, y: k.y - 4 };
       if (!(await C.toss(S.choc, foil, hand(), to, 10, 700, { attrs: 'data-gb="gift"' }))) return;
       e = egg(foil, to.x, to.y);
+      diaryMark(run.gb.D, "given");
       C.pose(g, STAND, s);
       if (!(await C.wait(1100))) return;
       setFrame(e, S.choc, HALF_AT + foil);
-      puff(run, to.x, to.y - 14, { n: 6, spread: 18, colour: GB_PAL[EGG_INKS[foil].X] });
+      puff(run, to.x, to.y - 14, { n: 6, spread: 18, colour: GB_PAL[FOIL_INKS[foil].X] });
       if (!(await C.wait(1000))) return;
       setFrame(e, S.choc, CHOC_AT);
-      puff(run, to.x, to.y - 8, { n: 6, spread: 18, colour: GB_PAL[EGG_INKS[foil].X] });
+      puff(run, to.x, to.y - 8, { n: 6, spread: 18, colour: GB_PAL[FOIL_INKS[foil].X] });
       if (!(await C.wait(1100))) return;
-      diaryMark(run.gb.D, "given");
-      // bitten, at the mouth
+      // eaten in three bites, held at the mouth from the front, off the face
       e.remove();
-      e = egg(BITTEN_AT, k.x - s * 6, k.y - 10);
+      e = egg(BITTEN_AT, k.x - s * 20, k.y - 6);
       C.pose(k, EAT, -s);
-      if (!(await C.wait(1600))) return;
-      setFrame(e, S.choc, SCRAP_AT);
-      if (!(await C.wait(1200))) return;
+      for (const [f, ms] of [[BITTEN_AT, 1500], [HALF_EATEN_AT, 1100], [SCRAP_AT, 900]]) {
+        setFrame(e, S.choc, f);
+        if (f === SCRAP_AT) e.style.transform = `translate(${s * 4}px,-6px)`;
+        if (!(await C.wait(ms))) return;
+      }
       e.remove();
       C.pose(k, STAND, -s);
       if (!(await C.jump(k, k.x, k.y, 10, JUMP, 500))) return;
@@ -545,13 +573,14 @@ async function hunt(run, ctx) {
 }
 // Easter Monday: two children on the crest roll their eggs down the slope,
 // one after the other, and run down after them; the first egg goes farther.
-const ROLL_FROM = 40; // px along the hill where an egg leaves the hand
+const KID_AT = [40, 20]; // px along the hill where the two stand on the crest, the first in front
+const ROLL_FROM = 54; // px along the hill where an egg leaves the hand
 async function roll(run, ctx) {
   const d = run.gb.hill, S = sprites();
   if (!(await run.settle(1500))) return;
   const h = propLive(d), found = h && legOf(run, h, HILL_BOX_H), look = LOOKS.of(ctx);
   const first = run.gbSide > 0 ? ["kidRed", "kidBlue"] : ["kidBlue", "kidRed"];
-  const far = [170 + Math.round(Math.random() * 8), 116 + Math.round(Math.random() * 10)];
+  const far = [180 + Math.round(Math.random() * 8), 128 + Math.round(Math.random() * 10)];
   await castPass(run, { side: 1, legs: found ? [found.leg] : null, stand: STAND, speed: 55 * (look.hurry ? LOOKS.HURRY : 1) }, async (C, L) => {
     const kids = first.map((who) => actorFor(run, C, who, look));
     if (!L) { await Promise.all(kids.map((a, i) => C.wait(i * 1200).then((ok) => ok && C.stroll(a, 1, 9000)))); return; }
@@ -571,11 +600,11 @@ async function roll(run, ctx) {
       C.cycle(e, i === 0 ? 0 : 4, 4, 500, 1);
       return C.move(e.el, kf, 2000).then((ok) => { if (ok) { e.x = at(x1).x; e.y = at(x1).y; C.pose(e, i === 0 ? 0 : 4, 1); } return ok; });
     };
-    // a child walks down the slope to x1 (px along the hill)
-    const walkDown = (a, x1) => {
-      const x0 = a.x - box.x, n = 10, ms = Math.max(200, (Math.abs(x1 - x0) / a.speed) * 1000);
+    // a child goes along the hill to x1 (px), running after its egg (fast)
+    const walkDown = (a, x1, fast = true) => {
+      const x0 = a.x - box.x, n = 10, ms = Math.max(200, (Math.abs(x1 - x0) / (a.speed * (fast ? 1.7 : 1))) * 1000);
       const kf = Array.from({ length: n + 1 }, (_, k) => { const x = x0 + ((x1 - x0) * k) / n, q = at(x); return C.at(a, q.x, q.y + 1); });
-      C.pose(a, -1, 1);
+      C.cycle(a, 0, 4, fast ? 300 : a.cycle, 1);
       return C.move(a.el, kf, ms).then((ok) => { if (ok) { a.x = at(x1).x; a.y = at(x1).y + 1; C.pose(a, STAND, 1); } return ok; });
     };
     const spot = (x) => ({ c: leg.c, y: at(x).y + 1 });
@@ -593,9 +622,9 @@ async function roll(run, ctx) {
     // the two drop in on the crest, the second behind the first
     hold(kids[0], 0);
     hold(kids[1], 1);
-    if (!(await C.drop(kids[0], spot(26), at(26).x, 1))) return;
+    if (!(await C.drop(kids[0], spot(KID_AT[0]), at(KID_AT[0]).x, 1))) return;
     C.pose(kids[0], HOLD, 1);
-    if (!(await C.drop(kids[1], spot(6), at(6).x, 1))) return;
+    if (!(await C.drop(kids[1], spot(KID_AT[1]), at(KID_AT[1]).x, 1))) return;
     C.pose(kids[1], HOLD, 1);
     if (!(await C.wait(900))) return;
     if (!(await rollOne(0))) return;
@@ -603,7 +632,7 @@ async function roll(run, ctx) {
     if (!(await C.wait(700))) return;
     const chase = walkDown(kids[0], far[0] - 18);
     if (!(await run0) || !(await chase)) return;
-    if (!(await walkDown(kids[1], 26))) return;
+    if (!(await walkDown(kids[1], KID_AT[0], false))) return;
     if (!(await rollOne(1))) return;
     const run1 = down(eggs[1], 1, far[1]);
     if (!(await C.wait(500))) return;
@@ -628,23 +657,31 @@ async function roll(run, ctx) {
   });
   await run.sleep(1400);
 }
+// The picked eggs in a child's hands, one in each: hand 0 in front, 1 behind.
+const HAND_AT = [[16, 12], [-8, 14]];
+const pickedEggs = (run) => LEFT_EGGS.filter((_, i) => (run.gb.D.st.picked || 0) & (1 << i));
+const holdEggs = (k, eggs, from = 0) => eggs.forEach((e, i) => wearFrame(k.el, sprites().rolls, ...HAND_AT[(from + i) % 2], "egg", e.f));
 // Easter Monday evening: a child comes to the foot of the hill and picks the two eggs out of the grass.
 async function gather(run, ctx) {
   const d = run.gb.hill, S = sprites();
   if (!(await run.settle(1500))) return;
-  const h = propLive(d), who = kidOf(run.gbSide), found = h && legOf(run, h, S[who].h + 16), look = LOOKS.of(ctx);
+  const h = propLive(d), who = run.gb.D.st.picker || kidOf(run.gbSide), found = h && legOf(run, h, S[who].h + 16), look = LOOKS.of(ctx);
   await castPass(run, { side: 1, legs: found ? [found.leg] : null, stand: STAND, speed: 40 }, async (C, L) => {
     const k = actorFor(run, C, who, look);
     if (!L) { await C.stroll(k, run.gbSide, 9000); return; }
     const { box, leg } = found, y = (x) => leg.y - 2 * LANE_UP(x / 2) + 2, eggs = [...h.data.left];
-    const x = box.x + 188;
-    if (!(await C.drop(k, { c: leg.c, y: y(188) }, x, -1))) return;
+    if (!(await C.drop(k, { c: leg.c, y: y(188) }, box.x + 188, -1))) return;
+    const inHand = pickedEggs(run);
+    holdEggs(k, inHand);
     for (const e of [...eggs].reverse()) {
       if (!(await C.walk(k, { c: leg.c, y: y(e.x) }, box.x + e.x + 14))) return;
       C.pose(k, STOOP, -1);
       if (!(await C.wait(800))) return;
       setThing(d, { left: h.data.left.filter((q) => q.x !== e.x) });
-      wearFrame(k.el, S.rolls, 16, 12, "egg", e.f);
+      diaryMark(run.gb.D, "picked", (run.gb.D.st.picked || 0) | (1 << LEFT_EGGS.findIndex((q) => q.x === e.x)));
+      diaryMark(run.gb.D, "picker", who);
+      holdEggs(k, [e], inHand.length);
+      inHand.push(e);
       C.pose(k, STAND, -1);
       if (!(await C.wait(700))) return;
     }
@@ -653,7 +690,22 @@ async function gather(run, ctx) {
   });
   await run.sleep(2500);
 }
-const SCENES = { rest: still, quiet: bun, bun, still, wrap, wait: still, give, hunt, hill: still, roll, gather };
+// Later that evening: the child stands on the crest with both eggs, looks down the empty slope, and goes.
+async function linger(run, ctx) {
+  const d = run.gb.hill, S = sprites();
+  if (!(await run.settle(1500))) return;
+  const h = propLive(d), who = run.gb.D.st.picker || kidOf(run.gbSide), found = h && legOf(run, h, HILL_BOX_H), look = LOOKS.of(ctx);
+  await castPass(run, { side: 1, legs: found ? [found.leg] : null, stand: STAND, speed: 40 }, async (C, L) => {
+    const k = actorFor(run, C, who, look);
+    holdEggs(k, pickedEggs(run));
+    if (!L) { await C.stroll(k, run.gbSide, 9000); return; }
+    if (!(await fadeInAt(C, k, found.box.x + KID_AT[0], found.leg.y - 2 * LANE_UP(KID_AT[0] / 2) + 2, 1, STAND))) return;
+    if (!(await C.wait(7000))) return;
+    await fadeActor(C, k, 1, 0);
+  });
+  await run.sleep(4000);
+}
+const SCENES = { rest: still, quiet: bun, bun, still, wrap, wait: still, give, hunt, hill: still, roll, gather, linger };
 
 // ---- one sequence
 // What this date has seen, kept on the card (diaryOf).
@@ -690,7 +742,7 @@ defineSeason({
     decor: { name: "the table", id: "table", min: 1 },
   },
   internals: {
-    ART, GB_PAL, GB_PARTS, PEOPLE, ADULT, KID, BUN, HALVES, TOASTER, BOWL, CHOCEGGS, HILL, CROWD, LANE_UP, SKY_UP, CROWD_X, CROWD_ORDER,
+    ART, GB_PAL, GB_PARTS, PEOPLE, ADULT, KID, BUN, HALVES, TOASTER, BOWL, CHOCEGGS, KID_AT, ALL_PICKED, HILL, CROWD, LANE_UP, SKY_UP, CROWD_X, CROWD_ORDER,
     BOWL_FULL, CROWD_POOR, CROWD_SOME, CROWD_SUN, HILL_W, HILL_BOX_H, plan, layout, crowdOf, sprites,
   },
 });

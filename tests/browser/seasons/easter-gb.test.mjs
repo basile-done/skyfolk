@@ -1,19 +1,24 @@
 // easter-gb on the mock dashboard: on Good Friday someone sits at the table,
-// takes a bun, splits it, sends the halves to the toaster and back and eats
-// them, and in the afternoon never touches the toaster; on the Saturday an
+// takes a bun, splits it clear of the others, toasts it and eats it, with
+// nothing thrown, and in the afternoon never touches the toaster; on the Saturday an
 // egg goes from the hand to the pot and comes gold into the bowl; on Easter
 // Sunday a grown-up hands a child a foil egg that is unwrapped and eaten,
 // and a child picks the eggs out of the garden as it reaches them; on Easter
 // Monday the eggs roll down the slope, the first farther, the children after
-// them; the crowd by the weather; and what rain, snow, fog, frost and heat
+// them, and in the evening the eggs picked up stay picked; the crowd by the
+// weather; and what rain, snow, fog, frost and heat
 // change. Scrolling, dialogs, keep-clear and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { harness } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "easter-gb";
+// The length of the lead-up, from the show's own line: the tests of a day it no longer has are skipped.
+const LEAD = +/GB_PARTS = \{ lead: \{ days: (\d+)/.exec(fs.readFileSync(new URL(`../../../src/seasons/${ID}.js`, import.meta.url), "utf8"))[1];
+const FRIDAY = `lead:${LEAD - 2}`, SATURDAY = `lead:${LEAD - 1}`;
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
 const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, breaks: true, play_minutes: 3, preview: { condition, phase, ...o } });
 const run = (part, condition, phase, o = {}) => ({ mode: "window", cfg: cfg(part, condition, phase, o), timeout: 90000 });
@@ -25,9 +30,11 @@ const watch = (p, ms, done = "() => false") => p.evaluate(async ([ms, done]) => 
   const rect = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom, l: r.left, r: r.right, top: r.top, op: +getComputedStyle(e).opacity }; };
   const frame = (e) => { const i = e.querySelector("img"); const m = /translateX\((-?[\d.]+)px/.exec(i.style.transform); return m ? Math.round(-parseFloat(m[1]) / (i.getBoundingClientRect().height && parseFloat(getComputedStyle(e).width))) : 0; };
   while (performance.now() - t0 < ms) {
-    const s = { t: performance.now() - t0, grownup: [], child: [], egg: [], gb: {}, particles: [] };
+    const s = { t: performance.now() - t0, grownup: [], child: [], egg: [], gb: {}, particles: [], stray: 0 };
     for (const n of ["grownup", "child", "egg"]) for (const e of document.querySelectorAll(`#skyfolk-show [data-sf-actor="${n}"]`)) s[n].push({ ...rect(e), looks: [...e.querySelectorAll("[data-look]")].map((q) => q.dataset.look), glow: !!e.querySelector(".glow"), mouth: e.querySelector('[data-look="bite"]') && rect(e.querySelector('[data-look="bite"]')) });
     for (const e of document.querySelectorAll("[data-gb]")) (s.gb[e.dataset.gb] ||= []).push({ ...rect(e), data: { ...e.dataset }, f: e.querySelector("img") ? frame(e) : 0 });
+    s.held = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"] [data-look="egg"]')].map(rect);
+    s.stray = [...document.querySelectorAll("#skyfolk-show img")].filter((e) => !e.closest("[data-sf-actor]") && !e.closest("[data-gb]")).length;
     for (const e of document.querySelectorAll("#skyfolk-show .pt")) s.particles.push(getComputedStyle(e).backgroundColor);
     out.push(s);
     if (stop(out)) break;
@@ -40,12 +47,13 @@ const biting = (s) => s.grownup.some((g) => g.looks.includes("bite"));
 const BITTEN = `(o) => o.some((s) => s.grownup.some((g) => g.looks.includes("bite"))) && !o[o.length - 1].grownup.some((g) => g.looks.includes("bite"))`;
 const has = (name) => (s) => !!s.gb[name];
 
-describe("easter-gb: Good Friday", () => {
+describe("easter-gb: Good Friday", { skip: LEAD < 2 }, () => {
   h.test("someone sits at the table and takes a bun, splits it, toasts the halves, butters and eats it, in that order", async (p) => {
     await until(p, () => document.querySelector('[data-gb="table"]'), null, 15000);
     const log = await watch(p, 30000, BITTEN);
     const at = [
       first(log, has("bun")),
+      first(log, has("open")),
       first(log, (s) => s.gb.halves && s.gb.halves[0].data.state === "split"),
       first(log, (s) => s.gb.toaster && s.gb.toaster[0].data.state === "1"),
       first(log, (s) => s.gb.toaster && s.gb.toaster[0].data.state === "2"),
@@ -57,10 +65,12 @@ describe("easter-gb: Good Friday", () => {
     const s = log[at[0]], bun = s.gb.bun[0], table = s.gb.table[0], who = s.grownup[0];
     assert.ok(bun.x > table.l && bun.x < table.r && bun.y < table.y - 8 && bun.y > table.top - 4, "the bun lies on the table");
     assert.ok(who.l < table.l + 20 && Math.abs(who.y - table.y) <= 6, "sitting at the chair, the table's left end");
-    const mouth = log[at[5]].grownup[0];
+    const mouth = log[at[6]].grownup[0];
     assert.ok(mouth.mouth.y < mouth.y - 10 && mouth.mouth.x > mouth.x, "the bite is up at the face, in front");
-    assert.equal(log[at[3]].gb.toaster[0].f, 2, "the popped toaster's picture");
-  }, run("lead:0", "sunny", "morning"));
+    assert.equal(log[at[4]].gb.toaster[0].f, 2, "the popped toaster's picture");
+    for (const q of log) for (const n of ["halves", "open"]) for (const e of q.gb[n] || []) assert.ok(e.r <= q.gb.pile[0].l + 1, `${n} clear of the other buns: ${e.r}, ${q.gb.pile[0].l}`);
+    assert.ok(log.every((q) => !q.stray), "nothing thrown through the air");
+  }, run(FRIDAY, "sunny", "morning"));
 
   h.test("in the afternoon the toaster is left alone, and the bun is split and eaten as it is", async (p) => {
     await until(p, () => document.querySelector('[data-gb="table"]'), null, 15000);
@@ -68,17 +78,17 @@ describe("easter-gb: Good Friday", () => {
     assert.ok(first(log, biting) > first(log, (s) => s.gb.halves && s.gb.halves[0].data.state === "split"), "split, then eaten");
     assert.ok(log.every((s) => !s.gb.toaster || (s.gb.toaster[0].data.state === "0" && s.gb.toaster[0].f === 0)), "the toaster untouched");
     assert.ok(log.every((s) => !s.gb.halves || s.gb.halves[0].data.state === "split"), "never toasted or buttered");
-  }, run("lead:0", "cloudy", "afternoon"));
+  }, run(FRIDAY, "cloudy", "afternoon"));
 
   h.test("in rain the one at the table is indoors: no umbrella", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="grownup"]'), null, 20000);
     const log = await watch(p, 3000);
     assert.ok(log.some((s) => s.grownup.length));
     assert.ok(log.every((s) => s.grownup.every((g) => !g.looks.includes("umbrella"))));
-  }, run("lead:0", "rainy", "morning"));
+  }, run(FRIDAY, "rainy", "morning"));
 });
 
-describe("easter-gb: the Saturday", () => {
+describe("easter-gb: the Saturday", { skip: LEAD < 1 }, () => {
   h.test("an egg goes from the hand into the pot, the pot steams, and it comes gold into the bowl, which held none before", async (p) => {
     await until(p, () => document.querySelector('[data-gb="bowl"]'), null, 15000);
     assert.equal(await p.evaluate(() => document.querySelector('[data-gb="bowl"]').dataset.n), "0", "the bowl empty at first");
@@ -90,7 +100,7 @@ describe("easter-gb: the Saturday", () => {
     assert.ok(Math.abs(after.at(-1).gb.flying[0].x - bowl.x) < 20, "the second lands in the bowl");
     assert.ok(steam > 0 && full > steam, "the bowl fills only after the boiling");
     assert.equal(log[full].gb.bowl[0].f, 1, "the bowl's picture with one egg");
-  }, run("lead:1", "sunny", "morning"));
+  }, run(SATURDAY, "sunny", "morning"));
 });
 
 describe("easter-gb: Easter Sunday", () => {
@@ -102,8 +112,9 @@ describe("easter-gb: Easter Sunday", () => {
     assert.ok(Math.abs(g0.gb.gift[0].x - g0.grownup[0].x) < 30, "it starts in the grown-up's hand");
     assert.ok(Math.abs(end.gb.gift[0].x - end.child[0].x) < 30, "and ends at the child's");
     const frames = [...new Set(gifts.map((s) => s.gb.gift[0].f))];
-    const kinds = [...new Set(frames.map((f) => (f < 4 ? "foil" : f < 8 ? "half" : ["whole", "bitten", "scrap"][f - 8])))];
-    assert.deepEqual(kinds, ["foil", "half", "whole", "bitten", "scrap"], `frames ${frames}`);
+    const kinds = [...new Set(frames.map((f) => (f < 4 ? "foil" : f < 8 ? "half" : ["whole", "bitten", "less", "scrap"][f - 8])))];
+    assert.deepEqual(kinds, ["foil", "half", "whole", "bitten", "less", "scrap"], `frames ${frames}`);
+    for (const s of gifts.filter((q) => q.gb.gift[0].f > 8)) assert.ok(Math.abs(s.gb.gift[0].x - s.child[0].x) - (s.gb.gift[0].r - s.gb.gift[0].l) / 2 >= 4, "the egg being eaten is in front of the face, not over it");
     for (const s of gifts) {
       const t = s.gb.table[0];
       for (const a of [...s.child, ...s.grownup]) if (Math.abs(a.y - t.y) < 8) assert.ok(a.r <= t.l + 6 || a.l >= t.r - 6, `beside the table: ${a.l}-${a.r}, table ${t.l}-${t.r}`);
@@ -123,6 +134,16 @@ describe("easter-gb: Easter Sunday", () => {
     }
     assert.equal(gone, 3, "all three");
   }, run("day:0", "rainy", "afternoon"));
+});
+
+describe("easter-gb: the small hours", () => {
+  h.test("before Easter Sunday the foil eggs stand on the table, nobody is there and nothing moves", async (p) => {
+    await until(p, () => document.querySelectorAll('[data-gb="foil"]').length === 3, null, 20000);
+    await watch(p, 1200); // grown in
+    const log = await watch(p, 8000), at = (s) => s.gb.foil.map((e) => [Math.round(e.x), Math.round(e.y), e.f].join()).join(" ");
+    assert.ok(log.every((s) => !s.grownup.length && !s.child.length && !s.stray), "nobody, nothing in the air");
+    assert.ok(log.every((s) => at(s) === at(log[0])), "the eggs stand still");
+  }, run("day:0", "clear-night", "night", { rising: true }));
 });
 
 const rolling = async (p) => {
@@ -145,6 +166,7 @@ describe("easter-gb: Easter Monday", () => {
     assert.ok(rest.x - b.at(-1).x > 25, "the first egg farther than the second");
     assert.ok(rest.x < slope.r, "still on the slope");
     for (const s of two) assert.ok(s.child.length === 2 && s.child[0].x - s.child[1].x > 14, "the second child never passes the first");
+    for (const s of log.slice(0, log.indexOf(two.at(-1)))) for (const c of s.child) assert.ok(c.l >= s.gb.slope[0].l && c.r <= s.gb.slope[0].r, `on the hill: ${c.l}-${c.r}`);
     const end = two.at(-1);
     assert.ok(end.child.every((c, i) => end.egg[i] && c.x < end.egg[i].x), "each behind its egg");
     assert.ok(log.some((s) => (s.gb.crowd || []).some((c) => c.data.frame === "1")), "the crowd raises its arms");
@@ -156,6 +178,7 @@ describe("easter-gb: Easter Monday", () => {
       const c = await crowdNow(p);
       assert.deepEqual(c, [frame, frame]);
       const log = await rolling(p);
+      assert.ok(log[0].gb.slope[0].f === (name === "snow" ? 1 : 0), "the grass white on top only in snow");
       const kids = log.flatMap((s) => s.child);
       assert.ok(log.some((s) => s.egg.length === 2), "two eggs rolled");
       if (name === "fog") assert.ok(kids.every((k) => k.glow), "a glow");
@@ -178,7 +201,7 @@ describe("easter-gb: Easter Monday", () => {
     assert.ok(log.some((s) => s.particles.includes("rgb(238, 243, 251)")));
   }, run("day:1", "sunny", "morning", { temperature: -4 }));
 
-  h.test("in the evening a child picks both eggs out of the grass at the foot", async (p) => {
+  h.test("in the evening a child picks both eggs out of the grass at the foot, one in each hand, and they stay picked", async (p) => {
     await until(p, () => document.querySelectorAll('[data-gb="resting"]').length === 2, null, 20000);
     const log = await watch(p, 30000, `(o) => !o[o.length - 1].gb.resting`);
     for (let i = 1; i < log.length; i++) for (const e of log[i - 1].gb.resting || []) {
@@ -187,5 +210,12 @@ describe("easter-gb: Easter Monday", () => {
     }
     assert.ok(!log.at(-1).gb.resting, "both gone");
     assert.equal((await crowdNow(p)).length, 0, "no crowd in the evening");
+    const [a, b] = await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"] [data-look="egg"]')].map((e) => e.getBoundingClientRect().left));
+    assert.ok(Math.abs(a - b) >= 16, `side by side: ${a}, ${b}`);
+    // the next sequence: the child with both eggs on the crest, the grass empty
+    const later = await watch(p, 25000, `(o) => o.some((s) => !s.child.length) && o[o.length - 1].child.some((c) => c.op > 0.9)`);
+    assert.ok(later.some((s) => !s.child.length) && later.at(-1).held.length === 2, "it comes back with both");
+    assert.ok(later.at(-1).child[0].y < later.at(-1).gb.slope[0].y - 16, "up on the crest");
+    assert.ok(later.every((s) => !s.gb.resting), "no egg back in the grass");
   }, run("day:1", "clear-night", "night", { rising: false }));
 });

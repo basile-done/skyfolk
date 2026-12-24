@@ -1,4 +1,4 @@
-Good Friday, small hours: the table with a pile of hot cross buns, nobody | easter-gb:lead:0,clear-night,night,rising:1,cool,7
+Good Friday, small hours: the table with hot cross buns on a plate, nobody | easter-gb:lead:0,clear-night,night,rising:1,cool,7
 Good Friday, dawn: someone sits and takes a bun | easter-gb:lead:0,partlycloudy,dawn,cool,8
 Good Friday, morning: the bun split, toasted, buttered and eaten at the table | easter-gb:lead:0,sunny,morning,mild,14
 Good Friday, afternoon: the quietest scene, the bun eaten slowly, the toaster unused | easter-gb:lead:0,cloudy,afternoon,mild,13
@@ -10,7 +10,7 @@ Saturday, morning: wrapped egg, steam, a gold egg into the bowl | easter-gb:lead
 Saturday, afternoon: the same quiet beat | easter-gb:lead:1,sunny,afternoon,mild,16
 Saturday, dusk | easter-gb:lead:1,clear-night,dusk,cool,10
 Saturday, evening | easter-gb:lead:1,clear-night,night,rising:0,cool,9
-Easter Sunday, small hours: foil eggs standing on the table, nobody | easter-gb:day:0,clear-night,night,rising:1,cool,7
+Easter Sunday, small hours: foil eggs on the table, one half unwrapped, nobody | easter-gb:day:0,clear-night,night,rising:1,cool,7
 Easter Sunday, dawn: a grown-up gives a child a foil egg, unwrapped and eaten | easter-gb:day:0,cloudy,dawn,cool,8
 Easter Sunday, morning: the egg given and eaten, then the garden hunt | easter-gb:day:0,sunny,morning,mild,16
 Easter Sunday, afternoon: the giving, then the garden hunt | easter-gb:day:0,partlycloudy,afternoon,mild,17
@@ -21,10 +21,10 @@ Easter Monday, dawn: two children roll eggs down the slope | easter-gb:day:1,clo
 Easter Monday, morning in sunshine: the biggest crowd along the slope | easter-gb:day:1,sunny,morning,mild,17
 Easter Monday, afternoon: the rolling, a middling crowd | easter-gb:day:1,partlycloudy,afternoon,mild,16
 Easter Monday, dusk: the rolling | easter-gb:day:1,sunny,dusk,cool,11
-Easter Monday, evening: a child picks the eggs out of the grass | easter-gb:day:1,clear-night,night,rising:0,cool,9
+Easter Monday, evening: a child picks the eggs out of the grass, then stands with both on the crest | easter-gb:day:1,clear-night,night,rising:0,cool,9
 Easter Monday in rain: a small crowd under umbrellas, the rolling goes on | easter-gb:day:1,rainy,morning,cool,11
 Easter Monday in a storm: a small crowd, the children hurry | easter-gb:day:1,lightning-rainy,afternoon,cool,10
-Easter Monday in snow: snow on heads, a small crowd | easter-gb:day:1,snowy,afternoon,freezing,-3
+Easter Monday in snow: snow on heads and on the grass, a small crowd | easter-gb:day:1,snowy,afternoon,freezing,-3
 Easter Monday in fog: a small crowd, glow on the children | easter-gb:day:1,fog,morning,cool,9
 Easter Monday in the heat: sweat | easter-gb:day:1,sunny,afternoon,hot,33
 Easter Monday in a hard frost: breath | easter-gb:day:1,sunny,morning,freezing,-4
