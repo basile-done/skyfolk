@@ -23,8 +23,8 @@
 //     the toaster unused; else someone sits, takes a bun, splits it, toasts
 //     the halves, butters them and eats them.
 //   Saturday: in the small hours the pot and the empty bowl; else one egg a
-//     sequence: wrapped, into the pot, out gold into the bowl; four there
-//     (no raw one left), someone sits by them.
+//     sequence: wrapped, lowered into the pot, set gold in the bowl, nothing
+//     thrown; four there (no raw one left), someone sits by them.
 //   Easter Sunday: in the small hours the foil eggs stand on the table; at
 //     dawn, dusk and night a grown-up gives a child a chocolate egg, which
 //     it unwraps and eats; in the morning and afternoon the same first, then
@@ -34,7 +34,10 @@
 //     evening a child picks two eggs out of the grass at the foot, and once
 //     both are picked it stands with them on the crest.
 // The date keeps what it has seen (eggs boiled, the first gift, the garden
-// eggs found, the eggs picked in the evening), marked the moment it happens: nothing goes back.
+// eggs found, the eggs picked in the evening), marked the moment it happens:
+// nothing goes back. A hunt or an evening with no room on its card is marked
+// too, so that the day goes on. When the date changes inside a window, the
+// table is laid for the new day and what the old day alone had leaves.
 // Weather: LOOKS on the people (umbrellas, snow on heads, lantern glow at
 // night and in fog, a hurry in storms, breath in a frost, sweat in the
 // heat); the crowd on the hill is small in rain, storm, snow and fog, and
@@ -50,7 +53,7 @@ const GB_PAL = {
   h: "#dba160", x: "#3c8c8c", z: "#4a4f63", t: "#c99a63", c: "#eee6d2", i: "#c9ced4", j: "#8b939b", q: "#f3dca4",
   g: "#e8b83a", m: "#b4761f", p: "#a9713c", e: "#5a9e3e", f: "#8cc152", v: "#7a4fb0", B: "#9a5320", C: "#5b341c",
   K: "#8a5230", V: "#54327f", D: "#b59be0", R: "#f2958c", U: "#1d3f7d", W: "#86aee6",
-}; // K milk chocolate (C its shade), V D purple foil's shade and light, R red's light, U W blue's shade and light; h bun top light, c cloth and plate shade, i steel, q crumb, g gold, m its mottle, p onion skin, e grass, f young grass, B bun crust, C currants
+}; // K milk chocolate, C its shade and currants; v V D purple foil, its shade and light, R red's light, U W blue's shade and light; h bun top light, B bun crust, q crumb, t toast, raw egg and cloth edge, c cloth and plate shade, i j steel and its shade, g gold, m its mottle, p onion skin, e grass, f young grass, x z a jumper and trousers
 
 // The adult, 12 × 16, facing right: H hair, J jumper, L trousers, B shoes.
 // Frames: walk 0–3, jump 4, slip 5, stand 6, reach 7 (arm out), sit 8, eat 9
@@ -165,11 +168,11 @@ const TUFTS = [TUFT, [".n..n..n..n.", "nen.nennnene", "eeeneeeeenee"]];
 const SMALL_EGG = ["..XX..", ".XnXY.", ".ZXXX.", "XXYXXY", "XYXZXX", "XXXYXY", ".YXXY."];
 const GARDEN_EGGS = FOIL_INKS.slice(0, 3).flatMap((ink) => tint([SMALL_EGG], ink));
 // An egg rolling, 6 × 6, four turns (upright, on its side, upside down, on
-// its other side): 0 the onion-skin gold, 1 a chocolate one in red foil.
+// its other side): frames 0-3 the onion-skin gold, 4-7 one painted blue with a pale band.
 const ROLL_UP = ["..XX..", ".XnXX.", ".XXXX.", "XXXXXX", "AXAXAX", ".XXXX."];
 const ROLL_SIDE = ["......", ".XAXX.", "XnXAXX", "XXAXXX", "XXXAX.", ".XXX.."];
 const ROLL_BASE = [ROLL_UP, ROLL_SIDE, ROLL_UP.slice().reverse(), mirror(ROLL_SIDE)];
-const ROLLS = [...tint(ROLL_BASE, { X: "g", A: "m" }), ...tint(ROLL_BASE, { X: "r", A: "y" })];
+const ROLLS = [...tint(ROLL_BASE, { X: "g", A: "m" }), ...tint(ROLL_BASE, { X: "u", A: "q" })];
 // The hill, 102 art wide: a flat crest, a slope down to the right, a flat
 // foot, both ends rounded off. LANE_UP(x) is how high the grass the eggs
 // roll on stands (art px); the far side of the hill rises behind it, where
@@ -191,9 +194,9 @@ const HILL = [false, true].map((snow) => Array.from({ length: HILL_H }, (_, y) =
   return (x * 7 + y * 5) % 23 === 0 ? "f" : "e";
 }).join("")));
 // The crowd, 6 × 12 art: 0 watching, 1 an arm up, 2 under an umbrella, 3
-// with snow on the head. A small figure: it stands further off.
+// with snow on the head, 4 the same with an arm up. A small figure: it stands further off.
 const PERSON = ["......", "......", "......", "......", "..HH..", ".Hsss.", "..ss..", ".JJJJ.", "sJJJJs", ".JJJJ.", ".L..L.", ".B..B."];
-const CROWD_FRAMES = [PERSON, fr(PERSON, { 2: ".....s", 3: ".....J", 4: "..HH.J", 7: ".JJJJJ", 8: "sJJJJ." }), fr(PERSON, { 0: "..uu..", 1: ".uvvu.", 2: "uvvvvu", 3: "...k.." }), fr(PERSON, { 3: "..nn..", 4: ".nHHn." })];
+const CROWD_FRAMES = [PERSON, fr(PERSON, { 2: ".....s", 3: ".....J", 4: "..HH.J", 7: ".JJJJJ", 8: "sJJJJ." }), fr(PERSON, { 0: "..uu..", 1: ".uvvu.", 2: "uvvvvu", 3: "...k.." }), fr(PERSON, { 3: "..nn..", 4: ".nHHn." }), fr(PERSON, { 2: "..nn.s", 3: ".nnnnJ", 4: "..HH.J", 7: ".JJJJJ", 8: "sJJJJ." })];
 const CROWD_WHO = [{ J: "r", H: "a", L: "z", B: "k" }, { J: "v", H: "k", L: "k", B: "k" }, { J: "y", H: "a", L: "z", B: "k" }, { J: "x", H: "b", L: "k", B: "k" }, { J: "w", H: "o", L: "z", B: "k" }];
 const CROWD = CROWD_WHO.map((w) => tint(CROWD_FRAMES, w));
 
@@ -281,7 +284,7 @@ const rawLeft = (n) => Math.min(RAWS.length - 1, BOWL_FULL - n);
 const TOP_Y = TABLE_BOX_H - 14; // the cloth's top in the box
 const onTable = (sp, f, x, attr) => frameHtml(sp, f, x - sp.w / 2, TOP_Y - sp.h + 2, { attrs: attr });
 const OWN_X = 43, PILE_X = 83, TOASTER_X = 112, RAW_X = 41, BOWL_X = 79, POT_X = 110; // each clear of the next
-function tableHtml(d, run) {
+function tableHtml(d) {
   const S = sprites();
   let h = frameHtml(S.table, 0, 0, TABLE_BOX_H - S.table.h, { attrs: 'data-gb="table"' });
   if (d.set === "buns") {
@@ -303,20 +306,30 @@ function tableHtml(d, run) {
   }
   return h;
 }
+// The table, laid for the day: at the start of every sequence, so that a new
+// date inside a window finds its own things on it.
 function table(run, p) {
   const set = p.day === "fri" ? "buns" : p.day === "sat" ? "boil" : "choc";
   const boiled = Math.min(BOWL_FULL, run.gb.D.st.boiled || 0);
+  const laid = { set, own: null, plain: p.scene === "quiet", toaster: 0, pot: false, bowl: boiled, raw: rawLeft(boiled) };
   const d = thing(run, run.gb.at.table, {
     id: "table",
     zone: "centre-top", at: 0.45, w: TABLE_PX, h: TABLE_BOX_H,
     draw(box) {
       const D = box.data;
       if (this.steam) this.steam.cancel();
-      box.el.innerHTML = tableHtml(D, run);
+      box.el.innerHTML = tableHtml(D);
       this.steam = D.set === "boil" && D.pot ? run.loop(box.el.querySelector('[data-gb="steam"] img'), sprites().steam.w, 800, 2, 0) : null;
     },
-  }, { set, own: null, plain: false, toaster: 0, pot: false, bowl: boiled, raw: rawLeft(boiled) });
-  return d;
+  }, laid);
+  propSet(run, d, laid);
+}
+// What stands on each day; on another date inside the window the rest
+// leaves first (its spot may be the new thing's).
+const STANDS = { fri: ["table"], sat: ["table"], sun: ["table", "garden"], mon: ["hill"] };
+function clearAway(run, day) {
+  const W = run.gb, old = ["table", "garden", "hill"].filter((k) => W[k] && !STANDS[day].includes(k)).map((k) => { const d = W[k]; W[k] = null; return DECOR.retire(d); });
+  return Promise.all(old);
 }
 
 // The garden: tufts of grass along the top of a card, three foil eggs
@@ -343,7 +356,7 @@ function hillHtml(d, ctx) {
   let h = "";
   for (const i of CROWD_ORDER.slice(0, d.crowd).sort((a, b) => a - b)) {
     const sp = S[`crowd${i % CROWD.length}`], x = CROWD_X[i];
-    const f = wet ? 2 : d.cheer ? 1 : snow ? 3 : 0;
+    const f = wet ? 2 : snow ? (d.cheer ? 4 : 3) : +d.cheer;
     h += frameHtml(sp, f, x * 2 - sp.w / 2, HILL_BOX_H - 2 * SKY_UP(x) - sp.h + 3, { attrs: `data-gb="crowd" data-frame="${f}"` });
   }
   h += frameHtml(S.hill, +!!snow, 0, HILL_BOX_H - S.hill.h + 1, { attrs: 'data-gb="slope"' });
@@ -395,9 +408,6 @@ async function atChair(run, ctx, beat) {
     await fadeActor(C, a, 1, 0);
   });
 }
-// Points on the table (screen px): where something lies or is thrown from.
-const onCloth = (T, x, up = 0) => ({ x: T.x + x, y: T.y - 12 - up });
-
 // ---- the scenes
 // Nothing moves: the table (Good Friday's small hours, the Saturday's, the
 // Sunday's) or the hill.
@@ -452,11 +462,27 @@ async function bun(run, ctx, p) {
   });
   await run.sleep(1400);
 }
-// The Saturday: one egg wrapped in onion skins into the pot, out gold into
-// the bowl; all four there, someone sits by them.
+// The Saturday: one egg wrapped in onion skins, lowered into the pot, out
+// gold and set in the bowl; all four there, someone sits by them. Nothing is
+// thrown on this day either: the egg fades from the hand, sinks behind the
+// pot's rim, comes up again and fades into its place in the bowl.
+const EGG_POT_X = POT_X - 3; // the middle of the pot without its handle
 async function wrap(run, ctx) {
   const d = run.gb.table, D = run.gb.D, S = sprites(), bowl = () => Math.min(BOWL_FULL, D.st.boiled || 0);
-  setThing(d, { pot: false, bowl: bowl(), raw: rawLeft(bowl()) });
+  // a picture e in the table's box, before the piece named (null: on top), moved by kf and taken off
+  const show = async (C, e, before, kf, ms) => {
+    const box = propLive(d) && firstBox(d);
+    if (!box) return C.wait(ms);
+    box.el.insertBefore(e, before && box.el.querySelector(`[data-gb="${before}"]`));
+    const ok = await C.move(e, kf, ms);
+    e.remove();
+    return ok;
+  };
+  const DIP = TOP_Y - S.eggs.h + 2; // px from over the rim to the pot's bottom
+  const dip = (C, f, down) => {
+    const kf = [{ transform: "translateY(0px)", opacity: 0 }, { transform: "translateY(0px)", opacity: 1, offset: 0.35 }, { transform: `translateY(${DIP}px)`, opacity: 1, offset: 0.9 }, { transform: `translateY(${DIP}px)`, opacity: 0 }];
+    return show(C, frameEl(S.eggs, f, EGG_POT_X - S.eggs.w / 2, 0, { attrs: `data-gb="dipped" data-egg="${f}"` }), "pot", down ? kf : kf.reverse().map((k) => (k.offset ? { ...k, offset: 1 - k.offset } : k)), 1300);
+  };
   await atChair(run, ctx, async (C, a, T) => {
     if (bowl() >= BOWL_FULL) return C.wait(6000);
     if (!(await C.wait(900))) return false;
@@ -466,15 +492,20 @@ async function wrap(run, ctx) {
     if (!(await C.wait(1200))) return false;
     setFrame(held, S.eggs, WRAPPED);
     if (!(await C.wait(1400))) return false;
+    if (!(await C.move(held, [{ opacity: 1 }, { opacity: 0 }], 400))) return false;
     held.remove();
-    if (!(await C.toss(S.eggs, WRAPPED, onCloth(T, 34, 16), onCloth(T, POT_X, 6), 22, 800, { attrs: 'data-gb="flying"' }))) return false;
+    if (!(await dip(C, WRAPPED, true))) return false;
     setThing(d, { pot: true });
     C.pose(a, A_SIT);
     if (!(await C.wait(3600))) return false;
     setThing(d, { pot: false });
-    if (!(await C.toss(S.eggs, GOLD, onCloth(T, POT_X, 8), onCloth(T, BOWL_X, 4), 26, 900, { attrs: 'data-gb="flying"' }))) return false;
+    C.pose(a, A_OUT);
+    if (!(await dip(C, GOLD, false))) return false;
+    // the bowl with one more egg fades in over the bowl as it is
+    if (!(await show(C, frameEl(S.bowl, bowl() + 1, BOWL_X - S.bowl.w / 2, TOP_Y - S.bowl.h + 2, { attrs: 'data-gb="filling"' }), null, [{ opacity: 0 }, { opacity: 1 }], 700))) return false;
     diaryMark(D, "boiled", bowl() + 1);
     setThing(d, { bowl: bowl() });
+    C.pose(a, A_SIT);
     return C.wait(2000);
   });
   await run.sleep(1400);
@@ -549,7 +580,7 @@ async function hunt(run, ctx) {
   await castPass(run, { side: 1, legs: found ? [found.leg] : null, stand: STAND, speed: 55 * (look.hurry ? LOOKS.HURRY : 1) }, async (C, L) => {
     let basket = null;
     const k = C.actor(S[who], CHILD.name, { dress: (el) => { dress(run, el, look, who); basket = wearFrame(el, B, 12, 10, "basket"); setFrame(basket, B, count()); } });
-    if (!L) { await C.stroll(k, run.gbSide, 9000); return; }
+    if (!L) { diaryMark(D, "found"); await C.stroll(k, run.gbSide, 9000); return; }
     const { box, leg } = found;
     if (!(await C.drop(k, leg, box.x + 24, 1))) return;
     for (let i = 0; i < GARDEN_X.length; i++) {
@@ -668,7 +699,7 @@ async function gather(run, ctx) {
   const h = propLive(d), who = run.gb.D.st.picker || kidOf(run.gbSide), found = h && legOf(run, h, S[who].h + 16), look = LOOKS.of(ctx);
   await castPass(run, { side: 1, legs: found ? [found.leg] : null, stand: STAND, speed: 40 }, async (C, L) => {
     const k = actorFor(run, C, who, look);
-    if (!L) { await C.stroll(k, run.gbSide, 9000); return; }
+    if (!L) { diaryMark(run.gb.D, "picked", ALL_PICKED); await C.stroll(k, run.gbSide, 9000); return; }
     const { box, leg } = found, y = (x) => leg.y - 2 * LANE_UP(x / 2) + 2, eggs = [...h.data.left];
     if (!(await C.drop(k, { c: leg.c, y: y(188) }, box.x + 188, -1))) return;
     const inHand = pickedEggs(run);
@@ -714,6 +745,8 @@ async function easter(run, ctx) {
   run.gbSide = -(run.gbSide || -1); // alternate
   if (!(await run.settle(1500))) return;
   const D = (run.gb.D = diaryOf(run, "gbDate", {})), p = plan(ctx, D.st);
+  await clearAway(run, p.day);
+  if (run.dead) return;
   run.gb.at = run.gb.at || layout(upperCards(DECOR.forDecor(run.owner), 100, 0.9));
   if (p.day === "mon") hill(run, ctx, p);
   else {

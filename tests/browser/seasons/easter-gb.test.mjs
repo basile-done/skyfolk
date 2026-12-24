@@ -1,13 +1,13 @@
 // easter-gb on the mock dashboard: on Good Friday someone sits at the table,
 // takes a bun, splits it clear of the others, toasts it and eats it, with
-// nothing thrown, and in the afternoon never touches the toaster; on the Saturday an
-// egg goes from the hand to the pot and comes gold into the bowl; on Easter
+// nothing thrown, and in the afternoon never touches the toaster; on the
+// Saturday an egg is lowered into the pot and set gold in the bowl; on Easter
 // Sunday a grown-up hands a child a foil egg that is unwrapped and eaten,
 // and a child picks the eggs out of the garden as it reaches them; on Easter
 // Monday the eggs roll down the slope, the first farther, the children after
 // them, and in the evening the eggs picked up stay picked; the crowd by the
-// weather; and what rain, snow, fog, frost and heat
-// change. Scrolling, dialogs, keep-clear and teardown: the conformance suites.
+// weather; what rain, snow, fog, frost and heat change; and a date that
+// changes while the show plays. Scrolling, dialogs, keep-clear and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -35,6 +35,7 @@ const watch = (p, ms, done = "() => false") => p.evaluate(async ([ms, done]) => 
     for (const e of document.querySelectorAll("[data-gb]")) (s.gb[e.dataset.gb] ||= []).push({ ...rect(e), data: { ...e.dataset }, f: e.querySelector("img") ? frame(e) : 0 });
     s.held = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"] [data-look="egg"]')].map(rect);
     s.stray = [...document.querySelectorAll("#skyfolk-show img")].filter((e) => !e.closest("[data-sf-actor]") && !e.closest("[data-gb]")).length;
+    s.air = document.querySelectorAll("#skyfolk-show [data-gb]").length;
     for (const e of document.querySelectorAll("#skyfolk-show .pt")) s.particles.push(getComputedStyle(e).backgroundColor);
     out.push(s);
     if (stop(out)) break;
@@ -69,7 +70,7 @@ describe("easter-gb: Good Friday", { skip: LEAD < 2 }, () => {
     assert.ok(mouth.mouth.y < mouth.y - 10 && mouth.mouth.x > mouth.x, "the bite is up at the face, in front");
     assert.equal(log[at[4]].gb.toaster[0].f, 2, "the popped toaster's picture");
     for (const q of log) for (const n of ["halves", "open"]) for (const e of q.gb[n] || []) assert.ok(e.r <= q.gb.pile[0].l + 1, `${n} clear of the other buns: ${e.r}, ${q.gb.pile[0].l}`);
-    assert.ok(log.every((q) => !q.stray), "nothing thrown through the air");
+    assert.ok(log.every((q) => !q.stray && !q.air), "nothing thrown through the air");
   }, run(FRIDAY, "sunny", "morning"));
 
   h.test("in the afternoon the toaster is left alone, and the bun is split and eaten as it is", async (p) => {
@@ -78,6 +79,7 @@ describe("easter-gb: Good Friday", { skip: LEAD < 2 }, () => {
     assert.ok(first(log, biting) > first(log, (s) => s.gb.halves && s.gb.halves[0].data.state === "split"), "split, then eaten");
     assert.ok(log.every((s) => !s.gb.toaster || (s.gb.toaster[0].data.state === "0" && s.gb.toaster[0].f === 0)), "the toaster untouched");
     assert.ok(log.every((s) => !s.gb.halves || s.gb.halves[0].data.state === "split"), "never toasted or buttered");
+    assert.ok(log.every((s) => !s.stray && !s.air), "nothing thrown through the air");
   }, run(FRIDAY, "cloudy", "afternoon"));
 
   h.test("in rain the one at the table is indoors: no umbrella", async (p) => {
@@ -89,17 +91,27 @@ describe("easter-gb: Good Friday", { skip: LEAD < 2 }, () => {
 });
 
 describe("easter-gb: the Saturday", { skip: LEAD < 1 }, () => {
-  h.test("an egg goes from the hand into the pot, the pot steams, and it comes gold into the bowl, which held none before", async (p) => {
+  h.test("an egg is lowered into the pot, the pot steams, and it comes out gold and is set in the bowl, which held none before; nothing is thrown; the bowl full, someone sits by it", async (p) => {
     await until(p, () => document.querySelector('[data-gb="bowl"]'), null, 15000);
     assert.equal(await p.evaluate(() => document.querySelector('[data-gb="bowl"]').dataset.n), "0", "the bowl empty at first");
     const log = await watch(p, 30000, `(o) => o.some((s) => s.gb.bowl && s.gb.bowl[0].data.n === "1")`);
-    const flying = log.filter((s) => s.gb.flying), pot = log[0].gb.pot[0], bowl = log[0].gb.bowl[0], steam = first(log, has("steam")), full = first(log, (s) => s.gb.bowl[0].data.n === "1");
-    assert.ok(flying.length > 2, "eggs seen in the air");
-    const before = log.slice(0, steam).filter((s) => s.gb.flying), after = log.slice(steam).filter((s) => s.gb.flying);
-    assert.ok(Math.abs(before.at(-1).gb.flying[0].x - pot.x) < 20, "the first lands in the pot");
-    assert.ok(Math.abs(after.at(-1).gb.flying[0].x - bowl.x) < 20, "the second lands in the bowl");
+    const pot = log[0].gb.pot[0], steam = first(log, has("steam")), full = first(log, (s) => s.gb.bowl[0].data.n === "1");
     assert.ok(steam > 0 && full > steam, "the bowl fills only after the boiling");
+    const dips = (l) => l.filter((s) => s.gb.dipped && s.gb.dipped[0].op > 0.05).map((s) => s.gb.dipped[0]), down = dips(log.slice(0, steam)), up = dips(log.slice(steam));
+    assert.ok(down.length > 5 && up.length > 5, `seen going in and coming out: ${down.length}, ${up.length}`);
+    for (const e of [...down, ...up]) assert.ok(e.l > pot.l && e.r < pot.r, "over the pot, never beside it");
+    assert.ok(down.every((e) => e.data.egg === "1") && down.at(-1).y - down[0].y >= 6, "in its onion skins, downwards");
+    assert.ok(up.every((e) => e.data.egg === "2") && up[0].y - up.at(-1).y >= 6, "gold, upwards");
+    assert.ok(log.some((s) => s.gb.filling && s.gb.filling[0].f === 1 && Math.abs(s.gb.filling[0].x - s.gb.bowl[0].x) < 1), "it fades into its place in the bowl");
+    assert.ok(log.every((s) => !s.stray && !s.air), "nothing thrown through the air");
     assert.equal(log[full].gb.bowl[0].f, 1, "the bowl's picture with one egg");
+    // three done: the next sequence sets the fourth, then someone only sits there
+    await p.evaluate(() => { wb.gbDate.st = { boiled: 3 }; });
+    await until(p, () => document.querySelector('[data-gb="bowl"]').dataset.n === "4", null, 40000);
+    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="grownup"]'), null, 15000);
+    const later = await watch(p, 20000, `(o) => o.filter((s) => s.grownup.some((g) => g.op > 0.9)).length > 60`);
+    assert.ok(later.filter((s) => s.grownup.some((g) => g.op > 0.9)).length > 60, "someone sits there again");
+    assert.ok(later.every((s) => s.gb.bowl[0].data.n === "4" && !s.gb.raws && !s.gb.dipped && !s.gb.steam && s.grownup.every((g) => !g.looks.includes("egg"))), "the bowl full, no egg left to do");
   }, run(SATURDAY, "sunny", "morning"));
 });
 
@@ -144,6 +156,55 @@ describe("easter-gb: the small hours", () => {
     assert.ok(log.every((s) => !s.grownup.length && !s.child.length && !s.stray), "nobody, nothing in the air");
     assert.ok(log.every((s) => at(s) === at(log[0])), "the eggs stand still");
   }, run("day:0", "clear-night", "night", { rising: true }));
+
+  for (const [name, part, seen, skip] of [["Good Friday: the table with the buns", FRIDAY, "pile", LEAD < 2], ["the Saturday: the pot and the empty bowl", SATURDAY, "pot", LEAD < 1], ["Easter Monday: the hill, no crowd", "day:1", "slope", false]]) {
+    h.test(`${name}, nobody there, nothing moves`, async (p) => {
+      await until(p, (k) => document.querySelector(`[data-gb="${k}"]`), seen, 20000);
+      await watch(p, 1200); // grown in
+      const log = await watch(p, 5000), at = (s) => JSON.stringify(Object.entries(s.gb).map(([k, l]) => [k, l.map((e) => [Math.round(e.x), Math.round(e.y), e.f])]));
+      assert.ok(log.every((s) => !s.grownup.length && !s.child.length && !s.stray && !s.air && !s.gb.crowd), "nobody, nothing in the air");
+      assert.ok(log.every((s) => at(s) === at(log[0])), "everything stands still");
+    }, { ...run(part, "clear-night", "night", { rising: true }), skip });
+  }
+});
+
+// The date changes while a window that was not forced plays: the days of 2027 from the first one the show has.
+const DAYS = [["2027-03-26", "pile"], ["2027-03-27", "pot"], ["2027-03-28", "foil"], ["2027-03-29", "slope"]].slice(2 - LEAD);
+const wx = (date, phase = "night") => ({ condition: phase === "night" ? "clear-night" : "sunny", phase, rising: true, date });
+describe("easter-gb: the date changes inside a window", () => {
+  h.test("each day finds its own things: the table laid anew, the table and the garden gone on Monday before the hill comes", async (p) => {
+    const NAMES = ["pile", "pot", "foil", "slope"];
+    await until(p, () => (window.gbRun = sfTest.SHOW.run), null, 30000);
+    for (const [date, seen] of DAYS) {
+      // on Sunday by day, so that the garden stands too
+      const w = wx(date, seen === "foil" ? "morning" : "night");
+      if (date !== DAYS[0][0] || seen === "foil") await p.evaluate((w) => wb.setPreview(w), w);
+      const log = await watch(p, 45000, `(o) => { const s = o[o.length - 1]; return s.gb["${seen}"] && ${seen === "foil" ? "s.gb.hidden" : "true"} && o.length > 5; }`);
+      const s = log.at(-1), on = NAMES.filter((n) => s.gb[n]);
+      assert.deepEqual(on, [seen], `${date}: ${on}`);
+      if (seen === "foil") assert.equal(s.gb.hidden.length, 3, "the garden with its eggs");
+      if (seen === "slope") assert.ok(!s.gb.table && !s.gb.tuft && log.every((q) => !(q.gb.table && q.gb.slope)), "never the table and the hill together");
+      if (seen === "pot") assert.deepEqual([s.gb.bowl[0].data.n, !!s.gb.toaster], ["0", false], "an empty bowl, no toaster");
+      assert.ok(await p.evaluate(() => sfTest.SHOW.run === window.gbRun), `${date}: still the same window`);
+    }
+  }, { mode: "window", cfg: { ...only(ID), breaks: true, play_minutes: 5, preview: wx(DAYS[0][0]) }, timeout: 200000 });
+});
+
+describe("easter-gb: no room for a figure on the cards", () => {
+  h.test("on Monday evening the child strolls by with nowhere to pick the eggs, and the evening goes on", async (p) => {
+    await p.evaluate(() => { sfTest.DECOR.forDecor = () => []; }); // before the show looks for its cards
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="child"]'), null, 20000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("[data-gb]").length), 0, "no hill");
+    await until(p, () => wb.gbDate.st.picked === 3, null, 15000);
+    await until(p, () => document.querySelectorAll('#skyfolk-show [data-sf-actor="child"] [data-look="egg"]').length === 2, null, 30000);
+  }, run("day:1", "clear-night", "night", { rising: false }));
+
+  h.test("on Easter Sunday the child strolls by the garden once, and the day goes back to the gifts", async (p) => {
+    await p.evaluate(() => { sfTest.DECOR.forPass = () => []; });
+    await until(p, () => wb.gbDate && wb.gbDate.st.found, null, 60000);
+    assert.deepEqual(await p.evaluate(() => [wb.gbDate.st.got, document.querySelectorAll('[data-gb="hidden"]').length]), [undefined, 3], "no egg taken");
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="grownup"]'), null, 40000);
+  }, run("day:0", "sunny", "morning"));
 });
 
 const rolling = async (p) => {
@@ -179,6 +240,7 @@ describe("easter-gb: Easter Monday", () => {
       assert.deepEqual(c, [frame, frame]);
       const log = await rolling(p);
       assert.ok(log[0].gb.slope[0].f === (name === "snow" ? 1 : 0), "the grass white on top only in snow");
+      if (name === "snow") assert.deepEqual([...new Set(log.flatMap((s) => (s.gb.crowd || []).map((c) => c.data.frame)))], ["3", "4"], "the crowd keeps its snow with an arm up");
       const kids = log.flatMap((s) => s.child);
       assert.ok(log.some((s) => s.egg.length === 2), "two eggs rolled");
       if (name === "fog") assert.ok(kids.every((k) => k.glow), "a glow");
