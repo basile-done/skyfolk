@@ -460,11 +460,9 @@ function wallsOn(X, el, but) {
 }
 
 // A mark that rises from (x, y) (its bottom centre) and fades, placed on
-// the stage by its transform alone, as the core's safety net reads what a
-// show puts on its stage: rise() on the stage sets an inline top that the
-// net does not count, so it pushed every mark about 115 px down on the
-// demo. o: up (20), ms (1500), dx, fixed (from something fixed to the
-// screen).
+// the stage by its transform alone; unlike rise(), it can be marked fixed
+// to the screen before it moves. o: up (20), ms (1500), dx, fixed (from
+// something fixed to the screen).
 function markAt(run, sp, x, y, o = {}) {
   const up = o.up || 20, dx = o.dx || 0, x0 = x - sp.w / 2, y0 = y - sp.h, el = frameEl(sp, 0, 0, 0);
   if (o.fixed) el.dataset.sfFixed = "";
