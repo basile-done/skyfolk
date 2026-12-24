@@ -53,14 +53,23 @@ describe("pork and sauerkraut: a scene for every phase", () => {
     assert.ok(w("storm", "lightning").slide > calm, "storm");
     assert.equal(w("rain", "rainy").slide, calm);
   });
-  test("what stays on the card follows the sky: dry, wet (darker) and snowy clods and claw marks", () => {
+  test("what stays on the card follows the sky: the furrow and the claw marks darker when wet, light in snow", () => {
     const light = (hex) => [1, 3, 5].reduce((n, i) => n + parseInt(hex.slice(i, i + 2), 16), 0);
-    for (const k of ["clod", "scratch"]) {
-      const { frames, pal } = I.ART[k];
-      assert.equal(frames.length, 3, k);
-      const mean = frames.map((f) => { const l = [...f.join("")].filter((c) => c !== ".").map((c) => light(pal[c])); return l.reduce((a, b) => a + b, 0) / l.length; });
-      assert.ok(mean[1] < mean[0] * 0.75 && mean[0] < mean[2] * 0.75, `${k}: ${mean}`);
-    }
+    const mean = (k, f) => { const { frames, pal } = I.ART[k], l = [...frames[f].join("")].filter((c) => c !== ".").map((c) => light(pal[c])); return l.reduce((a, b) => a + b, 0) / l.length; };
+    for (const [k, dry, wet, snow] of [["furrow", 0, 2, 4], ["furrow", 1, 3, 5], ["scratch", 0, 1, 2]]) assert.ok(mean(k, wet) < mean(k, dry) * 0.75 && mean(k, dry) < mean(k, snow) * 0.75, `${k}: ${[wet, dry, snow].map((f) => mean(k, f))}`);
+  });
+  test("the dug ground is one flat furrow, never heaps: its pieces join, most of the earth is below the card's edge, grass grows out of it", () => {
+    I.ART.furrow.frames.forEach((f, i) => {
+      const snowy = i >= 4, w = f[0].length, earth = (r) => [...r].filter((c) => "bdl".includes(c.toLowerCase())).length;
+      assert.ok(w * 2 >= I.STEP + 4, "a piece reaches over the next one");
+      // the pieces are STEP apart: no gap in the row at the edge
+      const line = Array(w).fill(false);
+      [...f[I.EDGE + 1]].forEach((c, x) => { if (c !== ".") line[x] = true; });
+      assert.ok(line.every(Boolean), "earth from end to end");
+      const above = f.slice(0, I.EDGE).reduce((n, r) => n + earth(r), 0), below = f.slice(I.EDGE).reduce((n, r) => n + earth(r), 0);
+      assert.ok(below > above * 4, `flat: ${above} above, ${below} below`);
+      assert.ok(f.slice(0, I.EDGE).join("").split(snowy ? "n" : /e/i).length > 6, "torn grass, or heaved snow");
+    });
   });
 });
 
@@ -74,6 +83,14 @@ describe("pork and sauerkraut: forward and backward", () => {
     assert.equal(I.forwardCards([c(8, 200), c(199, 200, 135)]).length, 2, "the pig alone needs less room");
     assert.equal(I.forwardCards([c(8, 200), c(199, 200, 120)]).length, 1);
     assert.equal(I.forwardCards([c(8, 200, 700), c(720, 200)]).length, 1);
+  });
+  test("the next card is the nearest one, about level, whatever is drawn above it, and not at the foot of the screen", () => {
+    const word = (k) => ({ ...k, ink: [{ l: k.l, r: k.r, t: k.top - 40, b: k.top, k: 1 }] });
+    const beside = word(c(199, 200)), low = { ...c(191, 290), ink: [] };
+    assert.equal(I.forwardCards([c(8, 200), low, beside], 0, 800)[1], beside);
+    assert.equal(I.forwardCards([c(8, 200), c(199, 390)], 0, 800).length, 1, "far down: none");
+    assert.equal(I.forwardCards([c(8, 700), c(199, 750)], 0, 800).length, 1, "at the foot of the screen: none");
+    assert.equal(I.forwardCards([c(8, 660), c(199, 700)], 0, 800).length, 2);
   });
   test("cards too narrow to walk on, or without the headroom, are left out", () => {
     assert.equal(I.forwardCards([c(8, 200, 100), c(199, 200, 120)]), null);
@@ -159,6 +176,9 @@ describe("pork and sauerkraut: the table", () => {
     const worn = (rows, pal, ch) => (has(rows, ch) ? pal[ch] : null);
     for (const ch of ["a", "u", "n"]) assert.equal(worn(seat, table.pal, ch), worn(cook.frames[0], cook.pal, ch), ch);
     assert.ok(!/[EJPi]/.test(seat.join("")), "nobody else's clothes");
+  });
+  test("the reach the table declares is as far as its steam rises above the box", () => {
+    assert.ok(I.STEAM_REACH > 0 && I.STEAM_REACH <= 8, String(I.STEAM_REACH));
   });
   test("an empty plate at each of the three seats", () => {
     for (const f of I.TABLE) assert.equal(f.join("\n").split("UnnnnnU").length - 1, 3);

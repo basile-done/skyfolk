@@ -7,8 +7,8 @@
 //
 // Scenes (plan(); the unit tests pin it down):
 //   forward (dawn, morning): pig and hen drop onto a card, both heading
-//     right. The pig trots snout down, roots, leaves turned earth, goes on to
-//     the next card and off ahead. The hen reaches, rakes and slides
+//     right. The pig trots snout down, roots, leaves one long furrow of dug
+//     ground, goes on to the next card and off ahead. The hen reaches, rakes and slides
 //     back each time, then flaps off the back of her card.
 //   table (afternoon): indoors. The cook carries the lidded pot to a table
 //     with mashed potatoes and applesauce, sets it down and sits.
@@ -16,9 +16,9 @@
 //     behind it faces left (standing at dusk, roosting at night).
 // Without a card for it (none, or all too narrow, or one row under the
 // strip) each scene plays whole along the bottom edge of the screen.
-// Weather: rain and storm, dark wet clods and drops shaken off (storm:
+// Weather: rain and storm, a dark wet furrow and drops shaken off (storm:
 // hurry); windy, the hen is pushed further back; snow, snow on both backs and
-// white clods; freezing, breath; hot, only the cook sweats. The table is
+// snow turned up; freezing, breath; hot, only the cook sweats. The table is
 // indoors.
 
 // ---- art
@@ -69,17 +69,28 @@ const COOK_LEGS = [
 
 const PIG_PAL = { ...PAL, p: "#f0a3ab", q: "#d4697a", h: "#f8c4c8", t: "#6e3b40" };
 const HEN_PAL = { ...PAL, c: "#c8742f", d: "#94481c", e: "#553018", l: "#e39a4e", y: "#f2b233", m: "#4a2c17", x: "#75502f", z: "#8ea6c6" };
+const EARTH_PAL = { ...PAL, b: "#8b5a2e", d: "#5e3a1c", l: "#c99a63", e: "#5f9a3c", B: "#5a3b22", D: "#39240f", L: "#8a6a48", E: "#4c8038", z: "#b4c8e0" };
 const TABLE_PAL = { ...PAL, G: "#dfe6f0", H: "#aebbd0", J: "#d99a2b", P: "#7a569a", E: "#5b7b3a", M: "#f6e7a6", S: "#f3c65f", A: "#e2a53a", R: "#a8322c", Q: "#c9493c", U: "#33405a", i: "#c9c9cf" };
 // The pig's frames: trot 0-3 (snout down), rooting 4-5, jump 6.
 const ROOT = 4, PIG_JUMP = 6;
 // The hen's: standing 0, reaching 1, raking 2 (the leg swept back), flapping 3, roosting 4.
 const H_STAND = 0, H_REACH = 1, H_RAKE = 2, H_FLAP = 3, H_ROOST = 4;
 
-// Turned earth where the pig has rooted and the marks the hen's claws leave
-// ahead of her as she slides back, each dry, wet and in snow (walkWeather's
-// ground); straw under the sleepers.
-const CLOD = ["...bb...", ".bblbbb.", "bbbbbblb"];
-const CLODS = [CLOD, CLOD.map((r) => r.replace(/b/g, "m").replace(/l/g, "x")), ["...nn...", ".nnnnnn.", "nnnnnnnn"]];
+// The ground the pig has dug: a flat furrow cut into the card's edge, torn
+// grass and crumbs along it. Two pieces that join (STEP apart, two columns
+// over each other), dry, wet, and in snow (snow heaved aside, the earth in
+// the cut); the rows from EDGE on lie below the edge.
+const FURROW = [
+  ["....e.......e.", "..e.ee..b..ee.", "..eeeb.bbl.eeb", ".bbbdbblbbdbbb", "bdbbbddbbbldbb", ".ddlddddbbddd.", "...dd....ddd.."],
+  [".......e......", ".b..e..ee...b.", "bbl.eeee.b.bbl", "bbbdbbbbdbblbb", "bbldbbdbbbddbb", ".dddbdddldddd.", "..ddd...dd...."],
+];
+const FURROW_SNOW = [
+  ["..nn.....nn...", ".nnnnn..nnnnn.", "nnnznnnnnznnnn", "nzbznnnzbbznnz", "bbdbzzbbdbbzbb", ".ddlddddbbddd.", "...dd....ddd.."],
+  [".....nnn......", ".nn.nnnnn..nn.", "nnnnnnznnnnnnn", "zbbznzbbznnnzb", "bbdbzbdbbzzbbb", ".dddbdddldddd.", "..ddd...dd...."],
+];
+const EDGE = 3, FURROWS = [...FURROW, ...FURROW.map((f) => f.map((r) => r.toUpperCase())), ...FURROW_SNOW];
+// The marks the hen's claws leave ahead of her as she slides back, dry, wet
+// and in snow (walkWeather's ground); straw under the sleepers.
 const SCRATCHES = ["b", "m", "z"].map((c) => ["b..b..b.", ".b..b..b"].map((r) => r.replace(/b/g, c)));
 const STRAW = ["y...........................l...y", ".yl..y..................y..ly.y..", "ylylyylyylyylylyyylylyylylyylylyy"];
 const STEAM = [".w.", "w..", ".w.", "..w", ".w."];
@@ -125,7 +136,7 @@ const ART = {
   pig: { frames: PIG, pal: PIG_PAL }, pigSnow: { frames: PIG_SNOW, ring: false, pal: PIG_PAL },
   asleep: { frames: [PIG_ASLEEP], pal: PIG_PAL }, asleepSnow: { frames: ASLEEP_SNOW, ring: false, pal: PIG_PAL },
   hen: { frames: HEN, pal: HEN_PAL }, henSnow: { frames: HEN_SNOW, ring: false, pal: HEN_PAL },
-  clod: { frames: CLODS, pal: HEN_PAL }, scratch: { frames: SCRATCHES, ring: false, pal: HEN_PAL },
+  furrow: { frames: FURROWS, ring: false, pal: EARTH_PAL }, scratch: { frames: SCRATCHES, ring: false, pal: HEN_PAL },
   straw: { frames: [STRAW], ring: false, pal: HEN_PAL },
   steam: { frames: [STEAM], pal: TABLE_PAL },
   cook: { frames: COOK, pal: TABLE_PAL }, pot: { frames: [POT], pal: TABLE_PAL },
@@ -147,10 +158,12 @@ function walkWeather(ctx) {
   return { wet, ground: snow ? 2 : wet ? 1 : 0, earth: snow ? "#ffffff" : wet ? "#5a3b22" : "#8b5a2e", slide: windOf(ctx) >= 2 ? 16 : 10 };
 }
 // The cards the pig goes along: first one wide enough for the two, then the next ones to
-// its right, so it only ever goes forward; no further card once the way is
+// its right, so it only ever goes forward: the nearest one, about level with
+// it and not at the foot of the screen (vh), whatever is drawn above it (the
+// pig crosses it from end to end). No further card once the way is
 // long enough (WAY px), so the pass stays short. A card is { l, r, top, room }. → cards, or null without one.
-const WAY = 520, WALK_W = 150, NEXT_W = 130, PIG_ROOM = 44, PAIR = { w: 112, up: 38 };
-function forwardCards(cards, pickFirst = 0) {
+const WAY = 520, WALK_W = 150, NEXT_W = 130, PIG_ROOM = 44, LEVEL = 100, PAIR = { w: 112, up: 38 };
+function forwardCards(cards, pickFirst = 0, vh = Infinity) {
   const all = cards.filter((c) => c.r - c.l >= NEXT_W && !(c.room < PIG_ROOM)).sort((a, b) => Math.round((a.top - b.top) / 8) || a.l - b.l), ok = all.filter((c) => c.r - c.l >= WALK_W);
   if (!ok.length) return null;
   const left = Math.min(...ok.map((c) => c.l)), firsts = blankFirst(ok.filter((c) => c.l < left + 8), PAIR).slice(0, 2);
@@ -158,7 +171,8 @@ function forwardCards(cards, pickFirst = 0) {
   while (out.length < 2 && out[0].r - out[0].l < WAY) {
     const a = out[out.length - 1];
     const near = (c) => c.l - a.r + Math.abs(c.top - a.top);
-    const next = blankFirst(all.filter((c) => c.l >= a.r - 8 && c.l - a.r < 160 && Math.abs(c.top - a.top) < 200).sort((m, n) => near(m) - near(n)), PAIR)[0];
+    const next = all.filter((c) => c.l >= a.r - 8 && c.l - a.r < 160 && Math.abs(c.top - a.top) < LEVEL && c.top < vh * 0.9)
+      .reduce((best, c) => (best && near(best) <= near(c) ? best : c), null);
     if (!next) break;
     out.push(next);
   }
@@ -185,7 +199,7 @@ function rootsAt(x, end, first) {
 const SPEED = 34, TROT = 90, RAKES = 9;
 function forwardScene(run, ctx) {
   const S = sprites(), look = LOOKS.of(ctx), w = walkWeather(ctx), k = look.hurry ? LOOKS.HURRY : 1;
-  const found = forwardCards(DECOR.forPass(run.owner), run.psN);
+  const found = forwardCards(DECOR.forPass(run.owner), run.psN, innerHeight);
   const legs = found ? found.map((c) => cardLeg(c, 1, PAD)) : null;
   return castPass(run, { side: 1, legs, speed: SPEED * k, cycle: 560 / k }, async (C, L) => {
     // without a card: along the bottom edge of the screen
@@ -193,9 +207,16 @@ function forwardScene(run, ctx) {
     const g = route[0], at = starts(g), marks = [];
     const dirt = (x, y, o) => puff(run, x, y, { colour: w.earth, fixed: !L, ...o });
     const mark = async (sp, f, x, y, name) => {
-      const el = await C.toss(sp, f, { x, y }, { x, y }, 0, 1, { keep: true, attrs: `data-look="${name}" data-ground="${f}"` });
+      const el = await C.toss(sp, f, { x, y }, { x, y }, 0, 1, { keep: true, attrs: `data-look="${name}" data-ground="${w.ground}"` });
       // under the two, so nobody's feet are hidden
       if (el) { if (!L) el.dataset.sfFixed = ""; run.stage.insertBefore(el, pig.el); marks.push(el); }
+    };
+    // the ground dug at the snout: the next piece of the furrow (two where
+    // the pig digs once and goes on)
+    let dug = 0;
+    const dig = async (pieces) => {
+      const x = pig.x + pig.w / 2 - 6, y = pig.y + (L ? (FURROW[0].length - EDGE) * 2 : 2);
+      for (let i = 0; i < pieces; i++) await mark(S.furrow, w.ground * 2 + (dug++ % 2), x + (i - (pieces - 1) / 2) * STEP, y, "furrow");
     };
     const coat = (sp, mouth) => (el) => LOOKS.dress(run, el, look, { strips: { snow: sp }, sweat: false, mouth });
     const pig = C.actor(S.pig, "pig", { dress: coat(S.pigSnow, [24, 30]) });
@@ -207,11 +228,11 @@ function forwardScene(run, ctx) {
       C.place(a, x, g.y, 1);
       return C.move(a.el, [{ ...C.at(a, x, g.y), opacity: 0 }, { ...C.at(a, x, g.y), opacity: 1 }], 600);
     };
-    const root = async () => {
+    const root = async (pieces) => {
       if (!(await C.hold([[pig, [ROOT, ROOT + 1], 1]], 300 / k, 150 / k))) return false;
       dirt(pig.x + pig.w / 2 - 6, pig.y - 1, { n: 6, spread: 16, dy: -8 });
       if (!(await C.hold([[pig, [ROOT, ROOT + 1], 1]], 450 / k, 150 / k))) return false;
-      await mark(S.clod, w.ground, pig.x + pig.w / 2 - 6, pig.y + 1, "clod");
+      await dig(pieces);
       if (w.wet) puff(run, pig.x, pig.y - pig.h + 6, { colour: "#9ad0ff", n: 5, spread: 22, fixed: !L });
       return !C.halted;
     };
@@ -224,16 +245,16 @@ function forwardScene(run, ctx) {
     };
     // The pig: onto each card in turn, rooting as it goes, then off ahead.
     const forward = async () => {
-      if (!(await arrive(pig, at.pig)) || !(await root())) return false;
+      if (!(await arrive(pig, at.pig)) || !(await root(1))) return false;
       for (let i = 0; i < route.length; i++) {
         const leg = route[i];
         if (i) {
           if (!(await C.jump(pig, leg.x0, leg.y, 30 + Math.abs(leg.x0 - pig.x) * 0.15, PIG_JUMP))) return false;
           C.land(pig, leg);
-          if (!(await root())) return false;
+          if (!(await root(2))) return false;
         }
         for (const x of rootsAt(pig.x, leg.x1, !i)) {
-          if (!(await (i ? trot(leg, x) : C.walk(pig, leg, x))) || !(await root())) return false;
+          if (!(await (i ? trot(leg, x) : C.walk(pig, leg, x))) || !(await root(i ? 2 : 1))) return false;
         }
         if (pig.x < leg.x1 - 1 && !(await trot(leg, leg.x1))) return false;
       }
@@ -276,14 +297,17 @@ function forwardScene(run, ctx) {
 }
 
 // ---- decorations
-// The other scene's decoration leaves (fades) when the phase moves on.
-function tidy(run, keep) {
+// The other scene's decoration leaves (fades) when the phase moves on, and
+// is gone before the next scene is drawn: the pig is never beside the pot.
+async function tidy(run, keep) {
+  const gone = [];
   for (const key of ["table", "rest"]) {
     const d = run.ps && run.ps[key];
     if (key === keep || !d) continue;
     delete run.ps[key];
-    if (!d.dead) DECOR.retire(d);
+    if (!d.dead) gone.push(DECOR.retire(d));
   }
+  await Promise.all(gone);
 }
 // The card for a scene w px wide and h px tall (pure but for the measured
 // ink): among those with the room (INSET px free at each side, as DECOR asks),
@@ -304,16 +328,16 @@ function quietCard(cards, w, h, vh) {
 const boxNow = (d) => (DECOR.state === "shown" ? firstBox(d) : null);
 // One card for a scene, kept for the window as long as it is in view, else
 // chosen again. What the scene has reached (data: a pot already served) goes
-// along. → the decoration, or null without a card for it. Only cards a figure
+// along. reach: how far something in it rises above the box, px. → the decoration, or null without a card for it. Only cards a figure
 // can walk on: one row right under the strip has none.
-function sceneOn(run, key, w, h, data, draw) {
+function sceneOn(run, key, w, h, data, draw, reach = 0) {
   const P = run.ps || (run.ps = { data: {} }), old = P[key], cards = DECOR.forPass(run.owner);
   if (old && !old.dead && cards.some((c) => c.el === old.data.el) && (DECOR.state !== "shown" || firstBox(old))) return old;
   delete P[key];
-  const c = quietCard(cards, w, h, innerHeight), D = P.data[key] || (P.data[key] = data);
+  const c = quietCard(cards, w, h + reach, innerHeight), D = P.data[key] || (P.data[key] = data);
   let d = null;
   if (c) {
-    d = run.decorate({ id: key, zone: "top-right", w, h, inset: INSET, sink: 2, data: Object.assign(D, { el: c.el }), pick: onCardEl(c.el), draw, grow: (box) => fadeIn(box) });
+    d = run.decorate({ id: key, zone: "top-right", w, h, inset: INSET, sink: 2, reach, data: Object.assign(D, { el: c.el }), pick: onCardEl(c.el), draw, grow: (box) => fadeIn(box) });
     if (!d.dead && DECOR.state === "shown" && !firstBox(d)) { DECOR.remove(d, false); d = null; }
   }
   if (old && !old.dead) DECOR.retire(old);
@@ -343,10 +367,11 @@ async function onGround(run, key, w, h, data, draw, play) {
     if (await play(box)) await run.move(el, [{ opacity: 1 }, { opacity: 0 }], 700);
   } finally { el.remove(); }
 }
-// Steam that drifts up and fades, again and again, inside its box.
+// Steam that drifts up and fades, again and again. It runs by the page's
+// clock, so it goes on where it was when the table is drawn again.
 function drift(run, el, i, ms, dx, up) {
   run.fx(el, [{ transform: "translate(0px,0px)", opacity: 0 }, { transform: `translate(${dx / 2}px,${-up / 2}px)`, opacity: 1, offset: 0.4 }, { transform: `translate(${dx}px,${-up}px)`, opacity: 0 }],
-    { duration: ms, delay: (i * ms) / 2, iterations: Infinity, fill: "backwards" });
+    { duration: ms, delay: -((performance.now() + (i * ms) / 2) % ms), iterations: Infinity });
 }
 
 // ---- the afternoon table
@@ -365,7 +390,9 @@ function carry(box, card, vw) {
   }
   return null;
 }
-// The middle of the pot on the table, px from the chair's end of the box.
+// The steam starts STEAM_Y px down the box and rises STEAM_UP, so above the
+// box by STEAM_REACH; POT_X: the middle of the pot, px from the chair's end.
+const STEAM_Y = POT_AT[1] * 2 - 8, STEAM_UP = 8, STEAM_REACH = STEAM_UP - STEAM_Y;
 const POT_X = (POT_AT[0] + 1 + POT[0].length / 2) * 2;
 function drawTable(run) {
   return (box) => {
@@ -373,9 +400,9 @@ function drawTable(run) {
     D.flip = !!walk && walk.flip;
     const cx = D.flip ? box.w - POT_X : POT_X;
     let html = frameHtml(S.table, D.frame, 0, 0, { attrs: 'data-k="table"', flip: D.flip });
-    if (D.frame >= T_SET) for (let i = 0; i < 2; i++) html += imgHtml(S.steam, cx - S.steam.w / 2 + (i ? 5 : -5), POT_AT[1] * 2 - 8, { attrs: `data-k="steam" data-i="${i}"` });
+    if (D.frame >= T_SET) for (let i = 0; i < 2; i++) html += imgHtml(S.steam, cx - S.steam.w / 2 + (i ? 5 : -5), STEAM_Y, { attrs: `data-k="steam" data-i="${i}"` });
     box.el.innerHTML = html;
-    box.el.querySelectorAll('[data-k="steam"]').forEach((el, i) => drift(run, el, i, 2200, i ? 3 : -3, 8));
+    box.el.querySelectorAll('[data-k="steam"]').forEach((el, i) => drift(run, el, i, 2200, i ? 3 : -3, STEAM_UP));
   };
 }
 // The carrier brings the lidded pot: walks up, sets it down, sits. set(f)
@@ -414,7 +441,7 @@ async function meal(wait, set) {
 }
 async function tableScene(run, ctx) {
   const S = sprites(), draw = drawTable(run), start = () => ({ frame: T_WAIT, flip: false });
-  const d = sceneOn(run, "table", S.table.w, S.table.h, start(), draw);
+  const d = sceneOn(run, "table", S.table.w, S.table.h, start(), draw, STEAM_REACH);
   if (!d) {
     return onGround(run, "table", S.table.w, S.table.h, start(), draw, async (box) => {
       const set = (f) => { box.data.frame = f; draw(box); return true; }, p = carry(box, box.card, innerWidth);
@@ -477,8 +504,8 @@ const SCENES = { forward: forwardScene, table: tableScene, rest: restScene };
 async function porkAndSauerkraut(run, ctx) {
   const n = run.psN || 0;
   const p = plan(ctx);
-  tidy(run, p.scene);
-  if (!(await run.settle(1500))) return;
+  await tidy(run, p.scene);
+  if (run.dead || !(await run.settle(1500))) return;
   await SCENES[p.scene](run, ctx, p);
   run.psN = n + 1;
 }
@@ -499,7 +526,7 @@ defineSeason({
     actor: { name: "pig", select: '[data-sf-actor="pig"]' },
   },
   internals: {
-    ART, HEN, PIG_ASLEEP, TABLE, POT, POT_X, T_WAIT, T_SET, T_SERVED, BEHIND, REST_W, STEP, STEPS, SPEED, TROT, COOK_HALF,
+    ART, HEN, PIG_ASLEEP, TABLE, POT, POT_X, T_WAIT, T_SET, T_SERVED, BEHIND, REST_W, STEAM_REACH, EDGE, STEP, STEPS, SPEED, TROT, COOK_HALF,
     plan, walkWeather, forwardCards, quietCard, starts, rootsAt, carry, restAt,
   },
 });

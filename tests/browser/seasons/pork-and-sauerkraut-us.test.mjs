@@ -21,7 +21,8 @@ const walk = (p) => p.evaluate(async () => {
     const frame = Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / parseFloat(e.style.width));
     return { x: (r.left + r.right) / 2, y: r.bottom, op, full: op >= 0.9, frame, mirrored: /scaleX\(-1\)/.test(e.querySelector(".fl").style.transform), snow: !!e.querySelector('[data-look="snow"]') };
   };
-  const out = [], marks = { clod: 0, scratch: 0 }, ground = new Set(), t0 = performance.now();
+  let pieces = [];
+  const out = [], marks = { furrow: 0, scratch: 0 }, ground = new Set(), t0 = performance.now();
   let had = false;
   while (performance.now() - t0 < 60000) {
     const pig = get("pig"), hen = get("hen");
@@ -32,14 +33,15 @@ const walk = (p) => p.evaluate(async () => {
       const all = [...document.querySelectorAll(`#skyfolk-show [data-look="${k}"]`)];
       marks[k] = Math.max(marks[k], all.length);
       all.forEach((e) => ground.add(e.dataset.ground));
+      if (k === "furrow" && all.length > pieces.length) pieces = all.map((e) => { const r = __rect(e); return { l: r.left, r: r.right, b: r.bottom }; }).sort((a, b) => a.l - b.l);
     }
     await new Promise((r) => setTimeout(r, 60));
   }
-  return { out, marks, ground: [...ground], cards: T.cards().map((c) => ({ l: c.l, r: c.r, t: c.t })) };
+  return { out, marks, pieces, ground: [...ground], cards: T.cards().map((c) => ({ l: c.l, r: c.r, t: c.t })) };
 });
 // On its first card: the pig well forward, the hen well back, both facing
 // right, the pig stepping and rooting, the hen raking, then down off behind.
-function assertForwardAndBack({ out, marks }) {
+function assertForwardAndBack({ out, marks, pieces, cards }) {
   const both = out.filter((s) => s.pig && s.hen && s.pig.full && s.hen.full);
   assert.ok(both.length > 20, `samples: ${both.length}`);
   const level = both.filter((s) => Math.abs(s.pig.y - s.hen.y) < 3);
@@ -53,7 +55,11 @@ function assertForwardAndBack({ out, marks }) {
   const pigFrames = new Set(both.map((s) => s.pig.frame)), henFrames = new Set(both.map((s) => s.hen.frame));
   assert.ok([1, 3].some((f) => pigFrames.has(f)) && [4, 5].some((f) => pigFrames.has(f)), `the pig steps and roots: ${[...pigFrames]}`);
   assert.ok(henFrames.has(1) && henFrames.has(2), `the hen reaches and rakes: ${[...henFrames]}`);
-  assert.ok(marks.clod >= 2 && marks.scratch >= 2, `turned earth and claw marks: ${marks.clod}, ${marks.scratch}`);
+  assert.ok(marks.furrow >= 2 && marks.scratch >= 2, `dug ground and claw marks: ${marks.furrow}, ${marks.scratch}`);
+  // on the first card one furrow: every piece touches the one before
+  const card = cards.find((c) => first.pig.x > c.l && first.pig.x < c.r && Math.abs(first.pig.y - c.t) < 5);
+  const row = pieces.filter((k) => !card || (Math.abs(k.b - pieces[0].b) < 2 && k.l < card.r));
+  assert.ok(row.length >= 2 && row.every((k, i) => !i || k.l < row[i - 1].r), `one furrow: ${JSON.stringify(row)}`);
   const hens = out.filter((s) => s.hen).map((s) => s.hen), end = hens[hens.length - 1];
   assert.ok(end.y > last.hen.y + 8 && end.x < back - 15 && end.op < 0.7, `the hen drops off behind, fading: ${end.x}, ${end.y}, ${end.op}`);
 }
@@ -91,15 +97,18 @@ describe(ID, () => {
     assert.ok(stood.length >= 2 && stood[stood.length - 1].l > stood[0].l, `cards the pig stood on: ${JSON.stringify(stood)}`);
     const pigs = w.out.filter((s) => s.pig).map((s) => s.pig.x);
     assert.ok(pigs.every((x, i) => !i || x >= pigs[i - 1] - 2) && pigs[pigs.length - 1] > stood[1].r - 40, "forward all the way, off ahead");
+    // the next card is the level one beside it, not one far down
+    assert.ok(Math.abs(stood[1].t - stood[0].t) < 100, `level: ${stood[0].t}, ${stood[1].t}`);
   }, { mode: "window", cfg: cfg("morning"), timeout: 90000 });
 
-  h.test("snow: on both backs, and white clods and marks stay on the card", async (p) => {
+  h.test("snow: on both backs, and the furrow and marks of snow stay on the card", async (p) => {
     const w = await walk(p);
     assert.ok(w.out.every((s) => (!s.pig || s.pig.snow) && (!s.hen || s.hen.snow)));
     assert.deepEqual(w.ground, ["2"]);
+    assert.ok(w.marks.furrow >= 2 && w.marks.scratch >= 2);
   }, { mode: "window", cfg: cfg("morning", { condition: "snowy" }), timeout: 90000 });
 
-  h.test("rain: dark wet clods; in the wind the hen is sent back further", async (p) => {
+  h.test("rain: a dark wet furrow; in the wind the hen is sent back further", async (p) => {
     const step = (w) => { const xs = w.out.filter((s) => s.hen && s.hen.full && s.hen.frame === 0).map((s) => s.hen.x), d = xs.slice(1).map((x, i) => xs[i] - x).filter((v) => v > 4); return d.length ? Math.max(...d) : 0; };
     const wet = await walk(p);
     assert.deepEqual(wet.ground, ["1"]);
@@ -126,6 +135,39 @@ describe(ID, () => {
     }, { mode: "window", ...(viewport ? { viewport } : {}), cfg: cfg("afternoon", { condition: "rainy" }), timeout: 90000 });
   }
 
+  h.test("from the afternoon to dusk in one window: the table is gone before the sleepers are drawn; the steam stays within the reach it declares", async (p) => {
+    await until(p, () => T.decor("table").some((b) => b.querySelector('[data-k="steam"]')), null, 40000);
+    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="cook"]'), null, 20000);
+    const over = await p.evaluate(async () => {
+      let most = 0, jumps = 0, last = [];
+      for (const t0 = performance.now(); performance.now() - t0 < 2500; await new Promise((r) => requestAnimationFrame(r))) {
+        const b = T.decor("table")[0], top = __rect(b).top;
+        b.querySelectorAll('[data-k="steam"]').forEach((e, i) => {
+          const up = top - __rect(e).top;
+          if (up < last[i] - 2 && last[i] < 4) jumps++; // back to the pot half way up
+          last[i] = up;
+          most = Math.max(most, up);
+        });
+      }
+      return [most, jumps, sfTest.DECOR.list.find((d) => d.id === "table").reach];
+    });
+    assert.ok(over[0] > 4 && over[0] <= over[2] + 0.5, `the steam above the box: ${over}`);
+    assert.equal(over[1], 0, "the steam rises to the end, also as the family bends to the plates");
+    await p.evaluate(() => wb.setPreview({ condition: "sunny", phase: "dusk" }));
+    const s = await p.evaluate(async () => {
+      const seen = (q) => [...document.querySelectorAll(q)].some((e) => { let o = 1; for (let k = e; k && k.nodeType === 1; k = k.parentElement) o *= +getComputedStyle(k).opacity; return o > 0; });
+      let both = 0, table = 0;
+      for (const t0 = performance.now(); performance.now() - t0 < 40000; await new Promise((r) => requestAnimationFrame(r))) {
+        const a = seen('#skyfolk-decor [data-k="table"]'), b = seen('#skyfolk-decor [data-k="pig"]');
+        if (a) table++;
+        if (a && b) both++;
+        if (b && !a) return { both, table, rest: true };
+      }
+      return { both, table, rest: false };
+    });
+    assert.deepEqual([s.both, s.table > 0, s.rest], [0, true, true], JSON.stringify(s));
+  }, { mode: "window", cfg: cfg("afternoon"), timeout: 120000 });
+
   h.test("the walk with the pot cut short by a scroll: the pot is brought again, once", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="cook"] img[data-look="pot"]'), null, 20000);
     await p.evaluate(() => scrollBy(0, 30));
@@ -151,6 +193,12 @@ describe(ID, () => {
   // No card to stand on: the whole scene along the bottom edge.
   for (const [where, query, viewport] of [["no cards", NONE, PHONE], ["four narrow columns", NARROW, PHONE], ["one row under the strip", ROW, undefined]]) {
     const o = { mode: "window", query, ...(viewport ? { viewport } : {}), timeout: 90000 };
+    h.test(`${where}, the morning: the pig forward and the hen backward along the bottom edge`, async (p) => {
+      const w = await walk(p), vh = await p.evaluate(() => innerHeight);
+      assertForwardAndBack(w);
+      assert.ok(w.out.filter((s) => s.pig && s.pig.full && s.pig.frame < 6).every((s) => Math.abs(s.pig.y - vh) < 5), "on the screen's bottom edge");
+      assert.ok(w.pieces.every((k) => k.b <= vh + 2), "the furrow on the screen");
+    }, { ...o, cfg: cfg("morning") });
     h.test(`${where}, the afternoon: the pot is carried forward to the table at the bottom edge and served`, async (p) => {
       await until(p, (g) => document.querySelector(g), GROUND("table"), 20000);
       const xs = await p.evaluate(async (g) => {
