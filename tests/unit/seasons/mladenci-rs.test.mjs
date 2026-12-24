@@ -13,7 +13,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "mladenci-rs";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, SCENES, STATES, SERVED, TABLE, SERVER, BUN, SHEEP, CHICKEN, SHELF, COOKER, HELD_NAMES, GROWN, CHILD, tray, frameOf, serverOf, layout, placeFor, plan, sceneOf, arrival, holds, sunny } = I;
+const { ART, SCENES, STATES, SERVED, TABLE, SERVER, BUN, SHEEP, CHICKEN, SHELF, COOKER, HELD_NAMES, GROWN, CHILD, tray, frameOf, serverOf, layout, placeFor, plan, sceneOf, DEPTH, LEGS, arrival, holds, sunny } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -63,13 +63,13 @@ describe("mladenci-rs: the story", () => {
     assert.deepEqual(day([["night", true], ["night", false]]), ["knead", "rest"]);
     assert.deepEqual(day([["morning"], ["afternoon"]]), ["honey", "gifts"]);
   });
-  test("what stands where: the cooker while she bakes, the shelf once presents come; the door only for callers, the tall lamp only without them", () => {
+  test("what stands where: the cooker while she bakes and still there in the morning, the shelf once presents come; the door only for callers, the tall lamp only without them", () => {
     const rows = Object.fromEntries(DAY.map(([p, rising]) => {
       const q = plan(ctx(p, { rising }));
-      return [q.scene, [q.table, q.side, q.shelf, q.door, q.lamp]];
+      return [q.scene, [q.table, q.side || q.end, q.shelf, q.door, q.lamp]];
     }));
     assert.deepEqual(rows, {
-      knead: ["bowl", "cooker", 0, false, true], rounds: ["risen", "cooker", 0, false, true], honey: ["baked", null, 0, true, false],
+      knead: ["bowl", "cooker", 0, false, true], rounds: ["risen", "cooker", 0, false, true], honey: ["baked", "cooker", 0, true, false],
       gifts: ["shapes", "shelf", 1, true, false], shelf: ["few7", "shelf", 7, false, true], rest: ["few3", "shelf", 15, false, true],
     });
   });
@@ -114,15 +114,35 @@ describe("mladenci-rs: where the group stands", () => {
       if (p.door) spans.push([L.door, L.door + sizes.door]);
       if (p.side) spans.push([L.side, L.side + sizes[p.side]]);
       spans.push([L.table, L.tableEnd]);
+      if (p.end) spans.push([L.end, L.end + sizes[p.end]]);
       if (p.lamp) spans.push([L.lamp, L.lamp + sizes.lamp]);
       spans.sort((a, b) => a[0] - b[0]).reduce((a, b) => { assert.ok(b[0] >= a[1], `${p.scene}: ${JSON.stringify(spans)}`); return b; });
       for (const [l, r] of spans) assert.ok(L.cook + 14 <= l || L.cook - 14 >= r, `${p.scene}: the cook has a place of her own`);
+      // where two of them are at home alone, his place is his own too, beside hers
+      if (p.scene === "shelf" || p.scene === "rest") {
+        for (const [l, r] of spans) assert.ok(L.by + 14 <= l || L.by - 14 >= r, `${p.scene}: nobody stands before the table or the shelf`);
+        assert.ok(L.cook - L.by >= 32 && L.side < L.by && L.cook < L.table, `${p.scene}: side by side, between the shelf and the table`);
+      }
       assert.equal(L.w, Math.max(...spans.map((s) => s[1])));
       if (p.door) assert.ok(L.door >= 40 && spans[0][0] === L.door, "room outside the door, and nothing of the house there");
     }
   });
   const card = (left, width, top = 200, o = {}) => ({ el: `${left},${top}`, left, width, top, height: 90, l: left, r: left + width, room: 150, ...o });
   const put = (cards, p) => placeFor(cards, p, sizes, 80, 800);
+  test("the morning's cooker stands past the table where the card has room for it, and is left out where not", () => {
+    const p = plan(ctx("morning"));
+    const roomy = put([card(8, 384)], p), narrow = put([card(8, 316)], p), pair = put([card(16, 175), card(199, 175)], p);
+    assert.ok(roomy.L.end >= roomy.L.tableEnd && roomy.w <= 384 - 12);
+    assert.equal(plan(ctx("morning", { band: "freezing" })).end, null, "on ice the callers have the length of the card for the slip");
+    assert.equal(plan(ctx("morning", { band: "freezing", family: "snow" })).end, "cooker");
+    assert.equal(narrow.L.end, undefined);
+    assert.equal(pair.L.end, undefined);
+  });
+  test("on a wide card the second guest waits a figure and a present behind the first", () => {
+    const L = layout(plan(ctx("afternoon")), sizes);
+    assert.ok(L.step - 44 - 16 >= 0, "both on the card");
+    assert.ok(L.doorway - L.step >= 40, "the present clear of the wife in the doorway");
+  });
   test("it fits whole on one card from 316 px, a 320 px phone's row of tiles included", () => {
     for (const p of plans) {
       for (const w of [316, 344, 400, 900]) { const z = put([card(8, w)], p); assert.ok(z && z.over === 0 && z.w <= w - 12, `${p.scene} ${w}`); }
@@ -147,10 +167,21 @@ describe("mladenci-rs: the buns", () => {
     for (const [name, kind] of [["dough5", "D"], ["baked", "M"], ["honey5", "H"]]) {
       const g = TABLE[frameOf(name)], p = pricks(g);
       assert.equal(p.length, 40, name);
-      assert.equal(new Set(p.map(([x]) => x)).size, 8, `${name}: columns`);
+      for (let r = 0; r < 5; r++) assert.equal(new Set(p.slice(r * 8, r * 8 + 8).map(([x]) => x)).size, 8, `${name}: columns`);
       assert.equal(new Set(p.map(([, y]) => y)).size, 5, `${name}: rows`);
       assert.equal(find(g, BUN[kind]), 40, `${name}: whole buns`);
     }
+  });
+  test("the tray lies on the table: the cloth shows behind it, before it and on both sides, and each row further back leans the same way", () => {
+    for (const [F, name, g] of [["big", "honey5", TABLE[frameOf("honey5")]], ["small", "few3", SERVER[serverOf("few3")]]]) {
+      const top = g.slice(0, DEPTH), bed = top.map((r) => [r.indexOf("V"), r.lastIndexOf("V")]), rows = bed.flatMap(([a], y) => (a >= 0 ? [y] : []));
+      assert.equal(g.length, DEPTH + LEGS);
+      assert.ok(rows[0] >= 2 && rows[rows.length - 1] <= DEPTH - 3, `${F} ${name}: cloth behind and before`);
+      for (const y of rows) assert.ok(top[y].slice(0, bed[y][0]).includes("c") && top[y].slice(bed[y][1]).includes("c"), `${F} ${name}: cloth on both sides, row ${y}`);
+      assert.ok(bed[rows[0]][0] > bed[rows[rows.length - 1]][0], `${F} ${name}: it recedes`);
+    }
+    const p = pricks(TABLE[frameOf("honey5")]), line = (r) => p.slice(r * 8, r * 8 + 8);
+    for (let r = 1; r < 5; r++) for (let k = 0; k < 8; k++) assert.deepEqual([line(r - 1)[k][0] - line(r)[k][0], line(r)[k][1] - line(r - 1)[k][1]], [2, 4], `row ${r}`);
   });
   test("cut eight at a time while the dough shrinks, on a tray still clean; honeyed a row at a time from the brush's row up", () => {
     const at = (name) => STATES[name].cells.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
@@ -166,7 +197,8 @@ describe("mladenci-rs: the buns", () => {
     const gone = (name) => STATES[name].cells.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0);
     assert.deepEqual([gone("gave1"), gone("gave2")], [[32], [32, 33]]);
     for (const [name, n] of [["few7", 7], ["few3", 3], ["few2", 2]]) {
-      const c = SERVED[name].cells, front = c.slice(5), back = c.slice(0, 5);
+      const c = SERVED[name].cells, front = c.slice(20), back = c.slice(15, 20);
+      assert.ok(!c.slice(0, 15).some(Boolean), `${name}: the rest of the tray empty`);
       assert.equal(find(SERVER[serverOf(name)], BUN.H), n, name);
       assert.ok(front.filter(Boolean).length === Math.min(5, n) && front.slice(0, Math.min(5, n)).every(Boolean), `${name}: no gaps in the front row`);
       assert.equal(back.filter(Boolean).length, Math.max(0, n - 5));
@@ -178,11 +210,11 @@ describe("mladenci-rs: the buns", () => {
   });
   test("the shapes on the guests' tray are one sheep and one chicken and nothing else: no knife, scissors or sabre", () => {
     const g = SERVED.shapes.tray;
-    assert.deepEqual([find(g, SHEEP), find(g, CHICKEN), find(g, BUN.H)], [1, 1, 15]);
+    assert.deepEqual([find(g, SHEEP), find(g, CHICKEN), find(g, BUN.H)], [1, 1, 10]);
     // with those taken off, nothing baked is left on it
-    const own = (pic) => count(pic, "Y") + count(pic, "y") + count(pic, "W") + count(pic, "m") + count(pic, "P");
+    const own = (pic) => count(pic, "Y") + count(pic, "y") + count(pic, "W") + count(pic, "m") + count(pic, "P") + count(pic, "M");
     const baked = ["Y", "y", "W", "m", "P", "M"].reduce((n, ch) => n + count(g, ch), 0);
-    assert.equal(baked, own(SHEEP) + own(CHICKEN) + 15 * own(BUN.H));
+    assert.equal(baked, own(SHEEP) + own(CHICKEN) + 10 * own(BUN.H));
     for (const name of [...Object.keys(STATES), ...Object.keys(SERVED)]) if (name !== "shapes") {
       const s = STATES[name] || SERVED[name];
       if (s.tray) assert.equal(find(s.tray, SHEEP) + find(s.tray, CHICKEN), 0, name);

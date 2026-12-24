@@ -46,31 +46,37 @@ const ML_PAL = {
   h: "#5a3b22", // dark brown hair
 };
 
-// ---- the buns and the tray. A bun is 5 × 4: dough, baked, honeyed.
+// ---- the buns and the tray, seen a little from above and lying flat: each
+// row further back is ROW px higher and two px to the right, as the table's
+// top is. A bun is 5 × 4: dough, baked, honeyed.
 const BUN = {
   D: [".DDD.", "DDPDD", "dDDDd", ".ddd."],
   M: [".MMM.", "MMPMM", "mMMMm", ".mmm."],
-  H: [".YYY.", "YWPYY", "yYYYy", ".yyy."],
+  H: [".YWY.", "YYPYY", "yYYYy", ".yyy."],
 };
-// The two shapes (one source): a sheep, its face baked darker, and a chicken.
-const SHEEP = [".WY.WY..mm.", "YYYYYYYmmPm", "YWYYWYYmmmm", "YYYYYYYYmm.", ".yyyyyyy...", ".P.P.P.P..."];
-const CHICKEN = [".......yy..", ".Y....YPYy.", ".YYYYYYYy..", ".YWYYYYY...", "..yyyyy....", "...y.y....."];
-const COLS = 8, ROWS = 5;
+// The two shapes (one source), lying on their sides: a woolly sheep, its face
+// and legs baked darker, and a chicken with a comb, a tail and a beak.
+const SHEEP = [".WY.WY.WY....", "YYYYYYYYYmm..", "YWYYWYYWYmmmm", "YYYYYYYYYmPmm", "yYYWYYWYYymm.", ".yy.yy.yy....", "..m.m..m.m...", "..m.m..m.m..."];
+const CHICKEN = [".......m.m..", "Y......mmm..", "YY.....YYYY.", "YYY....YPYMM", "YYYYYYYYYY..", "yYYWWWYYYy..", ".yYYYYYYy...", "...yyyy.....", "...m..m.....", "..mm.mm....."];
+const COLS = 8, ROWS = 5, ROW = 4;
+// How far right of its front edge the top lies, up px further back.
+const lean = (up) => Math.floor((up * 2) / ROW);
 // A tray cols buns wide. cells, row after row from the back: "D", "M", "H" or
 // null (an empty place, with a crumb here and there once a bun has lain
-// there: used); foot: rows drawn in front of the buns (the two shapes).
+// there: used); foot: pictures lying in front of the buns (the two shapes,
+// three rows deep).
 function tray(cells, cols = COLS, used = false, foot = null) {
-  const n = Math.ceil(cells.length / cols), w = cols * 6 + 3, h = n * 5 + (foot ? 7 : 0) + 3, g = grid(w, h), [P, H] = pen(g);
-  H(1, w - 2, 0, "R");
-  for (let y = 1; y < h - 1; y++) { P(0, y, "R"); P(w - 1, y, "r"); H(1, w - 2, y, "V"); }
-  H(1, w - 2, h - 2, "R"); H(1, w - 2, h - 1, "r");
+  const n = Math.ceil(cells.length / cols) + (foot ? 3 : 0), h = n * ROW + 4, front = cols * 6 + 3, g = grid(front + lean(h - 2), h), [P, H] = pen(g);
+  const at = (y) => lean(Math.max(0, h - 2 - y));
+  for (let y = 0; y < h - 1; y++) { const x = at(y); H(x + 1, x + front - 2, y, y && y < h - 2 ? "V" : "R"); P(x, y, "R"); P(x + front - 1, y, "r"); }
+  H(1, front - 2, h - 1, "r");
   let t = out(g);
   cells.forEach((k, i) => {
-    const x = 2 + (i % cols) * 6, y = 2 + Math.floor(i / cols) * 5;
+    const r = Math.floor(i / cols), y = 2 + r * ROW, x = at(y + 3) + 2 + (i % cols) * 6;
     if (k) t = stamp(t, BUN[k], x, y);
-    else if (used && i % 3 === 0) t = dots(t, [[x + 1 + (i % 2), y + 2, "m"]], 0, 0);
+    else if (used && i % 3 === 0) t = dots(t, [[x + 1 + (i % 2), y + 1, "m"]], 0, 0);
   });
-  return foot ? stamp(stamp(t, foot[0], 3, h - 9), foot[1], w - 14, h - 9) : t;
+  return foot ? stamp(stamp(t, foot[0], 3, h - 11), foot[1], front - 14, h - 13) : t;
 }
 const cellsOf = (f, n = COLS * ROWS) => Array.from({ length: n }, (_, i) => f(i));
 // Dough lies from the back row on; the honey goes on from the front row, the
@@ -78,40 +84,49 @@ const cellsOf = (f, n = COLS * ROWS) => Array.from({ length: n }, (_, i) => f(i)
 const laid = (r) => cellsOf((i) => (i < r * COLS ? "D" : null));
 const honeyed = (r) => cellsOf((i) => (i >= (ROWS - r) * COLS ? "H" : "M"));
 const given = (n) => cellsOf((i) => (i >= 32 && i < 32 + n ? null : "H"));
-// The guests' tray, five across: the last n buns together in the front row.
-const last = (n) => cellsOf((i) => (i >= 5 ? i - 5 < n : i < n - 5) ? "H" : null, 10);
+// The guests' tray, five across: the last n buns together at the front.
+const last = (n) => cellsOf((i) => (i >= 20 ? i - 20 < n : i >= 15 && i - 15 < n - 5) ? "H" : null, 25);
 
-// ---- the table: the big one (62 × 39) for the baking, with the dough bowl or
-// the tray and the honey jar; a small one (40 × 39) once guests come.
+// ---- the table, its top seen a little from above: the big one for the
+// baking, with the dough bowl or the tray and the honey jar; a small one once
+// guests come.
 const JAR = [".lll..", "kkkkk.", "eYYYe.", "eYWYe.", "eYYYe.", "eyyye.", ".eee.."];
+// A thing on the white cloth keeps a line of its own, of colour ch, around it.
+const lined = (rows, ch) => {
+  const p = rows.map((r) => `.${r}.`), e = ".".repeat(p[0].length), t = [e, ...p, e];
+  const on = (x, y) => t[y] && t[y][x] && t[y][x] !== ".";
+  return t.map((r, y) => [...r].map((c, x) => (c === "." && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) ? ch : c)).join(""));
+};
 const BOWL = [
   // 0 dough in the bowl, 1 covered, 2 risen under the cloth
-  ["........................", "........................", "......dDDDDDDDDd........", "....DDDDDDdDDDDDDD......", "..qqqqqqqqqqqqqqqqqqqq..", "...cccccccccccccccccc...", "....qqqqqqqqqqqqqqqq....", ".....cccccccccccccc.....", ".......qqqqqqqqqq......."],
-  ["........................", "........................", "........................", ".....cccccccccccccc.....", "..ccCcccccccccccccccCc..", "..qcCccccccccccccccCcq..", "....qqqqqqqqqqqqqqqq....", ".....cccccccccccccc.....", ".......qqqqqqqqqq......."],
-  [".........cccccc.........", "......cccccccccccc......", "....cccccccCcccccccc....", "...cccCccccccccccCccc...", "..ccCcccccccccccccccCc..", "..qcCccccccccccccccCcq..", "....qqqqqqqqqqqqqqqq....", ".....cccccccccccccc.....", ".......qqqqqqqqqq......."],
-];
+  ["......dDDDDd......", "...dDDDDDDDDDDd...", ".DDDDDdDDDDDDDDDD.", "QQQQQQQQQQQQQQQQQQ", ".QWWQQQQQQQQQQQj..", "...jjjjjjjjjjjj..."],
+  ["..................", "..................", "..ccqcccccccqccc..", "ccCqccccccccqccCcc", ".QcqQQQQQQQQqcjj..", "...jjjjjjjjjjjj..."],
+  ["....ccqcccccqc....", "..cccqccccccqccc..", ".cccCqccccccqccCc.", "ccCqccccccccqcCccc", ".QcqQQQQQQQQqcjj..", "...jjjjjjjjjjjj..."],
+].map((b) => lined(b, "h"));
 // The dough rolled out at her end of the table, n rows' worth left: a slab
 // with the holes the glass has left.
 function slab(n) {
-  const w = 3 + n * 4, g = grid(w, 7), [P, H] = pen(g);
-  H(1, w - 2, 0, "D");
-  for (let y = 1; y <= 4; y++) H(0, w - 1, y, "D");
-  H(0, w - 1, 5, "d"); H(1, w - 2, 6, "d");
-  if (n < ROWS) for (const y of [1, 2, 3]) H(0, y === 2 ? 2 : 1, y, "d");
-  for (let k = 0; k < n; k++) P(4 + k * 4, 2 + (k % 2), "d");
-  return out(g);
+  const w = 3 + n * 4, g = grid(w, 6), [P, H] = pen(g);
+  H(2, w - 1, 0, "D"); H(1, w - 1, 1, "D"); H(1, w - 1, 2, "D"); H(0, w - 2, 3, "D"); H(0, w - 2, 4, "d"); H(1, w - 3, 5, "d");
+  for (let k = 0; k < n; k++) P(3 + k * 4, 1 + (k % 2), "d");
+  return lined(out(g), "d");
 }
-function table(top, w = 62) {
-  const g = grid(w, 39), [, H, V] = pen(g);
-  H(0, w - 1, 29, "c"); H(0, w - 1, 30, "c"); H(0, w - 1, 31, "q"); H(1, w - 2, 32, "C");
-  for (const x of [3, 4, w - 6, w - 5]) V(x, 33, 38, x < 5 === !!(x % 2) ? "T" : "t");
-  H(5, w - 7, 34, "t");
+// The top is DEPTH px deep on the picture, its front edge LEGS px above the floor.
+const DEPTH = 27, LEGS = 9, BIG = 76, LITTLE = 49;
+function table(top, w = BIG) {
+  const front = w - lean(DEPTH - 1), g = grid(w, DEPTH + LEGS), [P, H, V] = pen(g), F = DEPTH;
+  // the far right leg first, seen past the leaning edge
+  V(w - 4, 1, LEGS + 2, "T"); V(w - 3, 1, LEGS + 2, "t");
+  for (let y = 0; y < F; y++) { const x = lean(F - 1 - y); H(x, x + front - 1, y, y ? "c" : "C"); P(x + front - 1, y, "C"); }
+  H(0, front - 1, F, "q"); H(0, front - 1, F + 1, "c"); H(1, front - 2, F + 2, "C");
+  for (const x of [3, front - 5]) { V(x, F + 3, F + 8, "T"); V(x + 1, F + 3, F + 8, "t"); }
+  H(5, front - 6, F + 4, "t");
   let t = out(g);
-  if (w === 62) t = stamp(t, JAR, 55, 22);
+  if (top.tray) t = stamp(t, top.tray, 2, F - 1 - top.tray.length);
+  if (w === BIG) t = stamp(t, lined(JAR, "h"), front - 8, F - 10);
   // the bowl and the slab at the near end, under the cook's hands
-  if (top.bowl != null) t = stamp(t, BOWL[top.bowl], 0, 20);
-  if (top.tray) t = stamp(t, top.tray, w === 62 ? 2 : 3, 29 - top.tray.length);
-  if (top.slab) t = stamp(t, slab(top.slab), 0, 23);
+  if (top.bowl != null) t = stamp(t, BOWL[top.bowl], 0, F - 8);
+  if (top.slab) t = stamp(t, slab(top.slab), -1, F - 8);
   return t;
 }
 // The big table's states, by name: the frame's number is its place here.
@@ -123,12 +138,13 @@ const STATES = {
   ...Object.fromEntries([1, 2, 3, 4, 5].map((r) => [`honey${r}`, { cells: honeyed(r), tray: tray(honeyed(r)) }])),
   ...Object.fromEntries([1, 2].map((n) => [`gave${n}`, { cells: given(n), tray: tray(given(n), COLS, true) }])),
 };
-// The small table's: fifteen buns and the two shapes, then the last few.
+// The small table's: ten buns and the two shapes, then, on the same tray, the
+// last few.
 const SERVED = {
-  shapes: { cells: cellsOf(() => "H", 15), tray: tray(cellsOf(() => "H", 15), 5, true, [SHEEP, CHICKEN]) },
+  shapes: { cells: cellsOf(() => "H", 10), tray: tray(cellsOf(() => "H", 10), 5, true, [SHEEP, CHICKEN]) },
   ...Object.fromEntries([7, 3, 2].map((n) => [`few${n}`, { cells: last(n), tray: tray(last(n), 5, true) }])),
 };
-const TABLE = Object.values(STATES).map((s) => table(s)), SERVER = Object.values(SERVED).map((s) => table(s, 40));
+const TABLE = Object.values(STATES).map((s) => table(s)), SERVER = Object.values(SERVED).map((s) => table(s, LITTLE));
 const frameOf = (name) => Object.keys(STATES).indexOf(name), serverOf = (name) => Object.keys(SERVED).indexOf(name);
 const tableIsSmall = (name) => name in SERVED;
 
@@ -153,7 +169,7 @@ const COOKER = [0, 1, 2, 3, 4].map(cooker);
 // ---- the shelf (26 × 34). Bits: 1 the plates, 2 the vase, 4 the pot, 8 the
 // vase turned round.
 const PLATES = ["..JJJJ...JJJJ..", ".JqqqqJ.JqqqqJ.", "JqJJJJqJqJJJJqJ", "JqJWWJqJqJWWJqJ", "JqJJJJqJqJJJJqJ", ".JqqqqJ.JqqqqJ.", "..JJJJ...JJJJ.."];
-const VASE = ["..Q.Z.", ".QQZZZ", "..Q.Q.", "..qqq.", "...q..", "..qqq.", ".qqJqq", ".qqJqq", "..qqq."];
+const VASE = ["....ZZ", ".Q.ZWZ", ".QQ.ZZ", "..QQQ.", "...q..", "..qqq.", ".qqJqq", ".qqJqq", "..qqq."];
 const POT = [".....kk.....", "...zzzzzz...", ".zzzzzzzzzz.", "kZZZZZZZZZZk", "kZWZZZZZZZZk", ".ZWZZZZZZZZ.", ".zZZZZZZZZz.", "..zzzzzzzz.."];
 function shelf(mask) {
   const g = grid(26, 34), [P, H, V] = pen(g);
@@ -242,7 +258,7 @@ function grown(o, f) {
   // the arms
   if (f === 7) { H(6, 11, 11, "U"); P(12, 11, "s"); P(13, 11, "s"); }
   else if (f === 8 || f === 11 || f === 12) { V(6, 10, 12, "U"); H(7, 11, 12, "U"); P(12, 12, "s"); P(12, 11, "s"); }
-  else if (f === 9) { V(6, 10, 12, "U"); H(7, 9, 13, "U"); H(10, 11, 14, "s"); P(12, 15, "s"); }
+  else if (f === 9) { H(6, 7, 11, "U"); H(7, 9, 10, "U"); H(9, 11, 9, "U"); H(12, 13, 9, "s"); H(10, 11, 8, "U"); H(12, 13, 8, "s"); }
   else if (f === 10) { V(7, 11, 13, "U"); H(8, 10, 12, "U"); V(11, 8, 11, "U"); P(11, 7, "s"); P(10, 7, "s"); }
   else if (f === 14) { V(7, 10, 11, "U"); H(8, 9, 10, "U"); H(10, 11, 9, "U"); P(12, 8, "s"); P(12, 7, "s"); }
   else if (f === 13) { H(1, 5, 11, "U"); P(0, 11, "s"); P(0, 10, "s"); V(6, 10, 14, "U"); P(6, 15, "s"); }
@@ -308,8 +324,8 @@ const HELD = HELD_NAMES.map((k) => {
   const rows = HELD_ITEMS[k];
   return stamp(blank(12, 11), rows, Math.floor((12 - rows[0].length) / 2), 11 - rows.length);
 });
-// The tray of rounds seen from the side, in her two hands.
-const LOAD = [[".DDD.DDD.DDD.DDD..", "DDDDDDDDDDDDDDDDD.", "RRRRRRRRRRRRRRRRRR", ".rrrrrrrrrrrrrrrr."]];
+// The tray of rounds in her two hands, its short side to her.
+const LOAD = [["....RRRRRRRRRRRRRRRRRR", "...RDDVDDVDDVDDVDDVDDr", "...RVVVVVVVVVVVVVVVVVr", "..RDDVDDVDDVDDVDDVDDr.", "..RVVVVVVVVVVVVVVVVVr.", ".RDDVDDVDDVDDVDDVDDr..", ".RRRRRRRRRRRRRRRRRRr..", ".rrrrrrrrrrrrrrrrrr..."]];
 const SPARK = [["...", ".W.", "..."], [".W.", "WWW", ".W."]];
 
 const ML = (frames, o = {}) => ({ frames, pal: ML_PAL, ...o });
@@ -326,10 +342,12 @@ const sprites = lazyArt(ART);
 
 // ---- the plan (pure; the unit tests pin it down)
 // → { scene, table (its state as the sequence starts), side (what stands
-// beside the table: "cooker" | "shelf" | null), oven (its frame), shelf (the
+// beside the table: "cooker" | "shelf" | null), end (the dawn's cooker past
+// the table's far end, where a card has room for it and there is no ice), oven (its frame), shelf (the
 // mask of presents on it), lamp (the standing lamp: at home without callers),
 // door (the doorway stands), lit (a lamp is on: the standing one, or a glow
-// in the doorway) }.
+// in the doorway), pair (room for two between the shelf and the table), out
+// (the callers' side of a wide card, when more than one waits there) }.
 const SCENES = ["knead", "rounds", "honey", "gifts", "shelf", "rest"];
 function sceneOf(ctx) {
   if (smallHours(ctx)) return "knead";
@@ -342,14 +360,17 @@ function sceneOf(ctx) {
 const START = {
   knead: { table: "bowl", side: "cooker", oven: 0, shelf: 0, lamp: true, door: false },
   rounds: { table: "risen", side: "cooker", oven: 1, shelf: 0, lamp: true, door: false },
-  honey: { table: "baked", side: null, oven: 0, shelf: 0, lamp: false, door: true },
-  gifts: { table: "shapes", side: "shelf", oven: 0, shelf: 1, lamp: false, door: true },
-  shelf: { table: "few7", side: "shelf", oven: 0, shelf: 7, lamp: true, door: false },
-  rest: { table: "few3", side: "shelf", oven: 0, shelf: 15, lamp: true, door: false },
+  honey: { table: "baked", side: null, end: "cooker", oven: 1, shelf: 0, lamp: false, door: true },
+  gifts: { out: 66, table: "shapes", side: "shelf", oven: 0, shelf: 1, lamp: false, door: true },
+  shelf: { table: "few7", side: "shelf", oven: 0, shelf: 7, lamp: true, door: false, pair: true },
+  rest: { table: "few3", side: "shelf", oven: 0, shelf: 15, lamp: true, door: false, pair: true },
 };
 function plan(ctx) {
   const scene = sceneOf(ctx);
-  return { scene, ...START[scene], lit: scene === "knead" || scene === "rounds" || lampsLit(ctx) };
+  const at = { ...START[scene] };
+  // on ice the callers need the length of the card for their slip: no cooker
+  if (at.end && ctx.band === "freezing" && ctx.family !== "snow") at.end = null;
+  return { scene, ...at, lit: scene === "knead" || scene === "rounds" || lampsLit(ctx) };
 }
 // What the step asks of a caller: shake off the rain, brush the snow away,
 // stamp in a frost; else nothing.
@@ -364,20 +385,26 @@ const sunny = (ctx) => (ctx.family === "clear" || ctx.family === "partly") && !h
 
 // ---- where things are. The whole scene is one group on one card, always in
 // this order: the callers' side, the doorway, the cook's place, the cooker or
-// the shelf, the table, the lamp (each only when the plan has it). So nobody
+// the shelf, the table, the lamp (each only when the plan has it; at home alone
+// the shelf or the cooker first, then her place at the table, and with two of
+// them his by the shelf). So nobody
 // from outside ever crosses the kitchen, and the door never covers the table.
 // sizes: { door, cooker, shelf, table, server, lamp } (px wide) → the left of
-// each, the middle of the doorway and of the cook's place, the width in all.
-const OUT = 52, OUT_MIN = 40, GAP = 34, INSET = 6;
-function layout(p, sizes, out = OUT) {
+// each, the middle of the doorway, of the cook's place and of the one by the
+// shelf, where a caller stops on the step (and the next waits, BEHIND px
+// back), the width in all. CORE: at most so much of its right end must stand
+// on one card, a small tile's width; the rest may reach over its row.
+const OUT = 52, OUT_MIN = 40, GAP = 34, INSET = 6, BEHIND = 44, CORE = 158;
+function layout(p, sizes, out = p.out || OUT) {
   const L = {};
   let x = 0;
-  if (p.door) { L.door = out; L.doorway = out + sizes.door / 2; x = out + sizes.door; L.cook = x + GAP / 2; x += GAP; }
+  if (p.door) { L.door = out; L.doorway = out + sizes.door / 2; L.step = L.doorway - (out > OUT ? 40 : GAP); x = out + sizes.door; L.cook = x + GAP / 2; x += GAP; }
   if (p.side) { L.side = x; x += sizes[p.side]; }
-  if (!p.door) { L.cook = x + GAP / 2; x += GAP; } else if (p.side) x += 4;
+  if (!p.door) { L.by = x + GAP / 2; if (p.pair) x += GAP; L.cook = x + GAP / 2; x += GAP; } else if (p.side) x += 4;
   L.table = x;
   x += tableIsSmall(p.table) ? sizes.server : sizes.table;
   L.tableEnd = x;
+  if (p.end) { L.end = x + 4; x += 4 + sizes[p.end]; }
   if (p.lamp) { L.lamp = x + 4; x += 4 + sizes.lamp; }
   L.w = x;
   return L;
@@ -385,11 +412,17 @@ function layout(p, sizes, out = OUT) {
 const sizesOf = (S) => ({ door: S.door.w, cooker: S.cooker.w, shelf: S.shelf.w, table: S.table.w, server: S.server.w, lamp: S.lamp.w });
 // Where the group stands → { el, w (its own width), over (px of it left of its
 // box, over the neighbours of a row of small cards: the box is then the table
-// and the lamp), L (the layout), left (where the row begins) } or null.
+// and the lamp, CORE px of them at most), L (the layout), left (where the row begins) } or null.
 // First a card that holds it all; then a row of cards side by side; then the
 // roomiest, the callers coming in over the gap beside it.
+// The thing at the table's far end comes only if one card holds it too.
 function placeFor(cards, p, sizes, up, vh = innerHeight) {
-  const wide = layout(p, sizes), slim = layout(p, sizes, OUT_MIN), core = wide.w - wide.table;
+  if (p.end) {
+    const less = placeFor(cards, { ...p, end: null }, sizes, up, vh), c = less && !less.over && cards.find((k) => k.el === less.el);
+    const L = [layout(p, sizes), layout(p, sizes, OUT_MIN)].find((k) => c && c.width >= k.w + 2 * INSET);
+    return L ? { ...less, w: L.w, L } : less;
+  }
+  const wide = layout(p, sizes), slim = layout(p, sizes, OUT_MIN), core = Math.min(wide.w - wide.table, CORE);
   // how far left of card c the row of cards it ends goes on, level with it
   const rowLeft = (c) => {
     let l = c.left;
@@ -421,6 +454,7 @@ function drawHome(box) {
     + (snow ? frameHtml(S.doorSnow, 0, x0 + L.door, y(S.door), { attrs: "data-snow" }) : "")
     + (s.side ? frameHtml(S[s.side], s.side === "shelf" ? s.mask : s.oven, x0 + L.side, y(S[s.side]), { attrs: `data-side="${s.side}"` }) : "")
     + frameHtml(top, f, x0 + L.table, y(top), { attrs: `data-table="${s.table}"` })
+    + (L.end != null ? frameHtml(S.cooker, s.oven, x0 + L.end, y(S.cooker), { attrs: 'data-end="cooker"' }) : "")
     + (s.lamp ? frameHtml(S.lamp, s.lit ? 1 : 0, x0 + L.lamp, y(S.lamp), { attrs: `data-lamp="${s.lit ? 1 : 0}"` }) : "");
 }
 // All that changes is in one record, data.s, so a fade can carry it over.
@@ -458,8 +492,8 @@ function floorOf(run, d) {
   const b = propLive(d, true) && firstBox(d), c = b && DECOR.forPass(run.owner).find((k) => k.el === b.card.el && k.room >= sprites().wife.h + 4);
   if (!c) return null;
   const P = d.data.place, L = P.L, x0 = b.x + b.w - L.w, X = { at: (x) => x0 + x, foot: b.y + b.h };
-  for (const k of ["door", "doorway", "cook", "side", "table", "tableEnd"]) if (L[k] != null) X[k] = x0 + L[k];
-  const l = Math.max(12, Math.min(x0 + 14, P.over ? P.left + 14 : c.l + 14));
+  for (const k of ["door", "doorway", "step", "by", "cook", "side", "table", "tableEnd"]) if (L[k] != null) X[k] = x0 + L[k];
+  const l = Math.max(16, Math.min(x0 + 14, P.over ? P.left + 14 : c.l + 14));
   X.far = X.doorway != null ? Math.max(l, X.doorway - 210) : l;
   X.leg = { ...cardLeg(c, 1, 14), x0: X.far };
   // a box lowered into its card (no room above any): the people with it
@@ -468,8 +502,9 @@ function floorOf(run, d) {
 }
 
 // ---- the people
-const WIDE = { umbrella: [8, -18], mouth: [6, 12], glow: 70 }, SMALL = { umbrella: [1, -18], mouth: [5, 10], glow: 50 };
-const indoor = (run, el, look) => LOOKS.dress(run, el, look, {});
+// brow: the heat's drop starts before the forehead, clear of the eye.
+const WIDE = { umbrella: [8, -18], mouth: [6, 12], brow: [11, 2], glow: 70 }, SMALL = { umbrella: [1, -18], mouth: [5, 10], brow: [13, 0], glow: 50 };
+const indoor = (run, el, look) => LOOKS.dress(run, el, look, { brow: WIDE.brow });
 const outdoor = (run, el, look, who) => LOOKS.dress(run, el, look, { ...(CHILD[who] ? SMALL : WIDE), strips: { snow: sprites()[`${who}Snow`] } });
 // A thing in the hand (a grown-up's, or a child's), up px higher.
 const hold = (el, name, kid = false, up = 0) => wearFrame(el, sprites().held, kid ? 9 : 16, (kid ? 3 : 6) - up, "held", HELD_NAMES.indexOf(name));
@@ -501,7 +536,7 @@ function glint(run, x, y, delay = 0) {
   run.fx(el, [{ opacity: 0 }, { opacity: 0.95, offset: 0.5 }, { opacity: 0 }], { duration: 1400, delay, fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 // The middle of row r (0 the back one) of the big tray, k of the way along it.
-const onTray = (X, r, k) => [X.table + 8 + k * 100, X.foot - 72 + r * 10];
+const onTray = (X, r, k) => [X.table + 2 * (5 + lean(21 - r * ROW) + k * 44), X.foot - 2 * (LEGS + 22 - r * ROW)];
 
 // A scene: the group up, its people on the leg; with no card to walk on they
 // pass along the bottom of the screen instead (stroll: [[who, thing in the
@@ -525,13 +560,13 @@ async function scene(run, ctx, p, stroll, beat, speed = 50) {
 // The night: the lamp on, the dough kneaded and covered to rise.
 const knead = (run, ctx, p) => scene(run, ctx, p, [["wife"]], async (C, X, _, inside) => {
   const w = atHomeActor(C, run, "wife", inside);
-  await comeIn(C, w, X, X.cook, 1);
+  // close to the table, both hands in the bowl
+  await comeIn(C, w, X, X.cook + 6, 1);
   for (let k = 0; k < 5; k++) {
     C.pose(w, 9, 1);
     bob(run, w, [0, 2, 0], 500);
-    flour(run, X.table + 22, X.foot - 34);
+    flour(run, X.table + 22, X.foot - 36);
     await $(C.wait(550));
-    C.pose(w, 8, 1);
     await $(C.wait(350));
   }
   const cl = hold(w.el, "cloth");
@@ -548,7 +583,7 @@ const knead = (run, ctx, p) => scene(run, ctx, p, [["wife"]], async (C, X, _, in
 // Dawn: the risen dough rolled out by her, the glass pressed into it row
 // after row, the rounds on the tray, forty; the tray carried to the cooker
 // and into the oven.
-const rounds = (run, ctx, p) => scene(run, ctx, p, [["wife", "glass"]], async (C, X, _, inside) => {
+const rounds = (run, ctx, p) => scene(run, ctx, p, [["wife"]], async (C, X, _, inside) => {
   const w = atHomeActor(C, run, "wife", inside);
   await comeIn(C, w, X, X.cook, 1);
   await $(C.wait(600));
@@ -560,7 +595,7 @@ const rounds = (run, ctx, p) => scene(run, ctx, p, [["wife", "glass"]], async (C
     bob(run, gl, [0, 8, 8, 8, 0], 700);
     bob(run, w, [0, 1, 1, 1, 0], 700);
     await $(C.wait(380));
-    flour(run, X.table + 12, X.foot - 26);
+    flour(run, X.table + 12, X.foot - 30);
     setHome(run, { table: `dough${r}` });
     await $(C.wait(520));
   }
@@ -703,10 +738,10 @@ const gifts = (run, ctx, p) => scene(run, ctx, p, [["wife"], ["kuma", "redGift",
   man.el.style.opacity = "0";
   const guests = [["kuma", "redGift", "vase", 2], ["kum", "tealGift", "pot", 4]].map(([who, gift, out, bit]) => ({ gift, out, bit, a: caller(C, run, who, look, 56) }));
   for (const g of guests) { g.held = hold(g.a.el, g.gift); g.a.carry = 11; }
-  const step = X.doorway - 34;
+  const step = X.step, wait = Math.max(X.far, step - BEHIND);
   const walkIn = guests.map((g, i) => safe(async () => {
     await $(C.wait(i * 1100));
-    await $(arrive(C, X, g.a, step - i * 30, look, i === 0));
+    await $(arrive(C, X, g.a, i ? wait : step, look, i === 0));
     C.pose(g.a, 8, 1);
     return true;
   }));
@@ -761,64 +796,70 @@ const gifts = (run, ctx, p) => scene(run, ctx, p, [["wife"], ["kuma", "redGift",
   await $(C.wait(1100));
   await $(Promise.all([fadeAway(C, w), fadeAway(C, man)]).then((r) => r.every(Boolean)));
 }, 56);
-// Dusk: the presents stand on the shelf; the couple look at them, and she
-// turns the vase a little.
+// Dusk: the presents stand on the shelf; the couple stand before it, and she
+// takes the vase down, turns it round and sets it back.
 const shelfScene = (run, ctx, p) => scene(run, ctx, p, [["wife"], ["husband"]], async (C, X, _, inside) => {
   const w = atHomeActor(C, run, "wife", inside), m = atHomeActor(C, run, "husband", inside);
   m.el.style.opacity = "0";
-  await comeIn(C, w, X, X.cook, -1);
-  await comeIn(C, m, X, X.tableEnd - 2, -1);
-  await $(C.wait(700));
-  await $(C.walk(m, X.leg, X.cook + 34));
-  C.pose(m, 6, -1);
-  await $(C.wait(700));
+  await comeIn(C, w, X, X.by, -1);
+  await $(C.wait(500));
+  await comeIn(C, m, X, X.cook, -1);
+  await $(C.wait(1200));
   C.pose(w, 7, -1);
-  await $(C.wait(600));
-  setHome(run, { mask: p.shelf | 8 });
-  await $(C.wait(700));
-  C.pose(w, 6, -1);
+  await $(C.wait(500));
+  setHome(run, { mask: p.shelf & ~2 });
+  const v = hold(w.el, "vase");
+  C.pose(w, 8, -1);
+  await $(C.wait(900));
+  // turned to him with it, and back
+  C.pose(w, 8, 1);
   await $(C.wait(700));
   nod(run, m, 600);
-  await $(C.wait(1000));
-  C.pose(w, 6, 1);
-  nod(run, w, 800);
-  await $(C.wait(1400));
+  await $(C.wait(1100));
+  C.pose(w, 8, -1);
+  await $(C.wait(500));
+  v.remove();
+  setHome(run, { mask: p.shelf | 8 });
+  C.pose(w, 7, -1);
+  await $(C.wait(500));
   C.pose(w, 6, -1);
-  await $(C.wait(1800));
+  await $(C.wait(1000));
+  nod(run, w, 800);
+  await $(C.wait(2600));
   await $(Promise.all([fadeAway(C, w), fadeAway(C, m)]).then((r) => r.every(Boolean)));
 });
-// The evening: the presents on the shelf, three buns left; she takes one
-// across to her husband, and he eats it.
+// The evening: the presents on the shelf, three buns left; she takes one and
+// gives it to her husband beside her, and he eats it.
 const rest = (run, ctx, p) => scene(run, ctx, p, [["wife", "bun"], ["husband"]], async (C, X, _, inside) => {
   const w = atHomeActor(C, run, "wife", inside), m = atHomeActor(C, run, "husband", inside);
   m.el.style.opacity = "0";
   await comeIn(C, w, X, X.cook, 1);
-  await comeIn(C, m, X, X.tableEnd - 2, -1);
+  await comeIn(C, m, X, X.by, 1);
   await $(C.wait(800));
   C.pose(w, 8, 1);
   await $(C.wait(400));
   setHome(run, { table: "few2" });
   let b = hold(w.el, "bun");
-  await $(C.wait(700));
-  w.carry = 11;
-  await $(C.walk(w, X.leg, X.tableEnd - 46));
-  C.pose(w, 7, 1);
-  C.pose(m, 7, -1);
+  await $(C.wait(900));
+  C.pose(w, 8, -1);
+  await $(C.wait(500));
+  C.pose(w, 7, -1);
+  C.pose(m, 7, 1);
   await $(C.wait(800));
   b.remove();
   b = hold(m.el, "bun");
-  C.pose(w, 6, 1);
-  C.pose(m, 8, -1);
+  C.pose(w, 6, -1);
+  C.pose(m, 8, 1);
   await $(C.wait(900));
   b.remove();
   b = bite(m.el);
-  C.pose(m, 10, -1);
+  C.pose(m, 10, 1);
   await $(C.wait(800));
-  crumbs(run, m.x - 10, m.y - 26);
+  crumbs(run, m.x + 10, m.y - 26);
   await $(C.wait(600));
   b.remove();
   b = hold(m.el, "bite");
-  C.pose(m, 8, -1);
+  C.pose(m, 8, 1);
   nod(run, m, 700);
   await $(C.wait(500));
   nod(run, w, 900);
@@ -850,5 +891,5 @@ defineSeason({
     actor: { name: "the young wife", select: '[data-sf-actor="wife"]' },
     decor: { name: "the table", id: "home", min: 1 },
   },
-  internals: { ART, ML_PAL, SCENES, STATES, SERVED, TABLE, SERVER, BUN, SHEEP, CHICKEN, HELD_NAMES, GROWN, CHILD, SHELF, DOOR, COOKER, tray, frameOf, serverOf, layout, placeFor, plan, sceneOf, arrival, holds, sunny },
+  internals: { ART, ML_PAL, SCENES, STATES, SERVED, TABLE, SERVER, BUN, SHEEP, CHICKEN, HELD_NAMES, GROWN, CHILD, SHELF, DOOR, COOKER, tray, frameOf, serverOf, layout, placeFor, plan, sceneOf, DEPTH, LEGS, arrival, holds, sunny },
 });

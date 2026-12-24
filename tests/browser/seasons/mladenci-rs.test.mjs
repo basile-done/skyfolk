@@ -51,15 +51,30 @@ const watch = async (p, ms, done) => {
   const all = out.flatMap((e) => e.folk);
   return { log: out, states, all, of: (who) => all.filter((a) => a.who === who), ids: (who, ok = () => true) => [...new Set(all.filter((a) => a.who === who && ok(a)).map((a) => a.id))], who: [...new Set(all.map((a) => a.who))].sort() };
 };
-// The things of the group as they stand on the screen: { door, side, table }, each [l, t, r, b].
-const things = (p) => p.evaluate(() => Object.fromEntries(["door", "side", "table"].map((k) => { const e = document.querySelector(`[data-sf-decor="home"] [data-${k}]`), r = e && e.getBoundingClientRect(); return [k, r && [r.left, r.top, r.right, r.bottom].map(Math.round)]; })));
+// The things of the group as they stand on the screen: { door, side, table, end }, each [l, t, r, b].
+const things = (p) => p.evaluate(() => Object.fromEntries(["door", "side", "table", "end"].map((k) => { const e = document.querySelector(`[data-sf-decor="home"] [data-${k}]`), r = e && e.getBoundingClientRect(); return [k, r && [r.left, r.top, r.right, r.bottom].map(Math.round)]; })));
 const stands = (p) => until(p, () => { const b = T.decor("home")[0]; return b && !b.getAnimations().length && b.querySelector("[data-table]"); }, null, 20000);
-// Nothing on the table, all of it on the screen, and it is what is seen there
-// (no card or other decoration over it).
+// Nothing on the table, the whole group on the screen, and the table is what is
+// seen there: at forty points of its top the topmost thing is the table itself,
+// not a card or another decoration (the shows let every tap through, so the
+// group takes them for the moment of the question).
 const clearTable = async (p) => {
-  const T0 = await things(p), [l, t, r, b] = T0.table, vw = await p.evaluate(() => innerWidth);
-  for (const k of ["door", "side"]) if (T0[k]) assert.ok(T0[k][2] <= l || T0[k][0] >= r || T0[k][3] <= t || T0[k][1] >= b, `the ${k} is not on the table: ${JSON.stringify(T0)}`);
-  for (const k of ["door", "side", "table"]) if (T0[k]) assert.ok(T0[k][0] >= 0 && T0[k][2] <= vw, `the ${k} is on the screen: ${JSON.stringify(T0)}`);
+  const T0 = await things(p), [l, t, r, b] = T0.table, [vw, vh] = await p.evaluate(() => [innerWidth, innerHeight]);
+  for (const k of ["door", "side", "end"]) if (T0[k]) assert.ok(T0[k][2] <= l || T0[k][0] >= r || T0[k][3] <= t || T0[k][1] >= b, `the ${k} is not on the table: ${JSON.stringify(T0)}`);
+  for (const k of ["door", "side", "table", "end"]) if (T0[k]) assert.ok(T0[k][0] >= 0 && T0[k][2] <= vw && T0[k][1] >= 0 && T0[k][3] <= vh, `the ${k} is on the screen: ${JSON.stringify(T0)}`);
+  const hidden = await p.evaluate(() => {
+    const el = document.querySelector('[data-sf-decor="home"] [data-table]'), q = el.getBoundingClientRect(), all = [...document.querySelectorAll('[data-sf-decor], [data-sf-decor] *')], was = all.map((e) => e.style.pointerEvents), out = [];
+    for (const e of all) e.style.pointerEvents = "auto";
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 8; x++) {
+      const at = document.elementFromPoint(q.left + (q.width * (x + 0.5)) / 8, q.top + (q.height * 0.72 * (y + 0.5)) / 5);
+      if (!el.contains(at)) out.push(`${x},${y}: ${at && at.outerHTML.slice(0, 80)}`);
+    }
+    all.forEach((e, i) => { e.style.pointerEvents = was[i]; });
+    let o = 1;
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity;
+    return o > 0.95 ? out : [...out, `opacity ${o}`];
+  });
+  assert.deepEqual(hidden, [], "the table is in full view");
   assert.ok(T0.door[0] >= 24, "room outside the door");
   assert.equal(await p.evaluate(() => document.querySelectorAll("[data-sf-decor]:not([data-sf-weather])").length), 1, "one group, nothing else to stand in its way");
   return T0;
@@ -143,8 +158,9 @@ describe("mladenci-rs", () => {
     assert.ok(w.of("child").every((a) => a.frame !== 14));
   }, opts({ condition: "windy", phase: "morning" }));
 
-  // The afternoon, on every kind of layout: the presents seen all the way.
-  const afternoon = async (p) => {
+  // The afternoon, on every kind of layout: the presents seen all the way; on
+  // a wide card the second guest waits clear of the first.
+  const afternoon = (wide = false) => async (p) => {
     await stands(p);
     const t = await clearTable(p), w = await watch(p, 55000, 'was("mask", 7) && log[log.length - 1].folk.every((a) => a.who !== "guest")');
     assert.deepEqual(w.states("mask"), [1, 3, 7], "the plates, then the vase, then the pot");
@@ -156,13 +172,17 @@ describe("mladenci-rs", () => {
       const set = w.log.findIndex((e) => e.home && e.home.mask === mask), man = w.log[set].folk.find((a) => a.who === "husband");
       assert.ok(man && Math.abs(man.x - t.side[0]) < 24, "the husband at the shelf as it is set down");
     }
+    if (wide) {
+      const wait = w.log.map((e) => ({ f: e.home && e.home.mask, g: e.folk.filter((a) => a.who === "guest" && a.held && a.frame === 8) })).filter((e) => e.f === 1 && e.g.length === 2);
+      assert.ok(wait.length && wait.every((e) => Math.abs(e.g[0].x - e.g[1].x) >= 40), "the second waits clear of the first");
+    }
     for (const a of w.of("guest")) assert.ok(a.x <= (t.door[0] + t.door[2]) / 2 + 8, `no guest goes past the doorway: ${a.x} ${JSON.stringify(t)}`);
     for (const a of w.all) if (a.who !== "guest" || a.frame === 8) assert.ok(Math.abs(a.y - t.table[3]) <= 6, `feet level with the table's: ${JSON.stringify([a, t])}`);
   };
-  h.test("the afternoon: two guests with wrapped presents, the husband sets a vase and a pot on the shelf", afternoon, opts({ condition: "sunny", phase: "afternoon" }));
-  h.test("the afternoon on wide cards", afternoon, opts({ condition: "sunny", phase: "afternoon" }, { query: { demo: "outside" } }));
-  h.test("the afternoon on a 360 px phone", afternoon, opts({ condition: "sunny", phase: "afternoon" }, { query: { demo: "home" }, viewport: { width: 360, height: 800 } }));
-  h.test("the afternoon on a phone with nothing but two small tiles side by side", afternoon, opts({ condition: "sunny", phase: "afternoon" }, { query: { stack: "0", cols: "2" }, viewport: { width: 390, height: 800 } }));
+  h.test("the afternoon: two guests with wrapped presents, the husband sets a vase and a pot on the shelf", afternoon(true), opts({ condition: "sunny", phase: "afternoon" }));
+  h.test("the afternoon on wide cards", afternoon(true), opts({ condition: "sunny", phase: "afternoon" }, { query: { demo: "outside" } }));
+  h.test("the afternoon on a 360 px phone", afternoon(), opts({ condition: "sunny", phase: "afternoon" }, { query: { demo: "home" }, viewport: { width: 360, height: 800 } }));
+  h.test("the afternoon on a phone with nothing but two small tiles side by side", afternoon(), opts({ condition: "sunny", phase: "afternoon" }, { query: { stack: "0", cols: "2" }, viewport: { width: 390, height: 800 } }));
 
   h.test("the afternoon in rain: the guest who waits keeps the umbrella up until served", async (p) => {
     await stands(p);
@@ -173,22 +193,29 @@ describe("mladenci-rs", () => {
     assert.equal(second[second.length - 1].umbrella, false, "down as he is served");
   }, opts({ condition: "rainy", phase: "afternoon" }));
 
-  h.test("dusk: the presents stand on the shelf as the afternoon left them; the couple look, nobody sets one there again", async (p) => {
+  // Nobody at home alone stands before the table or the shelf.
+  const beside = (w, t) => { for (const a of w.all) assert.ok(a.x - 14 >= t.side[2] - 4 && a.x + 14 <= t.table[0] + 4, `between the shelf and the table: ${JSON.stringify([a, t])}`); };
+  h.test("dusk: the presents stand on the shelf as the afternoon left them; the couple beside each other look, she takes the vase down and sets it back turned", async (p) => {
     await stands(p);
-    const w = await watch(p, 30000, 'was("mask", 15) && all.some((a) => a.who === "husband" && a.frame === 6)');
-    assert.deepEqual(w.states("mask"), [7, 15], "only the vase turned");
+    const t = await things(p), w = await watch(p, 30000, 'was("mask", 15) && all.some((a) => a.who === "husband" && a.frame === 6)');
+    assert.deepEqual(w.states("mask"), [7, 5, 15], "the vase off the shelf, and back turned");
     assert.deepEqual(w.states("table"), ["few7"]);
     assert.deepEqual(w.who, ["husband", "wife"]);
-    assert.ok(w.all.every((a) => !a.held), "nothing in their hands");
+    assert.ok(w.log.filter((e) => e.home && e.home.mask === 5).some((e) => e.folk.some((a) => a.who === "wife" && a.held === "vase")), "in her hands meanwhile");
+    assert.ok(w.all.every((a) => !a.held || (a.who === "wife" && a.held === "vase")), "nothing else in their hands");
+    beside(w, t);
   }, opts({ condition: "cloudy", phase: "dusk" }));
 
-  h.test("the evening: the full shelf, one of the last buns from her to him, and he eats it", async (p) => {
+  const evening = async (p) => {
     await stands(p);
-    const w = await watch(p, 25000, 'all.some((a) => a.who === "husband" && a.held === "bite")');
+    const t = await things(p), w = await watch(p, 25000, 'all.some((a) => a.who === "husband" && a.held === "bite")');
     assert.deepEqual(w.states("table"), ["few3", "few2"]);
     assert.deepEqual(w.states("mask"), [15]);
     assert.deepEqual(w.all.filter((a) => a.held).map((a) => `${a.who}:${a.held}`).filter((v, i, a) => v !== a[i - 1]), ["wife:bun", "husband:bun", "husband:bite"]);
-  }, opts({ condition: "clear-night", phase: "night", rising: false }));
+    beside(w, t);
+  };
+  h.test("the evening: the full shelf, one of the last buns from her to him, and he eats it, the others in view", evening, opts({ condition: "clear-night", phase: "night", rising: false }));
+  h.test("the evening on a 360 px phone", evening, opts({ condition: "clear-night", phase: "night", rising: false }, { query: { demo: "home" }, viewport: { width: 360, height: 800 } }));
 
   // The forty in full view and the bun handed over, on other layouts.
   const morning = (vw) => async (p) => {
@@ -199,7 +226,7 @@ describe("mladenci-rs", () => {
     for (const a of kid) assert.ok(a.x < (t.door[0] + t.door[2]) / 2 && a.x > 0 && a.r <= vw, `the child outside the door and on the screen: ${a.x}`);
   };
   h.test("the morning on a phone: the table, the door and the child fit one screen", morning(390), opts({ condition: "sunny", phase: "morning" }, { viewport: { width: 390, height: 800 } }));
-  h.test("the morning with three columns of small cards and a stack: the forty stay in full view", morning(1280), opts({ condition: "sunny", phase: "morning" }, { query: { cols: "3" } }));
+  h.test("the morning with three columns of small cards and a stack: the whole table in full view", morning(1280), opts({ condition: "sunny", phase: "morning" }, { query: { cols: "3" } }));
 
   h.test("with no card to walk on the people pass along the bottom", async (p) => {
     const w = await watch(p, 30000, 'all.some((a) => a.who === "child" && a.held === "bun") && all.some((a) => a.who === "wife")');
