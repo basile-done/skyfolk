@@ -51,9 +51,9 @@ describe("christmas-gb: the scene per part and phase", () => {
 });
 
 // Every card from the narrowest that holds the thing to 700 px, the thing anywhere on it.
-function* cards(w, room = (width) => 0) {
+function* cards(w) {
   for (let width = w + 2 * I.EDGE; width <= 700; width += width < 260 ? 3 : 40) {
-    const lo = 20 + I.EDGE + room(width), hi = 20 + width - I.EDGE - w + room(0);
+    const lo = 20 + I.EDGE, hi = 20 + width - I.EDGE - w;
     for (let k = 0; k <= 4; k++) if (hi >= lo) { const l = lo + ((hi - lo) * k) / 4; yield { t: { l, r: l + w }, L: { x0: 20 + 18, x1: 20 + width - 18 }, width }; }
   }
 }
@@ -73,9 +73,9 @@ describe("christmas-gb: where they stand, cards of 98 to 700 px", () => {
   test("the stocking: nobody in front of it, the two apart and on the card", () => {
     const W = 48;
     let alone = 0, two = 0;
+    assert.ok(I.atStocking({ l: 20 + 118 - I.EDGE - W, r: 20 + 118 - I.EDGE }, { x0: 38, x1: 120 }).x[1] != null, "at the right end of a 118 px card there is room for both");
     for (let width = W + I.BY + 2 * I.EDGE; width <= 700; width += 3) {
-      const dx = width >= W + I.BY2 + 2 * I.EDGE ? I.BY2 : I.BY;
-      for (const l of [20 + I.EDGE + dx, 20 + width - I.EDGE - W]) { // the fireplace as far left and as far right as it goes
+      for (const l of [20 + I.EDGE + I.BY, 20 + width - I.EDGE - W]) { // the fireplace as far left and as far right as it goes
         const L = { x0: 38, x1: 20 + width - 18 }, { x } = I.atStocking({ l, r: l + W }, L);
         assert.ok(x[0] + 12 <= l + 4, `card ${width}: the first stands clear of the stocking`);
         assert.ok(x[0] - 16 >= 20, `card ${width}: on the card`);
@@ -100,11 +100,14 @@ describe("christmas-gb: the pictures", () => {
     }
     for (const who of ["grown", "child", "childCrown"]) assert.equal(PEOPLE[who][PULL][HAND[1]][HAND[0]], "s", who);
   });
-  test("the hand on the cracker is under both chins", () => {
+  test("the hand on the cracker is under both chins, and the cracker lies below the turkey's back", () => {
     for (const who of ["grown", "child", "childCrown"]) {
       const f = PEOPLE[who][PULL], face = f.map((r, y) => (r.slice(3, 9).includes("s") ? y : -1));
       assert.ok(Math.max(...face) < HAND[1], `${who}: chin at row ${Math.max(...face)}`);
     }
+    // the cracker's seven rows round the hand's, on the table's grid (six rows lower)
+    const top = HAND[1] - 3 - (PEOPLE.grown[PULL].length - TABLE[1].length), free = TABLE[1].slice(0, top).join("");
+    assert.ok(free.split("").filter((ch) => ch === "x" || ch === "z").length >= 15, "most of the bird shows above it");
   });
   test("on the table: turkey, potatoes and sprouts; the toy and the slip only after the crackers; blue flame along the pudding's plate", () => {
     const n = (f, ch) => TABLE[f].join("").split(ch).length - 1;
@@ -112,6 +115,16 @@ describe("christmas-gb: the pictures", () => {
     assert.deepEqual([0, 1, 2, 3, 4].map((f) => n(f, "8")), [0, 0, 0, 0, 0]);
     assert.ok(n(5, "8") >= 8 && n(5, "u") >= 4, "the slip and the toy lie on the cloth");
     assert.ok(I.PUDDING.at(-2).split("").filter((ch) => ch === "4" || ch === "5").length >= 10);
+  });
+  test("the cloth in front of a passer-by is the table without its chairs", () => {
+    I.FRONT.forEach((f, k) => f.forEach((r, y) => [...r].forEach((ch, x) => assert.equal(ch, x >= 13 && x <= 30 ? TABLE[k][y][x] : ".", `${k}: ${x}, ${y}`))));
+  });
+  test("snow on Father Christmas leaves his holly in view", () => {
+    I.ART.fatherSnow.frames.forEach((f, k) => {
+      let n = 0;
+      f.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== "n") return; n++; assert.ok(!"3r".includes(FATHER[k][y - 1][x - 1]), `${k}: ${x}, ${y}`); }));
+      assert.ok(n >= 3, `frame ${k}: snow on him`);
+    });
   });
   test("every ink is in the palette", () => {
     for (const [name, a] of Object.entries(I.ART)) {

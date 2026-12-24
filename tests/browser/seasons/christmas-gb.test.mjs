@@ -1,7 +1,9 @@
 // Christmas in the United Kingdom on the mock dashboard: the crackers pulled
 // across the table and the crowns that follow (the heart), the pudding carried
 // in with its still flame, the stocking hung on the Eve and filled by Father
-// Christmas, nobody in front of it, and the walk of the 26th in the rain. Scrolling, dialogs, keep-clear and teardown: the conformance suites.
+// Christmas, nobody in front of it, the walk of the 26th in the rain, and the crackers
+// on cards too narrow for the table. Scrolling, dialogs, keep-clear and
+// teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -66,6 +68,17 @@ describe("christmas-gb", () => {
       const [a, b] = h.sort((m, n) => m.left - n.left);
       return Math.abs(a.right - b.left) <= 6 && Math.abs(a.top - b.top) <= 1;
     }, null, 45000);
+    // every frame from here to the second crown: no glow, and nothing on the stage fades, brightens or changes colour
+    await p.evaluate(() => {
+      const F = (window.__f = { frames: 0, bad: [] }), stage = document.querySelector("#skyfolk-show");
+      const tick = () => {
+        F.frames++;
+        if (stage.querySelector(".glow")) F.bad.push("glow");
+        for (const a of stage.getAnimations({ subtree: true })) for (const k of a.effect.getKeyframes()) for (const q of ["opacity", "filter", "backgroundColor", "boxShadow"]) if (q in k) F.bad.push(q);
+        if (!F.stop) requestAnimationFrame(tick);
+      };
+      tick();
+    });
     const look = () => p.evaluate(() => Object.fromEntries(["child", "grown"].map((n) => [n, document.querySelector(`#skyfolk-show [data-sf-actor="${n}"] img.st`).src])));
     const bare = await look();
     await waitFrame(p, "table", 5);
@@ -73,7 +86,9 @@ describe("christmas-gb", () => {
     assert.ok(one.child !== bare.child && one.grown === bare.grown, "the first crown is the child's");
     await until(p, (src) => { const e = document.querySelector('#skyfolk-show [data-sf-actor="grown"] img.st'); return e && e.src !== src; }, bare.grown, 20000);
     assert.equal((await look()).child, one.child, "both crowned");
-    assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show .glow").length), 0, "no flash, no glow");
+    const f = await p.evaluate(() => { __f.stop = true; return { frames: __f.frames, bad: [...new Set(__f.bad)] }; });
+    assert.ok(f.frames > 30, `watched for ${f.frames} frames`);
+    assert.deepEqual(f.bad, [], "no flash, no glow");
   }, { mode: "window", cfg: cfg("day", "rainy", "afternoon"), timeout: 100000 });
 
   h.test("25 Dec at dusk, in the rain: the pudding is carried in on foot and set down with a still blue glow", async (p) => {
@@ -100,6 +115,42 @@ describe("christmas-gb", () => {
     const r = await umbrellas(p);
     assert.ok(r.shown > 0, JSON.stringify(r));
   }, { mode: "window", cfg: cfg("day:1", "rainy", "afternoon"), timeout: 60000 });
+
+  h.test("25 Dec in the afternoon, no card wide enough for the table: the crackers along the bottom edge, both crowned, nothing left lying", async (p) => {
+    await until(p, () => T.stage() && T.cards().length > 4, null, 15000);
+    assert.ok(await p.evaluate(() => T.cards().length > 4 && T.cards().every((c) => c.r - c.l < 98)), "narrow cards only");
+    // from the first figure to the last: the pictures each shows, the pulls, what lies on the ground
+    const r = await p.evaluate(async () => {
+      const R = { child: [], grown: [], pulls: 0, left: 0, low: 0, seen: 0, table: 0 }, t0 = performance.now();
+      let parted = false, came = false;
+      while (performance.now() - t0 < 60000) {
+        const A = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => R[a.dataset.sfActor]);
+        if (!A.length && came) break;
+        came = came || A.length > 0;
+        for (const a of A) {
+          const q = R[a.dataset.sfActor], src = a.querySelector("img.st").src;
+          if (!q.includes(src)) q.push(src);
+          R.seen++;
+          if (Math.abs(a.getBoundingClientRect().bottom - innerHeight) <= 3) R.low++;
+        }
+        const h = [...document.querySelectorAll('#skyfolk-show [data-look="cracker"]')].map((e) => e.getBoundingClientRect()).sort((m, n) => m.left - n.left);
+        const apart = h.length === 2 && h[1].left - h[0].right > 8;
+        if (apart && !parted) R.pulls++;
+        parted = apart;
+        const L = [...document.querySelectorAll("#skyfolk-show [data-left]")].filter((e) => Math.abs(e.getBoundingClientRect().bottom - innerHeight) <= 3).length;
+        R.left = Math.max(R.left, L);
+        R.table += T.decor("table").length;
+        await T.sleep(50);
+      }
+      return { ...R, child: R.child.length, grown: R.grown.length, after: document.querySelectorAll("#skyfolk-show [data-left]").length };
+    });
+    assert.equal(r.table, 0, "no table");
+    assert.ok(r.seen > 50 && r.low >= r.seen * 0.95, `on the bottom edge: ${JSON.stringify(r)}`);
+    assert.equal(r.pulls, 2, "two crackers come apart");
+    assert.deepEqual([r.child, r.grown], [2, 2], "each bare-headed, then crowned");
+    assert.equal(r.left, 2, "the toy and the slip lie on the ground");
+    assert.equal(r.after, 0, "and are picked up again");
+  }, { mode: "window", query: { cols: 3, stack: 0 }, cfg: cfg("day", "cloudy", "afternoon"), timeout: 100000 });
 
   h.test("on its real dates (26 Dec 2027 is the second day)", async (p) => {
     await until(p, () => T.stage(), null, 10000);

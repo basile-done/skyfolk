@@ -14,6 +14,13 @@
         "afternoon": "pies",
         "dusk": "hang",
         "night": "visit"
+      },
+      "weather": {
+        "rain": "In rain Father Christmas comes under an umbrella in the evening; the tree, the table and the hearth are indoors.",
+        "storm": "In a storm Father Christmas hurries under an umbrella in the evening; the rest of the day is indoors.",
+        "snow": "In snowfall Father Christmas comes in the evening with snow on his hood; the rest of the day is indoors.",
+        "fog": "In fog the tree's lights are lit, and a warm glow goes with Father Christmas in the evening.",
+        "freezing": "When it is freezing you can see Father Christmas's breath as he comes in the evening."
       }
     },
     {
@@ -29,6 +36,13 @@
         "afternoon": "cracker",
         "dusk": "pudding",
         "night": "evening"
+      },
+      "weather": {
+        "rain": "In rain Father Christmas comes under an umbrella in the small hours; the stocking and the dinner are indoors.",
+        "storm": "In a storm Father Christmas hurries under an umbrella in the small hours; the stocking and the dinner are indoors.",
+        "snow": "In snowfall Father Christmas comes in the small hours with snow on his hood; the stocking and the dinner are indoors.",
+        "fog": "In fog the tree's lights are lit, and a warm glow goes with Father Christmas in the small hours.",
+        "freezing": "When it is freezing you can see Father Christmas's breath as he comes in the small hours; the dinner is indoors."
       }
     },
     {
@@ -44,27 +58,27 @@
         "afternoon": "walk",
         "dusk": "leftovers",
         "night": "leftovers"
+      },
+      "weather": {
+        "rain": "In rain the two carry umbrellas on their afternoon walk; the tree and the leftovers are indoors.",
+        "storm": "In a storm the two hurry under umbrellas on their afternoon walk; the tree and the leftovers are indoors.",
+        "snow": "In snowfall there is snow on the two on their afternoon walk; the tree and the leftovers are indoors.",
+        "fog": "In fog the tree's lights are lit, and a warm glow goes with the two on their afternoon walk.",
+        "freezing": "When it is freezing you can see breath on the afternoon walk, and the grown-up may slip on the ice."
       }
     }
   ],
   "scenes": {
     "tree": "A child and a grown-up come up to a decorated Christmas tree, which stands indoors; its small lights glow from dusk. In Victorian times trees carried candles and trinkets, according to one source. The show puts nothing on top: the pages read do not say what goes there in Britain.",
     "pies": "A plate of mince pies is carried to the table and set down. Mince pies, small covered pies, are eaten through the Christmas season, according to one source; bringing them out on the afternoon of the 24th is the show's own choice.",
-    "hang": "A child carries a long stocking to the fireplace and hangs it there. On Christmas Eve children hang up a stocking by the fireplace for Father Christmas to fill with small presents overnight. The hearth is cold in the show.",
+    "hang": "A child carries a long stocking to the fireplace and hangs it there; where there is room, a grown-up looks on. On Christmas Eve children hang up a stocking by the fireplace for Father Christmas to fill with small presents overnight. The hearth is cold in the show.",
     "visit": "Father Christmas, an old bearded man in a long robe trimmed with white fur, a ring of holly on his head and a staff in his hand, walks to the fireplace, fills the stocking and goes. His gown is red in modern pictures and other colours in older ones; the show draws it green.",
     "stocking": "The child takes a small present out of the full stocking while a grown-up looks on. The stocking hung on Christmas Eve is found filled; Father Christmas is said to have filled it in the night.",
-    "cracker": "Two sit at the dinner table and pull a cracker between them, a paper tube twisted at both ends, until it comes apart. A paper crown, a small gift and a slip with a joke are inside; crowns, a little too big or too small, are worn through the meal. The first crackers were made by a London sweet-maker in 1847. On the table is roast turkey with potatoes and sprouts; where no card is wide enough for it, the two stand at the bottom of the screen.",
+    "cracker": "Two sit at the dinner table and pull two crackers, paper tubes twisted at both ends, one after the other until each comes apart. In a cracker are a paper crown, a small gift and a slip with a joke (from the second only the crown is shown); the crowns, a little too big or too small, are worn through the meal. The first were made by a London sweet-maker in 1847. The dish is roast turkey with potatoes and sprouts. Where no card is wide enough, the two stand at the bottom of the screen.",
     "pudding": "A round dark pudding with a sprig of holly on top is carried to the table with a low blue flame round it. By custom it is made weeks ahead, warmed on the day, doused in brandy and lit. One source says the holly stands for the crown of thorns.",
     "evening": "The two sit on at the table in their paper crowns, a plate of mince pies between them. A quiet end to Christmas Day; the scene is the show's own.",
     "leftovers": "A slow day with the paper crowns askew: a plate of leftovers is carried to the table and the two sit down to it. Boxing Day, the 26th, is a public holiday; the leftovers and the crowns still on are the show's own.",
     "walk": "The two go for a slow walk over the cards in the weather of the day, their paper crowns askew, and stop to look about. The walk is the show's own way to spend Boxing Day."
-  },
-  "weather": {
-    "rain": "In rain Father Christmas, and the two on their Boxing Day walk, carry umbrellas.",
-    "storm": "In a storm Father Christmas, and the two on their walk, hurry under umbrellas.",
-    "snow": "In snowfall there is snow on Father Christmas and on the two on their Boxing Day walk.",
-    "fog": "In fog the tree's lights are lit, and a warm glow goes with Father Christmas and with the two on their walk.",
-    "freezing": "When it is freezing you can see breath on the Boxing Day walk and as Father Christmas comes, and a grown figure may slip on the ice."
   },
   "sources": [
     {
@@ -91,6 +105,11 @@
       "publisher": "Historic UK",
       "title": "The History of the British Christmas Dinner",
       "url": "https://www.historic-uk.com/CultureUK/History-British-Christmas-Dinner/"
+    },
+    {
+      "publisher": "Historic UK",
+      "title": "A Victorian Christmas",
+      "url": "https://www.historic-uk.com/HistoryUK/HistoryofEngland/A-Victorian-Christmas/"
     },
     {
       "publisher": "English Heritage",
