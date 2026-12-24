@@ -621,8 +621,9 @@ function quietest(run, all, w, up, own) {
   const roomy = seen.filter((c) => !(c.room < up));
   const list = roomy.length ? roomy : seen.length ? seen : wide;
   const spots = new Map(list.map((c) => [c, placeOn(c, takenAbove(c, every, up), w)])), cost = new Map(list.map((c) => [c, spotCost(c, w, up)]));
-  const card = blankFirst(byTop(list).sort((p, q) => spots.get(p).bad - spots.get(q).bad || cost.get(p) - cost.get(q)), () => null)[0];
-  return card && spots.get(card).bad <= 8 ? { card, x: spots.get(card).x } : null;
+  const clear = byTop(list, (c) => spots.get(c).bad <= 8).sort((p, q) => spots.get(p).bad - spots.get(q).bad || cost.get(p) - cost.get(q));
+  const card = blankFirst(clear, { w, up })[0];
+  return card ? { card, x: spots.get(card).x } : null;
 }
 function show(run, name, q) {
   const P = run.pk, S = sprites(), D = DECOS[name], w = D.w * 2, h = D.h * 2;
