@@ -63,7 +63,7 @@ describe("the story", () => {
     assert.equal(kinds.filter((k) => k === I.KID).length, 1, "one child in six");
   });
   test("the box: shut, then four down to one, empty from dusk", () => {
-    assert.deepEqual([{}, { opened: true }, { opened: true, taken: 2 }, { opened: true, taken: 9 }].map((st) => I.boxAtStart("box", st)), [0, 1, 3, 4]);
+    assert.deepEqual([{}, { opened: true }, { opened: true, taken: 2 }, { opened: true, taken: 9 }].map((st) => I.boxAtStart("box", st)), [0, 1, 3, 6], "after the third, the last one and the bitten one put back");
     assert.deepEqual([I.boxAtStart("crumbs", {}), I.boxAtStart("empty", { opened: true })], [5, 5]);
   });
   test("every weather: umbrellas, snow, scarves, breath; the line is never shorter for it", () => {

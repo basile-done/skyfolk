@@ -1,4 +1,4 @@
-// paczki-day-us: Pączki Day, Shrove Tuesday (Polish American communities of the Midwest; one day: in the small hours two wait at a dark bakery door until the window lights, at dawn the queue in winter coats grows, in the morning the door opens and people carry white boxes home while the line stays as long as ever; in the afternoon a box is opened at a table on round filled doughnuts with a pale stripe round the middle and someone bites in where the jam went in; at dusk the box is empty and there is sugar on the table; at night a child peeks into it)
+// paczki-day-us: Pączki Day, Shrove Tuesday (Polish American communities of the Midwest; one day: in the small hours two wait at a dark bakery door until the window lights, at dawn the queue in winter coats grows, in the morning the door opens and people carry white boxes home while the line stays as long as ever; in the afternoon a box is opened at a table on round filled doughnuts with a pale stripe round the middle and someone bites in where the jam went in; at dusk the box is empty and there is sugar on the table; at night a child on a stool peeks into it)
 //
 // One decoration on one card: before noon the street (the bakery front and
 // the queue beside its door), from the afternoon the table with the box. The
@@ -11,6 +11,7 @@
 // The date remembers the window lit (lit), the third comer (early), the
 // queue made up (gathered), the box opened (opened) and the doughnuts taken
 // from it (taken), each set the moment it is seen.
+// Without a card to stand anything on, one of them walks by along the bottom.
 
 // ---- art
 const PZ_PAL = {
@@ -204,15 +205,19 @@ const fullLine = (width) => Math.max(2, Math.min(6, Math.floor((width - BAKE_W -
 // The line as the scene opens: two before light (three once the third has
 // come), one short at dawn until made up, full once the door is open.
 const lineAtStart = (scene, st, n) => (scene === "early" ? Math.min(n, st.early ? 3 : 2) : scene === "line" && !st.gathered ? n - 1 : n);
-// The box's frame as the scene opens.
-const boxAtStart = (scene, st) => (scene === "box" ? (st.opened ? 1 + Math.min(3, st.taken || 0) : 0) : 5);
+// The box's frame as the scene opens: once three are taken, the last one and
+// the bitten one that was put back.
+const boxAtStart = (scene, st) => (scene === "box" ? (st.opened ? [1, 2, 3, 6][Math.min(3, st.taken || 0)] : 0) : 5);
 // Who comes next: the child is one in six.
 const WHO_NEXT = [0, 1, KID, 2, 3, 4];
 const kindAt = (i) => WHO_NEXT[i % WHO_NEXT.length];
 
 // ---- the decoration: the street or the table, on one card
-const TABLE_W = 184, TABLE_H = 56;
+const TABLE_W = 184, TABLE_H = 66;
 const bakerX = (b) => b.w - BAKE_W; // the bakery's left edge in the box
+const sideOf = (b) => (b.w < TABLE_W ? 12 : 16); // how far in from its ends the two at the table stand
+const stoolX = (b) => Math.min(b.w - 12, Math.round(b.w / 2) + 62); // the stool's middle, at the box's end
+const STOOL_UP = 12; // its seat above the floor
 // where the i-th of the line stands in the box (its sprite's left and top)
 function placeOf(S, b, i, k) {
   const sp = S[`p${k}1`];
@@ -221,10 +226,10 @@ function placeOf(S, b, i, k) {
 function figureHtml(S, D, b, k, i) {
   const at = placeOf(S, b, i, k), W = D.wx, kid = k === KID;
   let inner = frameHtml(S[`p${k}${W.scarf}`], 6, 0, 0, { attrs: "data-body" });
-  if (W.shades) inner += frameHtml(S[kid ? "shadesKid" : "shades"], 6, 0, 0);
-  if (W.snow) inner += frameHtml(S[kid ? "snowKid" : "snow"], 6, 0, 0);
-  if (W.wet) inner += frameHtml(sharedArt().umbrella, 0, kid ? 2 : 4, kid ? -10 : -12);
-  return `<div data-pz="${i}" data-who="${k}" style="position:absolute;left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px">${inner}</div>`;
+  if (W.shades) inner += frameHtml(S[kid ? "shadesKid" : "shades"], 6, 0, 0, { attrs: 'data-wear="shades"' });
+  if (W.snow) inner += frameHtml(S[kid ? "snowKid" : "snow"], 6, 0, 0, { attrs: 'data-wear="snow"' });
+  if (W.wet) inner += frameHtml(sharedArt().umbrella, 0, kid ? 2 : 4, kid ? -10 : -12, { attrs: 'data-wear="umbrella"' });
+  return `<div data-pz="${i}" data-who="${k}" style="position:absolute;left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px"><div data-idle style="position:absolute;inset:0">${inner}</div></div>`;
 }
 function draw(S, box) {
   const D = box.data;
@@ -238,61 +243,81 @@ function draw(S, box) {
     const tx = Math.round((box.w - S.table.w) / 2), ty = box.h - S.table.h;
     let html = D.lamp ? steadyGlowHtml(56, box.w / 2, box.h - 28, { opacity: 0.8 }) : "";
     html += frameHtml(S.table, D.box === 5 ? 1 : 0, tx, ty, { attrs: "data-table" });
+    if (D.stool) html += frameHtml(S.stool, 0, stoolX(box) - S.stool.w / 2, box.h - S.stool.h, { attrs: "data-stool" });
     html += frameHtml(S.box, D.box, Math.round((box.w - S.box.w) / 2), ty + 4 - S.box.h, { attrs: `data-box="${D.box}"` });
     box.el.innerHTML = html;
   }
 }
 // The card: the one used before, else one wide enough for a full line, else
-// any that will hold the set, else the widest.
-function cardFor(run, S) {
-  const cards = DECOR.forDecor(run.owner), own = ownCard(run), had = cards.find((c) => c.el === run.pzEl);
+// any that will hold the set, else the widest; of those with room for the
+// set under the keep-clear line, when any has it (on a single row of cards
+// none has, and the core lowers the set onto its card).
+const ROOM = 66;
+function cardFor(run) {
+  const all = DECOR.forDecor(run.owner), roomy = all.filter((c) => c.room >= ROOM), cards = roomy.length ? roomy : all;
+  const own = ownCard(run), had = cards.find((c) => c.el === run.pzEl);
   if (had) return had;
-  const c = pickCard(cards, 232, { own, room: 72, spot: { w: 232, up: S.bakery.h - 2 } })
-    || pickCard(cards, TABLE_W, { own }) || blankFirst([...cards].sort((a, b) => b.width - a.width), { w: TABLE_W, up: TABLE_H - 2 })[0] || null;
+  const c = pickCard(cards, 232, { own, room: ROOM, spot: { w: 232, up: ROOM } })
+    || pickCard(cards, TABLE_W, { own, room: ROOM }) || blankFirst([...cards].sort((a, b) => b.width - a.width), { w: TABLE_W, up: ROOM })[0] || null;
   if (c) run.pzEl = c.el;
   return c;
 }
-// The decoration as the plan has it: made, or remade when the story moves
-// from the street to the table (between two sequences), else kept up to date.
-function sceneryOn(run, S, P, st) {
+// The decoration as the plan has it: made, or kept up to date. When the story
+// moves from the street to the table (between two sequences) the old set
+// leaves first: two at once push each other along the card.
+async function sceneryOn(run, S, P, st) {
   let d = propLive(run.pz);
-  if (d && (d.data.set !== P.set || !firstBox(d))) { DECOR.retire(d); d = null; }
-  const c = d ? null : cardFor(run, S);
-  if (!d && !c) return (run.pz = null);
+  if (d && (d.leaving || d.data.set !== P.set || !firstBox(d))) {
+    if (!firstBox(d)) run.pzEl = null; // that card has no place for it now
+    run.pz = null;
+    await DECOR.retire(d);
+    if (run.dead) return null;
+    d = null;
+  }
+  const c = d ? null : cardFor(run);
+  if (!d && !c) return null;
   const full = d ? d.data.full : fullLine(c.width);
   const data = {
-    set: P.set, full, wx: P.wx, lit: P.lit, door: P.open, lamp: P.lamp,
-    line: P.set === "street" ? Array.from({ length: lineAtStart(P.scene, st, full) }, (_, i) => kindAt(i)) : [],
-    next: full, box: boxAtStart(P.scene, st),
+    set: P.set, full, wx: P.wx, lit: P.lit, door: P.open, lamp: P.lamp, stool: P.scene === "empty",
+    // those who stand in the line stay; who is missing walks up in the scene
+    line: d ? d.data.line : P.set === "street" ? Array.from({ length: lineAtStart(P.scene, st, full) }, (_, i) => kindAt(i)) : [],
+    next: d ? d.data.next : 0, box: boxAtStart(P.scene, st),
   };
   if (!d) {
     const street = P.set === "street";
     run.pz = run.decorate({
       id: "paczki", zone: "centre-top", w: Math.min(street ? full * STEP + BAKE_W + 8 : TABLE_W, c.width - 8), h: street ? S.bakery.h : TABLE_H, // drawn in on a narrow card
-      inset: 4, sink: 2, pick: onCardEl(c.el), data, draw: (b) => draw(S, b), grow: fadeIn, leave: fadeOut,
+      inset: 4, sink: 2, pick: onCardEl(c.el), data, draw: (b) => draw(S, b), grow: fadeIn, leave: (g) => fadeOut(g, 900),
     });
     return run.pz;
-  }
-  // the people in the line stay who they are; only its length is made up
-  if (P.set === "street") {
-    const line = d.data.line.slice(0, data.line.length);
-    while (line.length < data.line.length) line.push(kindAt(d.data.next + line.length));
-    data.line = line; data.next = d.data.next;
   }
   if (JSON.stringify(data) !== JSON.stringify(d.data)) { Object.assign(d.data, data); DECOR.redraw(d); }
   return d;
 }
 const figures = (d) => { const b = firstBox(d); return b ? [...b.el.querySelectorAll("[data-pz]")].sort((a, z) => a.dataset.pz - z.dataset.pz) : []; };
-// Feet stamped and breath, one of the line at a time, while the street stands.
+// What someone waiting does in any weather: shifts their weight, looks round
+// at the one behind, goes up on their toes to see how far it is.
+const IDLE = [
+  [["translateX(0px)", "translateX(2px)", "translateX(2px)", "translateX(0px)"], 1700],
+  [["scaleX(-1)", "scaleX(-1)"], 1300],
+  [["translateY(0px)", "translateY(-2px)", "translateY(-2px)", "translateY(0px)"], 1300],
+];
+const anyOf = (list) => list[Math.floor(Math.random() * list.length)];
+// The line's small life, one or two of them at a time, while the street
+// stands: feet stamped and breath in the cold, and what waiting is.
 function tick(run) {
   if (run.dead) return;
   const d = propLive(run.pz), S = sprites();
   const list = d && d.data.set === "street" && DECOR.state === "shown" ? figures(d) : [];
   if (list.length) {
-    const W = d.data.wx, b = firstBox(d), el = list[Math.floor(Math.random() * list.length)], k = +el.dataset.who;
+    const W = d.data.wx, b = firstBox(d), el = anyOf(list), k = +el.dataset.who;
     if (W.stamp) for (const [ms, f] of [[0, 7], [180, 6], [340, 7], [520, 6]]) run.later(ms, () => { setFrame(el.querySelector("[data-body]"), S[`p${k}1`], f); });
+    if (!W.stamp || Math.random() < 0.3) {
+      const [kf, ms] = anyOf(IDLE);
+      run.fx(anyOf(list).firstElementChild, kf.map((transform) => ({ transform })), { duration: ms, easing: "ease-in-out" });
+    }
     if (W.breath) {
-      const who = list[Math.floor(Math.random() * list.length)], at = placeOf(S, b, +who.dataset.pz, +who.dataset.who);
+      const who = anyOf(list), at = placeOf(S, b, +who.dataset.pz, +who.dataset.who);
       breath(run, b.x + at.x + at.w - 5, b.y + at.y + (+who.dataset.who === KID ? 11 : 13), { parent: d.g });
     }
   }
@@ -303,12 +328,20 @@ function tick(run) {
 function stepUp(run, el, dx, ms, fresh) {
   run.fx(el, [{ transform: `translateX(${-dx}px)`, opacity: fresh ? 0 : 1 }, { transform: `translateX(${-dx * 0.6}px)`, opacity: 1, offset: 0.4 }, { transform: "translateX(0px)", opacity: 1 }], { duration: ms, easing: "ease-out" });
 }
-// One more at the end of the line.
+// One more at the end of the line; and one after another until it is full.
 function join(run, d) {
   d.data.line = [...d.data.line, kindAt(d.data.next + d.data.line.length)];
   DECOR.redraw(d);
   const el = figures(d).pop();
   if (el) stepUp(run, el, 44, 1500, true);
+}
+async function fillUp(X) {
+  const { run, d, D } = X;
+  while (d.data.line.length < d.data.full) {
+    if (d.data.line.length === d.data.full - 1) diaryMark(D, "gathered");
+    join(run, d);
+    await wait(X, 1700);
+  }
 }
 
 // ---- the scenes (X: the run, the plan, the decoration, the date's marks, the leg)
@@ -332,23 +365,36 @@ async function goIn(X) {
   if (last) stepUp(run, last, 52, 1600, true);
   return k;
 }
-// Out of the door with a white box, home past the line.
-async function comeOut(X, k) {
-  const { C, L, run, S, P, d } = X, W = P.wx, b = firstBox(d), kid = k === KID;
-  if (!b) return true;
-  const look = LOOKS.of(X.ctx);
-  const a = C.actor(S[`p${k}${W.scarf}`], "customer", {
+// Someone in their coat, dressed for the weather, with the white box or not.
+function customer(X, k, white) {
+  const { C, run, S, P } = X, W = P.wx, kid = k === KID, look = LOOKS.of(X.ctx);
+  return C.actor(S[`p${k}${W.scarf}`], "customer", {
     speed: 58 * (W.hurry ? LOOKS.HURRY : 1), cycle: W.hurry ? 320 : 480,
     dress: (el) => {
       LOOKS.dress(run, el, look, { umbrella: [kid ? 2 : 4, kid ? -10 : -12], strips: { snow: S[kid ? "snowKid" : "snow"], shades: S[kid ? "shadesKid" : "shades"] }, glow: 44, mouth: kid ? [5, 9] : [6, 11] });
       if (W.breath && !look.breath) follow(run, el, breather(run, kid ? [5, 9] : [6, 11], { every: 1300 }), 150);
-      run.wear(el, S.carried, kid ? 10 : 13, kid ? 17 : 21, "prop");
+      if (white) run.wear(el, S.carried, kid ? 10 : 13, kid ? 17 : 21, "prop");
     },
   });
-  const door = vx(X, bakerX(b) + 16);
-  await routeStepIn(X, a, door, -1, 500);
-  await $(C.walk(a, L, Math.max(L.x1, door - 4 * STEP)));
+}
+// Out of the door with a white box, home past the whole line (as far as the
+// card goes).
+async function comeOut(X, k) {
+  const { C, L, S, d } = X, b = firstBox(d);
+  if (!b) return true;
+  const a = customer(X, k, true), n = d.data.line.length - 1;
+  await routeStepIn(X, a, vx(X, bakerX(b) + 16), -1, 500);
+  await $(C.walk(a, L, Math.max(L.x1, vx(X, placeOf(S, b, n, d.data.line[n]).x) - 24)));
   return fadeAway(X, a);
+}
+// No card to stand anything on: one of them walks by along the bottom edge,
+// with the white box while the day has one.
+async function walkBy(run, ctx, S, P) {
+  await castPass(run, { legs: null, stand: 6 }, async (C) => {
+    const a = customer({ C, run, ctx, S, P }, run.pzBy = ((run.pzBy || 0) + 1) % 5, ["doors", "box", "crumbs"].includes(P.scene));
+    await $(C.stroll(a, -1, P.wx.hurry ? 8000 : 12000));
+  });
+  return run.sleep(1500);
 }
 const PLAY = {
   // the small hours: two at the dark door; the window lights; one more comes
@@ -362,10 +408,10 @@ const PLAY = {
   },
   // dawn: the line grows while the door stays shut
   line: async (X) => {
-    const { d, D, run } = X;
+    const { d, run } = X;
     await wait(X, 3500);
-    if (d.data.line.length < d.data.full) { diaryMark(D, "gathered"); join(run, d); }
-    await wait(X, 4500);
+    await fillUp(X);
+    await wait(X, 2800);
     const front = figures(d)[0];
     if (front) run.fx(front, [{ transform: "translateX(0px)" }, { transform: "translateX(6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0px)" }], { duration: 2200 });
     return wait(X, 6000);
@@ -373,6 +419,7 @@ const PLAY = {
   // the morning: in at the door, out with a box, and the line as long as ever
   doors: async (X) => {
     await wait(X, 1800);
+    await fillUp(X);
     for (let i = 0; i < 2; i++) {
       const k = await goIn(X);
       await wait(X, 900);
@@ -381,43 +428,54 @@ const PLAY = {
     }
     return true;
   },
-  // the afternoon: the box opened; one bites in where the jam went in
+  // the afternoon: the box opened; one bites in where the jam went in. Three
+  // are taken; the third is put back with a bite out of it, and from then on
+  // it is that one that is nibbled at.
   box: async (X) => {
-    const { C, D, d, run } = X, b = firstBox(d);
-    if (!b) return true;
+    const { C, D, d, run, S } = X;
     const grown = homeActor(X, "grown", "parent"), child = homeActor(X, "child", "child");
-    const left = vx(X, 16), right = vx(X, b.w - 16);
-    await routeStepIn(X, grown, left, 1, 900);
+    await routeStepIn(X, grown, atTable(X, 1), 1, 900);
     if (d.data.box === 0) {
       await wait(X, 1200);
       C.pose(grown, 7, 1);
       await wait(X, 600);
       diaryMark(D, "opened");
       propSet(run, d, { box: 1 });
+      await wait(X, 700);
+      C.pose(grown, 6, 1);
     }
-    await wait(X, 1500);
-    await routeStepIn(X, child, right, -1, 900);
-    const eater = (D.st.taken || 0) % 2 ? grown : child, side = eater === grown ? 1 : -1;
+    await wait(X, 900);
+    await routeStepIn(X, child, atTable(X, -1), -1, 900);
+    const taken = D.st.taken || 0, eater = taken === 1 ? grown : child, side = eater === grown ? 1 : -1;
+    for (const [a, s] of [[grown, 1], [child, -1]]) if (Math.abs(atTable(X, s) - a.x) > 1) C.place(a, atTable(X, s), a.y); // the box may have moved with its card
     C.pose(eater, 7, side);
     await wait(X, 700);
-    const taken = D.st.taken || 0;
-    if (taken < 3) { diaryMark(D, "taken", taken + 1); propSet(run, d, { box: 2 + taken }); }
-    const at = eater === child ? [13, 5] : [16, 8];
-    const bite = wearFrame(eater.el, X.S.doughnut, at[0], at[1], "prop", 0);
+    if (taken < 3) diaryMark(D, "taken", taken + 1);
+    propSet(run, d, { box: Math.min(4, 2 + taken) });
+    const at = eater === child ? [17, 3] : [20, 4];
+    const bite = wearFrame(eater.el, S.doughnut, at[0], at[1], "prop", taken < 3 ? 0 : 1); // a whole one, or the one put back
     C.pose(eater, 8, side);
     await wait(X, 2200);
-    setFrame(bite, X.S.doughnut, 1);
+    setFrame(bite, S.doughnut, 1);
+    bite.style.left = `${at[0] - 6}px`; // held to the mouth
     bob(run, eater, [0, -3, 0, -3, 0], 900);
     await wait(X, 3200);
+    if (taken >= 2) {
+      C.pose(eater, 7, side);
+      await wait(X, 500);
+      bite.remove();
+      propSet(run, d, { box: 6 });
+      await wait(X, 700);
+      C.pose(eater, 6, side);
+      await wait(X, 900);
+    }
     await Promise.all([fadeAway(X, grown), fadeAway(X, child)]);
     return true;
   },
   // dusk: the box is empty; a finger in the sugar
   crumbs: async (X) => {
-    const { C, d, run } = X, b = firstBox(d);
-    if (!b) return true;
-    const a = homeActor(X, "grown", "parent");
-    await routeStepIn(X, a, vx(X, 16), 1, 900);
+    const { C, run } = X, a = homeActor(X, "grown", "parent");
+    await routeStepIn(X, a, atTable(X, 1), 1, 900);
     await wait(X, 1200);
     bob(run, a, [0, 2, 2, 0], 1400); // a look into the box
     await wait(X, 2000);
@@ -431,24 +489,35 @@ const PLAY = {
     await wait(X, 1200);
     return fadeAway(X, a);
   },
-  // the night: the child peeks into the empty box and goes
+  // the night: the child climbs the stool, peeks into the empty box and is off
   empty: async (X) => {
-    const { C, d, run } = X, b = firstBox(d);
+    const { C, L, d, run } = X, b = firstBox(d);
     if (!b) return true;
-    const a = homeActor(X, "child", "child");
-    await routeStepIn(X, a, vx(X, b.w - 16), -1, 1200);
-    await wait(X, 1600);
+    const a = homeActor(X, "child", "child"), up = vx(X, stoolX(b)), by = Math.max(up, Math.min(up + 26, b.card.l + b.card.width - 16));
+    await routeStepIn(X, a, by, -1, 1200);
+    await wait(X, 900);
+    await $(C.jump(a, up, L.y - STOOL_UP, 8, 4, 420));
+    C.land(a);
+    C.pose(a, 6, -1);
+    await wait(X, 700);
+    nod(run, a, 1400); // a look into the box
+    await wait(X, 1700);
     C.pose(a, 7, -1);
-    nod(run, a, 900);
-    await wait(X, 2000);
+    await wait(X, 1300);
     C.pose(a, 8, -1); // the sugar off a finger
     await wait(X, 1800);
     C.pose(a, 6, -1);
     bob(run, a, [0, 2, 2, 0], 1600); // a yawn
-    await wait(X, 2600);
+    await wait(X, 2200);
+    await $(C.jump(a, by, L.y, 8, 4, 420));
+    C.land(a);
+    C.pose(a, 6, 1);
+    await wait(X, 400);
     return fadeAway(X, a, 900);
   },
 };
+// Where one at the table stands now (side 1: its left end, facing right).
+const atTable = (X, side) => { const b = firstBox(X.d); return b ? vx(X, side > 0 ? sideOf(b) : b.w - sideOf(b)) : X.L.x0; };
 // Someone at home: nothing for the weather outside; sweat in the heat.
 function homeActor(X, sprite, name) {
   const { C, S, run } = X, look = LOOKS.of(X.ctx, { indoor: true });
@@ -458,15 +527,15 @@ function homeActor(X, sprite, name) {
 async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   const S = sprites(), D = diaryOf(run, "paczkiDate"), P = plan(ctx, D.st);
-  const d = sceneryOn(run, S, P, D.st);
-  if (!d) return run.sleep(6000);
+  const d = await sceneryOn(run, S, P, D.st);
+  if (run.dead) return;
+  if (!d) return walkBy(run, ctx, S, P);
   if (!run.pzTick) { run.pzTick = true; tick(run); }
-  if (P.scene === "doors") diaryMark(D, "gathered");
   let b = firstBox(d);
   for (let i = 0; !b && i < 20; i++) { if (!(await run.sleep(200))) return; b = firstBox(d); }
-  if (!b) return run.sleep(4000);
+  if (!b) return run.sleep(1000); // a scroll going on, or no place on that card: looked for anew
   const y = b.y + b.h - 2;
-  const L = { c: b.card, x0: b.x + b.w - 16, x1: Math.max(8, b.card.l + 8), y };
+  const L = { c: b.card, x0: b.x + b.w - 16, x1: b.card.l + 16, y };
   await castPass(run, { side: -1, legs: [L], stand: 6 }, async (C) => PLAY[P.scene]({ run, ctx, P, S, D, d, C, L }));
 }
 
@@ -488,6 +557,6 @@ defineSeason({
   },
   internals: {
     plan, weatherOf, SCENES, SET_OF, fullLine, lineAtStart, boxAtStart, kindAt, KID, STREET, SNOW_ON, SHADES, GROWN, CHILD,
-    DOUGHNUT, BITTEN, MINI, BAKERY, BOXES, TABLES, CARRIED,
+    DOUGHNUT, BITTEN, MINI, BAKERY, BOXES, TABLES, STOOL, CARRIED,
   },
 });
