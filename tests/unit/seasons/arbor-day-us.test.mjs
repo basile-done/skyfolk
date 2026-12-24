@@ -13,16 +13,34 @@ const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); re
 const at = (o = {}) => ({ part: "day", phase: "morning", condition: "sunny", family: "clear", band: "mild", rising: true, ...o });
 
 describe("Arbor Day on the calendar", () => {
-  const SAMPLES = [[2027, 30], [2028, 28], [2029, 27], [2030, 26], [2031, 25]];
-  test("the last Friday in April: the day only, no lead-up, no afterglow", () => {
+  const SAMPLES = [[2027, 23], [2028, 28], [2029, 27], [2030, 19], [2031, 25]];
+  test("the last Friday in April (a week earlier in 2027 and 2030): the day only, no lead-up, no afterglow", () => {
     for (const [y, d] of SAMPLES) {
       assert.deepEqual(beat(y, 4, d), [ID, "day", 0], `${y}-04-${d}`);
       assert.equal(beat(y, 4, d - 1), null, `${y}: the day before`);
       assert.equal(beat(y, d === 30 ? 5 : 4, d === 30 ? 1 : d + 1), null, `${y}: the day after`);
       assert.equal(new Date(Date.UTC(y, 3, d)).getUTCDay(), 5, `${y}: a Friday`);
     }
-    const b = T.resolveDate(T.DAY.num(2027, 4, 30), [S]);
+    const b = T.resolveDate(T.DAY.num(2028, 4, 28), [S]);
     assert.deepEqual([b.partDays, b.daysToDay, b.daysFromDay], [1, 0, 0]);
+  });
+  // 30 April 2027 and 26 April 2030 are Orthodox Good Friday: Greek Easter's
+  // lead-up keeps them, and Arbor Day plays the Friday before
+  // (docs/DECISIONS.md, "Arbor Day and Orthodox Good Friday").
+  test("on Orthodox Good Friday (30 April 2027, 26 April 2030) Greek Easter's lead-up plays, not Arbor Day", () => {
+    const P = T.season("pascha-us");
+    const every = { shows: { cultures: Object.keys(T.CULTURES), holidays: Object.fromEntries(T.SEASONS.filter((x) => !T.isEveryday(x)).map((x) => [x.id, true])) } };
+    const all = T.SEASONS.filter((x) => T.seasonOn(x, every));
+    for (const [y, d, moved] of [[2027, 30, 23], [2030, 26, 19]]) {
+      const n = T.DAY.num(y, 4, d);
+      assert.equal(beat(y, 4, d), null, `${y}-04-${d}: not Arbor Day`);
+      assert.deepEqual(beat(y, 4, moved), [ID, "day", 0], `${y}-04-${moved}: Arbor Day, the Friday before`);
+      const due = T.CALENDAR.resolveAll(n, all);
+      assert.ok(!due.some((b) => b.id === ID), `${y}-04-${d}: ${due.map((b) => b.id).join(", ")}`);
+      const p = T.resolveDate(n, [S, P]);
+      assert.deepEqual(p && [p.id, p.part, p.daysToDay], ["pascha-us", "lead", 2], `${y}-04-${d}: Greek Easter's Good Friday`);
+      assert.deepEqual(T.seasonFor(card({ shows: { cultures: ["usa"] }, preview: { date: `${y}-04-${d}` } }))?.id, "pascha-us", `${y}-04-${d}: through the card`);
+    }
   });
   test("one day in each year from 2026 to 2040", () => {
     for (let y = 2026; y <= 2040; y++) {
@@ -37,7 +55,7 @@ describe("Arbor Day on the calendar", () => {
     assert.deepEqual(S.aka, ["National Arbor Day"]);
   });
   test("through the card with the others switched off; seasons: { 'arbor-day-us': false } turns it off", () => {
-    const go = (cfg) => { const b = T.seasonFor(card({ ...cfg, preview: { date: "2027-04-30" } })); return b && [b.id, b.part]; };
+    const go = (cfg) => { const b = T.seasonFor(card({ ...cfg, preview: { date: "2028-04-28" } })); return b && [b.id, b.part]; };
     assert.deepEqual(go(only(ID)), [ID, "day"]);
     assert.equal(go({ seasons: { ...only(ID).seasons, [ID]: false } }), null);
   });

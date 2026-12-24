@@ -155,6 +155,7 @@ DATE.orthodoxEaster(-7)          // Palm Sunday;  DATE.orthodoxEaster(49): Pente
 DATE.westernEaster(-2)           // Good Friday (Western)
 DATE.nthWeekday(5, 0, 1)         // the 1st Sunday (0) of May; n = -1: the last one
 DATE.nthWeekday(5, 0, 1, 1, 7)   // the same, a week later when it is Orthodox Easter Sunday
+DATE.nthWeekday(4, 5, -1, 1, [-2, -7])   // the last Friday of April, a week earlier when it is Orthodox Easter - 2 (Good Friday)
 DATE.weekdayOnOrAfter(11, 27, 0) // the first Sunday on or after 27 Nov: the first Sunday of Advent
 DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the Saturday before it)
 DATE.weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]) // the first Saturday on or after 17 Apr, 7 days earlier when
@@ -355,6 +356,7 @@ From [DECISIONS.md, "Calendar"](../docs/DECISIONS.md#calendar):
 
 - **Reader gates of the US shows** (decided 11 December 2026): where a research entry asks a reader from the community a question before release, the show keeps the answer in one constant and ships with the entry's "if no answer" value until a reader answers: Sukkot's four kinds at breakfast and the return after rain (`FOUR_KINDS`, `COMES_BACK`), Purim's dusk on the fast day and the basket that comes back (`EVE_PHASES`, `BASKET_RETURN`), Passover's six-food plate (`PLATE_SIX`: five foods meanwhile), Rosh Hashanah's horn on the table (`SHOFAR`: not drawn meanwhile), St. Joseph's Day's knocking pageant (`PAGEANT`), Greek Easter's Good Friday bier (`BIER`), Guadalupe's framed image (`IMAGE`) and Labor Day Carnival's costume pins (`STUB_FLAG`). Since 22 December 2026 no show waits for a reader (see "Shows without a community reader" below).
 - **Shows without a community reader** (the maintainer, 22 December 2026). A holiday whose research asks for a reader from the community is not held back when none can be found. It is built from published sources, first of all the community's own; every detail no source gives is drawn in the plainer, respectful way or left out; and what stayed unconfirmed is noted for a later correction. A reader's answer, when one comes, is applied as a correction.
+- **Arbor Day and Orthodox Good Friday** (the maintainer, 24 December 2026). When the last Friday of April is Orthodox Good Friday (30 April 2027, 26 April 2030; it is always a Friday, so never another day of Greek Easter's lead-up), Greek Easter's lead-up plays that day, not Arbor Day. The overlap rule is not changed for it (a main day still beats a lead-up everywhere else, as for Armindeni in Holy Week, and a main day is never lost): Arbor Day's date rule moves it a week earlier in those years, `DATE.nthWeekday(4, 5, -1, 1, [-2, -7])` (the n-th weekday moved by `by` days when it falls on Orthodox Easter + `at`, the twin of `weekdayOnOrAfter`'s Western Easter move), and its about text says so.
 
 From [DECISIONS.md, "Structure"](../docs/DECISIONS.md#structure):
 

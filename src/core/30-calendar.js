@@ -233,14 +233,19 @@ const DATE = {
   },
   // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one. On
   // Orthodox Easter Sunday it moves onOrthodoxEaster days (0: it stays).
+  // onOrthodoxEaster [at, by]: in a year when the day falls on Orthodox
+  // Easter + at, it moves `by` days (Arbor Day, the last Friday of April, a
+  // week earlier when that is Orthodox Good Friday:
+  // nthWeekday(4, 5, -1, 1, [-2, -7])).
   nthWeekday(m, weekday, n, days = 1, onOrthodoxEaster = 0) {
-    return rule(`weekday ${weekday} #${n} of ${m}${onOrthodoxEaster ? `, Orthodox Easter ${onOrthodoxEaster > 0 ? "+" : ""}${onOrthodoxEaster}` : ""}`, (y) => {
+    const [at, by] = Array.isArray(onOrthodoxEaster) ? onOrthodoxEaster : [0, onOrthodoxEaster];
+    return rule(`weekday ${weekday} #${n} of ${m}${by ? `, Orthodox Easter${at ? (at > 0 ? "+" : "") + at : ""} ${by > 0 ? "+" : ""}${by}` : ""}`, (y) => {
       let s;
       if (n > 0) { const first = DAY.num(y, m, 1); s = first + ((weekday - DAY.weekday(first) + 7) % 7) + 7 * (n - 1); }
       else { const last = DAY.num(y, m + 1, 0); s = last - ((DAY.weekday(last) - weekday + 7) % 7); }
-      if (onOrthodoxEaster && s === orthodoxEaster(y)) s += onOrthodoxEaster;
+      if (by && s === orthodoxEaster(y) + at) s += by;
       return [{ start: s, end: s + days - 1 }];
-    }, ["nthWeekday", m, weekday, n, days, ...(onOrthodoxEaster ? [onOrthodoxEaster] : [])]);
+    }, ["nthWeekday", m, weekday, n, days, ...(by ? [Array.isArray(onOrthodoxEaster) ? [at, by] : by] : [])]);
   },
   // The first weekday (0 = Sunday) on or after m/d, then `offset` days,
   // `days` long: the first Sunday of Advent is weekdayOnOrAfter(11, 27, 0).

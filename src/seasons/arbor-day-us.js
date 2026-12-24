@@ -711,7 +711,7 @@ defineSeason({
   since: "0.3.4",
   aka: ["National Arbor Day"],
   cultures: ["usa"],
-  date: DATE.nthWeekday(4, 5, -1),
+  date: DATE.nthWeekday(4, 5, -1, 1, [-2, -7]), // a week earlier when the last Friday of April is Orthodox Good Friday (2027, 2030): Greek Easter's lead-up keeps that day (docs/DECISIONS.md)
   region: "nationwide",
   parts: { lead: { days: 0 }, after: { days: 0 } },
   play: show,

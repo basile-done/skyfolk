@@ -291,5 +291,5 @@ describe("arbor-day-us", () => {
   h.test("on its real date", async (p) => {
     await until(p, () => T.stage(), null, 10000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 0]);
-  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-04-30" } } });
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2028-04-28" } } });
 });
