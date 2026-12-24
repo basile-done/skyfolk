@@ -1,0 +1,44 @@
+{
+  "id": "paczki-day-us",
+  "summary": "Pączki Day is the last day before Lent in Polish American communities of the Midwest, above all around Detroit, while Poland itself keeps the Thursday before. People queue in the cold at Polish bakeries for pączki, rich doughnuts filled with jam or custard and covered in sugar or glaze, once a way to use up sugar, lard and fruit before the fast.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Shrove Tuesday: Pączki Day",
+      "phases": {
+        "small": "early",
+        "dawn": "line",
+        "morning": "doors",
+        "afternoon": "box",
+        "dusk": "crumbs",
+        "night": "empty"
+      }
+    }
+  ],
+  "scenes": {
+    "early": "Before light two people in winter coats already wait at the bakery's dark door; the window lights up to shelves of pączki, and a third joins them. This early start is the show's own picture of the day's queue.",
+    "line": "At dawn the queue along the pavement grows until it is full, while the door is still shut; the hour and the shut door are the show's own. In Hamtramck, a town inside Detroit, thousands of people come on the day and wait patiently in the cold, in lines that can wrap around city blocks.",
+    "doors": "The bakery door is open. The first in the queue goes in, comes out with a white box and walks off past the line, and someone new joins at the end, so the line stays as long as before: the show's own way of telling it. The bakery is nobody's in particular: the show draws no name or sign.",
+    "box": "At a table a white box is opened on round pączki, golden brown with a paler stripe round the middle, and someone bites in where the filling went in. They are made from an especially rich dough, fried and filled with jam or custard. Putting a bitten one back in the box is the show's own touch.",
+    "crumbs": "By dusk the box is empty and sugar lies on the table; a grown-up dabs some up with a finger. This quiet end is the show's own, as is the hour it happens.",
+    "empty": "In the evening a child climbs a stool to peek into the empty box, tries a little of the leftover sugar and is off, the show's own close of the day. Ash Wednesday and the fast of Lent follow."
+  },
+  "weather": {
+    "rain": "The people in the queue stand under umbrellas and the line is as long as ever; at the table indoors nothing changes.",
+    "storm": "The queue stands under umbrellas and in the morning those leaving with a box hurry; at the table indoors nothing changes.",
+    "snow": "Snow settles on the hats in the queue, and the line does not get shorter; at the table indoors nothing changes.",
+    "fog": "Once it is lit, the bakery's window glows over the queue in the fog; at the table indoors nothing changes.",
+    "exceptional": "In the morning those leaving with a box hurry, and the line is as long as ever; at the table indoors nothing changes.",
+    "freezing": "In the queue breath shows and feet are stamped against the cold; at the table indoors nothing changes.",
+    "cold": "In the queue breath shows and feet are stamped against the cold; at the table indoors nothing changes.",
+    "cool": "In the queue breath shows and feet are stamped against the cold; at the table indoors nothing changes.",
+    "mild": "In a mild year the people in the queue have their scarves off; at the table indoors nothing changes.",
+    "warm": "The people in the queue have their scarves off; at the table indoors nothing changes.",
+    "hot": "The people in the queue have their scarves off; in dry weather they put on sunglasses, and at home they sweat."
+  },
+  "sources": [
+    { "publisher": "Michigan Public", "title": "Here's what you need to know about pączki, Michigan's favorite Fat Tuesday treat", "url": "https://www.michiganpublic.org/post/heres-what-you-need-know-about-p-czki-michigans-favorite-fat-tuesday-treat" },
+    { "publisher": "Walter P. Reuther Library, Wayne State University", "title": "Pączki Day", "url": "https://reuther.wayne.edu/node/7221" },
+    { "publisher": "Wikipedia", "title": "Pączki", "url": "https://en.wikipedia.org/wiki/P%C4%85czki" }
+  ]
+}
