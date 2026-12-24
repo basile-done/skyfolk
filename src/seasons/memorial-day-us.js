@@ -57,7 +57,7 @@ const GRAVE_FLAG = [[...HAND_FLAG, "........."], ripple(HAND_FLAG, 5)];
 // held out, 6 stand, 7 hand held out, 8 stooping, 9 head bowed, 10 hand on
 // the chest, 11 hand raised to the line. The head and body never bob, so
 // what is pinned on stays in the hand.
-const HEAD = ["....bbbb....", "...bbbbbb...", "...bssssks..", "...bsssssss.", "....sssss...", ".....ss....."];
+const HEAD = ["....bbbb....", "...bbbbbb...", "...bsssks...", "...bssssss..", "....sssss...", ".....ss....."];
 const ARMS = ["...qqqqqq...", "..qqqqqqqq..", "..qqqqqqqq..", "..qqqqqqqq..", "..qqqqqqqq..", "..sqqqqqqs.."];
 const HIPS = ["...TTTTTT...", "...TTTTTT...", "...TTT.TTT.."];
 const LEGS = {
