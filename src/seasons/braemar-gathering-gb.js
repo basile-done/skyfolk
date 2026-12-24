@@ -183,7 +183,7 @@ const SCENES = Object.freeze(["march", "games"]);
 const AFTER = ["dance", "toss", "race", "toss"];
 // The room over a card (px) a scene's figures need, and the stretch of card.
 const ROOM = { march: 64, toss: 92, dance: 64, race: 64 };
-const NEED = { march: 180, toss: 210, dance: 110, race: 120 };
+const NEED = { march: 180, toss: 210, dance: 110, race: 150 };
 const WET = ["rain", "storm", "exceptional"];
 // The onlookers' clothes: 0 shirt sleeves, 1 a waterproof, 2 a coat.
 const outfit = (ctx) => (WET.includes(ctx.family) ? 1 : ctx.family === "snow" || ctx.band === "cold" || ctx.band === "freezing" ? 2
@@ -198,11 +198,14 @@ function plan(ctx, st, k = 0) {
     scene: morning ? "march" : "games", act, room: ROOM[act], need: NEED[act],
     pieces: ["house", "hill"], alone: morning ? "house" : "hill",
     outfit: outfit(ctx), umbrella: look.acc === "umbrella", shades: look.acc === "shades", snow: ctx.family === "snow",
-    house: ctx.family === "snow" ? 1 : 0, hill: ctx.family === "snow" ? 1 : WET.includes(ctx.family) || ctx.family === "rain" ? 2 : 0,
+    house: ctx.family === "snow" ? 1 : 0, hill: ctx.family === "snow" ? 1 : WET.includes(ctx.family) ? 2 : 0,
     pace: look.hurry ? LOOKS.HURRY : 1, climb: ctx.family === "snow" ? 0.6 : 1, fog: ctx.family === "fog", breath: look.breath, glow: look.glow,
   };
 }
 const sceneOf = (ctx, st, k) => plan(ctx, st, k).scene;
+// The side an act comes in from: each act takes turns on its own (n: the
+// date's count per act), so the toss goes both ways in an afternoon. → 1 or -1
+const sideOf = (n, act) => ((n[act] = (n[act] || 0) + 1) % 2 ? 1 : -1);
 // The longest stretch of the card [l, r] beside the box [x0, x1], gap px
 // clear of it. → [a, b]
 function beside(l, r, x0, x1, gap = 8) {
@@ -307,15 +310,34 @@ function actor(X, key, name, o = {}) {
   a.el.style.opacity = "0"; // unseen until it comes in
   return a;
 }
-// A file of figures along the stage, each lag px behind the one before.
+// A file of figures along the stage, gap px of walk behind the one before
+// (late ms more after the first): each comes in at the same place, and not
+// before the one ahead has landed there, so none drops on top of another.
 async function file(X, list, gap, speed, late = 0) {
   const { C, G, d } = X, x0 = d > 0 ? G.a + 18 : G.b - 18, x1 = d > 0 ? G.b - 18 : G.a + 18;
-  return Promise.all(list.map(async (a, i) => {
-    const wait = i ? late + (i * gap * 1000) / speed : 0;
-    if (wait && !(await C.wait(wait))) return false;
-    if (!(await comeIn(X, a, x0, d)) || !(await C.walk(a, leg(G), x1, speed))) return false;
-    return goOut(X, a);
+  let ahead = null;
+  return Promise.all(list.map((a, i) => {
+    const prev = ahead, go = {};
+    go.start = new Promise((res) => { go.started = res; });
+    go.landed = (async () => {
+      if (prev) {
+        const lag = (await prev.start) && C.wait((i === 1 ? late : 0) + (gap * 1000) / speed);
+        if (!lag || !(await prev.landed) || !(await lag)) { go.started(false); return false; }
+      }
+      go.started(true);
+      return comeIn(X, a, x0, d);
+    })();
+    ahead = go;
+    return go.landed.then(async (ok) => ok && (await C.walk(a, leg(G), x1, speed)) && goOut(X, a));
   }));
+}
+// Figures abreast, gap px apart, each dropped at its own place (the leader
+// furthest on), off together once all have landed.
+async function pack(X, list, gap, speed) {
+  const { C, G, d } = X, n = list.length - 1, x0 = d > 0 ? G.a + 18 : G.b - 18, x1 = d > 0 ? G.b - 18 : G.a + 18;
+  const landed = await Promise.all(list.map(async (a, i) => (!i || (await C.wait(i * 180))) && comeIn(X, a, x0 + (n - i) * gap * d, d)));
+  if (!landed.every(Boolean)) return false;
+  return Promise.all(list.map(async (a, i) => (await C.walk(a, leg(G), x1 - i * gap * d, speed)) && goOut(X, a)));
 }
 async function march(X) {
   const speed = 46 * X.P.pace;
@@ -327,7 +349,7 @@ async function race(X) {
   if (hill) X.d = hill.x + hill.w / 2 > (G.a + G.b) / 2 ? 1 : -1;
   const speed = 110 * X.P.pace;
   const three = ["runnerA", "runnerI", "runnerN"].map((k) => actor(X, k, "runner", { speed, cycle: 300, snow: `${k}Snow` }));
-  await file(X, three, 34, speed);
+  await pack(X, three, 34, speed);
   const box = propLive(W.hill) && firstBox(W.hill);
   if (!box || C.halted || G.edge) return;
   // up the path to the cairn and over the top
@@ -336,6 +358,7 @@ async function race(X) {
     if (i && !(await C.wait(i * 800))) return false;
     const a = C.actor(S.tiny, "climber"), pts = HILL_PATH.map(at);
     C.place(a, pts[0][0], pts[0][1], -1);
+    if (!(await C.move(a.el, [{ ...C.at(a, ...pts[0]), opacity: 0 }, { ...C.at(a, ...pts[0]), opacity: 1 }], 400))) return false;
     for (let k = 1; k < pts.length; k++) {
       const [x0, y0] = pts[k - 1], [x1, y1] = pts[k];
       C.cycle(a, 0, 2, 260, x1 < x0 ? -1 : 1);
@@ -347,19 +370,19 @@ async function race(X) {
 }
 async function dance(X) {
   const { C, G } = X, mid = (G.a + G.b) / 2, d = X.d;
-  const piper = actor(X, "piper", "piper"), girl = actor(X, "dancer", "dancer", { brow: [5, 14] });
+  const piper = actor(X, "piper", "piper"), dancer = actor(X, "dancer", "dancer", { brow: [5, 14] });
   // the piper stands, the dancer 44 px beside: they face each other
   if (!(await comeIn(X, piper, mid - 22 * d, d))) return;
   C.pose(piper, 6, d);
-  if (!(await comeIn(X, girl, mid + 22 * d, -d))) return;
-  if (!(await C.hold([[girl, 0, -d]], 900))) return;
+  if (!(await comeIn(X, dancer, mid + 22 * d, -d))) return;
+  if (!(await C.hold([[dancer, 0, -d]], 900))) return;
   for (let i = 0; i < 4; i++) {
     const face = i % 2 ? d : -d;
-    if (!(await C.hold([[girl, [1, 3, 1, 2], face]], 1700, 420))) return;
-    if (!(await C.hold([[girl, [5, 3, 5, 2], face]], 850, 420))) return;
+    if (!(await C.hold([[dancer, [1, 3, 1, 2], face]], 1700, 420))) return;
+    if (!(await C.hold([[dancer, [5, 3, 5, 2], face]], 850, 420))) return;
   }
-  if (!(await C.hold([[girl, 0, -d]], 500)) || !(await C.hold([[girl, 7, -d]], 900)) || !(await C.hold([[girl, 0, -d]], 500))) return;
-  await Promise.all([goOut(X, piper), goOut(X, girl)]);
+  if (!(await C.hold([[dancer, 0, -d]], 500)) || !(await C.hold([[dancer, 7, -d]], 900)) || !(await C.hold([[dancer, 0, -d]], 500))) return;
+  await Promise.all([goOut(X, piper), goOut(X, dancer)]);
 }
 // The caber's centre from the athlete's feet (ax, ay), facing d: in his hands.
 const held = (ax, ay, d) => [ax + 9 * d, ay - 44];
@@ -432,10 +455,10 @@ async function lookersBreath(run, W, until) {
   }
 }
 async function play(run, ctx) {
-  const S = sprites(), W = run.br || (run.br = {}), D = diaryOf(run, "brDate", { n: 0, k: 0 });
+  const S = sprites(), W = run.br || (run.br = {}), D = diaryOf(run, "brDate", { n: {}, k: 0 });
   const P = plan(ctx, D.st, D.k);
   if (P.act !== "march" && D.st.tossed) D.k++;
-  const side = D.n++ % 2 ? -1 : 1;
+  const side = sideOf(D.n, P.act);
   if (!(await run.settle(1500))) return;
   if (W.at && !DECOR.forPass(run.owner).some((c) => c.el === W.at.stage)) W.at = null;
   setPieces(run, S, W, P);
@@ -449,7 +472,6 @@ async function play(run, ctx) {
     if (!propLive(W.house) && !propLive(W.hill)) {
       const who = C.actor(S.looker, "onlooker");
       C.place(who, 28, innerHeight - 2, 1);
-      C.pose(who, P.outfit, 1);
       LOOKS.dress(run, who.el, X.look, { umbrella: [4, -16], strips: { snow: S.lookerSnow, shades: S.lookerShades }, sweat: false });
       who.strips = who.el.querySelectorAll("img.st");
       C.pose(who, P.outfit, 1);
@@ -479,5 +501,5 @@ defineSeason({
     actor: { name: "the athlete", select: '[data-sf-actor="athlete"]' },
     decor: { name: "the hill", id: "br-hill", min: 1 },
   },
-  internals: { BR_PAL, ART, sprites, SCENES, AFTER, ROOM, NEED, PIECES, plan, sceneOf, outfit, beside, caberRows, held },
+  internals: { BR_PAL, ART, sprites, SCENES, AFTER, ROOM, NEED, PIECES, plan, sceneOf, sideOf, outfit, beside, caberRows, held },
 });

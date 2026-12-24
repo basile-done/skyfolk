@@ -47,6 +47,7 @@ describe("the story", () => {
     assert.equal(I.outfit(ctx({ family: "cloudy", band: "warm" })), 0);
     assert.equal(I.outfit(ctx({ family: "cloudy" })), 2);
     assert.equal(I.outfit(ctx({ band: "freezing" })), 2);
+    assert.equal(I.outfit(ctx({ band: "cold" })), 2, "clear and cold: coats");
     assert.equal(I.outfit(ctx({ family: "snow" })), 2);
   });
   test("weather never changes the scene: every family and band marches and tosses", () => {
@@ -56,6 +57,10 @@ describe("the story", () => {
         assert.equal(I.plan(ctx({ family, band }), {}).act, "toss");
       }
     }
+  });
+  test("each act takes turns of side on its own: the toss goes one way, then the other", () => {
+    const n = {};
+    assert.deepEqual(["toss", "dance", "toss", "race", "toss", "dance"].map((act) => I.sideOf(n, act)), [1, 1, -1, 1, 1, -1]);
   });
   test("beside a piece: the longer side, clear of its box, at the left end, the middle and the right end", () => {
     for (const x0 of [8, 190, 280]) {
