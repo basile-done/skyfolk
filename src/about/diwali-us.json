@@ -16,7 +16,8 @@
     "rain": "In rain the figures carry umbrellas, and where lamps line a path a cloth awning covers them; the lamps stay lit. This is the show's own.",
     "storm": "In a storm the figures hurry under umbrellas and the flames lean; the lamps stay lit. This is the show's own.",
     "snow": "Snow settles on the porch roof and on the figures; the lamps burn on. This is the show's own.",
-    "fog": "In fog each lamp has a wider glow. This is the show's own."
+    "fog": "In fog each lamp has a wider glow. This is the show's own.",
+    "hot": "In the heat of the day the grown-ups and the child wear dark glasses. This is the show's own."
   },
   "sources": [
     { "publisher": "NPR", "title": "What is Diwali?", "url": "https://www.npr.org/2024/10/29/nx-s1-5167938/what-is-diwali" },

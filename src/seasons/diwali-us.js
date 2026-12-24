@@ -120,9 +120,10 @@ const ART = {
   parentSnow: art(snowTop(PEOPLE.parent, { rel: true }), { ring: false }),
   kidSnow: art(snowTop(PEOPLE.kid, { rel: true }), { ring: false }),
   neighbourSnow: art(snowTop(PEOPLE.neighbour, { rel: true }), { ring: false }),
-  parentShades: art(shadesOn(PEOPLE.parent, shadesAt([], true)), { ring: false }),
-  kidShades: art(shadesOn(PEOPLE.kid, shadesAt([], true)), { ring: false }),
-  neighbourShades: art(shadesOn(PEOPLE.neighbour, shadesAt([], true)), { ring: false }),
+  // the glasses are found on the untinted frames: their faces read "sks" in every skin tone
+  parentShades: art(shadesOn(ADULT, shadesAt([], true)), { ring: false }),
+  kidShades: art(shadesOn(KID, shadesAt([], true)), { ring: false }),
+  neighbourShades: art(shadesOn(ADULT, shadesAt([], true)), { ring: false }),
   house: art([0, 1, 2].map(house)), lamp: art(LAMP), flame: art(FLAME), rangoli: art(RANGOLI), box: art(BOX),
   basket: art(BASKET), broom: art(BROOM), bowl: art(BOWL), taper: art(TAPER, { ring: false }), tray: art(TRAY),
 };
@@ -392,9 +393,9 @@ const SCENES = {
       return carry(X);
     }
     // a neighbour calls and someone goes out, by turns
-    const turn = D.st.n || 0, done = turn % 2 === 0 && P.N != null ? await visit(X) : await carry(X);
-    diaryMark(D, "n", turn + 1);
-    return done;
+    const turn = D.st.n || 0;
+    diaryMark(D, "n", turn + 1); // as the beat starts
+    return turn % 2 === 0 && P.N != null ? visit(X) : carry(X);
   },
 };
 // The sweets to the neighbours: from the gap beside the step, where the box

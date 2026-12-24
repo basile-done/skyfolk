@@ -124,4 +124,14 @@ describe("the art and the places", () => {
     assert.equal(I.PEOPLE.parent.length, 7);
     assert.equal(I.PEOPLE.kid.length, 7);
   });
+  test("in the heat every figure wears dark glasses on every frame, the same size as its body", () => {
+    for (const k of ["parent", "kid", "neighbour"]) {
+      const g = I.ART[k + "Shades"].frames, b = I.ART[k].frames;
+      assert.equal(g.length, b.length, k);
+      g.forEach((f, i) => {
+        assert.deepEqual([f.length, f[0].length], [b[i].length + 2, b[i][0].length + 2], `${k} ${i}`);
+        assert.ok(f.some((r) => r.includes("k")), `${k} frame ${i}: no dark pixel`);
+      });
+    }
+  });
 });
