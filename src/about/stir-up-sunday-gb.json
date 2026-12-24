@@ -18,7 +18,7 @@
   "scenes": {
     "asleep": "Before dawn nobody is up yet: the kitchen table stands bare and the cat lies asleep under it. No custom is recorded for this hour: it is the show's own quiet scene.",
     "wake": "At dawn one of the family carries the empty mixing bowl to the table, yawns, and waits for the day to begin, while the cat stretches. No custom is recorded for this hour: the scene is the show's own.",
-    "gather": "The family brings out dried fruit, peel, breadcrumbs, spice and sugar, and the big bowl, and looks them over. Old recipes have thirteen ingredients, which are said to stand for Jesus and his disciples, though one source calls that an unsupported legend. The pudding is made weeks ahead so that it can mature.",
+    "gather": "The family brings out dried fruit, peel, breadcrumbs, spice and sugar, and the big bowl, and looks them over. Old recipes are said to have thirteen ingredients for Jesus and his disciples; Wikipedia calls that an unsupported legend. The pudding is made weeks ahead so that it can mature. No source names an hour: starting in the morning is the show's own.",
     "stir": "The bowl passes from hand to hand and each of the family, children too, stirs and makes a wish; the shut eyes are the show's way of showing it. By tradition the mixture is stirred from east to west for the Wise Men's journey; here the spoon goes round one way for all. A silver coin may go in, said to bring luck to whoever finds it on Christmas Day.",
     "pot": "The mixture goes from the bowl into a big pot on the stove and the lid goes on. The sources say that the pudding is boiled or steamed on the day; who does it and in what they do not say, so the pot, the stove and the family's share in it are the show's own.",
     "steam": "The pudding steams for hours in its covered pot while the clock goes round, and one after another the family comes to have a look. The sources only say that it is boiled or steamed; the kitchen, the clock and the waiting are the show's own.",
@@ -26,13 +26,12 @@
     "kept": "The pot stands on the shelf and two of the family look up at it: now the pudding waits for Christmas Day. This quiet close is the show's own."
   },
   "weather": {
-    "rain": "The custom is indoors: the rain shows in the glass of the kitchen door, on cards with room for the door.",
-    "storm": "A dark sky and hard slanting rain fill the glass of the kitchen door, on cards with room for it; indoors all goes on as before.",
-    "snow": "Snow falls past the glass of the kitchen door, on cards with room for it; indoors all goes on as before.",
-    "fog": "Grey bands of fog hang in the glass of the kitchen door, on cards with room for it, and the lantern over it is lit once the family is up.",
-    "exceptional": "A brown haze fills the glass of the kitchen door, on cards with room for it; indoors all goes on as before.",
-    "freezing": "Frost creeps into the corners of the kitchen door's glass, on cards with room for the door.",
-    "cold": "Frost creeps into the corners of the kitchen door's glass, on cards with room for the door.",
+    "rain": "The custom is indoors: the rain shows in the glass of the kitchen door, where there is room for the door.",
+    "storm": "A dark sky and hard slanting rain fill the glass of the kitchen door, where there is room for it; indoors all goes on as before.",
+    "snow": "Snow falls past the glass of the kitchen door, where there is room for it; indoors all goes on as before.",
+    "fog": "Grey bands of fog hang in the glass of the kitchen door, where there is room for it; indoors all goes on as before.",
+    "exceptional": "A brown haze fills the glass of the kitchen door, where there is room for it; indoors all goes on as before.",
+    "freezing": "A little frost sits in the corners of the kitchen door's glass, where there is room for the door.",
     "hot": "In the heat everyone in the kitchen has a drop of sweat sliding down the brow."
   },
   "sources": [
