@@ -629,7 +629,7 @@ const compose = (t, W, P) => (EVE.includes(P.scene) ? eve(P.scene, t, W, P) : { 
 const INSET = 3, SINK = 3, BRIM = 14, RING = 2; // how far an umbrella on the bank, or a figure's outline, reaches past the picture, px
 const brimOf = (P) => P.umbrella && !EVE.includes(P.scene); // (the eve's picture is cut at its sides)
 // The decoration of a picture W art px wide on card c: over both sides of a card too small for it.
-function spotOf(c, W, P) {
+function boxSpec(c, W, P) {
   const brim = brimOf(P);
   return { zone: "centre-top", w: 2 * W, h: 2 * P.H, sink: SINK, inset: Math.min(brim ? BRIM : INSET, Math.floor((c.width - 2 * W) / 2)), reach: EVE.includes(P.scene) ? 0 : { l: brim ? BRIM : RING, r: brim ? 4 : RING } };
 }
@@ -638,7 +638,7 @@ function spotOf(c, W, P) {
 // Never the weather card while there is another. → { c, W }, or null
 function placeOf(cards, P, own) {
   const seen = byTop(cards, (c) => c.top < innerHeight - 8), others = seen.filter((c) => c.el !== own), list = others.length ? others : seen;
-  const [lo, hi] = SCENES[P.scene], cost = (c, W) => blankCost(c, spotNeed(spotOf(c, W, P))), side = brimOf(P) ? BRIM : INSET;
+  const [lo, hi] = SCENES[P.scene], cost = (c, W) => blankCost(c, spotNeed(boxSpec(c, W, P))), side = brimOf(P) ? BRIM : INSET;
   for (let W = hi; W >= lo; W -= 2) for (const c of list) if (c.width >= 2 * (W + side) && !cost(c, W)) return { c, W };
   const holds = list.filter((c) => c.width >= 2 * (lo + INSET)), mid = (c) => c.left + c.width / 2, on = list.filter((c) => mid(c) >= lo && mid(c) + lo <= innerWidth);
   const least = (holds.length ? holds : on.length ? on : list).reduce((b, c) => { const k = cost(c, lo); return !b || k < b.k ? { c, k } : b; }, null);
@@ -700,13 +700,13 @@ function paintBox(box) {
 // width; the card is kept while it is in view.
 function scene(run, data) {
   return run.decorate({
-    id: "bg-scene", ...spotOf({ width: 0 }, data.W, data.P), data,
+    id: "bg-scene", ...boxSpec({ width: 0 }, data.W, data.P), data,
     pick(cards, d) {
       const D = d.data, kept = D.card && cards.find((c) => c.el === D.card && c.top < innerHeight - 8 && c.width === D.cardW);
       const p = kept ? { c: kept, W: D.W } : placeOf(cards, D.P, ownCard(run));
       if (!p) return [];
       Object.assign(D, { card: p.c.el, cardW: p.c.width, W: p.W });
-      Object.assign(d, spotOf(p.c, p.W, D.P));
+      Object.assign(d, boxSpec(p.c, p.W, D.P));
       return [p.c];
     },
     draw(box) {
@@ -761,6 +761,6 @@ defineSeason({
   },
   internals: {
     ART, BG_PAL, CROSS, HOLD, CROSS_AT, MAN, WOMAN, CARRY_CROSS, TREE, BLANKET, HANDOVER, SCENES, WIDE, FIGURE,
-    plan, sceneOf, compose, push, lean, verdictAt, lasts, swimTimes, emptyTimes, waterAt, flatOf, crossAt, surface, depthAt, placeOf, spotOf, LAMP_X,
+    plan, sceneOf, compose, push, lean, verdictAt, lasts, swimTimes, emptyTimes, waterAt, flatOf, crossAt, surface, depthAt, placeOf, boxSpec, LAMP_X,
   },
 });

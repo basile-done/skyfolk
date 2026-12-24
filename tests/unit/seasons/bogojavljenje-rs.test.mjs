@@ -355,7 +355,7 @@ describe("Bogojavljenje: the place on a card", () => {
   const text = (l, r, up, h = 14) => ({ l: 100 + l, r: 100 + r, t: 400 - up, b: 400 - up + h, k: 1 });
   const PLANS = { swim: P(), bank: P({ phase: "dawn" }), empty: P({ phase: "dusk", rising: false }), water: P({ phase: "afternoon" }), window: P({ phase: "night" }), gather: P({ part: "lead", phase: "dawn" }), wrestle: P({ part: "lead" }), settle: P({ part: "lead", phase: "dusk" }) };
   // what the picture covers where the core puts it, px²
-  const covered = (c, W, p) => T.TOOLKIT.blankCost(c, T.TOOLKIT.spotNeed(I.spotOf(c, W, p)));
+  const covered = (c, W, p) => T.TOOLKIT.blankCost(c, T.TOOLKIT.spotNeed(I.boxSpec(c, W, p)));
   test("an empty card: the picture is as wide as the card and the scene allow; a small card gets the narrowest one, over both its sides", () => {
     for (const width of [186, 228, 250, 300, 358, 384, 400]) for (const [scene, p] of Object.entries(PLANS)) {
       assert.equal(p.scene, scene);
@@ -364,7 +364,7 @@ describe("Bogojavljenje: the place on a card", () => {
     }
     const c = cardOf(120), s = I.placeOf([c], PLANS.swim, null);
     assert.equal(s.W, I.SCENES.swim[0]);
-    assert.equal(I.spotOf(c, s.W, PLANS.swim).inset, (120 - 2 * s.W) / 2, "as much on each side");
+    assert.equal(I.boxSpec(c, s.W, PLANS.swim).inset, (120 - 2 * s.W) / 2, "as much on each side");
   });
   test("a narrower picture that covers nothing wins over a wider one that covers something, for every scene; the lifted cross counts like the rest", () => {
     const icon = cardOf(384, [text(0, 160, 40, 20)]);
@@ -386,7 +386,7 @@ describe("Bogojavljenje: the place on a card", () => {
   });
   test("in the rain the picture stands far enough in for the umbrella on the bank, which is measured with it", () => {
     for (const phase of ["morning", "dawn", "afternoon", "dusk"]) {
-      const p = P({ phase, rising: phase === "morning" || phase === "dawn", ...RAIN }), c = cardOf(374), { W } = I.placeOf([c], p, null), s = I.spotOf(c, W, p);
+      const p = P({ phase, rising: phase === "morning" || phase === "dawn", ...RAIN }), c = cardOf(374), { W } = I.placeOf([c], p, null), s = I.boxSpec(c, W, p);
       for (const t of times(0, I.lasts(W, p), 0.5)) for (const u of I.compose(t, W, p).filter((d) => d.s === "umbrella")) {
         assert.ok(2 * u.x >= -s.reach.l && s.reach.l <= s.inset, `${p.scene} at ${t}: ${u.x}`);
         assert.ok(2 * (u.x + T.TOOLKIT.UMBRELLA[0].length) <= 2 * W + s.reach.r, `${p.scene} at ${t}: ${u.x} of ${W}`);
