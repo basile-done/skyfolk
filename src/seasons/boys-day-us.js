@@ -287,11 +287,16 @@ async function swim(X, ms = 8000) {
   return true;
 }
 
+// The umbrella's top, px over the figure's: the shaft runs down beside the
+// face to half the figure's height on everyone (the father's -14 for his
+// 19 rows), so it sits higher over the shorter boys and never runs down past
+// a boy's hands to his legs.
+const umbrellaY = (who) => -14 - (19 - PEOPLE[who].frames[0].length);
 function makeActor(X, who) {
   const { C, S, look, run, P } = X;
   const a = C.actor(S[who], who, { speed: X.speed, cycle: 520 });
   a.who = who;
-  LOOKS.dress(run, a.el, look, { umbrella: [3, -14], strips: { snow: S[`${who}Snow`], shades: S[`${who}Shades`] }, glow: 70, mouth: [8, 10] });
+  LOOKS.dress(run, a.el, look, { umbrella: [3, umbrellaY(who)], strips: { snow: S[`${who}Snow`], shades: S[`${who}Shades`] }, glow: 70, mouth: [8, 10] });
   a.strips = a.el.querySelectorAll("img.st");
   // before it is light the father carries a small lantern
   if (P.lantern) {
@@ -554,5 +559,5 @@ defineSeason({
     actor: { name: "the mother", select: '[data-sf-actor="mother"]' },
     decor: { name: "the carp pole", id: "carp-pole", min: 1 },
   },
-  internals: { ART, F, CARP, POLES, CAST, KEEP, castOf, poleReach, SCENES, SCENE_OF, HANG, HALF, OUT, WET, POLE_W, plan, restOf, person, carp, sprites },
+  internals: { umbrellaY, ART, F, CARP, POLES, CAST, KEEP, castOf, poleReach, SCENES, SCENE_OF, HANG, HALF, OUT, WET, POLE_W, plan, restOf, person, carp, sprites },
 });

@@ -114,6 +114,12 @@ describe("the sprites", () => {
     const h = (k) => I.ART[k].frames[0].length;
     assert.ok(h("little") < h("elder") && h("elder") < h("mother") && h("mother") < h("father"));
   });
+  test("in rain the umbrella's shaft runs beside the face to half the figure's height on everyone: higher over the shorter boys, never down to their legs", () => {
+    const h = (k) => I.ART[k].frames[0].length;
+    assert.equal(I.umbrellaY("father"), -14);
+    for (const k of ["mother", "elder", "little"]) assert.equal(I.umbrellaY(k) - I.umbrellaY("father"), h(k) - h("father"), k);
+    assert.ok(I.umbrellaY("little") < I.umbrellaY("elder") && I.umbrellaY("elder") < I.umbrellaY("mother"));
+  });
   test("three carp, the father's largest, each with five frames of one size and eyes", () => {
     assert.equal(I.CARP.length, 3);
     assert.ok(I.CARP[0].len > I.CARP[1].len && I.CARP[1].len > I.CARP[2].len);
