@@ -14,3 +14,4 @@ Rain: the visitor under an umbrella | hogmanay-gb:day:1,rainy,morning,cool,7
 Snow: snow on the roof and the visitor | hogmanay-gb:day:1,snowy,morning,freezing,-3
 Heat: the door ajar, dark glasses | hogmanay-gb:day:1,sunny,afternoon,hot,33
 Windy: the chimney smoke leans | hogmanay-gb:day:1,windy,morning,cool,6
+1 Jan, no cards (mock tiles=0; the browser test "no cards" plays it): the house on the bottom edge, the visit | hogmanay-gb:day:1,sunny,morning,cool,4

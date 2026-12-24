@@ -75,6 +75,20 @@ describe("what stands in the house", () => {
     assert.equal(stand(0, 3, { ashes: true }).grate, "laid");
     assert.equal(stand(0, 4, { lit: true }).grate, "lit");
   });
+  test("a sweep cut short keeps the heaps already swept, and the next sweep goes on from there", () => {
+    assert.deepEqual([0, 1, 2, 3].map((n) => stand(0, 2, { dustGone: n }).dust), [3, 2, 1, 0]);
+    assert.equal(I.plan(ctx(0, 2), { dustGone: 2 }).scene, "sweep");
+    assert.equal(I.plan(ctx(0, 2), { dustGone: 3, swept: true }).scene, "wait");
+  });
+  test("the ash cut short: lifted (bucket by the door), carried out, then the fire laid", () => {
+    const pick = (s) => [s.grate, s.pail, s.bucket];
+    assert.deepEqual(pick(stand(0, 3, {})), ["ash", false, false]);
+    assert.deepEqual(pick(stand(0, 3, { ashUp: true })), ["empty", true, false]);
+    assert.deepEqual(pick(stand(0, 3, { ashUp: true, ashOut: true })), ["empty", false, true]);
+    assert.deepEqual(pick(stand(0, 3, { ashUp: true, ashOut: true, ashes: true })), ["laid", false, true]);
+    assert.equal(I.plan(ctx(0, 3), { ashUp: true, ashOut: true }).scene, "ashes");
+    assert.equal(I.plan(ctx(0, 3), { ashes: true }).scene, "wait");
+  });
   test("the gifts that landed stay, and by dusk all four are on the table", () => {
     assert.equal(stand(1, 0, {}).g, 0);
     assert.equal(stand(1, 2, { g: 2 }).g, 2);
@@ -102,6 +116,20 @@ describe("the sprites", () => {
     const h = Object.fromEntries(Object.entries(I.BODIES).map(([n, f]) => [n, f[0].length]));
     assert.ok(Object.entries(h).every(([n, v]) => n === "footer" || v < h.footer));
     assert.ok(Object.entries(h).every(([n, v]) => n === "child" || v > h.child));
+  });
+  test("at her place by the hearth the host stays at least 8 px from its stone in every frame, outline included", () => {
+    // css px: her box starts half its width (12 art + 2 outline) before her column; the outline is one art pixel past her last
+    const left = I.artX(I.HOST) - 14, stone = I.artX(I.HEARTH);
+    for (const [f, rows] of I.BODIES.host.entries()) {
+      const last = Math.max(...rows.map((r) => r.replace(/\.+$/, "").length - 1));
+      assert.ok(stone - (left + 2 * (last + 2) + 2) >= 8, `frame ${f}`);
+    }
+    for (let d = 0; d < 3; d++) for (let k = 0; k < 6; k++) if (d || k >= 3) assert.equal(I.standOf(ctx(d, k)).hx, I.HOST, `${d} ${k}`);
+  });
+  test("each thing on the table has a spot of its own, on the table", () => {
+    const span = Object.entries(I.ON_TABLE).map(([n, x]) => [x, x + I.ART[n].frames[0][0].length - 1]).sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < span.length; i++) assert.ok(span[i][0] > span[i - 1][1] + 1, JSON.stringify(span));
+    assert.ok(span[0][0] >= 38 && span[span.length - 1][1] <= 67, JSON.stringify(span));
   });
   test("the gifts come in one order: coal, shortbread, black bun, bottle", () => {
     assert.deepEqual(I.GIFTS.map((g) => g[0]), ["coal", "short", "bun", "bottle"]);

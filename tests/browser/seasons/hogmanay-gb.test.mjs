@@ -1,7 +1,7 @@
 // Hogmanay on the mock dashboard: 31 December's sweeping and ring, 1 January's
 // visit (the gifts land one by one, the coal on the fire) and pie, 2 January's
-// quiet house, the weather and no cards. Scrolling, dialogs and teardown: the
-// conformance suites.
+// quiet house, the weather, phone width and no cards. Scrolling, dialogs and
+// teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -72,7 +72,7 @@ describe("Hogmanay", () => {
     await until(p, () => __actors("footer").length === 1 && __look("footer", "umbrella").length === 0, null, 30000);
   }, { mode: "window", cfg: cfg("2027-01-01", { condition: "rainy", phase: "morning" }), timeout: 90000 });
 
-  h.test("snow on the roof and on the visitor; heat leaves the door ajar", async (p) => {
+  h.test("snow on the roof and on the visitor", async (p) => {
     await install(p);
     await until(p, () => __part("snow").length === 1 && __look("footer", "snow").length === 1, null, 30000);
   }, { mode: "window", cfg: cfg("2027-01-01", { condition: "snowy", phase: "morning", temperature: -3 }), timeout: 90000 });
@@ -86,4 +86,19 @@ describe("Hogmanay", () => {
     await install(p);
     await until(p, () => __actors("footer").length === 1 && __part("shell").length === 1, null, 40000);
   }, { mode: "window", viewport: { width: 390, height: 800 }, cfg: cfg("2027-01-01", { phase: "morning" }), timeout: 90000 });
+
+  h.test("no cards: the house stands on the bottom edge, the visitor reaches its doorstep and gives the gifts", async (p) => {
+    await install(p);
+    await p.evaluate(() => { window.__edge = () => { const s = __part("shell")[0]; return s && __rect(s); }; });
+    await until(p, () => __edge() && Math.abs(__edge().bottom - innerHeight) <= 4, null, 20000);
+    await until(p, () => {
+      const s = __edge(), a = __actors("footer")[0];
+      if (!s || !a) return false;
+      const r = __rect(a);
+      return Math.abs(r.bottom - innerHeight) <= 6 && r.right > s.left && r.left < s.right;
+    }, null, 40000);
+    await until(p, () => __grate().includes("coal"), null, 40000);
+    await until(p, () => __part("bottle").length === 1, null, 40000);
+    assert.ok(await p.evaluate(() => Math.abs(__edge().bottom - innerHeight) <= 4));
+  }, { mode: "window", cfg: cfg("2027-01-01", { phase: "morning" }), query: { tiles: "0", stack: "0" }, timeout: 150000 });
 });

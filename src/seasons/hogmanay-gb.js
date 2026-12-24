@@ -93,13 +93,16 @@ const SMOKE = [
 ];
 const NOTE = [["..k..", "..kk.", "..k.k", "..k..", "kkk..", "kkk.."], [".kkkk", ".k..k", ".k..k", ".k..k", "kk.kk", "kk.kk"]];
 
-// The house cut open, 96 x 32: the doorstep (0-11, no roof), a roof with a
+// The house cut open, 102 x 32: the doorstep (0-11, no roof), a roof with a
 // chimney, plaster inside stone walls, the doorway at 14-23, a window, a floor.
-const HW = 96, HH = 32;
+// Art columns inside: the visitor's place 33, the table 38-67, the host's
+// place by the hearth 73, the hearth 86-100 (her widest frame ends 12 px
+// before its stone, a unit test holds it).
+const HW = 102, HH = 32, HEARTH = HW - 16, HOST = HEARTH - 13, TABLE_AX = 38;
 function shell() {
   const g = grid(HW, HH), [P, H, V] = pen(g);
   for (let y = 2; y <= 7; y++) H(12 + Math.max(0, 7 - y) * 3, HW - 1 - Math.max(0, 7 - y) * 3, y, y % 2 ? "x" : "X");
-  for (let y = 0; y <= 3; y++) H(84, 89, y, y === 0 ? "T" : "t");
+  for (let y = 0; y <= 3; y++) H(HW - 12, HW - 7, y, y === 0 ? "T" : "t");
   for (let y = 8; y <= 29; y++) { H(12, HW - 1, y, y === 8 ? "H" : "h"); H(12, 13, y, y % 4 < 2 ? "t" : "T"); H(HW - 2, HW - 1, y, y % 4 < 2 ? "t" : "T"); }
   for (let y = 9; y <= 29; y++) H(14, 23, y, "V");
   V(13, 9, 29, "a"); V(24, 9, 29, "a"); H(13, 24, 8, "a");
@@ -117,20 +120,22 @@ const DOOR = [0, 1, 2].map((f) => {
   else for (let y = 0; y < 21; y++) H(0, f === 1 ? 2 : 6, y, "D");
   return out(g);
 });
-// The hearth, 15 x 14: a stone surround and the grate: 0 cold ash with an
-// ember, 1 empty, 2 a new fire laid, 3 lit, 4 lit with the new coal.
-const HEARTH = [0, 1, 2, 3, 4].map((f) => {
+// The hearth, 15 x 14: a stone surround and the grate: 0 cold ash, 1 empty,
+// 2 a new fire laid, 3 lit, 4 lit with the new coal.
+const GRATES = [0, 1, 2, 3, 4].map((f) => {
   const g = grid(15, 14), [P, H, V] = pen(g);
   H(0, 14, 0, "T"); H(0, 14, 1, "t"); V(0, 2, 13, "t"); V(1, 2, 13, "T"); V(13, 2, 13, "T"); V(14, 2, 13, "t");
   for (let y = 2; y <= 13; y++) H(2, 12, y, "V");
   H(3, 11, 12, "k"); V(3, 9, 12, "k"); V(11, 9, 12, "k");
-  if (f === 0) { H(4, 10, 11, "z"); H(5, 9, 10, "z"); P(7, 10, "q"); }
+  if (f === 0) { H(4, 10, 11, "z"); H(5, 9, 10, "z"); }
   if (f === 2) { H(4, 10, 11, "a"); H(5, 9, 10, "b"); H(4, 7, 9, "k"); P(9, 9, "k"); }
   if (f >= 3) { H(4, 10, 11, "d"); H(4, 10, 10, "r"); H(5, 9, 9, "q"); H(5, 8, 8, "q"); H(6, 8, 7, "y"); P(7, 6, "y"); }
   if (f === 4) { H(5, 6, 11, "k"); P(9, 8, "y"); H(5, 9, 7, "q"); P(6, 6, "q"); P(7, 5, "y"); }
   return out(g);
 });
-const TABLE = [["nnnnnnnnnnnnnnnnnnnnnnnnnn", "bbbbbbbbbbbbbbbbbbbbbbbbbb", ".a......................a.", ".a......................a.", ".a......................a.", ".a......................a.", ".a......................a."]];
+const TABLE = [["n".repeat(30), "b".repeat(30), ...Array(5).fill(`.a${".".repeat(26)}a.`)]];
+// Where each thing stands on the table (art column of its left edge): the pie, then the gifts in the order they come.
+const ON_TABLE = { pie: 39, short: 49, bun: 57, bottle: 64 };
 
 // The ring, 48 x 24, seen from outside: three at the back facing us, two
 // backs at the sides, joined hands, an open middle. Frames: 0 joined, 1
@@ -172,7 +177,7 @@ const ART = {
   neighbourSnow: over(snowTop(BODIES.neighbour, { rel: true })),
   neighbourShades: over(shadesOn(BODIES.neighbour, shadesAt([], true))),
   shell: art([SHELL]), shellSnow: over(snowTop([SHELL], { maxRow: 7 })),
-  door: art(DOOR), hearth: art(HEARTH), table: art(TABLE), coal: art(COAL), short: art(SHORT), bun: art(BUN), bottle: art(BOTTLE),
+  door: art(DOOR), hearth: art(GRATES), table: art(TABLE), coal: art(COAL), short: art(SHORT), bun: art(BUN), bottle: art(BOTTLE),
   pie: art(PIE), broom: art(BROOM), bucket: art(BUCKET), dust: art(DUST), smoke: art(SMOKE), ring: art(RING), note0: art([NOTE[0]]), note1: art([NOTE[1]]),
 };
 const sprites = lazyArt(ART);
@@ -180,7 +185,7 @@ const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
 // The day of the show (0: 31 Dec, 1: 1 Jan, 2: 2 Jan).
 const dayOf = (ctx) => Math.max(0, Math.min(2, ctx.dayIndex || 0));
-// The scene. st: what the date has seen (swept, ashes, lit).
+// The scene. st: what the date has seen (dustGone, swept, ashUp, ashOut, ashes, lit, …).
 function plan(ctx, st = {}) {
   const day = dayOf(ctx), c = cell(ctx);
   let scene = "quiet";
@@ -190,17 +195,23 @@ function plan(ctx, st = {}) {
 }
 // What stands in the house (without the weather). The house's gifts (g: how
 // many have landed: coal, shortbread, black bun, bottle) come from st.g.
+// 31 December goes on from each step as it was seen: the heaps of dust
+// swept so far (st.dustGone), the ash lifted into the bucket (st.ashUp: the
+// bucket stands by the door), the bucket set outside (st.ashOut), the new
+// fire laid (st.ashes) and lit (st.lit).
 const GRATE = { ash: 0, empty: 1, laid: 2, lit: 3, coal: 4 };
+const GLOW = { lit: 0.6, coal: 0.75 };
 function standOf(ctx, st = {}) {
   const day = dayOf(ctx), c = cell(ctx);
-  const s = { dust: 0, grate: "lit", broom: false, bucket: false, table: day > 0, g: 0, pie: false, guest: false, hx: 72, door: 0 };
+  const s = { dust: 0, grate: "lit", broom: false, bucket: false, pail: false, table: day > 0, g: 0, pie: false, guest: false, hx: HOST, door: 0 };
   if (day === 0) {
-    const early = c <= 2;
-    s.hx = early ? 38 : 72;
-    s.dust = early && !st.swept ? 3 : 0;
-    s.grate = early ? "ash" : c === 3 ? (st.ashes ? "laid" : "ash") : c === 4 ? (st.lit ? "lit" : "laid") : "lit";
+    const early = c <= 2, out = !!(st.ashOut || st.ashes);
+    s.hx = early ? 38 : HOST;
+    s.dust = early && !st.swept ? 3 - Math.max(0, Math.min(3, st.dustGone || 0)) : 0;
+    s.grate = early ? "ash" : c === 3 ? (st.ashes ? "laid" : st.ashUp || out ? "empty" : "ash") : c === 4 ? (st.lit ? "lit" : "laid") : "lit";
     s.broom = c === 2 || (early && (!!st.swept || (c === 1 && !!st.broom)));
-    s.bucket = c >= 4 || (c === 3 && !!st.ashes);
+    s.bucket = c >= 4 || (c === 3 && out);
+    s.pail = c === 3 && !!st.ashUp && !out;
     return s;
   }
   s.bucket = true;
@@ -222,22 +233,23 @@ const piece = (sp, f, ax, ay, m, o = {}) => frameHtml(sp, f, (m ? artX(ax, m) - 
 function houseHtml(S, d, m) {
   const g = d.g, doorF = d.door ? 1 : d.ajar ? 2 : 0;
   let h = frameHtml(S.shell, 0, 0, 0, { flip: m, attrs: 'data-hm="shell"' });
-  h += piece(S.smoke, d.wind, 90, 0, m, { attrs: 'data-hm="smoke"' });
+  h += piece(S.smoke, d.wind, HW - 6, 0, m, { attrs: 'data-hm="smoke"' });
   if (d.lamp) h += steadyGlowHtml(46, artX(53, m), 30, { opacity: 0.55, attrs: 'data-hm="lamp"' })
     + `<div data-hm="pane" style="position:absolute;left:${(m ? artX(58, m) : artX(50, m)) + 2}px;top:26px;width:16px;height:12px;background:${HM_PAL.J};opacity:.85"></div>`;
   h += piece(S.door, doorF, 14, 9, m, { attrs: `data-hm="door" data-f="${doorF}"`, filter: d.v ? `hue-rotate(${d.v * 110}deg)` : "" });
-  if (d.grate === "lit" || d.grate === "coal") h += steadyGlowHtml(48, artX(87, m), 2 * 26, { opacity: d.grate === "coal" ? 0.75 : 0.6, attrs: 'data-hm="glow"' });
-  h += piece(S.hearth, GRATE[d.grate], 80, 17, m, { attrs: `data-hm="hearth" data-grate="${d.grate}"` });
+  if (GLOW[d.grate]) h += steadyGlowHtml(48, artX(HEARTH + 7, m), 2 * 26, { opacity: GLOW[d.grate], attrs: 'data-hm="glow"' });
+  h += piece(S.hearth, GRATE[d.grate], HEARTH, 17, m, { attrs: `data-hm="hearth" data-grate="${d.grate}"` });
   for (let i = 0; i < d.dust; i++) h += piece(S.dust, 0, [58, 46, 32][i], 28, m, { attrs: 'data-hm="dust"' });
   if (d.broom) h += piece(S.broom, 0, 25, 17, m, { attrs: 'data-hm="broom"' });
   if (d.bucket) h += piece(S.bucket, 0, 2, 25, m, { attrs: 'data-hm="bucket"' });
-  if (d.table) h += piece(S.table, 0, 40, 24, m, { attrs: 'data-hm="table"' });
-  const on = (sp, ax, name) => piece(sp, 0, ax, 25 - (sp.h / 2 - 2), m, { attrs: `data-hm="${name}"` });
+  if (d.pail) h += piece(S.bucket, 0, 30, 25, m, { attrs: 'data-hm="pail"' });
+  if (d.table) h += piece(S.table, 0, TABLE_AX, 24, m, { attrs: 'data-hm="table"' });
+  const on = (sp, name) => piece(sp, 0, ON_TABLE[name], 25 - (sp.h / 2 - 2), m, { attrs: `data-hm="${name}"` });
   if (d.table) {
-    if (g >= 2) h += on(S.short, 40, "short");
-    if (g >= 3) h += on(S.bun, 48, "bun");
-    if (g >= 4) h += on(S.bottle, 55, "bottle");
-    if (d.pie) h += on(S.pie, 57, "pie");
+    if (g >= 2) h += on(S.short, "short");
+    if (g >= 3) h += on(S.bun, "bun");
+    if (g >= 4) h += on(S.bottle, "bottle");
+    if (d.pie) h += on(S.pie, "pie");
   }
   const person = (sp, ax, f, flip, name) => frameHtml(sp, f, artX(ax, m) - sp.w / 2, 2 * FLOOR - sp.h + 2, { flip, attrs: `data-hm="${name}"` });
   if (d.guest) h += person(S.footer, 33, FR.stand, m, "guest");
@@ -296,7 +308,18 @@ function makeHouse(run, el, k, data) {
   }
   V.x = (ax) => V.left + artX(ax, V.m);
   V.part = (name) => { const r = V.root(); return r && r.querySelector(`[data-hm="${name}"]`); };
-  V.set = (patch) => { Object.assign(V.d, patch); V.redraw(); };
+  // A change redraws the house. The hearth's glow only rises, from what it
+  // shows now to its new strength over TIMES.light: a redraw while it rises
+  // goes on from where it was, and a glow already at its strength stays.
+  V.set = (patch) => {
+    const was = V.part("glow"), from = was ? +getComputedStyle(was).opacity : GLOW[V.d.grate] ? null : 0;
+    Object.assign(V.d, patch);
+    V.redraw();
+    const el = V.part("glow"), to = GLOW[V.d.grate], now = performance.now();
+    if (!el || from == null || from >= to - 0.01) return;
+    if (V.glowTo !== to || now >= V.glowEnd) Object.assign(V, { glowTo: to, glowEnd: now + TIMES.light });
+    run.fx(el, [{ opacity: from }, { opacity: to }], { duration: Math.max(200, V.glowEnd - now) });
+  };
   V.drop = async () => {
     const r = V.root();
     if (r) await run.fx(r, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" }).finished.catch(() => {});
@@ -306,24 +329,18 @@ function makeHouse(run, el, k, data) {
 }
 
 // The house the scene plays in (made once per window and per place), with what stands now.
-function houseFor(run, ctx, D, fresh) {
-  const cards = houseCards(run);
+function houseFor(run, D, fresh) {
   const list = D.st.houses || [];
-  let i = list.length - 1;
-  if (fresh || i < 0) {
-    const used = new Set(list.map((h) => h.el));
-    const free = blankFirst(byTop(cards, (c) => !used.has(c.el)), HOUSE_SPOT)[0];
-    const last = list[i], next = { el: free ? free.el : null, v: last ? (last.v + 1) % 3 : 0, g: 0, n: last ? last.n + 1 : 0 };
-    let rest = list.slice();
-    if (last && (rest.length >= 2 || !free)) { // the older house makes room
-      const old = rest.shift();
-      if (!free) next.el = old.el;
-    }
-    rest = rest.concat(next);
-    diaryMark(D, "houses", rest);
-    i = rest.length - 1;
+  if (!fresh && list.length) return;
+  const used = new Set(list.map((h) => h.el));
+  const free = blankFirst(byTop(houseCards(run), (c) => !used.has(c.el)), HOUSE_SPOT)[0];
+  const last = list[list.length - 1], next = { el: free ? free.el : null, v: last ? (last.v + 1) % 3 : 0, g: 0, n: last ? last.n + 1 : 0 };
+  const rest = list.slice();
+  if (last && (rest.length >= 2 || !free)) { // the older house makes room
+    const old = rest.shift();
+    if (!free) next.el = old.el;
   }
-  return D.st.houses;
+  diaryMark(D, "houses", rest.concat(next));
 }
 // Every house of the date on view (kept by number for the window); → the newest.
 async function houses(run, ctx, D) {
@@ -337,33 +354,33 @@ async function houses(run, ctx, D) {
     if (h.el && !cards.some((c) => c.el === h.el)) h.el = cards.length ? cards[0].el : null;
     if (!h.el && cards.length) h.el = cards[0].el;
     const newest = k === list.length - 1;
+    // the guest and his pie are in the newest house only: an older one keeps its gifts
+    const s = { ...standOf(ctx, { ...D.st, g: h.g }), ...skyOf(ctx), held: null, hf: FR.stand, door: 0 };
+    s.hl = dayOf(ctx) === 0 ? s.hx > 50 : true;
+    if (!newest) Object.assign(s, { guest: false, pie: false });
     let V = W.views.get(h.n);
     if (V && (V.el !== h.el || (V.deco && V.deco.dead))) { W.views.delete(h.n); V.drop(); V = null; }
     if (!V && (h.el || newest)) {
-      const stand = standOf(ctx, { ...D.st, g: h.g });
-      V = makeHouse(run, h.el, h.n, { ...stand, ...skyOf(ctx), v: h.v, hf: FR.stand, hl: dayOf(ctx) === 0 ? stand.hx > 50 : true, held: null });
+      V = makeHouse(run, h.el, h.n, { ...s, v: h.v });
       if (V) W.views.set(h.n, V);
     }
-    if (V) {
-      const s = standOf(ctx, { ...D.st, g: h.g });
-      V.set({ ...s, ...skyOf(ctx), held: null, hf: FR.stand, door: 0, hl: dayOf(ctx) === 0 ? s.hx > 50 : true });
-    }
+    if (V) V.set(s);
     if (newest) last = V || null;
   });
   return last;
 }
 
 // ---- the figures
-// A walker's weather looks (no slip).
+// A walker's weather looks.
 const outdoor = (run, el, look, who) => LOOKS.dress(run, el, look, {
   umbrella: [8, who === "footer" ? -14 : -16], strips: { snow: sprites()[`${who}Snow`], shades: sprites()[`${who}Shades`] }, glow: 60, mouth: [6, 11],
 });
-// The gifts the visitor carries, at his hands (art coords of his frame), in the order he gives them.
-const GIFTS = [["coal", 8, 11], ["short", -1, 9], ["bun", 0, 14], ["bottle", 5, 11]];
-const lookFor = (ctx) => ({ ...LOOKS.of(ctx), slip: false });
+// The gifts the visitor carries, stacked at his front hand (art coords of his frame), in the order he gives them.
+const GIFTS = [["coal", 8, 11], ["short", 7, 7], ["bun", 8, 16], ["bottle", 5, 11]];
+const lookFor = (ctx, o) => ({ ...LOOKS.of(ctx, o), slip: false });
 
 // The route a scene's walkers take: along the house's card, from the side the doorstep faces.
-function legFor(run, V) {
+function legFor(V) {
   const c = V.card;
   if (!c) return null;
   return { c, x0: c.l + 14, x1: c.r - 14, y: V.y };
@@ -393,16 +410,19 @@ async function goOut(C, a, g, V) {
 // ---- the host, drawn in the house
 const hostImg = (V) => V.part("host");
 const hostSet = (V, f) => V.set({ hf: f });
-// The host walks to art column ax (in her own walk frames), holding what she holds.
+// The host walks to art column ax (in her own walk frames), holding what she
+// holds: the held thing is drawn at the new place too and moves with her.
 async function hostWalk(C, V, ax) {
   const run = C.run, S = sprites(), from = V.d.hx;
   if (from === ax) return;
   const dx = 2 * (from - ax) * (V.m ? -1 : 1), ms = Math.abs(from - ax) * 55;
   V.set({ hx: ax, hf: FR.stand, hl: ax < from });
-  const el = hostImg(V);
+  const el = hostImg(V), held = V.part("held");
   if (!el) return;
+  const kf = [{ transform: `translateX(${dx}px)` }, { transform: "translateX(0px)" }];
+  if (held) run.fx(held, kf, { duration: ms, fill: "forwards" });
   const loop = run.loop(el.querySelector("img"), S.host.w, 480, 4, 0);
-  const ok = await C.move(el, [{ transform: `translateX(${dx}px)` }, { transform: "translateX(0px)" }], ms);
+  const ok = await C.move(el, kf, ms);
   if (loop && loop.cancel) loop.cancel();
   if (!ok) throw STOP;
   const now = hostImg(V);
@@ -414,12 +434,11 @@ function hostNod(C, V) {
 }
 // A thing from the hand at art column a to art column b, row ay (art), in the house.
 const at = (V, ax, ay) => ({ x: V.x(ax), y: V.y + 2 - 2 * (HH - ay) });
+// The host's hands at her place (reaching left to the table, right to the
+// hearth), the grate, and the middle of a thing's spot on the table.
+const HAND_L = [HOST - 6, 20], HAND_R = [HOST + 5, 20], GRATE_AT = [HEARTH + 7, 27];
+const tableAt = (name, sp) => [ON_TABLE[name] + (sp.w - 4) / 4, 25];
 const toss = async (C, V, sp, from, to, lift = 8) => { if (!(await C.toss(sp, 0, at(V, ...from), at(V, ...to), lift, TIMES.toss))) throw STOP; };
-// The new light comes up slowly.
-function glowUp(C, V) {
-  const el = V.part("glow");
-  if (el) C.run.fx(el, [{ opacity: 0 }, { opacity: el.style.opacity }], { duration: TIMES.light });
-}
 // Marked only while it can be seen.
 const markSeen = (run, D, mark, v) => { if (run.calm()) diaryMark(D, mark, v); };
 
@@ -442,36 +461,50 @@ const SCENES = {
       await hostWalk(C, V, 38);
     }
   },
-  // 31 Dec morning: the broom from beside the door, and the floor swept from the door side.
+  // 31 Dec morning: the broom from beside the door, and the floor swept from
+  // the door side; each heap is marked as it goes, so a halt keeps it gone.
   async sweep(C, V, g, ctx, D) {
     await hostWalk(C, V, 31);
     V.set({ broom: false, held: "broom", hf: FR.broom, hl: false });
     for (const [ax, left] of [[34, 2], [48, 1], [62, 0]]) {
+      if (left >= V.d.dust) continue;
       await hostWalk(C, V, ax);
       V.set({ hf: FR.broom, hl: false });
       await $(C.wait(TIMES.sweepStep / 2));
       V.set({ dust: left });
+      markSeen(C.run, D, "dustGone", 3 - left);
+      if (!left) markSeen(C.run, D, "swept", true);
       await $(C.wait(TIMES.sweepStep / 2));
     }
-    markSeen(C.run, D, "swept", true);
     await hostWalk(C, V, 31);
     V.set({ broom: true, held: null, hf: FR.stand, hl: false });
     await hostWalk(C, V, 38);
     V.set({ hl: false });
     await $(C.wait(TIMES.settle));
   },
-  // 31 Dec afternoon: the cold ash into the bucket, the bucket out, a new fire laid.
+  // 31 Dec afternoon: the cold ash into the bucket, the bucket out, a new fire
+  // laid. Each step is marked as it is seen and the scene goes on from it.
   async ashes(C, V, g, ctx, D) {
+    if (V.d.grate === "ash") {
+      V.set({ hl: false, hf: FR.reach });
+      await $(C.wait(TIMES.fill));
+      V.set({ grate: "empty", held: "bucket", hf: FR.carry });
+      markSeen(C.run, D, "ashUp", true);
+      await $(C.wait(TIMES.fill / 2));
+    } else if (V.d.pail) {
+      await hostWalk(C, V, 33);
+      V.set({ pail: false, held: "bucket", hf: FR.carry });
+    }
+    if (!V.d.bucket) {
+      V.set({ door: 1 });
+      await hostWalk(C, V, 9);
+      V.set({ held: null, bucket: true, hf: FR.reach, hl: true });
+      markSeen(C.run, D, "ashOut", true);
+      await $(C.wait(TIMES.fill));
+      await hostWalk(C, V, HOST);
+      V.set({ door: 0 });
+    }
     V.set({ hl: false, hf: FR.reach });
-    await $(C.wait(TIMES.fill));
-    V.set({ grate: "empty", held: "bucket", hf: FR.carry });
-    await $(C.wait(TIMES.fill / 2));
-    V.set({ door: 1 });
-    await hostWalk(C, V, 9);
-    V.set({ held: null, bucket: true, hf: FR.reach, hl: true });
-    await $(C.wait(TIMES.fill));
-    await hostWalk(C, V, 72);
-    V.set({ door: 0, hl: false, hf: FR.reach });
     await $(C.wait(TIMES.fill));
     V.set({ grate: "laid", hf: FR.stand });
     markSeen(C.run, D, "ashes", true);
@@ -483,7 +516,6 @@ const SCENES = {
     V.set({ hl: false, hf: FR.reach });
     await $(C.wait(TIMES.fill));
     V.set({ grate: "lit", hf: FR.stand });
-    glowUp(C, V);
     markSeen(C.run, D, "lit", true);
     await $(C.wait(TIMES.light));
     V.set({ hf: FR.rub });
@@ -492,7 +524,7 @@ const SCENES = {
   },
   // 31 Dec evening: five come in one after another, join hands, sway, cross their arms, go to the middle and step back.
   async ring(C, V, g, ctx, D, R) {
-    const S = sprites(), look = lookFor(ctx), d = 1, cx = R.cx;
+    const S = sprites(), look = lookFor(ctx, { indoor: true }), d = 1, cx = R.cx;
     const kinds = ["ringA", "ringB", "child", "ringC", "ringD"];
     const M = kinds.map((n) => C.actor(S[n], n, { dress: (el) => { if (look.glow) C.run.glow(el, 50, S[n].w / 2, S[n].h / 2); } }));
     const spot = (i) => cx + (2 - i) * 28, from = g ? Math.max(g.c.l + 14, spot(4) - 130) : -20;
@@ -555,18 +587,18 @@ const SCENES = {
       const img = a.el.querySelector(`img[data-look="${name}"]`);
       if (img) img.remove();
       V.set({ hl: true, hf: FR.reach });
-      await toss(C, V, sp, [39, 20], [65, 20]);
+      await toss(C, V, sp, [39, 20], HAND_L);
       V.set({ held: name });
       await $(C.wait(TIMES.give / 2));
       if (name === "coal") {
+        // she turns at her place and the coal goes from her hand onto the fire
         V.set({ hl: false, held: null });
-        await toss(C, V, sp, [78, 20], [87, 27], 12);
+        await toss(C, V, sp, HAND_R, GRATE_AT, 12);
         V.set({ grate: "coal" });
-        glowUp(C, V);
         await $(C.wait(TIMES.give));
       } else {
         V.set({ held: null });
-        await toss(C, V, sp, [65, 20], [[43, 25], [51, 25], [57, 25]][k - 1]);
+        await toss(C, V, sp, HAND_L, tableAt(name, sp));
       }
       // landed: the house has it now
       house().g = k + 1;
@@ -590,7 +622,7 @@ const SCENES = {
       V.set({ held: "pie", hf: FR.carry });
       await $(C.wait(TIMES.fill));
       V.set({ held: null, hf: FR.reach });
-      await toss(C, V, S.pie, [65, 20], [62, 25]);
+      await toss(C, V, S.pie, HAND_L, tableAt("pie", S.pie));
       V.set({ pie: true, hf: FR.stand });
       markSeen(C.run, D, "pie", true);
     }
@@ -617,9 +649,8 @@ const SCENES = {
       await goOut(C, a, g, V);
     } else if (c === 4) {
       V.set({ hl: false, hf: FR.reach });
-      await toss(C, V, S.coal, [78, 20], [87, 27], 12);
+      await toss(C, V, S.coal, HAND_R, GRATE_AT, 12);
       V.set({ grate: "lit", hf: FR.stand });
-      glowUp(C, V);
       await $(C.wait(TIMES.settle * 2));
     } else {
       for (let k = 0; k < 3; k++) { hostNod(C, V); await $(C.wait(2000)); }
@@ -636,7 +667,7 @@ async function play(run, ctx) {
   let V = null, g = null;
   if (P.scene === "ring") {
     // the ring stands on a card without the house; with only one card, the ring alone
-    houseFor(run, ctx, D, false);
+    houseFor(run, D, false);
     const list = D.st.houses, hel = list[list.length - 1].el;
     const other = blankFirst(byTop(ringCards(run), (c) => c.el !== hel), { w: 100, up: 50 })[0];
     const card = other || ringCards(run)[0] || null;
@@ -647,11 +678,11 @@ async function play(run, ctx) {
   } else {
     // a visit that is over goes on to the next house
     const list = D.st.houses;
-    houseFor(run, ctx, D, P.scene === "foot" && !!list && list[list.length - 1].g >= GIFTS.length);
+    houseFor(run, D, P.scene === "foot" && !!list && list[list.length - 1].g >= GIFTS.length);
     V = await houses(run, ctx, D);
     if (!V) return;
     R.n = D.st.houses[D.st.houses.length - 1].n;
-    g = legFor(run, V);
+    g = legFor(V);
   }
   await castPass(run, { side: 1, legs: g ? [g] : null, stand: FR.stand, speed: 60 }, async (C) => SCENES[P.scene](C, V, g, ctx, D, R));
   if (V) V.set({ held: null, hf: FR.stand, door: 0 });
@@ -673,5 +704,5 @@ defineSeason({
     weather: { condition: "sunny", phase: "morning" },
     decor: { name: "the house", id: "hoose", min: 1 },
   },
-  internals: { ART, sprites, BODIES, FR, PEOPLE, WHEN, TIMES, plan, standOf, houseHtml, artX, GIFTS, HW, HH, BOXW, BOXH, MIN_W },
+  internals: { ART, sprites, BODIES, FR, PEOPLE, WHEN, TIMES, plan, standOf, houseHtml, artX, GIFTS, ON_TABLE, HW, HH, HEARTH, HOST, BOXW, BOXH, MIN_W },
 });
