@@ -1,0 +1,131 @@
+{
+  "id": "christmas-gb",
+  "summary": "Christmas is kept across the United Kingdom on 25 December, with Boxing Day on the 26th; both are public holidays. At Christmas dinner, roast turkey with all the trimmings, people pull crackers and wear the paper crowns found inside, and the meal ends with a Christmas pudding carried to the table in flames. Children hang up a stocking on Christmas Eve for Father Christmas to fill.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "24 December: Christmas Eve",
+      "phases": {
+        "small": "tree",
+        "dawn": "tree",
+        "morning": "tree",
+        "afternoon": "pies",
+        "dusk": "hang",
+        "night": "visit"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "25 December: Christmas Day",
+      "phases": {
+        "small": "visit",
+        "dawn": "stocking",
+        "morning": "stocking",
+        "afternoon": "cracker",
+        "dusk": "pudding",
+        "night": "evening"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "26 December: Boxing Day",
+      "phases": {
+        "small": "tree",
+        "dawn": "leftovers",
+        "morning": "leftovers",
+        "afternoon": "walk",
+        "dusk": "leftovers",
+        "night": "leftovers"
+      }
+    }
+  ],
+  "scenes": {
+    "tree": "A grown-up and a child walk over the cards and stop by a decorated Christmas tree, which stands indoors; its small lights glow from dusk. In Victorian times trees carried candles and trinkets, according to one source. The show puts nothing on top, as none is recorded for Britain.",
+    "pies": "A plate of mince pies is carried to the table and set down. Mince pies, small covered pies, are eaten through the Christmas season, according to one source; bringing them out on the afternoon of the 24th is the show's own choice.",
+    "hang": "A child carries a long stocking to the fireplace and hangs it there. On Christmas Eve children hang up a stocking by the fireplace for Father Christmas to fill with small presents overnight. The hearth is cold in the show.",
+    "visit": "Father Christmas, an old bearded man in a long robe trimmed with white fur, a ring of holly on his head and a staff in his hand, walks to the fireplace, fills the stocking and goes. His gown is red in modern pictures and other colours in older ones; the show draws it green.",
+    "stocking": "The child takes a small present out of the full stocking while a grown-up looks on. The stocking hung on Christmas Eve is found filled; Father Christmas is said to have filled it in the night.",
+    "cracker": "Two sit at the dinner table and pull a cracker between them, a paper tube twisted at both ends, until it comes apart. A paper crown, a small gift and a slip with a joke are inside; crowns, a little too big or too small, are worn through the meal. The first crackers were made by a London sweet-maker in 1847. On the table is roast turkey with potatoes and sprouts.",
+    "pudding": "A round dark pudding with a sprig of holly on top is carried to the table with a low blue flame round it. By custom it is made weeks ahead, warmed on the day, doused in brandy and lit. One source says the holly stands for the crown of thorns.",
+    "evening": "The two sit on at the table in their paper crowns, a plate of mince pies between them. A quiet end to Christmas Day; the scene is the show's own.",
+    "leftovers": "A slow day with the paper crowns askew: a plate of leftovers is carried to the table and the two sit down to it. Boxing Day, the 26th, is a public holiday; the leftovers and the crowns still on are the show's own.",
+    "walk": "The two go for a slow walk over the cards in the weather of the day, their paper crowns askew, and stop to look about. The walk is the show's own way to spend Boxing Day."
+  },
+  "weather": {
+    "rain": "In rain Father Christmas, and the two on their Boxing Day walk, carry umbrellas.",
+    "storm": "In a storm Father Christmas, and the two on their walk, hurry under umbrellas.",
+    "snow": "In snowfall there is snow on the tree, on Father Christmas and on the two on their walk.",
+    "fog": "In fog the tree's lights are lit, and a warm glow goes with Father Christmas and with the two on their walk.",
+    "freezing": "When it is freezing you can see breath on the Boxing Day walk and as Father Christmas comes, and a grown figure may slip on the ice."
+  },
+  "sources": [
+    {
+      "publisher": "GOV.UK",
+      "title": "UK bank holidays",
+      "url": "https://www.gov.uk/bank-holidays"
+    },
+    {
+      "publisher": "Historic UK",
+      "title": "Christmas Crackers",
+      "url": "https://www.historic-uk.com/CultureUK/Christmas-Crackers/"
+    },
+    {
+      "publisher": "Historic UK",
+      "title": "Stir-Up Sunday",
+      "url": "https://www.historic-uk.com/CultureUK/Stir-Up-Sunday/"
+    },
+    {
+      "publisher": "Historic UK",
+      "title": "British seasonal celebrations and their roots in folklore",
+      "url": "https://www.historic-uk.com/CultureUK/BritishSeasonalCelebrations/"
+    },
+    {
+      "publisher": "Historic UK",
+      "title": "The History of the British Christmas Dinner",
+      "url": "https://www.historic-uk.com/CultureUK/History-British-Christmas-Dinner/"
+    },
+    {
+      "publisher": "English Heritage",
+      "title": "Victorian Christmas Traditions",
+      "url": "https://www.english-heritage.org.uk/christmas/victorian-christmas-traditions/"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Christmas in the United Kingdom",
+      "url": "https://en.wikipedia.org/wiki/Christmas_in_the_United_Kingdom"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Christmas tree",
+      "url": "https://en.wikipedia.org/wiki/Christmas_tree"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Christmas cracker",
+      "url": "https://en.wikipedia.org/wiki/Christmas_cracker"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Christmas pudding",
+      "url": "https://en.wikipedia.org/wiki/Christmas_pudding"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Father Christmas",
+      "url": "https://en.wikipedia.org/wiki/Father_Christmas"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Mince pie",
+      "url": "https://en.wikipedia.org/wiki/Mince_pie"
+    }
+  ]
+}

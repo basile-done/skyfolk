@@ -1,0 +1,17 @@
+24 Dec, small hours: the two stop by the tree, a bare fireplace | christmas-gb:lead,clear-night,night,rising,3
+24 Dec, morning: the tree indoors | christmas-gb:lead,cloudy,morning
+24 Dec, afternoon: mince pies carried to the table | christmas-gb:lead,sunny,afternoon
+24 Dec, dusk: the child hangs the long stocking by the fireplace | christmas-gb:lead,cloudy,dusk
+24 Dec, snowy evening: Father Christmas in his long green robe and holly fills it | christmas-gb:lead,snowy,night,rising:0,freezing,-6
+25 Dec, small hours, rain: Father Christmas under an umbrella | christmas-gb:day,rainy,night,rising,6
+25 Dec, morning: a present out of the full stocking | christmas-gb:day,sunny,morning
+25 Dec, afternoon: the two pull a cracker across the dinner table; crowns, a toy and a slip | christmas-gb:day,cloudy,afternoon
+25 Dec, hot afternoon: the crackers, the indoor look | christmas-gb:day,sunny,afternoon,hot,33
+25 Dec, dusk: the pudding carried in with holly and a low blue flame | christmas-gb:day,clear-night,dusk
+25 Dec, evening: mince pies, crowns on | christmas-gb:day,cloudy,night,rising:0
+26 Dec, small hours: the tree, crowns askew | christmas-gb:day:1,clear-night,night,rising
+26 Dec, morning: leftovers, crowns askew | christmas-gb:day:1,cloudy,morning
+26 Dec, afternoon: a walk in the frost | christmas-gb:day:1,sunny,afternoon,freezing,-4
+26 Dec, stormy afternoon: the walk under umbrellas | christmas-gb:day:1,lightning-rainy,afternoon
+26 Dec, snowy afternoon: the walk | christmas-gb:day:1,snowy,afternoon,freezing,-3
+26 Dec, dusk in fog: leftovers | christmas-gb:day:1,fog,dusk
