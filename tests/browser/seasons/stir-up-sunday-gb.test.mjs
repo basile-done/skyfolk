@@ -3,7 +3,7 @@
 // the bowl moves along and the coin drops in; in the morning the ingredients
 // on the table; at dusk the mixture into the pot, then steam; in the evening
 // the pot put up on the shelf, once a day. The same on narrow cards, on one
-// row of them, on a phone's two and three columns and with no cards at all.
+// row of them (there it stands on the screen's bottom edge, never in a card), on a phone's two and three columns and with no cards at all.
 // Nothing vanishes and nothing dims when a sequence follows another.
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
@@ -80,14 +80,14 @@ describe("Stir-up Sunday", () => {
     assert.equal(r, true, "never back on the stove");
   }, { mode: "window", cfg: cfg(EVENING), timeout: 120000 });
 
-  // [name, page, viewport]; the narrow kitchen has no door beside it
-  for (const [name, query, viewport] of [
-    ["one row of narrow cards", { sections: "4", tiles: "2", stack: "0" }, { width: 1280, height: 800 }],
-    ["two narrow columns a section", { cols: "2", stack: "0" }, { width: 1280, height: 800 }],
-    ["two columns on a phone", { cols: "2", stack: "0" }, PHONE],
-    ["three columns on a phone", { cols: "3", stack: "0" }, PHONE],
-    ["cards too narrow for any kitchen: on the bottom edge of the screen", { cols: "4", stack: "0" }, PHONE],
-    ["no cards at all: on the bottom edge of the screen", { tiles: "0" }, PHONE],
+  // [name, page, viewport, what it stands on, with the door or without]
+  for (const [name, query, viewport, on, door] of [
+    ["one row of narrow cards", { sections: "4", tiles: "2", stack: "0" }, { width: 1280, height: 800 }, "edge", true],
+    ["two narrow columns a section", { cols: "2", stack: "0" }, { width: 1280, height: 800 }, "card", false],
+    ["two columns on a phone", { cols: "2", stack: "0" }, PHONE, "card", true],
+    ["three columns on a phone", { cols: "3", stack: "0" }, PHONE, "card", false],
+    ["cards too narrow for any kitchen: on the bottom edge of the screen", { cols: "4", stack: "0" }, PHONE, "edge", false],
+    ["no cards at all: on the bottom edge of the screen", { tiles: "0" }, PHONE, "edge", true],
   ]) h.test(`${name}: the bowl, the shut eyes and the coin are all there to see`, async (p) => {
     await install(p);
     await until(p, () => __el("bowl") && __el("table") && ["mum", "girl", "dad", "boy"].every((n) => __el(`head-${n}`)), null, 20000);
@@ -96,11 +96,15 @@ describe("Stir-up Sunday", () => {
     await until(p, (s) => __f("head-girl") === s && __f("spoon") > 0, SHUT, 20000);
     const r = await p.evaluate(() => {
       const b = __box().getBoundingClientRect();
-      return { n: T.decor("kitchen").length + document.querySelectorAll("[data-kitchen]").length, l: b.left, r: b.right, t: b.top, b: b.bottom, w: innerWidth, h: innerHeight, tables: __box().querySelectorAll('[data-k="table"]').length, opacity: +getComputedStyle(__box()).opacity };
+      return { n: T.decor("kitchen").length + document.querySelectorAll("[data-kitchen]").length, l: b.left, r: b.right, t: b.top, b: b.bottom, w: innerWidth, h: innerHeight, tables: __box().querySelectorAll('[data-k="table"]').length, door: !!__el("door"), foot: __el("table").getBoundingClientRect().bottom, tops: T.cards().filter((c) => c.l < b.right && c.r > b.left).map((c) => c.t), opacity: +getComputedStyle(__box()).opacity };
     });
     assert.equal(r.n, 1);
     assert.ok(r.l >= -1 && r.r <= r.w + 1 && r.b <= r.h + 1 && r.t > 56, JSON.stringify(r));
     assert.equal(r.opacity, 1);
+    assert.equal(r.door, door, "the door, where there is room for it");
+    // the floor: a card's top edge, or the bottom of the screen; never inside a card
+    if (on === "card") assert.ok(r.tops.some((y) => Math.abs(r.foot - y) <= 4), `on no card's top edge: ${JSON.stringify(r)}`);
+    else assert.ok(Math.abs(r.foot - r.h) <= 2, `not on the bottom of the screen: ${JSON.stringify(r)}`);
   }, { mode: "window", viewport, query, cfg: cfg(AFTERNOON), timeout: 90000 });
 
   h.test("from one sequence to the next: the family, the bowl and the steam stay, nothing dims, and the steam never stands still", async (p) => {

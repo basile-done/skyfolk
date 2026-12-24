@@ -87,9 +87,9 @@ describe("a scene for every time of day", () => {
     assert.deepEqual([I.state("shelve", done2).pot.x, I.state("shelve", done2).pot.y], I.SHELF_POT);
     assert.ok(I.DUR.pot - done >= 1500 && I.DUR.shelve - done2 >= 1500, "seen for a while in the same sequence");
   });
-  test("the lantern is lit from dusk, and by fog; the stove and the pot are seen from dusk on, never before", () => {
+  test("the lantern is lit from dusk, never by the fog outside; the stove and the pot are seen from dusk on, never before", () => {
     assert.deepEqual(cells.map((p) => p.lamp), [false, false, false, false, true, true]);
-    assert.equal(I.plan(ctx({ family: "fog", condition: "fog", phase: "morning" })).lamp, true);
+    assert.deepEqual(CELLS.map(([phase, rising]) => I.plan(ctx({ family: "fog", condition: "fog", phase, rising })).lamp), [false, false, false, false, true, true], "fog changes nothing indoors");
     for (const [scene, turn] of ALL) {
       const L = layers(scene, 3000, P, turn), dusk = ["pot", "steam", "shelve", "kept"].includes(scene);
       assert.equal(!!layer(L, "stove"), dusk, scene);
@@ -206,6 +206,23 @@ describe("the rest of the day", () => {
     const end = I.state("wake", I.DUR.wake);
     assert.deepEqual([end.bowl.y, end.bowl.full], [30, false]);
     assert.equal(I.state("wake", 2000).bowl.y, 26, "carried first");
+  });
+  test("the quiet scenes go on: in every repeat something is done in both halves of it", () => {
+    // what is done, apart from blinks, glances and the clock: a pose, a thing off its place, the cat
+    const beats = (scene, turn, from, to) => times(scene).filter((t) => t >= from && t < to && (() => {
+      const s = I.state(scene, t, turn);
+      return s.cat === "stretch" || s.people.some((p) => !["rest", "away"].includes(p.pose));
+    })()).length * STEP;
+    for (const scene of ["wake", "gather", "kept"]) for (const turn of scene === "kept" ? [0, 1, 2] : [1, 2]) {
+      const half = I.DUR[scene] / 2;
+      assert.ok(beats(scene, turn, 0, half) >= 1500, `${scene} ${turn}: the first half`);
+      assert.ok(beats(scene, turn, half, I.DUR[scene]) >= 1500, `${scene} ${turn}: the second half`);
+    }
+    // what is held up in the morning is in a hand, and goes back to its place
+    for (const turn of [1, 2]) for (const t of times("gather")) {
+      const s = I.state("gather", t, turn), hands = s.people.flatMap(handsOf);
+      for (const it of [...s.items, s.bowl]) if (it.y < 30) assert.ok(hands.some((h) => Math.abs(h.x - it.x) <= 7 && Math.abs(h.y - it.y) <= 3), `${it.name || "bowl"} in no hand at ${t}`);
+    }
   });
   test("no mixture in the empty bowl: no spoon in it, no brown speck", () => {
     const brown = (l) => I.ART[l.sp].frames[l.f].some((row) => /[Mmh]/.test(row));
@@ -336,7 +353,7 @@ describe("the rest of the day", () => {
 });
 
 describe("the weather, seen from indoors", () => {
-  test("the door's glass differs in every family and in the wind; frost in the cold, a drop on each brow in the heat", () => {
+  test("the door's glass differs in every family and in the wind; frost when it freezes, a drop on each brow in the heat", () => {
     const frame = (o) => { const p = { ...I.plan(ctx(o)), door: true }; return [p.sky, layer(layers("stir", 3000, p), "weather").f].join(":"); };
     const all = Object.entries(FAMILIES).map(([family, condition]) => frame({ family, condition }));
     all.push(frame({ family: "cloudy", condition: "windy" }));
@@ -344,15 +361,33 @@ describe("the weather, seen from indoors", () => {
     for (const phase of ["morning", "dusk", "night"]) assert.equal(new Set(Object.entries(FAMILIES).map(([family, condition]) => frame({ family, condition, phase }))).size, 8, phase);
     for (const band of ["freezing", "cold", "cool", "mild", "warm", "hot"]) {
       const p = { ...I.plan(ctx({ band })), door: true }, L = layers("stir", 3000, p);
-      assert.equal(!!layer(L, "frost"), band === "freezing" || band === "cold", band);
+      assert.equal(!!layer(L, "frost"), band === "freezing", band);
       assert.equal(L.filter((l) => l.sp === "drop").length, band === "hot" ? 4 : 0, band);
     }
+  });
+  test("the frost hides nothing of the weather in the glass, touches neither the moon nor the snow's white, and is still to be seen in every weather", () => {
+    const frost = new Set(I.ART.frost.frames[0].join(""));
+    assert.ok(!frost.has("n") && !frost.has("w"), "a colour of its own");
+    for (const [family, condition] of [...Object.entries(FAMILIES), ["cloudy", "windy"]]) for (const [phase, rising] of CELLS) for (const amb of [0, 400]) {
+      const p = { ...I.plan(ctx({ family, condition, phase, rising, band: "freezing" })), door: true }, L = I.layers(p, "stir", 3000, 0, amb), what = `${condition}, ${phase}`;
+      const ice = layer(L, "frost"), wx = layer(L, "weather"), seen = pixels(wx), cold = [...pixels(ice)];
+      assert.ok(L.indexOf(ice) < L.indexOf(wx), "drawn behind the weather");
+      assert.ok(cold.length <= 12, "a touch in each corner");
+      assert.ok(cold.filter((q) => !seen.has(q)).length >= 3, `frost to see: ${what}`);
+      if (p.orb === "moon" && family === "clear") for (const q of cold) { const [x, y] = q.split(",").map(Number); for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) assert.ok(!seen.has(`${x + dx},${y + dy}`), `frost on the moon or a star: ${what}`); }
+    }
+  });
+  test("a door to walk through: it reaches above the children's heads, and its lantern stays inside the box", () => {
+    const L = layers("stir", 3000, DOOR), door = extent(layer(L, "door"));
+    assert.ok(door[1] < Math.min(...I.FAMILY.map(I.headTop)), "taller than everyone's brow");
+    assert.equal(extent(layer(L, "lamp"))[3], door[1] - 1, "the lantern stands on it");
+    assert.ok(extent(layer(L, "lamp"))[1] >= 0);
   });
   test("indoors nobody wears anything for the weather, and the pictures are only these", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) assert.ok(layers("stir", 3000, I.plan(ctx({ family, condition }))).every((l) => !["umbrella", "snow", "shades"].includes(l.sp)), family);
     const family = I.FAMILY.flatMap((f) => [f.id, `${f.id}Head`, `${f.id}Hands`]);
     assert.deepEqual(Object.keys(I.ART).sort(), [...family, "bowl", "tip", "fall", "spoon", "coin", "fruit", "peel", "crumbs", "sugar", "spice", "pot", "lid", "steam0", "steam1", "steam2", "stove", "table", "dresser", "door", "sky", "weather", "frost", "clock", "lamp", "cat", "star", "drop", "splash"].sort(), "no bottle, no flag, no flame, no pudding");
-    // without the door nothing of the weather is drawn but the drop in the heat
+    // without the door nothing of the weather is drawn but the drop in the heat: a known limit, the narrow kitchen is full
     const narrow = layers("stir", 3000, I.plan(ctx({ family: "rain", condition: "rainy" })));
     assert.equal(narrow.some((l) => ["door", "sky", "weather", "frost", "lamp"].includes(l.sp)), false);
   });

@@ -7,7 +7,8 @@
 // Each corner is 53 art px wide, so it stands on a card of 112 px. Where a
 // card has the room and nothing much would be covered, the kitchen door
 // stands beside it (71 art px): the custom is indoors, and the weather shows
-// in the door's glass. With no card wide enough, or none at all, the
+// in the door's glass. With no card wide enough that has the room above it
+// (one row of cards right under the weather strip), or none at all, the
 // kitchen stands on the bottom edge of the screen.
 //
 // The story, by time of day (plan() decides; the unit tests pin it):
@@ -39,9 +40,10 @@ const SU_PAL = {
   K: "#4a4f5c", L: "#343843", // trousers
   A: "#a7aeb8", C: "#6d7580", // cloud
   1: "#232c4d", 2: "#e4a98c", 3: "#9fcdf0", 4: "#d98a62", 5: "#8d97a5", // the sky: night, dawn, day, dusk, grey
+  6: "#d8eefb", // frost: ice blue, never the snow's white
 };
 const W = 53, WIDE = 71, FLOOR = 42, H = FLOOR + 1, PW = 27, PC = 13; // the kitchen's art size, without and with the door; a person's picture and its centre column
-const TABLE_Y = 31, STOVE_Y = 29, DRESSER_X = 36, DRESSER_Y = 13, DOOR_X = 55, DOOR_Y = 11;
+const TABLE_Y = 31, STOVE_Y = 29, DRESSER_X = 36, DRESSER_Y = 13, DOOR_X = 55, DOOR_Y = 5;
 const SLOT = [8, 20, 32, 44]; // mum, the girl, dad, the boy: their places at the table
 const FAMILY = [
   { id: "mum", adult: true, hair: "W", hairL: "H", style: "bun", top: "R", shade: "t", apron: true, legs: "K" },
@@ -233,12 +235,15 @@ const DRESSER = [(() => {
   P(6, 22, "Q"); P(10, 22, "Q"); L(0, 2, 28, "a"); L(14, 16, 28, "a"); L(0, 2, 29, "a"); L(14, 16, 29, "a");
   return out(g);
 })()];
-// The kitchen door, 16 × 32, with a glazed upper half (the window goes there).
+// The kitchen door, 16 × 38, as tall as the grown-ups: a glazed upper half
+// (the window goes there), a brass handle on its plate, two panels, a sill.
 const DOOR = [(() => {
-  const g = grid(16, 32), [P, L, V] = pen(g);
-  for (let y = 0; y < 32; y++) { L(1, 14, y, "J"); P(0, y, "j"); P(15, y, "j"); }
-  L(0, 15, 0, "j"); L(3, 12, 18, "j"); L(3, 12, 28, "j"); V(3, 18, 28, "j"); V(12, 18, 28, "j");
-  L(12, 13, 16, "X"); L(1, 14, 30, "j"); L(1, 14, 31, "j");
+  const g = grid(16, 38), [P, L, V] = pen(g);
+  for (let y = 0; y < 38; y++) { L(1, 14, y, "J"); P(0, y, "j"); P(15, y, "j"); }
+  L(0, 15, 0, "j");
+  for (const x of [2, 8]) { L(x, x + 5, 23, "j"); L(x, x + 5, 34, "j"); V(x, 23, 34, "j"); V(x + 5, 23, 34, "j"); }
+  V(13, 17, 21, "Y"); L(10, 13, 18, "X"); P(13, 17, "X");
+  L(0, 15, 36, "W"); L(0, 15, 37, "a");
   return out(g);
 })()];
 // The door's glass, 14 × 13: the sky (night, dawn, day, dusk, grey) behind a frame,
@@ -278,9 +283,10 @@ function weatherPane(kind, at, f) {
 }
 const WEATHER = KINDS.flatMap((k) => ORBS.flatMap((at) => [0, 1].map((f) => weatherPane(k, at, f))));
 const weatherFrame = (kind, at, f) => (KINDS.indexOf(kind) * ORBS.length + ORBS.indexOf(at)) * 2 + f;
+// The frost, a touch in each corner of the glass, behind what the weather does.
 const FROST = [(() => {
-  const g = grid(14, 13), [P, L] = pen(g);
-  for (const [x, y, dx, dy] of [[1, 1, 1, 1], [12, 1, -1, 1], [1, 11, 1, -1], [12, 11, -1, -1]]) { for (let i = 0; i < 4; i++) { P(x + dx * i, y, "n"); P(x, y + dy * i, "n"); } P(x + dx, y + dy, "n"); P(x + dx * 2, y + dy, "g"); }
+  const g = grid(14, 13), [P] = pen(g);
+  for (const [x, y, dx, dy] of [[1, 1, 1, 1], [12, 1, -1, 1], [1, 11, 1, -1], [12, 11, -1, -1]]) { P(x, y, "6"); P(x + dx, y, "6"); P(x, y + dy, "6"); }
   return out(g);
 })()];
 // The clock, 9 × 9: eight places of its long hand.
@@ -290,8 +296,8 @@ const CLOCK = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
   line(g, 4, 4, 4 + Math.round(3 * Math.sin(a)), 4 - Math.round(3 * Math.cos(a)), "k"); line(g, 4, 4, 5, 5, "r"); P(4, 4, "k");
   return out(g);
 });
-// The lantern on the ledge over the door, 7 × 7: 0 unlit, 1 lit.
-const LAMP = [0, 1].map((f) => ["...R...", "..RRR..", ".RRRRR.", f ? ".tFyFt." : ".tqqqt.", f ? ".tyyyt." : ".tqQqt.", f ? ".tFyFt." : ".tqqqt.", ".RRRRR."]);
+// The lantern on the ledge over the door, 7 × 5: 0 unlit, 1 lit.
+const LAMP = [0, 1].map((f) => ["..RRR..", ".RRRRR.", f ? ".tFyFt." : ".tqqqt.", f ? ".tyyyt." : ".tqQqt.", ".RRRRR."]);
 // The cat, 15 × 9: 0 and 1 curled asleep (breathing), 2 stretching.
 const CAT = [
   ["...............", "...............", ".E...E.........", ".EE.EE.........", ".EEEEE.ttEtt...", "EEEEEEEEtEEtEE.", "EkkEkkEEEEEEEEt", "EEEPEEEEEEEEEtt", ".QQQEtttttttttt"],
@@ -338,8 +344,8 @@ function plan(ctx, st) {
     // a low sun at dawn and dusk; the moon at night, and once Home Assistant calls it a clear night
     orb: night || (ctx.condition === "clear-night" && (c === 1 || c === 4)) ? "moon" : c === 1 || c === 4 ? "low" : "day",
     sky: grey && !night ? 4 : SKY_AT[c],
-    frost: ctx.band === "freezing" || ctx.band === "cold", sweat: ctx.band === "hot",
-    lamp: c !== 0 && lampsLit(ctx),
+    frost: ctx.band === "freezing", sweat: ctx.band === "hot",
+    lamp: evening(ctx), // the room's lamp: never for the fog outside
   };
 }
 // Does this scene carry on from what the last one left standing (else the
@@ -405,11 +411,13 @@ const STATES = {
   wake(t, turn) {
     const bowl = (x, y) => ({ x, y, full: false, spoon: null });
     if (turn > 0) {
-      // the bowl stands there and mum waits for the day; the cat stretches or she yawns
+      // the bowl stands there and mum waits for the day: she yawns and sets
+      // the bowl straight, or thinks it over; the cat stretches
       const odd = turn % 2, m = who(0, SLOT[2], { face: blink(t, 0) ? "shut" : "open" });
       if (odd ? during(t, 3000, 4800) : during(t, 7000, 8800)) m.pose = m.face = "yawn";
       else if (during(t, 5500, 6700) || (odd && during(t, 8000, 9500))) m.face = "left";
-      return { people: [m], cat: odd && during(t, 7500, 10000) ? "stretch" : "sleep", bowl: bowl(SLOT[2], BOWL_Y) };
+      if (odd ? during(t, 9800, 11200) : during(t, 2200, 4500)) m.pose = odd ? "hold0" : "think";
+      return { people: [m], cat: (odd ? during(t, 7500, 10000) : during(t, 9200, 11200)) ? "stretch" : "sleep", bowl: bowl(SLOT[2], BOWL_Y) };
     }
     const w = walking(t, 1200, WAY_IN, SLOT[2], 90), set = w.end + 500, m = who(0, w.x, { step: w.step, op: ease(t, 500, 600) }), down = t >= set;
     m.pose = !down ? "carryBowl" : t < set + 500 ? "hold0" : during(t, set + 2200, set + 4000) ? "yawn" : "rest";
@@ -423,18 +431,23 @@ const STATES = {
     let bowl = null;
     if (turn > 0) {
       // everything stands on the table and is looked over: the boy holds up
-      // the spice, or the girl the peel
-      const i = turn % 2 ? 3 : 1, name = i === 3 ? "spice" : "peel", up = during(t, 3000, 8000);
+      // the spice and dad the breadcrumbs, or the girl the peel and mum the bowl
+      const odd = turn % 2, i = odd ? 3 : 1, name = odd ? "spice" : "peel", up = during(t, 3000, 8000);
+      const j2 = odd ? 2 : 0, lift = !during(t, 10300, 14600) ? 0 : during(t, 10550, 14350) ? 2 : 1; // the second thing: in hand, then up
       for (const [j, , x, things] of list) {
         const p = who(j, x, { pose: "away", face: blink(t, j) ? "shut" : "open" });
         if (up) {
           if (j === i) { p.pose = "sniff"; p.face = during(t, 4000, 6000) ? "shut" : "open"; }
           else p.face = j < i ? "right" : "left";
-        } else if (during(t, 10000, 11500) && j !== 0) p.face = "left";
+        } else if (lift) {
+          if (j === j2) p.pose = lift === 2 ? (odd ? "carry2" : "carryBowl") : odd ? "set2" : "hold0";
+          else if (during(t, 10900, 13600)) p.face = j < j2 ? "right" : "left";
+        }
         people.push(p);
         for (const [n, dx] of things) {
-          if (n === "bowl") bowl = { x: x + dx, y: BOWL_Y, full: false, spoon: null };
-          else items.push({ name: n, x: x + dx, y: up && n === name ? 27 : BOWL_Y });
+          const y = j === j2 && lift === 2 ? 26 : BOWL_Y;
+          if (n === "bowl") bowl = { x: x + dx, y, full: false, spoon: null };
+          else items.push({ name: n, x: x + dx, y: up && n === name ? 27 : y });
         }
       }
       return { people, items, bowl };
@@ -587,9 +600,13 @@ const STATES = {
     const people = [who(0, KEPT[0]), who(3, KEPT[1])], [m, b] = people, n = turn % 3;
     for (const p of people) p.face = blink(t, p.i) ? "shut" : during(t, 1800, 6000) || during(t, 9500, 12000) ? "up" : "open";
     if (n === 0 && during(t, 7000, 8800)) b.pose = b.face = "yawn";
+    if (n === 0 && during(t, 7600, 9200)) m.face = "right";
     if (n === 1 && during(t, 3000, 5500)) b.pose = "pointUp";
+    if (n === 1 && during(t, 6500, 8800)) { m.face = "right"; b.face = "left"; } // a look at each other: it is done
     if (n === 2 && during(t, 6500, 9000)) for (const p of people) p.face = "right";
-    return { people, pot: { x: SHELF_POT[0], y: SHELF_POT[1] }, cat: n === 2 && during(t, 6500, 9000) ? "stretch" : "sleep" };
+    if (n === 2 && during(t, 2500, 5000)) m.pose = "think";
+    const cat = (n === 2 && during(t, 6500, 9000)) || (n === 1 && during(t, 9300, 11800)) || (n === 0 && during(t, 2500, 5000));
+    return { people, pot: { x: SHELF_POT[0], y: SHELF_POT[1] }, cat: cat ? "stretch" : "sleep" };
   },
 };
 function state(scene, t, turn = 0) {
@@ -609,9 +626,9 @@ function layers(P, scene, t, turn = 0, amb = t) {
   if (P.door) {
     add("door", "door", 0, DOOR_X, DOOR_Y);
     add("sky", "sky", P.sky, DOOR_X + 1, DOOR_Y + 2);
+    if (P.frost) add("frost", "frost", 0, DOOR_X + 1, DOOR_Y + 2); // behind the weather, so it hides none of it
     add("weather", "weather", weatherFrame(P.kind, P.orb, tick), DOOR_X + 1, DOOR_Y + 2);
-    if (P.frost) add("frost", "frost", 0, DOOR_X + 1, DOOR_Y + 2);
-    add("lamp", "lamp", P.lamp ? 1 : 0, DOOR_X + 4, DOOR_Y - 7);
+    add("lamp", "lamp", P.lamp ? 1 : 0, DOOR_X + 4, DOOR_Y - 5);
   }
   if (!table) {
     add("dresser", "dresser", 0, DRESSER_X, DRESSER_Y);
@@ -681,20 +698,25 @@ function paintBox(S, el, data) {
   glow("lamp", data.plan.door && data.plan.lamp, 20, (DOOR_X + 9) * 2 - 1, (DOOR_Y - 1) * 2);
 }
 // Which card, and with the door or without: the place that covers least of
-// what the card above shows. → { c, door } or null (no card wide enough).
+// what the card above shows. → { c, door } or null: no card is wide enough
+// with the whole kitchen's room above it. On one row of cards right under the
+// strip a box would be lowered into the card and the family stand on nothing,
+// so such cards (the core's stand-ins, never in forPass) are left alone.
 function placeFor(run) {
-  const own = ownCard(run), least = (cards, door, room) => {
+  const cards = DECOR.forPass(run.owner), own = ownCard(run), least = (door) => {
     const need = door ? ROOM.wide : ROOM.narrow, spec = { zone: "centre-top", w: boxW(door), h: BOX_H, inset: INSET, sink: SINK }, spot = spotNeed(spec);
-    const fit = cards.filter((c) => c.width >= need && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75 && (!room || (c.room != null ? c.room : c.top - KEEP.y) >= UP_PX));
+    const fit = cards.filter((c) => c.width >= need && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75 && (c.room != null ? c.room : c.top - KEEP.y) >= UP_PX);
     const cost = Math.min(...fit.map((c) => blankCost(c, spot))), c = pickCard(fit.filter((q) => blankCost(q, spot) <= cost + 1), need, { own, spot: spec });
     return c && { c, door, cost };
   };
-  for (const [cards, room] of [[DECOR.forPass(run.owner), true], [DECOR.forDecor(run.owner), false]]) {
-    const wide = least(cards, true, room), narrow = least(cards, false, room);
-    if (wide && (!narrow || wide.cost <= Math.max(SLIGHT, narrow.cost))) return wide;
-    if (narrow) return narrow;
-  }
-  return null;
+  const wide = least(true), narrow = least(false);
+  return wide && (!narrow || wide.cost <= Math.max(SLIGHT, narrow.cost)) ? wide : narrow;
+}
+// On the screen's bottom edge the door comes too where the screen is wide
+// enough and no card lies in the kitchen's place (over cards, the smaller one).
+function doorOnScreen(run) {
+  const foot = Math.min(innerHeight, keepClear(run.owner).floor), half = boxW(true) / 2, mid = innerWidth / 2;
+  return innerWidth >= ROOM.wide && !DECOR.forDecor(run.owner).some((c) => c.top < foot && c.top + c.height > foot - BOX_H && c.left < mid + half && c.left + c.width > mid - half);
 }
 // The kitchen standing on the screen's bottom edge, above a strip that is
 // down there; it leaves with the window.
@@ -716,7 +738,7 @@ function kitchenOn(run, H0, data) {
   if (kitOn(H0.kit)) return H0.kit;
   if (H0.kit && !H0.kit.dead) DECOR.retire(H0.kit);
   const at = placeFor(run), S = sprites();
-  data.plan.door = at ? at.door : !DECOR.forDecor(run.owner).length && innerWidth >= ROOM.wide; // over cards too narrow for it, the smaller one
+  data.plan.door = at ? at.door : doorOnScreen(run);
   H0.last = null; // it opens on this scene
   H0.kit = at && run.decorate({
     id: "kitchen", zone: "centre-top", w: boxW(at.door), h: BOX_H, inset: INSET, sink: SINK, pick: onCardEl(at.c.el), grow: fadeIn, leave: fadeOut,
