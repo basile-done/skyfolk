@@ -40,11 +40,13 @@ describe("Abbots Bromley Horn Dance on the calendar", () => {
 
 describe("the story", () => {
   test("six times of day, nothing remembered", () => {
-    assert.deepEqual(scenes({}), [["wait"], ["gather"], ["fetch", "dance"], ["dance"], ["return", "rest"], ["rest"]]);
+    assert.deepEqual(scenes({}), [["wait"], ["gather"], ["fetch", "dance"], ["dance"], ["return", "rest"], ["return", "rest"]]);
   });
   test("what was seen is not undone: fetched once, brought back once", () => {
     assert.deepEqual(scenes({ out: true })[2], ["dance"]);
     assert.deepEqual(scenes({ out: true, in: true })[4], ["rest"]);
+    assert.deepEqual(scenes({ out: true, in: true })[5], ["rest"]);
+    assert.deepEqual(scenes({ in: true })[5], ["rest"]);
   });
   test("weather: wet cloth in rain and storm, quicker in wild weather, a pause in the heat", () => {
     for (const [f, c] of Object.entries(FAMILIES)) {
@@ -58,6 +60,12 @@ describe("the story", () => {
     assert.equal(I.plan(ctx({ band: "mild" })).pause, 0);
     assert.equal(I.plan(ctx({ family: "fog", condition: "fog" })).lamp, true);
     assert.equal(I.plan(ctx()).lamp, false);
+  });
+  test("wet cloth is a sheet of its own: darker hats, shirts and trousers on the dancers", () => {
+    for (const k of ["hornsW", "hornsB", "leanW", "leanB", "plainW", "plainB", "lantern", "horse"]) {
+      const dry = I.ART[k].pal, wet = I.ART[`${k}Wet`].pal;
+      for (const c of k === "horse" ? ["T", "D", "L", "Q"] : ["T", "S", "V", "L", "Q"]) assert.notEqual(wet[c], dry[c], `${k} ${c}`);
+    }
   });
 });
 

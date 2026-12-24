@@ -195,7 +195,8 @@ const FACE = {
 function plan(ctx, st = {}) {
   const k = cell(ctx), f = ctx.family, storm = f === "storm", wild = storm || f === "exceptional", wet = f === "rain" || storm;
   const scene = k === 0 ? "wait" : k === 1 ? "gather" : k === 2 || k === 3 ? "dance" : "rest";
-  const opener = k === 2 && !st.out ? "fetch" : k === 4 && !st.in ? "return" : null;
+  // the return plays at dusk, or once in the evening if dusk was not seen
+  const opener = k === 2 && !st.out ? "fetch" : (k === 4 || k === 5) && !st.in ? "return" : null;
   return {
     scene, opener, wet, windy: windOf(ctx) >= 2, speed: wild ? 135 : 90, lamp: lampsLit(ctx),
     pause: ctx.band === "hot" ? 500 : 0, beat: wild ? 420 : 620,
@@ -214,7 +215,7 @@ function arrange(W, other) {
   if (w >= ALL_W) return { six: "card", band: "here", horse: "here" };
   if (other && w >= SIX_W) return { six: "card", band: w >= BAND_W ? "here" : "other", horse: "other" };
   if (w >= BAND_W) return { six: "card", band: "here", horse: "pass" };
-  return { six: "bottom", band: w >= BAND_W ? "here" : "pass", horse: "pass" };
+  return { six: "bottom", band: "pass", horse: "pass" };
 }
 // The x centre of each figure in the two lines, the stretch l…r centred.
 function places(l, r, a) {
@@ -303,9 +304,10 @@ async function play(run, ctx) {
     };
     // a figure that has left is taken off the stage
     const gone = (a) => { a.walk.forEach((w) => w.cancel()); a.el.remove(); };
-    // off the way `dir`, all at once, so the spaces between them stay
+    // off the way `dir`, all at once, so the spaces between them stay; along
+    // the bottom edge each walks until it is wholly off the screen
     const leave = (list, g, dir) => Promise.all(list.map(async (a) => {
-      if (!C.tied) { a.speed = fast; await $(C.walk(a, g, a.x + dir * innerWidth)); gone(a); return; }
+      if (!C.tied) { a.speed = fast; await $(C.walk(a, g, dir > 0 ? innerWidth + a.w : -a.w)); gone(a); return; }
       const end = dir > 0 ? g.x1 - a.w / 2 : g.x0 + a.w / 2;
       if ((end - a.x) * dir > 2) await $(C.walk(a, g, end));
       // off the end a little quicker than those walking up behind it
@@ -331,8 +333,11 @@ async function play(run, ctx) {
       W.forEach((a, i) => jobs.push(appear(a, G, P.white[i], 1, C.tied ? i * 90 : 0)));
       B.forEach((a, i) => jobs.push(appear(a, G, P.brown[i], -1, C.tied ? i * 90 : 0)));
       const band = [], other = [];
+      // along the bottom edge each comes in from the side it stands on (the
+      // musicians with the white line, the horse with the brown), so nobody
+      // crosses anybody on the way in
       const put = (where, a, x, d, ox) => {
-        if (where === "here") { band.push(a); jobs.push(appear(a, G, x, d, 0, 1)); }
+        if (where === "here") { band.push(a); jobs.push(appear(a, G, x, d)); }
         else { other.push(a); jobs.push(appear(a, O, ox, d)); }
       };
       const oc = O ? (O.x0 + O.x1) / 2 : 0;
@@ -508,5 +513,5 @@ defineSeason({
     part: "day",
     actor: { name: "a dancer", select: '[data-sf-actor="deerman"]' },
   },
-  internals: { ART, HD_PAL, FACE, HORNS, HORNS_LEAN, PLAIN, LANTERN, MELO, BOY, HORSE, DOOR, STAND, ACT, JUMP, plan, arrange, places, longer, MAN, HALF, SIX_W, ALL_W, BAND_W },
+  internals: { ART, sprites, HD_PAL, FACE, HORNS, HORNS_LEAN, PLAIN, LANTERN, MELO, BOY, HORSE, DOOR, STAND, ACT, JUMP, plan, arrange, places, longer, MAN, HALF, SIX_W, ALL_W, BAND_W },
 });

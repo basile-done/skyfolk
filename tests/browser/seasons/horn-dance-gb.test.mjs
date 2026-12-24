@@ -45,11 +45,28 @@ const install = (p) => p.evaluate(() => {
     setInterval(() => { const r = fn(); if (r == null) return; s.n++; if (!r) { s.bad++; s.at = s.at || ["deerman", "melodeon", "triangle", "hobbyhorse"].flatMap((k) => __seen(k).map((a) => { const q = a.getBoundingClientRect(); return `${k}:${q.left | 0}-${q.right | 0}/${q.bottom | 0}`; })).join(" "); } }, 100);
   };
 });
+// the gap between the two front dancers while the six stand in two lines,
+// each change of it kept: they come close and fall back
+const install2 = (p) => p.evaluate(() => {
+  window.__gaps = [];
+  setInterval(() => {
+    const six = __horned().map((a) => a.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+    if (__door() || six.length !== 6) return;
+    const g = Math.round(six[3].left - six[2].right);
+    if (__gaps.at(-1) !== g) __gaps.push(g);
+  }, 100);
+  // the sheet a figure wears
+  const S = sfTest.season("horn-dance-gb").internals.sprites();
+  window.__wears = (a, sheet) => [...a.querySelectorAll("img.st")].some((i) => i.getAttribute("src") === S[sheet].url);
+});
+// how often the gap closed to the nearest (16 px or less) after standing open (28 or more)
+const closings = (gaps) => { let open = false, n = 0; for (const g of gaps) { if (g >= 28) open = true; else if (g <= 16 && open) { n++; open = false; } } return n; };
 const lines = () => __horned().length === 6 && __seen("melodeon").length + __seen("triangle").length > 0;
 
 describe("Abbots Bromley Horn Dance", () => {
-  h.test("morning: the door opens, horned dancers come out, then two lines of three face each other with the musicians, apart all through the dance", async (p) => {
+  h.test("morning: the door opens, horned dancers come out, then two lines of three face each other with the musicians, come close and fall back twice, apart all through the dance", async (p) => {
     await install(p);
+    await install2(p);
     await p.evaluate(() => __watch("over", () => (!__door() && __horned().length === 6 ? __overlaps() === 0 : null)));
     await until(p, () => !!__door(), null, 30000);
     await until(p, () => __doorFrame() === 2, null, 30000);
@@ -66,6 +83,8 @@ describe("Abbots Bromley Horn Dance", () => {
     const w = await p.evaluate(() => __w.over);
     assert.ok(w.n >= 30, `sampled ${w.n} times`);
     assert.equal(w.bad, 0, `figures overlapped during the dance: ${w.at}`);
+    const gaps = await p.evaluate(() => __gaps);
+    assert.ok(closings(gaps) >= 2, `the gap between the front two: ${gaps}`);
   }, { mode: "window", query: DEMO, cfg: cfg({ phase: "morning" }), timeout: 150000 });
 
   h.test("dusk: the lines dance, then the door appears, the six walk in and it shuts", async (p) => {
@@ -92,27 +111,44 @@ describe("Abbots Bromley Horn Dance", () => {
     assert.equal(await p.evaluate(() => __w.away.bad), 0, "he turned to the door");
   }, { mode: "window", query: DEMO, cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 120000 });
 
-  h.test("evening: the shut door, dancers without horns and the hobby horse, apart and turned away from the door", async (p) => {
+  h.test("evening, nothing remembered: a last dance and the horns go back in, then the shut door, dancers without horns and the hobby horse, apart and turned away from the door", async (p) => {
     await install(p);
     await p.evaluate(() => {
-      __watch("away", __away);
-      __watch("over", () => (__door() && __seen("deerman").length > 1 && __seen("hobbyhorse").length === 1 ? __overlaps() === 0 : null));
+      // the shut door's scene: no horns left anywhere, the door shut
+      window.__rest = () => __doorFrame() === 0 && !__all("deerman").some((a) => parseFloat(a.style.width) === 44) && __seen("deerman").length > 1 && __seen("hobbyhorse").length === 1;
+      __watch("away", () => (__rest() ? __away() : null));
+      __watch("over", () => (__rest() ? __overlaps() === 0 : null));
     });
-    await until(p, () => !!__door() && __seen("deerman").length > 1 && __seen("hobbyhorse").length === 1, null, 40000);
+    await until(p, lines, null, 40000);
+    await until(p, () => __doorFrame() === 2, null, 60000);
+    await until(p, () => __horned().length > 0, null, 30000);
+    await until(p, () => __rest(), null, 90000);
     assert.deepEqual(await p.evaluate(() => [__horned().length, __doorFrame()]), [0, 0]);
-    await until(p, () => __w.away.n >= 60 && __w.over.n >= 60, null, 30000);
+    await until(p, () => __w.away.n >= 60 && __w.over.n >= 60, null, 60000);
     const w = await p.evaluate(() => __w);
     assert.equal(w.away.bad, 0, "a dancer turned to the door");
     assert.equal(w.over.bad, 0, "figures overlapped");
-  }, { mode: "window", query: DEMO, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
+  }, { mode: "window", query: DEMO, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 300000 });
 
-  h.test("rain on narrow tiles: the lines along the bottom of the screen, in wet cloth", async (p) => {
+  h.test("rain on narrow tiles: the lines along the bottom of the screen, in wet cloth, apart from the walk in to the walk off", async (p) => {
     await install(p);
+    await install2(p);
+    // from the start: whenever two or more figures are on the screen
+    await p.evaluate(() => __watch("over", () => (["deerman", "melodeon", "triangle", "hobbyhorse"].flatMap(__seen).length > 1 ? __overlaps() === 0 : null)));
     await until(p, lines, null, 40000);
-    const bottoms = await p.evaluate(() => __horned().map((a) => Math.round(innerHeight - a.getBoundingClientRect().bottom)));
-    assert.ok(bottoms.every((b) => b >= -2 && b <= 12), `${bottoms}`);
+    const got = await p.evaluate(() => ({
+      bottoms: __horned().map((a) => Math.round(innerHeight - a.getBoundingClientRect().bottom)),
+      wet: __horned().every((a) => ["hornsWWet", "hornsBWet", "leanWWet", "leanBWet"].some((k) => __wears(a, k))),
+      horse: __seen("hobbyhorse").every((a) => __wears(a, "horseWet") || __wears(a, "horseWindWet")),
+    }));
+    assert.ok(got.bottoms.every((b) => b >= -2 && b <= 12), `${got.bottoms}`);
+    assert.deepEqual([got.wet, got.horse], [true, true], "the wet sheets");
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-look="umbrella"]').length), 0);
-  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon" }), timeout: 120000 });
+    await until(p, () => __horned().length === 0, null, 40000);
+    const w = await p.evaluate(() => __w.over);
+    assert.ok(w.n >= 60, `sampled ${w.n} times`);
+    assert.equal(w.bad, 0, `figures overlapped: ${w.at}`);
+  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon" }), timeout: 150000 });
 
   h.test("a phone: the six still dance, apart all through the dance", async (p) => {
     await install(p);

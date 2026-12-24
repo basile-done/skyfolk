@@ -1,13 +1,13 @@
 {
   "id": "horn-dance-gb",
-  "summary": "On Wakes Monday in early September six dancers carry sets of old reindeer horns round the Staffordshire village of Abbots Bromley, with others in costume and an accordion player. The horns are fetched from the church in the morning and taken back in the evening. What the dance means is not known.",
+  "summary": "On Wakes Monday in early September six dancers carry sets of old reindeer horns round the Staffordshire village of Abbots Bromley, with others in costume and a melodeon player. The horns are fetched from the church in the morning and taken back in the evening. What the dance means is not known.",
   "scenes": {
     "wait": "A man with a small lantern waits by the shut church door before the horns are fetched. The waiting and the lantern are the show's own.",
     "gather": "Before the fetching, the dancers gather by the shut door without their horns, and the player tries the melodeon. The waiting is the show's own.",
-    "fetch": "The church door opens and the dancers carry out six sets of horns on carved deer heads, three white and three brown, held in front in both hands. The grip of the pole and the hats are the show's own.",
+    "fetch": "The church door opens and the dancers carry out six sets of horns on carved deer heads, three white and three brown, held in front in both hands. The grip of the pole and the shape of the hats are the show's own.",
     "dance": "The six dancers face each other in two lines, come close and fall back, with a melodeon, a boy's triangle and a hobby horse. The horse's cloth is the show's own colour.",
-    "return": "One last dance in two lines, then the church door appears and the horns are carried back in one by one. In Abbots Bromley they go back to the church in the evening.",
-    "rest": "The horns are back and the door is shut. The dancers without them, the player, the boy and the hobby horse make a last little scene and walk home. The walk home is the show's own."
+    "return": "One last dance in two lines, then the church door appears and the horns are carried back in one by one. In Abbots Bromley they go back to the church in the evening; opened after dusk, the show plays this once.",
+    "rest": "The horns are back and the door is shut. The dancers without them, the player, the boy and the hobby horse make a last little scene and walk home. This scene and the walk home are the show's own."
   },
   "days": [
     {
@@ -19,12 +19,12 @@
         "morning": ["fetch", "dance"],
         "afternoon": "dance",
         "dusk": ["return", "rest"],
-        "night": "rest"
+        "night": ["return", "rest"]
       }
     }
   ],
   "weather": {
-    "rain": "The cloth goes dark with wet and the steps splash. All weather here is the show's own.",
+    "rain": "The cloth goes dark with wet, and on a card the steps splash. All weather here is the show's own.",
     "storm": "Everyone moves quicker, and the hobby horse's tail streams. All weather here is the show's own.",
     "snow": "Snow settles on hats and horns. All weather here is the show's own.",
     "fog": "While the church door is shown, a steady lamp burns by it. All weather here is the show's own.",

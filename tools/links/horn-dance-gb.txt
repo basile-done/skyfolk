@@ -3,7 +3,7 @@ Dawn: dancers without horns gather by the door | horn-dance-gb:day,sunny,dawn,co
 Morning: the six come out of the door, then dance | horn-dance-gb:day,sunny,morning,cool,12
 Afternoon: two lines, melodeon, triangle, hobby horse | horn-dance-gb:day,partlycloudy,afternoon,mild,18
 Dusk: a last dance, the horns go back in | horn-dance-gb:day,cloudy,dusk,cool,12
-Evening: the shut door, lamp lit, a last tune | horn-dance-gb:day,clear-night,night,cool,11
+Evening, nothing remembered: a last dance, the horns go back, then the shut door and a last tune | horn-dance-gb:day,clear-night,night,cool,11
 Rain: wet cloth, splashing steps | horn-dance-gb:day,rainy,afternoon,cool,12
 Snow: snow on hats and horns | horn-dance-gb:day,snowy,afternoon,freezing,-4
 Storm: quicker | horn-dance-gb:day,lightning-rainy,afternoon,mild,17
