@@ -16,8 +16,9 @@
 // Plain everyday clothes; no masks, paint or costumes, and no headwear.
 // Weather (the show's own): umbrellas in the hand of those with one free in
 // rain and storm (nobody claps with one), a hurried walk in a storm or wild
-// weather, the conch's sound marks blown downwind, snow on heads, footprints,
-// a glow in fog, breath when freezing (nobody slips), dark glasses in the heat.
+// weather, the conch's notes carried further by the wind, snow on heads,
+// footprints, a glow in fog, breath when freezing (nobody slips), a drop of
+// sweat off the brow in the heat.
 
 // ---- art
 // Three-quarter figures walking to the right; the drum, the shaker and the
@@ -26,35 +27,44 @@ const MC_PAL = {
   ...PAL,
   1: "#70432d", 2: "#855232", 3: "#a46c45", 4: "#c28d62", 5: "#dcae84", // skins
   6: "#955e40", 7: "#a66e49", 8: "#bb8357", 9: "#d0a077", 0: "#e8c19b", // the lit side of each face
-  V: "#5b6b80", // a glint on dark glass
   E: "#140d0c", // eyes: the same dark pixels on the lit side of every face
   H: "#1d1717", M: "#4a2f1d", G: "#bdb7ae", // hair: black, dark brown, grey
   K: "#3d363d", J: "#2a252b", // black cloth, a shade off the outline so it reads on a dark card; its far leg
   C: "#f6ead0", c: "#d8c096", B: "#a5612b", D: "#733f1a", // the drum: the skin and its edge, wood, staves
-  O: "#c07a2c", m: "#7a4716", // the shaker: a round gourd, its handle and seeds
-  S: "#f8ead2", q: "#b98d66", P: "#ef9a94", R: "#c9655f", // the conch: shell, whorls, the flared lip and its inside
+  O: "#c07a2c", m: "#7a4716", // the shaker: a pear-shaped gourd, its handle and seeds
+  S: "#f8ead2", q: "#b98d66", P: "#ef9a94", R: "#c9655f", // the conch: shell, its steps and shade, the wide lip and the opening
   j: "#214680", F: "#ffe39a", z: "#d9761f",
 };
 const LIT = { 1: "6", 2: "7", 3: "8", 4: "9", 5: "0" }, FAR = { r: "d", K: "J", u: "j", a: "M", w: "G" };
 const BX = 4, BH = 27; // the back of the body, from the left; rows
-const WIDE = { drum: 21, shaker: 21, conch: 29, walker: 17, look: 18 }; // columns, by what is held
+const WIDE = { drum: 21, shaker: 21, conch: 30, walker: 17, look: 18 }; // columns, by what is held
 // The walk, eight frames a cycle (two steps): a planted foot goes back STRIDE
 // px a frame, as far as the body goes forward, so no foot slides.
 const STRIDE = 3, FOOT = [6, 3, 0, -3, -6, -4, 0, 4], LIFT = [0, 0, 0, 0, 1, 3, 3, 1], RISE = [0, 1, 1, 0];
 // How high each of the drummer's hands is over the skin: one comes down as
 // a foot does, the other with the next step.
 const STROKE = [0, 1, 2, 4, 4, 4, 3, 1];
+// A queen conch, blown at the point: a stepped spire, a fat body with knobs on
+// its shoulder that narrows again to the far end, and a wide uneven pink lip
+// hanging out on one side.
 const CONCH = [
-  "............PP.",
-  "......S..SSPPP.",
-  "...S.SS.SSqSPPP",
-  ".SSqSSSqSSPRRPP",
-  "SSSqSSSqSSPRRRP",
-  ".SSqSSSqSSPRRRP",
-  "....SSSqSSPRRPP",
-  ".......SSSSPPP.",
-  ".........qSPPP.",
-  "............PP.",
+  "........S........",
+  ".......SSS.S.....",
+  "....S..SSSSqSS...",
+  "..S.SqSSSqSSSSSS.",
+  "SSSqSqSSSSSSqSSSS",
+  "..SqSqSSqqqSSSSqq",
+  "....SqSSqRRRqqS..",
+  ".......qPRRRRPPP.",
+  ".......qPPRRPPPPP",
+  "........PPPPPPPP.",
+  ".........PPPP....",
+];
+// The shaker, held by the middle of its handle: upright, and tipped forward.
+// [rows, the hand's place in them]
+const SHAKER = [
+  [["..OOO..", ".OOOcO.", ".OOOOO.", ".OmOmO.", "..OOO..", "...O...", "...m...", "...m...", "...m...", "...m...", "...m...", "...m..."], [3, 8]],
+  [[".....OOO.", "....OOOcO", "....OmOOO", "....OOmO.", "....OOO..", "...mO....", "..m......", ".m.......", "m........"], [2, 6]],
 ];
 // One person, one pose. o: skin, hair (style), tone (hair colour), top,
 // bottom, skirt (else trousers), short, broad, role. p: walk (0–7, a frame of
@@ -124,15 +134,16 @@ function figure(o, p = {}) {
     arm([dx + 2, top - near], false);
     H(dx + 6, dx + 8, top - far, dark); H(dx + 2, dx + 4, top + 1 - near, s); // the palms
   } else if (o.role === "shaker") {
-    const [gx, gy] = p.shake ? [BX + 11, y + 6] : [BX + 10, y - 1], hand = p.shake ? [BX + 9, y + 11] : [BX + 9, y + 6];
-    limb([[hand[0] + 1, hand[1] - 1], [gx + 2, gy + 4]], 1, () => "m");
-    [[1, 3], [0, 4], [0, 4], [0, 4], [1, 3]].forEach(([a, b], k) => H(gx + a, gx + b, gy + k, "O"));
-    P(gx + 1, gy + 1, "c"); P(gx + 3, gy + 2, "m"); P(gx + 1, gy + 3, "m");
-    arm(hand, false);
+    const [rows, [mx, my]] = SHAKER[p.shake ? 1 : 0], hand = p.shake ? [BX + 11, y + 12] : [BX + 10, y + 7];
+    rows.forEach((row, k) => [...row].forEach((ch, x) => { if (ch !== ".") P(hand[0] + x - mx, hand[1] + k - my, ch); }));
+    arm([hand[0] - 1, hand[1]], false);
   } else if (o.role === "conch") {
-    arm([hx + 13, y + 8], true);
-    CONCH.forEach((row, k) => [...row].forEach((ch, x) => { if (ch !== ".") P(hx + 8 + x, y + 1 + k, ch); }));
-    arm([hx + 10, y + 8], false);
+    // both arms bent up to the shell, the near hand round its body
+    arm([hx + 10, y + 9], true);
+    CONCH.forEach((row, k) => [...row].forEach((ch, x) => { if (ch !== ".") P(hx + 7 + x, y + 1 + k, ch); }));
+    arm([hx + 11, y + 9], false);
+    H(hx + 11, hx + 13, y + 8, s);
+    H(hx + 12, hx + 13, y + 7, s);
   } else {
     const a = p.arms || "down";
     const free = () => {
@@ -160,14 +171,6 @@ function sheet(who, hold = false) {
   const walk = Array.from({ length: 8 }, (_, k) => f({ walk: k, up: RISE[k % 4], ...at(k) }));
   return [...walk, f({ legs: "tuck", ...at(0) }), f(role === "drum" ? { hands: [0, 0] } : at(2)), f(at(0)), f(at(4 + (role === "shaker" ? 2 : 0)))];
 }
-// Dark glasses: two lenses with the nose bare between them, a bar and an arm
-// to the ear, and a dull glint, so that they read as glasses on every skin.
-const glasses = (frames) => frames.map((f) => {
-  const g = grid(f[0].length + 2, f.length + 2), y = f.findIndex((r) => r.includes("E")) + 1, x = f[y].indexOf("E") + 1;
-  hl(g, x - 3, x + 3, y, "E");
-  for (const l of [x - 1, x + 2]) { hl(g, l, l + 1, y + 1, "E"); px(g, l, y, "V"); }
-  return out(g);
-});
 // Snow on the hair in flecks, not a white band (bare heads stay bare heads).
 const flakes = (frames) => frames.map((f) => f.map((r) => [...r].map((c, x) => ("1101010"[x % 7] === "1" ? c : ".")).join("")));
 // The group and the people by the way: everyday clothes, the group in red
@@ -187,8 +190,8 @@ const PEOPLE = {
 };
 // The street lamp at dusk, 7 × 28: an iron post, a lit lantern.
 const LAMP = [[".KKKKK.", "KKKKKKK", ".KFFFK.", ".KFFFK.", ".KFFFK.", "..KKK..", ...Array(20).fill("...K..."), "..KKK..", ".KKKKK."]];
-// The conch's call: three arcs of sound opening forward, 9 × 11.
-const CALL = [["......z..", ".......z.", "...z....z", "....z...z", "z...z...z", ".z..z...z", "z...z...z", "....z...z", "...z....z", ".......z.", "......z.."]];
+// The conch's call: two notes coming up off the shell, 12 × 9.
+const CALL = [["..zz........", "..z.zz......", "..z..z......", "..z....zz...", "zzz....z.zz.", "zz.....z..z.", ".......z....", ".....zzz....", ".....zz....."]];
 // The fingers round an umbrella's shaft, 4 × 2, by skin.
 const FIST = ["1", "2", "3", "4", "5"].map((c) => [c.repeat(4), c.repeat(4)]);
 
@@ -197,8 +200,7 @@ const FRAMES = {}, ART = { lamp: A(LAMP), call: A(CALL, { ring: false }), fist: 
 for (const [k, who] of Object.entries(PEOPLE)) {
   const f = (FRAMES[k] = sheet(who));
   ART[k] = A(f);
-  ART[k + "Snow"] = A(flakes(snowTop(f, { rel: true, maxRow: 2, skip: "OmSqPR" })), { ring: false });
-  ART[k + "Shades"] = A(glasses(f), { ring: false });
+  ART[k + "Snow"] = A(flakes(snowTop(f, { rel: true, maxRow: 2, skip: "OmcSqPR" })), { ring: false });
   if (who.role === "walker" || who.role === "look") ART[k + "Hold"] = A(sheet(who, true));
 }
 const sprites = lazyArt(ART);
@@ -244,18 +246,18 @@ function person(X, C, key, name, speed = X.P.speed) {
     speed, cycle: cycleOf(speed), n: WALK,
     dress: (el) => {
       // an umbrella only for free hands: none with a drum, shaker or conch
-      const at = grip(key), w = parseFloat(el.style.width);
-      LOOKS.dress(run, el, look, { umbrella: wet ? at.umb : null, strips: { snow: S[key + "Snow"], shades: S[key + "Shades"] }, glow: 72, mouth: role === "conch" ? null : [Math.round((BX + 8) * 2 - w / 2), PEOPLE[key].short ? 20 : 16], sweat: false });
+      const at = grip(key), w = parseFloat(el.style.width), face = Math.round((BX + 8) * 2 - w / 2);
+      LOOKS.dress(run, el, look, { umbrella: wet ? at.umb : null, strips: { snow: S[key + "Snow"] }, glow: 72, mouth: role === "conch" ? null : [face, PEOPLE[key].short ? 20 : 16], brow: [face, PEOPLE[key].short ? 12 : 8] });
       if (wet) wearFrame(el, S.fist, ...at.fist, "fist", +PEOPLE[key].skin - 1);
-      if (role === "conch") call(run, wearFrame(el, S.call, w - 2, 6, "call"), P);
+      if (role === "conch") call(run, wearFrame(el, S.call, w - 20, -16, "call"), P);
     },
   });
   return { key, role, a };
 }
-// The conch's call: the arcs leave the shell's open lip for a moment, once
-// or twice in eight beats of the drums, blown downwind when it is windy.
+// The conch's call: the notes come up off the shell for a moment, once or
+// twice in eight beats of the drums, carried further when it is windy.
 function call(run, box, P) {
-  const far = P.wind >= 2 ? 22 : 8, up = P.wind >= 2 ? -10 : 0, kf = [];
+  const far = P.wind >= 2 ? 24 : 6, up = -6, kf = [];
   for (let i = 0; i < P.calls; i++) {
     const t = i * 0.3;
     kf.push({ opacity: 0, transform: "translate(0px, 0px)", offset: t }, { opacity: 1, transform: "translate(0px, 0px)", offset: t + 0.04 }, { opacity: 1, offset: t + (P.calls > 1 ? 0.16 : 0.34) }, { opacity: 0, transform: `translate(${far}px, ${up}px)`, offset: t + (P.calls > 1 ? 0.24 : 0.46) });
@@ -276,11 +278,12 @@ function inStep(X, C) {
 // The half of the walk cycle now: 0 as the first foot is down, 1 the other.
 const beatOf = (P) => Math.floor((document.timeline.currentTime || 0) / (P.cycle / 2)) % 2;
 // How far each one walks behind the leader, px: side by side without
-// touching, room before the shell's lip for its call, a gap before the rest.
+// touching (an umbrella reaches further forward), room before the shell, a
+// gap before the rest.
 function spacing(S, P) {
   let at = 0;
   return P.group.map((k, i) => {
-    if (i) at += (S[k].w + S[P.group[i - 1]].w) / 2 + 2 + (PEOPLE[k].role === "conch" ? 26 : 0) + (k === P.rest ? 60 : 0);
+    if (i) at += (S[k].w + S[P.group[i - 1]].w) / 2 + 2 + (PEOPLE[k].role === "conch" ? 14 : 0) + (P.wet && PEOPLE[k].role === "walker" ? 10 : 0) + (k === P.rest ? 60 : 0);
     return at;
   });
 }
@@ -301,7 +304,6 @@ function crowdOn(X, side) {
       const look = LOOKS.of(run.ctx()), win = box.el.querySelector("[data-spot] > div"), f = s.frame, p = PEOPLE[s.who];
       const add = (sp) => win.insertAdjacentHTML("beforeend", imgHtml(sp, 0, 0, { style: `transform:translateX(${-f * sp.w}px)` }));
       if (look.acc === "snow") add(S[s.who + "Snow"]);
-      if (look.acc === "shades") add(S[s.who + "Shades"]);
       if (look.acc === "umbrella") {
         const g = grip(s.who), x = s.x0 - box.x, y = s.y0 - box.y;
         box.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, x, y + g.umb[1], { attrs: "data-umb" }) + frameHtml(S.fist, +p.skin - 1, x, y + g.fist[1], { attrs: "data-fist" }));
@@ -321,7 +323,7 @@ function hands(box, s) {
   }
 }
 // Frame f for one onlooker, turned to the left or not (flip, when given),
-// its snow, glasses or umbrella with it.
+// its snow or umbrella with it.
 function pose(d, s, f, flip = s.flip) {
   const el = spotFrame(d, s, f, flip);
   if (!el) return;
