@@ -511,20 +511,20 @@ const DECOS = {
     },
   },
   rope: {
-    w: 142, h: 33,
+    w: 136, h: 33,
     html(S, q) {
       const l = q.look, G = 32, lamp = (x) => at(S.lamp, 0, x, G, `lamp${x}`) + at(S.lamp, 1, x, G, `lit${x}`, { style: fade(l.lamp, 1500) });
       // the sea and the road of each weather lie on the calm, dry ones, and fade in over them
-      const layer = (sp, f, y, n, on) => [0, 60, 82].map((x, i) => at(sp, f, x, y, `${n}${i}`, on == null ? {} : { style: fade(on, 1500) })).join("");
+      const layer = (sp, f, y, n, on) => [0, 60, 76].map((x, i) => at(sp, f, x, y, `${n}${i}`, on == null ? {} : { style: fade(on, 1500) })).join("");
       return layer(S.sea, 0, G - 2, "sea") + layer(S.sea, 1, G - 2, "swell", l.sea === 1) + layer(S.sea, 2, G - 2, "surf", l.sea === 2)
         + layer(S.road, 0, G + 1, "road") + layer(S.road, 1, G + 1, "wet", l.wet && !l.snow) + layer(S.road, 2, G + 1, "white", l.snow)
-        + lamp(0) + lamp(135) + [7, 277].map((x, i) => steadyGlowHtml(40, x, 8, { opacity: l.lamp ? 0.7 : 0, attrs: `data-p="shine${i}"` })).join("")
-        + at(S.rope, 0, 17, G, "back", { style: "opacity:0;" })
-        + at(S.turnerL, 1, 8, G, "left") + at(S.turnerR, 1, 124, G, "right", { flip: true })
-        + at(S.turnerSnow, 1, 8, G, "leftSnow", { style: fade(l.snow) }) + at(S.turnerSnow, 1, 124, G, "rightSnow", { style: fade(l.snow), flip: true })
-        + ROW.map((r, i) => at(S[`jumper${i}`], 0, 22 + i * 10, G, `j${i}`) + at(S[`jumperSnow${i}`], 0, 22 + i * 10, G, `s${i}`, { style: fade(l.snow) })
-          + at(S[`jumperShades${i}`], 0, 22 + i * 10, G, `h${i}`, { style: fade(l.hot) })).join("")
-        + at(S.rope, 0, 17, G, "front");
+        + lamp(0) + lamp(129) + [7, 265].map((x, i) => steadyGlowHtml(40, x, 8, { opacity: l.lamp ? 0.7 : 0, attrs: `data-p="shine${i}"` })).join("")
+        + at(S.rope, 0, 16, G, "back", { style: "opacity:0;" })
+        + at(S.turnerL, 1, 7, G, "left") + at(S.turnerR, 1, 123, G, "right", { flip: true })
+        + at(S.turnerSnow, 1, 7, G, "leftSnow", { style: fade(l.snow) }) + at(S.turnerSnow, 1, 123, G, "rightSnow", { style: fade(l.snow), flip: true })
+        + ROW.map((r, i) => at(S[`jumper${i}`], 0, 21 + i * 10, G, `j${i}`) + at(S[`jumperSnow${i}`], 0, 21 + i * 10, G, `s${i}`, { style: fade(l.snow) })
+          + at(S[`jumperShades${i}`], 0, 21 + i * 10, G, `h${i}`, { style: fade(l.hot) })).join("")
+        + at(S.rope, 0, 16, G, "front");
     },
     tick(box, q, now, S) {
       const l = q.look, step = l.rough ? 170 : 125;
@@ -554,7 +554,7 @@ const DECOS = {
         see($q(box, `wet${i}`), l.wet && !l.snow); see($q(box, `white${i}`), l.snow);
         move($q(box, `swell${i}`), sway, 0); move($q(box, `surf${i}`), sway, 0);
       }
-      for (const x of [0, 135]) see($q(box, `lit${x}`), l.lamp);
+      for (const x of [0, 129]) see($q(box, `lit${x}`), l.lamp);
       for (let i = 0; i < 2; i++) { const g = $q(box, `shine${i}`); if (g) { g.style.transition = "opacity 1500ms"; g.style.opacity = l.lamp ? 0.7 : 0; } }
       box.el.dataset.k = String(k);
       box.el.dataset.lift = String(lift);
@@ -732,13 +732,13 @@ const SCRIPTS = {
   },
   async rope(run, q) {
     const wet = () => {
-      const l = q.look, p = spotX(run, 72, 32);
+      const l = q.look, p = spotX(run, 71, 32);
       if (!p || DECOR.state !== "shown") return;
       if (l.wet) puff(run, p.x + (Math.random() - 0.5) * 120, p.y - 2, { n: 4, spread: 26, colour: "#9ad0ff" });
       if (l.snow) puff(run, p.x + (Math.random() - 0.5) * 120, p.y - 2, { n: 4, spread: 26, colour: "#ffffff" });
       if (l.rough) puff(run, p.x + (Math.random() - 0.5) * 200, p.y - 18, { n: 5, spread: 30, colour: "#eaf4fb" });
-      if (l.freezing) for (const x of [22, 52, 92]) { const m = spotX(run, x + 6, 18); if (m) breath(run, m.x, m.y); }
-      if (l.hot) { const m = spotX(run, 13, 16); if (m) sweat(run, m.x, m.y); }
+      if (l.freezing) for (const x of [21, 51, 91]) { const m = spotX(run, x + 6, 18); if (m) breath(run, m.x, m.y); }
+      if (l.hot) { const m = spotX(run, 12, 16); if (m) sweat(run, m.x, m.y); }
     };
     for (let i = 0; i < 16; i++) { if (!(await run.sleep(1000))) return false; wet(); }
     return true;
