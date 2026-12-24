@@ -8,17 +8,17 @@
     }
   ],
   "scenes": {
-    "walk": "Drummers lead a group in red and black over the cards at a quick walk, and people by the way clap or step on the spot to the beat. On the afternoon of the Mi-Carême, groups in red and black parade behind their drums. The small drums, the shaker, the conch shell being blown, the quick step and the order of the walkers, which changes from pass to pass, are how the show draws it.",
-    "passing": "The group passes on, the people by the way wave and go home, one last drum slows and fades out, and a lamp is left lit over the empty street. This quiet end at dusk is the show's own picture of the day closing, not a custom."
+    "walk": "Drummers lead a group in red and black over the cards at a quick walk, and people by the way clap or step on the spot to the beat. On the afternoon of the Mi-Carême, groups in red and black parade behind their drums. The sources named here speak only of drums and the two colours: the small size of the drums, the shaker, the conch shell being blown, the quick step and the order of the walkers are how the show draws it.",
+    "passing": "The group passes on once, the people by the way wave and go home, and one last drum comes by alone, slows and fades out. After that the street stays quiet for the rest of the dusk: a lamp is lit, and now and then someone walks home past it. This end of the day is the show's own picture, not a custom."
   },
   "weather": {
-    "rain": "In rain the walkers and the people by the way each hold an umbrella and step instead of clapping; the drums, the shaker and the conch go on.",
+    "rain": "In rain everyone with a free hand holds an umbrella, and the people by the way step on the spot instead of clapping; the drums, the shaker and the conch go on.",
     "storm": "In a storm everyone hurries, under umbrellas where a hand is free.",
     "snow": "In snow there is snow on heads and footprints in the caps.",
     "fog": "In fog the group and the people by the way carry a soft glow.",
     "exceptional": "In exceptional weather the group hurries through.",
-    "freezing": "When it is freezing you can see breath, and the group walks on at its quick step.",
-    "hot": "When it is hot everyone wears dark glasses."
+    "freezing": "When it is freezing you can see the breath of those who walk by, and the group keeps its quick step.",
+    "hot": "When it is hot a drop of sweat falls now and then from the brow of those who walk by."
   },
   "sources": [
     { "publisher": "RCI Guadeloupe", "title": "La célébration de la mi-carême, une spécificité guadeloupéenne", "url": "https://rci.fm/guadeloupe/infos/Societe/La-celebration-de-la-mi-careme-une-specificite-guadeloupeenne" },

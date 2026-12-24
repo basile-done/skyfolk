@@ -1,12 +1,12 @@
 Afternoon: drummers in front, shaker and conch, the group in red and black, onlookers clapping; from the second pass on another order | mi-careme-fr:day,sunny,afternoon,mild,26
 Afternoon, partly cloudy: the group further along its way | mi-careme-fr:day,partlycloudy,afternoon,25
-Dusk: the group passes on, onlookers wave and leave, the lamp lit, the last drum | mi-careme-fr:day,clear-night,dusk,24
+Dusk: the group passes on once, onlookers wave and leave, the last drum comes alone and fades; then the lamp and someone walking home | mi-careme-fr:day,clear-night,dusk,24
 Afternoon, rain: umbrellas held in a hand, nobody claps with one, drums without | mi-careme-fr:day,rainy,afternoon,22
 Dusk, rain: the lamp and the umbrellas | mi-careme-fr:day,rainy,dusk,21
 Afternoon, storm: a hurried walk | mi-careme-fr:day,lightning-rainy,afternoon,20
-Afternoon, windy: the conch's call blown downwind | mi-careme-fr:day,windy,afternoon,24
+Afternoon, windy: the conch's notes carried further | mi-careme-fr:day,windy,afternoon,24
 Afternoon, fog: a glow on everyone | mi-careme-fr:day,fog,afternoon,18
 Afternoon, snow: snow on heads, footprints | mi-careme-fr:day,snowy,afternoon,freezing,-3
-Afternoon, hot: dark glasses | mi-careme-fr:day,sunny,afternoon,hot,34
+Afternoon, hot: a drop of sweat off the brow, bare faces | mi-careme-fr:day,sunny,afternoon,hot,34
 Afternoon, freezing and clear: breath, everyone steady on their feet | mi-careme-fr:day,sunny,afternoon,freezing,-6
 Dusk, fog: lamp and glow | mi-careme-fr:day,fog,dusk,16
