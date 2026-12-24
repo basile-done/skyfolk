@@ -1,7 +1,7 @@
 // Calennig: 1 January alone (2027 to 2031 and the days around), dawn and
 // morning only, the scene of every time of day, the morning's turns (two
 // calls, then home), the gift, the weather's plan, and the art: the calennig
-// (a round red apple, hazelnuts proud of it, an upright green sprig, three
+// (a round red apple about the size of a child's head, hazelnuts proud of it, an upright green sprig, three
 // splayed sticks), the bread and cheese the same way round in every hand, every face
 // the project's one face, four walk frames, a door the figures fit through.
 import { test, describe } from "node:test";
@@ -53,12 +53,18 @@ describe("the story", () => {
   test("the gift: bread and cheese, then a coin, and so on", () => {
     assert.deepEqual([0, 1, 2, 3].map((calls) => I.plan(ctx(), { calls }).gift), ["bread", "coin", "bread", "coin"]);
   });
+  test("the food goes on to the second door and home, never to the first; it and the look back at dawn get room", () => {
+    assert.deepEqual([0, 1, 2].map((since) => I.plan(ctx(), { since }).laden), [false, true, true]);
+    assert.equal(I.plan(ctx({ phase: "dawn" }), { since: 1 }).laden, false);
+    for (const p of [I.plan(ctx(), { since: 1 }), I.plan(ctx({ phase: "dawn" }))]) assert.equal(p.gaps[1], p.gaps[0]);
+    assert.ok(I.plan(ctx()).gaps[1] < I.plan(ctx()).gaps[0]);
+  });
   test("the weather: a shorter song in rain and wild weather, a quick step in wild weather, more room under umbrellas, a stirring sprig in wind", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) {
       const p = I.plan(ctx({ family, condition })), wild = family === "storm" || family === "exceptional", wet = family === "rain" || family === "storm";
       assert.equal(p.hurry, wild, family);
       assert.equal(p.song < I.plan(ctx()).song, wild || wet, family);
-      assert.deepEqual(p.gaps, I.gapsOf(wet), family);
+      assert.deepEqual(p.gaps, I.gapsOf(wet, false), family);
       assert.equal(p.snow, family === "snow", family);
       assert.equal(p.lit, family === "fog", family);
     }
@@ -69,17 +75,19 @@ describe("the story", () => {
 });
 
 describe("the calennig", () => {
-  const SPRIG = 6, BODY = 11, STICKS = 4;
+  const SPRIG = 5, BODY = 8, STICKS = 3;
   const xs = (row, set) => [...row].map((c, x) => (set.includes(c) ? x : -1)).filter((x) => x >= 0);
   test("a round red apple with a dip at its stalk, on three sticks that stand apart", () => {
     for (const f of I.CALENNIG) {
       assert.equal(f.length, SPRIG + BODY + STICKS);
       const apple = f.slice(SPRIG, SPRIG + BODY), wide = apple.map((r) => { const x = xs(r, "rdp"); return x.at(-1) - x[0] + 1; });
-      assert.ok(Math.max(...wide) >= 12 && Math.max(...wide) <= BODY + 3, `about as wide as high: ${wide}`);
-      assert.ok(wide[0] < wide[3] && wide.at(-1) < wide[5], `narrower at both ends: ${wide}`);
+      assert.ok(Math.max(...wide) >= BODY && Math.max(...wide) <= BODY + 3, `about as wide as high: ${wide}`);
+      const head = I.BODY.bearer[I.FR.stand].slice(0, 8);
+      assert.ok(BODY <= head.length && Math.max(...wide) <= 10, "about the size of a child's head");
+      assert.ok(wide[0] < Math.max(...wide) && wide.at(-1) < Math.max(...wide), `narrower at both ends: ${wide}`);
       assert.match(apple[0], /r\.*a\.*r/, "the stalk stands in a dip");
       assert.ok(apple.join("").includes("pp"), "a shine");
-      // three separate runs on every row but the first under the apple, the outer two splaying outward
+      // three separate runs on every row under the apple, the outer two splaying outward
       const sticks = f.slice(-STICKS);
       for (const row of sticks) assert.equal(row.match(/l+/g).length, 3, row);
       assert.ok(xs(sticks.at(-1), "l")[0] < xs(sticks[0], "l")[0] && xs(sticks.at(-1), "l").at(-1) > xs(sticks[0], "l").at(-1), "splayed");
@@ -87,15 +95,15 @@ describe("the calennig", () => {
   });
   test("a few round hazelnuts, two of them past the apple's outline", () => {
     const apple = I.CALENNIG[0].slice(SPRIG, SPRIG + BODY);
-    // each nut has one shaded foot row: count the nuts by their pale tops
-    assert.equal(apple.join("|").match(/fjj/g).length, 3);
-    const past = (row, side) => { const nut = xs(row, "fjN"), red = xs(row, "rdp"); return nut.length && red.length && (side < 0 ? nut[0] < red[0] - 1 : nut.at(-1) > red.at(-1) + 1); };
+    // count the nuts by their pale tops
+    assert.equal(apple.join("|").match(/fj/g).length, 3);
+    const past = (row, side) => { const nut = xs(row, "fjN"), red = xs(row, "rdp"); return nut.length && red.length && (side < 0 ? nut[0] < red[0] - 1 : nut.at(-1) > red.at(-1)); };
     assert.ok(apple.some((r) => past(r, -1)) && apple.some((r) => past(r, 1)), "they stand out on both sides");
   });
   test("the sprig is thin and upright, clear of the apple on a stalk", () => {
     for (const f of I.CALENNIG) {
       const green = f.map((r) => xs(r, "eg")), rows = green.filter((x) => x.length), all = green.flat();
-      assert.ok(rows.length >= 5, "tall");
+      assert.ok(rows.length >= 4, "tall");
       assert.ok(Math.max(...all) - Math.min(...all) + 1 <= rows.length, "no wider than it is high");
       assert.equal(green.slice(SPRIG - 1).flat().length, 0, "no leaves on the fruit");
     }
@@ -108,10 +116,10 @@ describe("the calennig", () => {
 });
 
 describe("the figures and the house", () => {
-  test("every child has four walk frames, a stand, a song, a reach, a jump and two steps with the hands full", () => {
-    assert.deepEqual(I.FR, { stand: 4, sing: 5, reach: 6, jump: 7, carry: 8 });
+  test("every child has four walk frames, a stand, a song, a reach, a jump, two steps and a song with the hands full", () => {
+    assert.deepEqual(I.FR, { stand: 4, sing: 5, reach: 6, jump: 7, carry: 8, singLaden: 10 });
     for (const [n, frames] of Object.entries(I.BODY)) {
-      assert.equal(frames.length, 10, n);
+      assert.equal(frames.length, 11, n);
       assert.equal(new Set(frames.slice(0, 4).map((f) => f.join("|"))).size, 4, `${n}: four walk frames that differ`);
     }
     for (const frames of Object.values(I.ADULT)) { assert.equal(frames.length, 4); assert.notDeepEqual(frames[2], frames[3], "the waving hand moves"); }
@@ -123,7 +131,7 @@ describe("the figures and the house", () => {
   });
   test("a singing mouth is inside the face", () => {
     for (const [n, frames] of Object.entries(I.BODY)) {
-      assert.equal(frames[I.FR.sing][6].slice(5, 10), "ssMMs", n);
+      for (const f of [I.FR.sing, I.FR.singLaden]) assert.equal(frames[f][6].slice(5, 10), "ssMMs", n);
       assert.equal(frames[I.FR.stand][6].slice(5, 10), "sssss", n);
     }
   });

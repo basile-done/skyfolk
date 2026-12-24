@@ -13,7 +13,8 @@
 //           she goes in and the door shuts while they are still on their way
 //   round   morning: a call at a door (song, door, gift, wave, on they go);
 //           after two calls the next sequence is the walk home and in at
-//           their own door (stepOf(), from what the date has seen)
+//           their own door (stepOf(), from what the date has seen); then the
+//           round starts again. The card cannot tell late morning from early.
 // The house stands only while there is something to do at it: it goes as the
 // children walk away from it, and with them when a scroll ends the scene.
 //
@@ -41,33 +42,33 @@ const CG_PAL = {
   z: "#b9b6ae", // grey hair
 };
 
-// The calennig, 17 x 21: a round red apple with a dip at its stalk and a shine,
-// three round hazelnuts standing out from it (two past its outline), an upright
-// sprig, and three wooden sticks splayed like a tripod. Frame 1: the sprig leans.
+// The calennig, 11 x 16, its apple about the size of a child's head: red, with
+// the stalk in a dip and a shine, three hazelnuts (two past its outline), an
+// upright sprig, and three wooden sticks splayed like a tripod. Frame 1: the sprig leans.
 const APPLE = [
-  "....rrr.a.rrr....", "...rrrrdadrrrr...", "..rrppprdrrrrrfj.", "..rrpprrrrrrrfjjN", "..rrprrrrrrrrjjjN",
-  ".fjrrrrrrrrrrrNN.", "fjjNdrrrfjrrrrd..", "jjjNdrrfjjNdrdd..", ".NNdrrrjjjNddd...", "....rrrrNNddd....",
-  ".....rrr.ddd.....", "....l...l...l....", "...ll...l...ll...", "..ll....l....ll..", ".ll.....l.....ll.",
+  "..rr.a.rr..", ".rppradrfj.", ".rprrrrrjjN", ".rrrrrrrNN.", "fjrrrrrrrd.", "jjNrrfjrdd.", ".NNrrjjNd..", "...rrrNd...",
+  "..l..l..l..", ".l...l...l.", "l....l....l",
 ];
 const SPRIGS = [
-  ["........g........", ".......gg........", "........eg.......", "........egg......", ".......ge........", "........a........"],
-  [".........g.......", "........gg.......", ".........eg......", "........eggg.....", ".......ge........", "........a........"],
+  [".....g.....", "....gg.....", ".....egg...", ".....e.....", ".....a....."],
+  ["......g....", ".....gg....", "......egg..", ".....e.....", ".....a....."],
 ];
 const CALENNIG = SPRIGS.map((s) => [...s, ...APPLE]);
 
 // The children, 14 x 16, facing right: a woolly hat (A, its brim B), hair (K),
 // the project's one face, a scarf (S), a coat (C). Frames: walk 0-3, stand 4,
-// sing 5, reach 6 (the hand out), jump 7, walking with the hand out 8 and 9. The bearer's arm is always forward
-// under the apple; 5 lifts it.
-const FR = { stand: 4, sing: 5, reach: 6, jump: 7, carry: 8 };
+// sing 5, reach 6 (the hand out), jump 7, walking with the hand out 8 and 9,
+// singing with it out 10. The bearer's arm is always forward under the apple;
+// 5 lifts it.
+const FR = { stand: 4, sing: 5, reach: 6, jump: 7, carry: 8, singLaden: 10 };
 const LEGS = [
   ["....qq.qq.....", "...qq...qq....", "..kkk...kkk..."], [".....qqqq.....", ".....qqqq.....", ".....kkkkk...."],
   ["....qq..qq....", "....qq...qq...", "...kkk...kkk.."], [".....qqqq.....", ".....qq.qq....", ".....kkkkk...."],
   [".....qq.qq....", ".....qq.qq....", ".....kkk.kkk.."], [".....qq.qq....", ".....qq.qq....", ".....kkk.kkk.."],
   [".....qq.qq....", ".....qq.qq....", ".....kkk.kkk.."], ["...qq.....qq..", "..qq.......qq.", "..kk.......kk."],
 ];
-LEGS.push(LEGS[0], LEGS[1]);
-const REACHES = [FR.reach, FR.carry, FR.carry + 1];
+LEGS.push(LEGS[0], LEGS[1], LEGS[4]);
+const REACHES = [FR.reach, FR.carry, FR.carry + 1, FR.singLaden];
 const KIDS = {
   taker: { A: "e", B: "g", K: "a", S: "r", C: "y" }, // takes the gift
   bearer: { A: "u", B: "v", K: "b", S: "y", C: "u" }, // carries the calennig
@@ -78,10 +79,10 @@ function kidFrame(k, name, f) {
   H(6, 7, 0, k.B); H(5, 8, 1, k.A); H(4, 9, 2, k.A); H(4, 9, 3, k.B);
   for (let y = 4; y <= 6; y++) { P(4, y, k.K); H(5, 9, y, "s"); }
   H(6, 8, 7, "s"); P(8, 5, "k");
-  if (f === FR.sing) { P(7, 6, "M"); P(8, 6, "M"); }
+  if (f === FR.sing || f === FR.singLaden) { P(7, 6, "M"); P(8, 6, "M"); }
   H(5, 9, 8, k.S); P(4, 9, k.S);
   for (let y = 9; y <= 12; y++) H(y < 11 ? 4 : 3, y < 11 ? 9 : 10, y, k.C);
-  const arm = name === "bearer" ? (f === FR.sing ? [[8, 9], [9, 9], [10, 9], [11, 8], [12, 8, "s"], [13, 8, "s"]] : [[8, 10], [9, 10], [10, 10], [11, 10], [12, 10, "s"], [13, 10, "s"]])
+  const arm = name === "bearer" ? (f === FR.sing ? [[8, 9], [9, 9], [10, 8], [11, 7], [12, 6, "s"], [13, 6, "s"]] : [[8, 10], [9, 10], [10, 10], [11, 10], [12, 10, "s"], [13, 10, "s"]])
     : REACHES.includes(f) ? [[8, 10], [9, 11], [10, 11], [11, 12], [12, 12, "s"], [13, 12, "s"]]
       : [[7, 10, "k"], [7, 11, "k"], [7, 12, "s"]];
   for (const [x, y, c] of arm) P(x, y, c || k.C);
@@ -175,13 +176,15 @@ const CALLS_A_ROUND = 2;
 const stepOf = (st = {}) => ((st.since || 0) >= CALLS_A_ROUND ? "home" : "call");
 const giftOf = (calls) => (calls % 2 ? "coin" : "bread");
 // The gaps between the children, centre to centre (px): taker-bearer (the
-// calennig is held into it) and bearer-singer; an umbrella needs more.
-const gapsOf = (wet) => (wet ? [62, 44] : [54, 38]);
+// calennig is held into it) and bearer-singer; an umbrella needs more, and so
+// does the second gap when something is held into it (wide: the calennig as
+// they look back at dawn, the bread and cheese the singer carries on).
+const gapsOf = (wet, wide) => { const g = wet ? 62 : 50; return [g, wide ? g : wet ? 44 : 38]; };
 function plan(ctx, st = {}) {
-  const f = ctx.family, wild = WILD(f), wet = f === "rain" || f === "storm", scene = sceneOf(ctx);
+  const f = ctx.family, wild = WILD(f), wet = f === "rain" || f === "storm", scene = sceneOf(ctx), laden = scene === "round" && (st.since || 0) > 0;
   return {
-    scene, step: scene === "round" ? stepOf(st) : scene, gift: giftOf(st.calls || 0),
-    song: wild ? 1600 : wet ? 2400 : 3600, hurry: wild, wet, gaps: gapsOf(wet),
+    scene, step: scene === "round" ? stepOf(st) : scene, gift: giftOf(st.calls || 0), laden,
+    song: wild ? 1600 : wet ? 2400 : 3600, hurry: wild, wet, gaps: gapsOf(wet, laden || scene === "setout"),
     sway: windOf(ctx) >= 2, snow: f === "snow", lit: ctx.phase === "dawn" || f === "fog",
   };
 }
@@ -193,7 +196,7 @@ const DOOR_ID = "calennig-door"; // data-sf-decor
 const MIN_W = 240, INSET = 10, SINK = 2; // SINK: the house's foot below the card's top edge
 const HAND_GAP = 36; // the taker's centre to the grown-up's: what is handed over is between their hands
 const AT_HOME = 42; // the nearest child to the middle of their own door
-const CALENNIG_AT = [18, -18], CALENNIG_UP = [18, -24]; // the calennig's box on the bearer: walking, held up singing
+const CALENNIG_AT = [24, -8], CALENNIG_UP = [24, -16]; // the calennig's box on the bearer: walking, held up singing
 
 // What lies on the house: the lit window and lamp, the snow. In the house's own box, so it settles and is mirrored with it.
 function dressHouse(S, P, spot, flip) {
@@ -276,6 +279,8 @@ function kid(X, kind) {
 // The calennig held up (singing) or carried.
 const holdUp = (a, up) => { a.calennig.style.top = `${(up ? CALENNIG_UP : CALENNIG_AT)[1]}px`; };
 const folk = (X, kind) => X.C.actor(X.S[kind], NAMES[kind].name);
+// Standing, with the hands out under what they carry.
+const stand = (X, a, d) => X.C.pose(a, a.gift ? FR.reach : FR.stand, d);
 // A grown-up comes to the open door from the room behind it, or goes back in.
 async function fromDoor(X, a) {
   const { C, L, hc, d } = X;
@@ -298,7 +303,7 @@ async function arrive(X, spots) {
       if (!X.site.stage) await $(C.drop(a, L, from, d));
       else { C.place(a, L.x0, L.y, d); a.el.style.opacity = ""; }
       await $(C.walk(a, L, x));
-      C.pose(a, a.gift ? FR.reach : FR.stand, d);
+      stand(X, a, d);
       return true;
     });
   });
@@ -332,11 +337,11 @@ async function sing(X, kids, ms) {
   const { C, d } = X, n = Math.max(2, Math.round(ms / 400));
   holdUp(kids[1], true);
   for (let k = 0; k < n; k++) {
-    kids.forEach((a, i) => C.pose(a, (k + i) % 2 ? FR.stand : FR.sing, d));
+    kids.forEach((a, i) => ((k + i) % 2 ? stand(X, a, d) : C.pose(a, a.gift ? FR.singLaden : FR.sing, d)));
     if (k % 3 !== 2) note(X, kids[k % kids.length]);
     await $(C.wait(400));
   }
-  kids.forEach((a) => C.pose(a, FR.stand, d));
+  kids.forEach((a) => stand(X, a, d));
 }
 // What is handed over, in a grown-up's hand or the taker's (row: the hand's art row): the same
 // point when they stand HAND_GAP apart, the coin between their fingers, the food resting on
@@ -347,16 +352,19 @@ function give(a, S, kind, row) {
   if (kind === "bread") Object.assign(a, { gift: { box, sp }, carry: FR.carry });
   return box;
 }
+// The food from the last door, in the singer's hands for the rest of the round.
+const carryOn = (X, a) => { a.d = X.d; give(a, X.S, "bread", 12); };
 // A wave: the hand moves for ms.
 const wave = (X, a, ms) => $(X.C.hold([[a, [2, 3], -X.d]], ms, 260));
 
 // ---- the scenes
 // Morning: a call at a door.
 async function call(X) {
-  const { C, S, run, P, hc, d, D } = X;
+  const { C, S, P, hc, d, D } = X;
   const [taker, bearer, singer] = ["taker", "bearer", "singer"].map((k) => kid(X, k));
   const kids = [taker, bearer, singer], host = folk(X, (D.st.calls || 0) % 2 ? "taid" : "nain");
   const [g1, g2] = P.gaps, x = hc - d * HAND_GAP;
+  if (P.laden) carryOn(X, singer);
   await arrive(X, [[taker, x], [bearer, x - d * g1], [singer, x - d * (g1 + g2)]]);
   // the song at the shut door; it opens while they sing
   await sing(X, kids, P.song / 2);
@@ -387,7 +395,7 @@ async function call(X) {
 }
 // Dawn: out of their own door, a wave, and off.
 async function setOut(X) {
-  const { C, L, hc, d, P, D } = X;
+  const { C, L, hc, d, P } = X;
   const kids = ["taker", "bearer", "singer"].map((k) => kid(X, k)), [taker, bearer, singer] = kids;
   const mam = folk(X, "mam"), [g1, g2] = P.gaps, last = hc - d * AT_HOME;
   const spots = [last - d * (g1 + g2), last - d * g2, last];
@@ -399,7 +407,7 @@ async function setOut(X) {
     const a = kids[i];
     await $(throughDoor(C, a, hc, true, { d: -d, stand: FR.stand, step: 6 }));
     a.y = L.y;
-    walks.push(C.walk(a, L, spots[i]).then((ok) => { if (ok) C.pose(a, FR.stand, -d); return ok; }));
+    walks.push(C.walk(a, L, spots[i]).then((ok) => { if (ok) C.pose(a, FR.stand, d); return ok; })); // looking back at the door
     if (i < 2) await $(C.wait(((P.gaps[i] + 8) / a.speed) * 1000));
   }
   if (!(await Promise.all(walks)).every(Boolean)) throw STOP;
@@ -419,11 +427,10 @@ async function setOut(X) {
 }
 // The end of a round: home with what they were given, and in at their own door.
 async function home(X) {
-  const { C, S, L, hc, d, P, D } = X;
+  const { C, L, hc, d, P, D } = X;
   const kids = ["taker", "bearer", "singer"].map((k) => kid(X, k)), [taker, bearer, singer] = kids;
   const mam = folk(X, "mam"), [g1, g2] = P.gaps, x = hc - d * AT_HOME;
-  taker.d = d;
-  give(taker, S, "bread", 12);
+  carryOn(X, singer);
   await arrive(X, [[taker, x], [bearer, x - d * g1], [singer, x - d * (g1 + g2)]]);
   X.site.door(1);
   await fromDoor(X, mam);
@@ -455,7 +462,7 @@ async function play(run, ctx) {
   try {
     done = await castPass(run, { legs: [site.L], speed: P.hurry ? 87 : 58, cycle: P.hurry ? 320 : 480, stand: FR.stand, jump: FR.jump }, async (C) => {
       run.onHalt.add(site.drop); // a scroll or a dialog: the house goes with its figures
-      await PLAYS[P.step]({ C, run, S, P, D, look, ctx, site, L: site.L, hc: site.hc, d: site.d });
+      await PLAYS[P.step]({ C, run, S, P, D, look, site, L: site.L, hc: site.hc, d: site.d });
     });
   } finally {
     run.onHalt.delete(site.drop);
