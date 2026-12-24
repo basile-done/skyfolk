@@ -6,7 +6,7 @@
 //                and the player nods.
 //   dawn         the same rack; a second player tries a few notes.
 //   morning,     the procession over one card: the rack with its two players
-//   afternoon    and a pusher, an iron (and on the Monday a cowbell), then
+//   afternoon    and a pusher, an iron (and on the Monday a cowbell beside it), then
 //                children (Sunday) or T-shirt dancers (Monday); onlookers
 //                stand on another card.
 //   dusk         the last pass of the rack.
@@ -106,10 +106,19 @@ function restFrame(f) {
   put(g, rackFrame(0, false, f > 1), 14, 0);
   for (let y = 18; y <= 23; y++) hl(g, 0, 8, y, y === 18 || y === 23 ? "a" : "L");
   put(g, nodding ? [...SITTER.slice(0, 6).map((r) => "." + r.slice(0, 11)), ...SITTER.slice(6)] : SITTER, 0, 5 + nodding);
-  put(g, [".TT", ".TT", ".TT", ".TT", ".kkk"], 8, 19);
+  put(g, [".NN", ".NN", ".NN", ".NN", ".kkk"], 8, 19); // the shins, in the thighs' navy
   return out(g);
 }
 const REST = [0, 1, 2, 3].map(restFrame);
+// Dark glasses for the players on the rack and the seated player: one
+// line over the eyes of each face, [row, from, to] per frame.
+const glassesOn = (frames, lines) => frames.map((f, i) => {
+  const g = grid(f[0].length + 2, f.length + 2);
+  for (const [y, x0, x1] of lines(i)) hl(g, x0 + 1, x1 + 1, y + 1, "k");
+  return out(g);
+});
+const RACK_SHADES = glassesOn(RACK, () => [[3, 6, 10], [3, 21, 25]]);
+const REST_SHADES = glassesOn(REST, (f) => (f % 2 ? [[9, 5, 9]] : [[8, 4, 8]]));
 
 const IRON = [[".III.", "IT.TI", "I...I", "IT.TI", ".III."]];
 const BELL = [[".kk..", ".YY..", "YYYY.", "YYYY.", "YYYYY"]];
@@ -129,6 +138,7 @@ const KIDS = [{ H: "k", J: "D", T: "Q" }, { H: "a", J: "Y", T: "F" }, { H: "k", 
 const PLAIN_KID = { H: "a", J: "A", T: "N" };
 const ART = {
   rack: A(RACK), rackSnow: strip(snowTop(RACK, { maxRow: 12 })), rest: A(REST), restSnow: strip(snowTop(REST, { maxRow: 12 })),
+  rackShades: strip(RACK_SHADES), restShades: strip(REST_SHADES),
   adultSnow: strip(snowTop(ADULT, { rel: true })), adultShades: strip(shadesOn(ADULT, shadesAt([]))),
   pusherSnow: strip(snowTop(PUSHER, { rel: true })), pusherShades: strip(shadesOn(PUSHER, shadesAt([]))),
   kidSnow: strip(snowTop(kid("none"), { rel: true })), kidShades: strip(shadesOn(kid("none"), shadesAt([]))),
@@ -156,7 +166,7 @@ function unitsOf(scene, phone, family) {
   const some = (kind, n) => Array.from({ length: n }, () => [kind]);
   if (scene === "kids-band") return [front, ["iron"], ...some("kid", (phone ? 2 : 3) - fewer)];
   if (scene === "kids-last") return [front, ["grown", "child"]];
-  if (scene === "tee-band") return [front, ["iron"], ...(phone ? [] : [["bell"]]), ...some("tee", (phone ? 2 : 3) - fewer)];
+  if (scene === "tee-band") return [front, ["iron", "bell"], ...some("tee", (phone ? 2 : 3) - fewer)];
   if (scene === "last-rack") return [front, ["tee"]];
   return [];
 }
@@ -220,10 +230,14 @@ const restSide = (box) => (box.card.left + box.card.width - (box.x + box.w) >= b
 function restHtml(box) {
   const S = sprites(), look = LOOKS.of(box.ctx), f = (box.data.covered ? 2 : 0) + box.data.nod, flip = restSide(box) < 0, y = box.h - S.rest.h;
   const sitter = flip ? S.rest.w - 14 : 14;
+  // the hand on the side away from the pans (art column 2, 7 px in with the
+  // ring); the umbrella's shaft (19 px in) ends in it, beside the head
+  const hand = flip ? S.rest.w - 7 : 7;
   let html = look.glow ? glowHtml(44, sitter, y + 22) : "";
   html += frameHtml(S.rest, f, 0, y, { flip, attrs: `data-rest="${box.data.covered ? "covered" : "open"}"` });
   if (look.acc === "snow") html += frameHtml(S.restSnow, f, 0, y, { flip });
-  if (look.acc === "umbrella") html += imgHtml(sharedArt().umbrella, sitter - 18, y - 2, { attrs: "data-umbrella" });
+  if (look.acc === "shades") html += frameHtml(S.restShades, f, 0, y, { flip });
+  if (look.acc === "umbrella") html += imgHtml(sharedArt().umbrella, hand - 19, y - 2, { attrs: "data-umbrella" });
   box.el.innerHTML = html;
 }
 const lookKey = (ctx) => `${ctx.family}|${ctx.band}|${ctx.phase}`;
@@ -252,12 +266,13 @@ const WATCHED = { name: "pusher" };
 // kind → { a, kind }; n: its place in the cast (skin and clothes).
 function figure(X, C, kind, n) {
   const { run, S, P, look } = X, skin = n % 3, rack = kind === "rack", small = kind === "kid" || kind === "child";
-  const sheet = rack ? "rack" : kind === "kid" ? `kid${n % 3}${plumeOf(P.wind)}${skin}` : kind === "child" ? `child${skin}`
+  const wet = look.acc === "umbrella"; // under an umbrella the feathers droop, whatever the wind
+  const sheet = rack ? "rack" : kind === "kid" ? `kid${n % 3}${wet ? "droop" : plumeOf(P.wind)}${skin}` : kind === "child" ? `child${skin}`
     : kind === "tee" ? `${X.tee}${skin}` : kind === "grown" ? `grown${"ABC"[n % 3]}${skin}` : kind === "iron" || kind === "bell" ? `drummer${kind === "iron" ? skin : (skin + 1) % 3}`
       : `${kind}${kind === "pusher" ? (skin + 1) % 3 : skin}`;
   const free = small || kind === "tee" || kind === "grown"; // a hand for an umbrella
   const snow = rack ? S.rackSnow : small ? S.kidSnow : kind === "pusher" ? S.pusherSnow : S.adultSnow;
-  const shades = rack ? null : small ? S.kidShades : kind === "pusher" ? S.pusherShades : S.adultShades;
+  const shades = rack ? S.rackShades : small ? S.kidShades : kind === "pusher" ? S.pusherShades : S.adultShades;
   const a = C.actor(S[sheet], kind === WATCHED.name ? WATCHED.name : kind, {
     n: rack || kind === "pusher" || small ? 2 : 4,
     dress: (el) => {
@@ -268,13 +283,12 @@ function figure(X, C, kind, n) {
       if (kind === "drummer") wearFrame(el, S.waist, 8, 18, "pan");
     },
   });
-  const wet = look.acc === "umbrella";
   if (kind === "iron" || kind === "bell") { a.carry = PLAY; a.cycle = 1400; }
   if (kind === "tee" && !wet) { a.carry = DANCE; a.cycle = X.lively ? 1200 : 1800; }
   if (kind === "kid" && !wet) { a.carry = 2; a.cycle = 1400; }
   if (rack) a.cycle = 600;
   // in the wind the feathers lean one way and back
-  if (kind === "kid" && P.wind >= 2) {
+  if (kind === "kid" && P.wind >= 2 && !wet) {
     let lean = true;
     const flip = () => { if (run.dead || !a.el.isConnected) return; lean = !lean; C.swap(a, S[`kid${n % 3}${lean ? "lean" : "up"}${skin}`]); run.later(700, flip); };
     run.later(700, flip);
@@ -291,10 +305,19 @@ function notesFrom(X, C, el, at, on) {
     }
   })();
 }
-const fade = (C, a, from, to) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: from }, { ...C.at(a, a.x, a.y), opacity: to }], 450);
+const FADE = 450;
+const fade = (C, a, from, to) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: from }, { ...C.at(a, a.x, a.y), opacity: to }], FADE);
+// The procession's spacing. A unit fades in while it already walks and out
+// over the last FADE ms of its walk, so all keep one speed and one gap:
+// the next unit starts once its own width plus GAP is clear behind the one
+// in front. → the ms from one unit's start to the next's.
+const GAP = 8;
+const nextAfter = (w, v) => ((w + GAP) / v) * 1000;
 
 // ---- the procession: every unit fades in at the start of the stretch,
-// walks it and fades out at its end, one behind the other at one speed.
+// walks it and fades out at its end, one behind the other at one speed,
+// GAP px apart (on a card of 384 px the rack and the last dancers are in
+// view together for some seconds).
 async function procession(X, leg, from, to, units, side) {
   const { run, P, look } = X, len = to - from, v = Math.min(110, Math.max(40, len / 12)) * (look.hurry ? LOOKS.HURRY : 1);
   const legs = leg.c ? [leg] : null;
@@ -313,21 +336,24 @@ async function procession(X, leg, from, to, units, side) {
     for (const u of cast) for (const m of u.members) m.a.el.style.opacity = "0";
     const d = side, start = d > 0 ? from : to, end = d > 0 ? to : from;
     let after = 0;
-    const go = cast.map((u) => {
+    const go = cast.map((u, i) => {
+      if (i) after += nextAfter(u.w, v);
       const delay = after;
-      after += ((u.w + 6) / v) * 1000 + 700;
       return (async () => {
         if (!(await C.wait(delay))) return false;
         const lead0 = start + d * u.w;
         const done = await Promise.all(u.members.map(async (m) => {
           const a = m.a;
           C.place(a, lead0 - d * m.off, leg.y, d);
-          C.pose(a, -1, d);
-          if (!(await fade(C, a, 0, 1))) return false;
-          a.el.style.opacity = "1";
-          if (m.kind === "rack") notesFrom(X, C, a.el, [a.w / 2, 20], () => a.el.style.opacity !== "0");
-          if (!(await C.walk(a, m.kind === "rack" ? null : legs && leg, end - d * m.off, v))) return false;
-          if (!(await fade(C, a, 1, 0))) return false;
+          const ms = ((len - u.w) / v) * 1000;
+          // the fades go with the walk (opacity only, beside its transform)
+          const shownIn = C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], Math.min(FADE, ms / 2)).then((ok) => {
+            if (ok && m.kind === "rack") notesFrom(X, C, a.el, [a.w / 2, 20], () => a.el.style.opacity !== "0");
+            return ok;
+          });
+          const gone = C.wait(Math.max(ms / 2, ms - FADE)).then((ok) => ok && C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], Math.min(FADE, ms / 2)));
+          const walked = await C.walk(a, m.kind === "rack" ? null : legs && leg, end - d * m.off, v);
+          if (!(await shownIn) || !walked || !(await gone)) return false;
           a.el.style.opacity = "0";
           return true;
         }));
@@ -398,14 +424,12 @@ async function quiet(X, cards) {
     p.el.style.opacity = "1";
     await $(C.walk(p, leg, near));
     if (P.scene === "tune") {
-      let playing = true;
       C.cycle(p, PLAY, 2, 800, towards);
-      const g = () => { const q = firstBox(d); return q && d.g; };
-      for (let k = 0; k < 5 && playing; k++) {
-        if (g()) { const q = firstBox(d); rise(run, d.g, S.note, q.x + (restSide(q) > 0 ? q.w * 0.6 : q.w * 0.4), q.y + 26, { up: 16, ms: 1500 }); }
+      for (let k = 0; k < 5; k++) {
+        const q = firstBox(d);
+        if (q && d.g) { rise(run, d.g, S.note, q.x + (restSide(q) > 0 ? q.w * 0.6 : q.w * 0.4), q.y + 26, { up: 16, ms: 1500 }); }
         await $(C.wait(800));
       }
-      playing = false;
       C.pose(p, STAND, towards);
       await $(C.wait(700));
     } else {
@@ -454,5 +478,5 @@ defineSeason({
     actor: { name: "the pusher of the rack", select: '[data-sf-actor="pusher"]' },
     decor: { name: "the onlookers", id: "nhc-kerb", min: 1 },
   },
-  internals: { ART, NH_PAL, ADULT, PUSHER, RACK, REST, SCENES, MOVING, sprites, plan, sceneOf, unitsOf, kerbOf, freeStretch, plumeOf, KIDS },
+  internals: { ART, NH_PAL, ADULT, PUSHER, RACK, REST, SCENES, MOVING, sprites, plan, sceneOf, unitsOf, kerbOf, freeStretch, plumeOf, KIDS, GAP, nextAfter },
 });

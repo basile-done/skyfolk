@@ -1,6 +1,6 @@
 {
   "id": "notting-hill-carnival-gb",
-  "summary": "Notting Hill Carnival is the street carnival of London's Caribbean community, on the Sunday and Monday of the August bank holiday weekend. Steel bands and dancers in bright costumes parade through west London. It grew from an indoor carnival and a street festival of the mid 1960s.",
+  "summary": "Notting Hill Carnival is the street carnival of London's Caribbean community, on the Sunday and Monday of the August bank holiday weekend. Steel bands and dancers in bright costumes parade through west London. It grew from an earlier indoor carnival and from a street festival of the mid 1960s.",
   "days": [
     { "match": { "part": "day", "day": 0 }, "title": "Carnival Sunday, the children's and family day",
       "phases": { "small": "rest-early", "dawn": "tune", "morning": "kids-band", "afternoon": "kids-band", "dusk": "kids-last", "night": "rest-night" } },

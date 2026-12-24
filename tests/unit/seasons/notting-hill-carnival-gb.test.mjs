@@ -61,7 +61,20 @@ describe("the story", () => {
     assert.ok(!kinds(0).includes("tee"));
     assert.equal(kinds(1).filter((k) => k === "tee").length, 3);
     assert.ok(kinds(1).includes("iron") && kinds(1).includes("bell") && !kinds(1).includes("kid"));
-    assert.ok(!kinds(1, true).includes("bell"));
+    assert.ok(kinds(1, true).includes("bell"));
+    assert.deepEqual(I.unitsOf("tee-band", false, "clear")[1], ["iron", "bell"]);
+  });
+  test("on a 384 px card the rack is still in view, with a second to spare, when the last of its band has come in", () => {
+    // the stretch is the card less 6 px each end; widths as drawn (scale 2, the ring)
+    const width = (kind) => ((kind === "rack" ? I.RACK : kind === "kid" || kind === "child" ? I.ART.kid0up0.frames : I.ADULT)[0][0].length + 2) * 2;
+    const len = 372, v = 40;
+    for (const scene of I.MOVING) for (const phone of [false, true]) {
+      const ws = I.unitsOf(scene, phone, "clear").map((u) => u.reduce((w, k) => w + width(k), 0));
+      const lastIn = ws.slice(1).reduce((t, w) => t + I.nextAfter(w, v), 0) + 450;
+      const rackGone = ((len - ws[0]) / v) * 1000 - 450;
+      assert.ok(rackGone - lastIn >= 1000, `${scene}${phone ? " phone" : ""}: last in at ${lastIn}, rack going at ${rackGone}`);
+      assert.ok(ws.reduce((a, b) => a + b) + I.GAP * (ws.length - 1) <= 300, `${scene}: ${ws}`);
+    }
   });
   test("every procession starts with the rack and its pusher", () => {
     for (const scene of I.MOVING) assert.deepEqual(I.unitsOf(scene, false, "clear")[0], ["rack", "pusher"], scene);
