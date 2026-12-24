@@ -1,6 +1,6 @@
 // Halloween in Scotland on the mock dashboard: the turn at the door (performed
 // before anything is given), the turnip lantern, what stands and plays by day,
-// the small hours with no child, the weather, and no cards.
+// the small hours with no child, the weather, and no cards (dusk and dawn).
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -81,4 +81,16 @@ describe("Halloween (Scotland)", () => {
     const x = await p.evaluate(() => __guisers.map((n) => __rect(__seen(n)[0]).left).sort((a, b) => a - b));
     assert.ok(x[1] - x[0] >= 20 && x[2] - x[1] >= 20, String(x));
   }, { mode: "window", cfg: cfg({ phase: "dusk" }), query: { tiles: 0 }, timeout: 90000 });
+
+  h.test("no cards at dawn: the apples go into the basin on the bottom edge, never at the doorstep", async (p) => {
+    await install(p);
+    await p.evaluate(() => {
+      window.__bad = 0;
+      const look = () => { if (__n('[data-sf-stage="hg-door"]')) __bad++; requestAnimationFrame(look); };
+      look();
+    });
+    await until(p, () => __n("[data-toss]") > 0 && __n('[data-sf-stage="hg-basin"]') > 0, null, 30000);
+    await until(p, () => __part("basin") >= 1, null, 10000);
+    assert.equal(await p.evaluate(() => __bad), 0);
+  }, { mode: "window", cfg: cfg({ phase: "dawn", rising: true }), query: { tiles: 0 }, timeout: 90000 });
 });

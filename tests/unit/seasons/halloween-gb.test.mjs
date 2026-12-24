@@ -40,15 +40,16 @@ describe("the day, hour by hour", () => {
     assert.deepEqual(I.SCENES.slice(4), ["guising", "guisingLate"]);
   });
   test("what stands never falls from one hour to the next: turnip, apples, scones", () => {
-    for (const st of [{}, { filled: true }, { hung: true }, { carved: true }, { bitten: 1 }, { bitten: 2 }]) {
+    for (const st of [{}, { apples: 1 }, { apples: 3 }, { hung: true }, { carved: true }, { bitten: 1 }, { bitten: 2 }]) {
       const day = CELLS.map((_, ci) => I.plan(ctx(ci), st));
       for (const k of ["neep", "apples", "scone"]) for (let i = 1; i < 6; i++) assert.ok(day[i][k] >= day[i - 1][k], `${k} ${i} ${JSON.stringify(st)}`);
     }
     assert.deepEqual(CELLS.map((_, ci) => I.plan(ctx(ci)).neep), [0, 0, 1, 1, 3, 3]);
   });
-  test("what the date has seen stays: the face once cut, the apples once in, a bitten scone", () => {
+  test("what the date has seen stays: the face once cut, each apple once in, a bitten scone", () => {
     assert.equal(I.plan(ctx(3), { carved: true }).neep, 2);
-    assert.equal(I.plan(ctx(1), { filled: true }).apples, 3);
+    for (const n of [1, 2, 3]) assert.equal(I.plan(ctx(1), { apples: n }).apples, n, `${n} apples seen at dawn`);
+    assert.equal(I.plan(ctx(1)).apples, 0);
     assert.equal(I.plan(ctx(3), { bitten: 2 }).scone, 3);
     assert.equal(I.plan(ctx(3), { bitten: 1 }).scone, 2);
   });
@@ -71,6 +72,13 @@ describe("stations and places", () => {
     assert.deepEqual([0, 1].map((t) => I.standing(noon, 2, t)), [["door", "basin"], ["door", "scones"]]);
     assert.equal(I.standing(noon, 0, 1).length, 1);
   });
+  test("before the morning the scene's own station stands on one card or none: the doorstep in the small hours, the basin at dawn", () => {
+    for (const n of [0, 1]) for (let t = 0; t < 4; t++) {
+      assert.deepEqual(I.standing(I.plan(ctx(0)), n, t), ["door"], `small hours, ${n} cards, turn ${t}`);
+      assert.deepEqual(I.standing(I.plan(ctx(1)), n, t), ["basin"], `dawn, ${n} cards, turn ${t}`);
+    }
+    assert.deepEqual(I.standing(I.plan(ctx(1)), 2, 1), ["door", "basin"]);
+  });
   test("at the left end, the middle and the right end of a card the figures stand on the side with room, apart, off the station and on the card", () => {
     const l = 100;
     for (const kind of ["door", "basin", "scones"]) {
@@ -78,7 +86,7 @@ describe("stations and places", () => {
       const w = I.BOX[kind].w, r = l + w + 2 * I.NEED[kind] + 12;
       for (const x of [l + 6, Math.round((l + r - w) / 2), r - 6 - w]) {
         const s = I.sideOf(x, w, l, r), n = kind === "door" ? 3 : 1;
-        const at = I.places(x, w, s, n, kind === "door" ? { first: 22, step: 34 } : {});
+        const at = I.places(x, w, s, n, kind === "door" ? I.DOOR_AT : {});
         for (const c of at) {
           assert.ok(c + 14 <= x || c - 14 >= x + w, `${kind} at ${x}: ${c} on the station`);
           assert.ok(c - 14 >= l && c + 14 <= r, `${kind} at ${x}: ${c} off the card`);

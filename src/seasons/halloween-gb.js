@@ -106,7 +106,7 @@ const snowOf = (frames) => snowTop(frames, { rel: true, maxRow: 2 });
 function neepFrame(k) {
   const g = grid(16, 16), [P, H, V] = pen(g);
   const rows = [[4, 11], [2, 13], [1, 14], [1, 14], [0, 15], [0, 15], [0, 15], [0, 15], [1, 14], [1, 14], [2, 13], [4, 11]];
-  rows.forEach(([a, b], i) => H(a, b, i + 2, i < 3 ? "m" : k === 3 ? "T" : "t"));
+  rows.forEach(([a, b], i) => H(a, b, i + 2, i < 3 ? "m" : "t")); // lit, the body stays pale; only the cuts are dark
   for (const [x, y] of [[3, 6], [12, 7], [5, 11], [11, 12], [2, 9], [13, 10], [8, 5]]) P(x, y, "T");
   if (k === 0) { H(6, 9, 1, "m"); V(7, 0, 1, "e"); P(9, 0, "e"); H(7, 8, 14, "T"); P(8, 15, "T"); }
   else { H(4, 11, 2, "K"); H(5, 10, 3, "K"); }
@@ -210,12 +210,12 @@ const PARTS = { lead: { days: 0 }, after: { days: 0 } }; // the day only
 const SCENES = ["rise", "fill", "ready", "games", "guising", "guisingLate"]; // by cell(ctx): small hours ... evening
 const FR = { jump: 4, stand: 5, turnA: 6, turnB: 7, rub: 8, blown: 9, bent: 6, dip: 7, apple: 8, out: 6, low: 7, yawn: 8 };
 // What stands at a time of day, raised by what the date has seen: neep 0
-// whole, 1 hollowed, 2 faced, 3 lit; apples in the basin; scones -1 (no frame
-// yet), 0 bare, 1 whole, 2 one bitten, 3 both bitten.
+// whole, 1 hollowed, 2 faced, 3 lit; apples in the basin (marked one by one as
+// each lands); scones -1 (no frame yet), 0 bare, 1 whole, 2 one bitten, 3 both bitten.
 function plan(ctx, st = {}) {
   const ci = cell(ctx);
   const neep = Math.max([0, 0, 1, 1, 3, 3][ci], st.carved ? 2 : 0);
-  const apples = Math.max([0, 0, 3, 3, 3, 3][ci], st.filled ? 3 : 0);
+  const apples = Math.max([0, 0, 3, 3, 3, 3][ci], Math.min(3, st.apples || 0));
   const scone = ci < 2 ? -1 : Math.max([0, 0, 0, 1, 2, 3][ci], st.bitten ? 1 + st.bitten : st.hung ? 1 : 0);
   return {
     scene: SCENES[ci], ci, neep, apples, scone,
@@ -227,9 +227,12 @@ function plan(ctx, st = {}) {
 // Which stations stand, on n cards (turn: the sequence's number): the
 // doorstep alone for the turn at the door, else one card each, taking turns
 // where there are fewer cards than stations. n 0: one, on the bottom edge.
+// Before the morning one station holds the scene (the small hours the
+// doorstep, dawn the basin), so on one card that one stands.
 function standing(p, n, turn) {
   const door = p.ci >= 4, list = p.stations, m = Math.max(1, n);
   if (m >= list.length) return list;
+  if (p.ci < 2) return [p.ci === 0 ? "door" : "basin"];
   if (door) return ["door", ...list.slice(1, m)];
   if (m === 1) return [list[turn % list.length]];
   return ["door", list[1 + (turn % (list.length - 1))]];
@@ -241,6 +244,7 @@ const SCONE_AT = [8, 41]; // the art columns of the two strings on the frame
 const BOX = { door: { w: 88, h: 60 }, basin: { w: 48, h: 24 }, scones: { w: 100, h: 56 } };
 const HALF = { child: 14, adult: 14 }, GAP = 6;
 // The room the figures of each station need beside it: the three guisers, or a child and a grown-up.
+const DOOR_AT = { first: 22, step: 34 }; // the three guisers' places beside the doorstep
 const NEED = { door: 8 + 28 + 2 * 34, basin: 4 + 2 * 28 + 10, scones: 4 + 28 };
 const narrowest = (k) => BOX[k].w + NEED[k] + 12;
 // The side of a box at x (w wide) on a card from l to r with more room.
@@ -266,7 +270,8 @@ function stationHtml(kind, v, s, snow, ctx) {
     if (v.scone >= 1) SCONE_AT.forEach((col, i) => {
       // the scone nearer the callers' side is bitten first
       const near = (s > 0) === (i === 1), bit = v.scone >= (near ? 2 : 3);
-      html += frameHtml(S.scone, bit ? 1 : 0, 2 * col - S.scone.w / 2 + 2, h - S.posts.h + 4, { attrs: `data-scone="${bit ? "bitten" : "whole"}"` });
+      // each bitten on the side its biter stands, between the strings
+      html += frameHtml(S.scone, bit ? 1 : 0, 2 * col - S.scone.w / 2 + 2, h - S.posts.h + 4, { attrs: `data-scone="${bit ? "bitten" : "whole"}"`, flip: i === 1 });
     });
     return html;
   }
@@ -343,11 +348,12 @@ function onStage(run, k, v, ctx) {
 
 // ---- the figures
 const UMB = { sheet: [8, -16], coat: [8, -16], blanket: [8, -16], adult: [6, -16], other: [6, -16], kid: [6, -16], kidB: [6, -16], kidC: [6, -16], kidD: [6, -16] };
-function figure(X, kind, name, look) {
+// glow: only for the one who carries a light (the hand lamp)
+function figure(X, kind, name, look, glow = 0) {
   const { C, S, run } = X;
   return C.actor(S[kind], name, {
     dress: (el) => LOOKS.dress(run, el, look, {
-      umbrella: UMB[kind], strips: { snow: S[kind === "other" ? "adultSnow" : `${kind}Snow`] }, glow: 60,
+      umbrella: UMB[kind], strips: { snow: S[kind === "other" ? "adultSnow" : `${kind}Snow`] }, glow,
       mouth: [6, kind === "adult" || kind === "other" ? 11 : 10],
     }),
   });
@@ -406,10 +412,10 @@ async function fill(X, W) {
     await $(C.wait(400));
     if (!(await C.toss(S.apple, n % 2, onActor(a, [24, 22]), { x: W.x + 12 + n * 12, y: W.y - 8 }, 18, 600, { attrs: "data-toss" }))) throw STOP;
     W.set({ apples: n + 1 });
+    mark(X, "apples", n + 1);
     C.pose(a, FR.stand, -W.s);
     await $(C.wait(500));
   }
-  mark(X, "filled");
   C.pose(a, FR.yawn, -W.s);
   await $(C.wait(1500));
   C.pose(a, FR.stand, -W.s);
@@ -489,10 +495,10 @@ function note(X, a) {
   const at = actorAt(a.el), sp = X.S.note, up = Math.max(4, Math.min(20, at ? at.top - 2 - sp.h - KEEP.y - 2 : 20));
   rise(X.run, a.el, sp, a.w / 2, -2, { cls: "sf-note", up, ms: 1500, dx: (Math.random() - 0.5) * 8 });
 }
-async function perform(X, G, d, turn) {
+async function perform(X, G, d, turn, rest = FR.stand) {
   const { C, S } = X, beats = 12;
   for (let k = 0; k < beats; k++) {
-    G.forEach((a) => C.pose(a, k % 2 ? FR.stand : FR.turnA, d));
+    G.forEach((a) => C.pose(a, k % 2 ? rest : FR.turnA, d));
     if (turn === "song" && k % 2 === 0) note(X, G[(k / 2) % G.length]);
     if (turn === "jig") G.forEach((a, i) => { C.pose(a, (k + i) % 2 ? FR.turnB : FR.turnA, d); bob(X.run, a, [0, -5, 0], 420); });
     if (turn === "juggle") {
@@ -505,13 +511,13 @@ async function perform(X, G, d, turn) {
     }
     await $(C.wait(480));
   }
-  G.forEach((a) => C.pose(a, FR.stand, d));
+  G.forEach((a) => C.pose(a, rest, d));
 }
 async function guising(X, W) {
   const { C, S, run, P, D } = X, s = W.s, d = -s;
-  const G = CAST.map(({ name }) => figure(X, name, name, X.look));
+  const G = CAST.map(({ name }, i) => figure(X, name, name, X.look, i ? 0 : 60));
   run.wear(G[0].el, S.handlamp, 20, 20, "lamp");
-  const xs = places(W.x, W.w, s, 3, { first: 22, step: 34 });
+  const xs = places(W.x, W.w, s, 3, DOOR_AT);
   const first = !run.hg.visited;
   run.hg.visited = true;
   if (first) await Promise.all(G.map((a, i) => comeIn(C, a, xs[i], W.y, d)));
@@ -525,7 +531,9 @@ async function guising(X, W) {
       return C.walk(a, W.leg, xs[i]);
     })).then((r) => { if (r.includes(false)) throw STOP; });
   }
-  G.forEach((a) => C.pose(a, P.wind >= 2 ? FR.blown : FR.stand, d));
+  // in wind the hems stay blown through the wait and the turn
+  const rest = P.wind >= 2 ? FR.blown : FR.stand;
+  G.forEach((a) => C.pose(a, rest, d));
   const set = (f) => W.set({ door: f });
   const turn = TURNS[(D.st.turn || 0) % TURNS.length];
   const gifts = [[S.sweet, 0], [S.sweet, 1], [S.sweet, 2]];
@@ -535,7 +543,7 @@ async function guising(X, W) {
     hold: async () => {
       await $(C.wait(1300));
       if (P.cold) await $(C.hold(G.map((a) => [a, FR.rub, d]), 900));
-      await perform(X, G, d, turn);
+      await perform(X, G, d, turn, rest);
       mark(X, "turn", (X.D.st.turn || 0) + 1);
       return true;
     },
@@ -579,8 +587,9 @@ async function play(run, ctx) {
     await castPass(run, { legs: stage ? null : list.map((w) => w.leg), speed: P.hurry ? 87 : 58, cycle: P.hurry ? 320 : 480, stand: FR.stand }, async (C) => {
       const X = { run, ctx, S, C, P, D, look, inLook };
       const jobs = [];
-      if (P.ci === 0) jobs.push(wake(X, W.door || list[0]));
-      else if (P.ci === 1) jobs.push(fill(X, W.basin || list[0]));
+      // the small hours at the doorstep, dawn at the basin only (standing() puts each up)
+      if (P.ci === 0) { if (W.door) jobs.push(wake(X, W.door)); }
+      else if (P.ci === 1) { if (W.basin) jobs.push(fill(X, W.basin)); }
       else if (P.ci >= 4) { if (W.door) jobs.push(guising(X, W.door)); }
       else {
         if (W.door) jobs.push(carve(X, W.door));
@@ -615,5 +624,5 @@ defineSeason({
     actor: { name: "the guiser in the sheet", select: '[data-sf-actor="sheet"]' },
     decor: { name: "the doorstep", id: "hg-door", min: 1 },
   },
-  internals: { ART, HG_PAL, sprites, PARTS, SCENES, TURNS, FR, BOX, NEED, GUISERS, narrowest, sideOf, places, standing, plan, dookAt, biteAt, knifeAt, roofSnow, SCONE_AT, HALF, GRIP, HOUSE },
+  internals: { ART, HG_PAL, sprites, PARTS, SCENES, TURNS, FR, BOX, NEED, DOOR_AT, GUISERS, narrowest, sideOf, places, standing, plan, dookAt, biteAt, knifeAt, roofSnow, SCONE_AT, HALF, GRIP, HOUSE },
 });
