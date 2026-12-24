@@ -70,6 +70,28 @@ describe("the story", () => {
     assert.equal(at({ family: "fog" }).lamp, true);
     for (const family of FAMILIES) assert.deepEqual([at({ family }).scene, at({ family }).children], ["dance", true], family);
   });
+  test("the held ribbons follow the wind: they stream downwind when windy, whip in a storm, sag in rain, lift in the sun", () => {
+    const top = { x: 0, y: 0 }, hand = { x: 40, y: 60 };
+    const belly = (extra, t = 0) => { const p = I.plan(ctx(extra)); return I.ribbonBelly(top, hand, p.bow, t); };
+    const span = (extra) => { const p = I.plan(ctx(extra)), b = p.bow; return Math.abs(I.ribbonBelly(top, hand, b, b.ms / 2).x - I.ribbonBelly(top, hand, b, (3 * b.ms) / 2).x); };
+    const calm = belly({ family: "cloudy" }), windy = belly({ family: "cloudy", condition: "windy" }), storm = belly({ family: "storm" });
+    assert.equal(calm.x, 22, "a breeze leaves the ribbon on the line to the hand");
+    assert.ok(windy.x >= calm.x + 8, `windy: streams ${windy.x - calm.x}px`);
+    assert.ok(storm.x > windy.x, "a storm streams it further");
+    assert.equal(span({ family: "cloudy" }), 0, "no whip in a breeze");
+    assert.ok(span({ family: "storm" }) >= 10, `storm whip ${span({ family: "storm" })}px`);
+    assert.ok(span({ family: "storm" }) > span({ family: "cloudy", condition: "windy" }));
+    assert.ok(belly({ family: "rain" }).y >= calm.y + 5, "rain: heavy");
+    assert.ok(belly({ family: "clear" }).y <= calm.y - 8, "sun: lifted");
+    // and the sun's ring is wider and the hands higher than on a grey day
+    const sun = I.plan(ctx({ family: "clear" })), grey = I.plan(ctx({ family: "cloudy" }));
+    assert.ok(sun.ring >= grey.ring + 5 && sun.lift > grey.lift);
+    for (let w = 0; w <= 3; w++) assert.deepEqual(I.ribbonBow(w, false).ms, T.TOOLKIT.WIND_SWAY[w].ms);
+  });
+  test("the tower is dark in the small hours, lit only in fog at dawn", () => {
+    for (const family of FAMILIES) assert.equal(cells({ family })[0].towerLit, false, family);
+    assert.equal(cells({ family: "fog" })[1].towerLit, true);
+  });
 });
 
 describe("where the figures stand", () => {
@@ -83,6 +105,47 @@ describe("where the figures stand", () => {
   test("a card with no room beside the pole sends them to the next card", () => {
     const s = I.sides(0, 130, 5, 125, GROUP, true);
     assert.deepEqual([s.queen, s.jack], [0, 0]);
+  });
+  const card = (l, r, top) => ({ l, r, top });
+  const box = (x) => ({ x, w: I.BOX_W });
+  test("a short card and no other: the Queen and the Jack are left out, not put beside the pole", () => {
+    const L = I.standAt(card(0, 130, 300), box(5), [], GROUP, 44);
+    assert.deepEqual([L.queen, L.jack], [null, null]);
+  });
+  test("another card at a different top: they stand on that card's own top, inside it and apart", () => {
+    const pole = card(0, 130, 300), other = card(200, 420, 180);
+    const L = I.standAt(pole, box(5), [other], GROUP, 44);
+    assert.equal(L.queen.leg.y, 180);
+    assert.equal(L.jack.leg.y, 180);
+    assert.ok(L.queen.edge >= 200 && L.queen.edge + GROUP <= 420);
+    assert.ok(L.jack.a - I.JACK_HALF >= L.queen.edge + GROUP + 10, "10 px from the Queen's group");
+    assert.ok(L.jack.b + I.JACK_HALF <= 420 && L.jack.a <= L.jack.b);
+  });
+  test("a card with no room for anyone is passed over; a 120 px card holds the Jack alone", () => {
+    const pole = card(0, 250, 300); // the Queen fits on the right, the Jack nowhere beside the pole
+    const L0 = I.standAt(pole, box(2), [card(300, 340, 200)], GROUP, 44);
+    assert.equal(L0.queen.leg.y, 300);
+    assert.equal(L0.jack, null);
+    const L = I.standAt(pole, box(2), [card(300, 340, 200), card(500, 620, 240)], GROUP, 44);
+    assert.equal(L.jack.leg.y, 240);
+    assert.ok(L.jack.a - I.JACK_HALF >= 500 && L.jack.b + I.JACK_HALF <= 620);
+  });
+  test("beside the pole, nobody steps past the card's ends or onto the pole's box", () => {
+    for (const x0 of [2, 60, 140, 278]) {
+      const L = I.standAt(card(0, 400, 300), box(x0), [], GROUP, 44);
+      const pb = [x0, x0 + I.BOX_W];
+      if (L.queen) { const far = L.queen.edge + L.queen.side * GROUP; assert.ok(far >= 0 && far <= 400, `${x0}`); }
+      if (L.jack) for (const x of [L.jack.a, L.jack.b]) {
+        assert.ok(x - I.JACK_HALF >= 0 && x + I.JACK_HALF <= 400, `${x0}: the Jack at ${x}`);
+        assert.ok(x + I.JACK_HALF <= pb[0] || x - I.JACK_HALF >= pb[1], `${x0}: the Jack on the pole`);
+      }
+    }
+  });
+  test("the ring and its children stay on the pole's card", () => {
+    for (const x0 of [0, 30, 66]) {
+      const L = I.standAt(card(0, 186, 300), box(x0), [], GROUP, 50), cx = x0 + I.BOX_W / 2;
+      assert.ok(cx - L.ring - 11 >= 0 && cx + L.ring + 11 <= 186, `${x0}: ring ${L.ring}`);
+    }
   });
 });
 

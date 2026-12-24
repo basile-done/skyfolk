@@ -20,7 +20,7 @@ const MD_PAL = {
   ...PAL, H: "#6b4423", h: "#2e241c", T: "#3f6fb0", J: "#4a4a5a", p: "#f2d9c0", F: "#c3c8d2", P: "#f27aa8",
   R: "#e0383a", B: "#2f7fd6", Y: "#f7c835", E: "#3faa4a", t: "#c99a64", q: "#8f6436", Q: "#9aa0ab",
   A: "#d9bd86", Z: "#a98c5c", K: "#3b3128", L: "#ffd477", m: "#c9a227",
-  g: "#2f7a34", f: "#8fd05a", e: "#4f9c3c", C: "#5b7f9e", c: "#8fb4d1",
+  g: "#2f7a34", f: "#a8e070", e: "#4f9c3c", G: "#62b545", C: "#5b7f9e", c: "#8fb4d1",
 };
 const RIB = ["R", "B", "Y", "E"];
 const RIB_CSS = ["#e0383a", "#2f7fd6", "#f7c835", "#3faa4a"];
@@ -105,17 +105,22 @@ const hoodOn = (frames) => frames.map((rows) => {
 });
 
 // ---- the Jack-in-the-Green: a walking cone of leaves from head to feet, two feet.
+// Rounded clumps of broad spring leaves, a bumpy outline, a round top.
 // Both frames share the leaves (only the feet step).
 function jackRows(step) {
-  const W = 22, H = 30, g = grid(W, H), [P, Hl] = pen(g);
-  for (let y = 0; y < H - 2; y++) {
-    const half = 1 + Math.floor((y * 9) / (H - 3)), ragged = y % 4 === 3 ? 0 : y % 4 === 0 ? -1 : 0;
-    const x0 = 11 - half - ragged, x1 = 10 + half + ragged;
-    Hl(x0, x1, y, "g");
-    for (let x = x0; x <= x1; x++) {
-      const k = (x * 5 + y * 3) % 11;
-      if (k === 0 || k === 6) P(x, y, "f");
-      else if (k === 2 || k === 3 || k === 8) P(x, y, "e");
+  const W = 22, H = 30, g = grid(W, H), [P, Hl] = pen(g), body = H - 2;
+  for (let y = 0; y < body; y++) {
+    // each side bulges in clumps of four rows, the two sides out of step
+    const half = y < 3 ? [3, 5, 6][y] : Math.round(5.5 + (y * 5) / body);
+    const bulge = (k) => [0, 1, 1, 0][(y + k) % 4];
+    const x0 = Math.max(0, 11 - half - bulge(0)), x1 = Math.min(W - 1, 10 + half + bulge(2));
+    Hl(x0, x1, y, "G");
+    P(x0, y, "g"); P(x1, y, "g");
+    // broad leaves: a light top, a dark lower edge, staggered row by row
+    for (let x = x0 + 1; x < x1; x++) {
+      const k = (x + 3 * (y >> 1) + (y >> 2)) % 5;
+      if (y % 2 === 0 && (k === 0 || k === 1)) P(x, y, "f");
+      else if (y % 2 === 1 && k === 1) P(x, y, "g");
     }
   }
   const a = step ? 1 : 0;
@@ -179,7 +184,7 @@ function towerRows(H, state, lit, snow) {
   if (state) {
     [5, 10, 15].forEach((x, i) => {
       Hl(x, x + 2, roof - 5, i === 1 ? "H" : "h"); Hl(x, x + 2, roof - 4, "s"); P(x + 1, roof - 4, "s");
-      Hl(x, x + 2, roof - 3, state === 2 ? "s" : "s"); if (state === 2) P(x + 1, roof - 3, "k");
+      Hl(x, x + 2, roof - 3, "s"); if (state === 2) P(x + 1, roof - 3, "k");
       Hl(x - 1, x + 3, roof - 2, "K"); Hl(x - 1, x + 3, roof - 1, "K");
     });
   }
@@ -222,9 +227,27 @@ const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
 const SCENE_OF = ["wait", "choir", "crown", "dance", "dusk", "home"]; // by cell(ctx)
 const KIDS = ["kid0", "kid1", "kid2", "kid3"];
+// How a held ribbon lies between the plait and the child's hand, px: `side`
+// streams its middle downwind (to the right, as the hanging ribbons blow),
+// `whip` shakes it to and fro, one way each `ms`, `sag` pulls its middle
+// down (a negative sag lifts it: it flies in the sun). Pure.
+function ribbonBow(wind, sun) {
+  const w = WIND_SWAY[Math.max(0, Math.min(3, wind))];
+  return {
+    side: wind >= 2 ? Math.round(w.deg * 1.5) : 0,
+    whip: wind >= 3 ? Math.round(w.deg * 0.6) : wind === 2 ? 3 : 0,
+    ms: w.ms,
+    sag: wind === 0 ? 10 : wind >= 2 ? 0 : sun ? -7 : 4,
+  };
+}
+// the middle of a held ribbon from top to hand at t ms into the dance
+function ribbonBelly(top, hand, bow, t) {
+  const swing = bow.whip ? bow.whip * Math.sin((Math.PI * t) / bow.ms) : 0;
+  return { x: top.x + (hand.x - top.x) * 0.55 + bow.side + swing, y: top.y + (hand.y - top.y) * 0.55 + bow.sag };
+}
 function plan(ctx, st = {}) {
   const f = ctx.family, scene = SCENE_OF[cell(ctx)], wind = windOf(ctx);
-  const wet = f === "rain" || f === "storm", snow = f === "snow";
+  const wet = f === "rain" || f === "storm", snow = f === "snow", sun = f === "clear" && wind === 1;
   const dancing = scene === "crown" || scene === "dance";
   const stage = scene === "wait" || scene === "choir" ? 0 : dancing ? st.plait || 0 : 4;
   return {
@@ -238,8 +261,12 @@ function plan(ctx, st = {}) {
     hang: wet ? 3 : wind >= 2 ? 2 : 1,
     hoods: wet,
     lamp: lampsLit(ctx),
+    // the tower is dark in the small hours; its arches glow at dawn in the fog
+    towerLit: scene === "choir" && lampsLit(ctx),
     turn: (f === "storm" || f === "exceptional" ? 5500 : ctx.band === "hot" ? 9000 : 7000), // ms a round
-    ring: f === "clear" ? 46 : 44, // px each side of the pole
+    ring: sun ? 50 : 44, // px each side of the pole
+    lift: sun ? 23 : 18, // px from the feet to the hand that holds the ribbon
+    bow: ribbonBow(wind, sun),
   };
 }
 
@@ -259,6 +286,36 @@ function sides(l, r, x0, x1, need, jack) {
     else if (queen && free[queen] >= need + JACK_NEED) { js = queen; at = need; }
   }
   return { queen, jack: js, jackAt: at, free };
+}
+const JACK_HALF = 24; // half the Jack's width, px
+// Where the May Queen (with her friends: `need` px from the edge she stands
+// out from) and the Jack stand at the maypole, and how wide the dancers'
+// ring may be: beside the pole's box pb ({ x, w }) on its card where there is
+// room (sides), else at the left end of one of the other cards with room
+// for them, on that card's own leg; a figure with no room anywhere is left
+// out (null). Cards: { l, r, top, cap }. Pure.
+// → { ring, queen: { side, edge, leg } | null, jack: { a, b, leg } | null }
+function standAt(card, pb, others, need, ring) {
+  const leg = legOf(card), s = sides(card.l, card.r, pb.x, pb.x + pb.w, need, true);
+  const edgeOf = (side) => (side > 0 ? pb.x + pb.w : pb.x), cx = pb.x + pb.w / 2;
+  // the ring and the children (11 px each side of their place) stay on the card
+  const out = { ring: Math.max(24, Math.min(ring, cx - card.l - 12, card.r - cx - 12)), queen: null, jack: null };
+  if (s.queen) out.queen = { side: s.queen, edge: edgeOf(s.queen), leg };
+  if (s.jack) {
+    const e = edgeOf(s.jack) + s.jack * s.jackAt, room = s.free[s.jack] - s.jackAt - JACK_HALF - 2;
+    out.jack = { a: e + s.jack * (JACK_HALF + GAP), b: e + s.jack * Math.max(JACK_HALF + GAP, Math.min(room, 120)), leg };
+  }
+  for (const o of new Set(others)) {
+    if (out.queen && out.jack) break;
+    if (!o || o === card) continue;
+    let x = o.l + 6;
+    if (!out.queen && o.r - x >= need) { out.queen = { side: 1, edge: x, leg: legOf(o) }; x += need + GAP; }
+    if (!out.jack && x + 2 * JACK_HALF <= o.r - 2) {
+      const a = x + JACK_HALF;
+      out.jack = { a, b: Math.max(a, Math.min(o.r - 2 - JACK_HALF, a + 110)), leg: legOf(o) };
+    }
+  }
+  return out;
 }
 
 // ---- decorations
@@ -292,15 +349,17 @@ const legOf = (c) => ({ c, x0: c.l + 16, x1: c.r - 16, y: c.top - (c.cap ? 2 : 0
 const allOf = async (list) => (await Promise.all(list)).every(Boolean);
 function actorOf(X, kind, name, o = {}) {
   const { run, S, C, look, P } = X, kid = kind.startsWith("kid"), grown = !kid;
+  // the May Queen and her friends are girls: no dark glasses, like the children
+  const young = kid || kind.startsWith("queen") || kind.startsWith("friend");
   const a = C.actor(S[kind], name, {
     ...o,
     dress: (el) => {
       el.dataset.mdKind = kind;
       const hooded = P.hoods && (kid || kind.startsWith("friend"));
       if (hooded) run.wear(el, S[`${kind}Hood`], null, null, "hood");
-      const worn = hooded || (kid && look.acc === "shades") ? { ...look, acc: null } : look;
+      const worn = hooded || (young && look.acc === "shades") ? { ...look, acc: null } : look;
       const w = S[kind].w;
-      LOOKS.dress(run, el, kid ? { ...worn, sweat: false } : worn, {
+      LOOKS.dress(run, el, young ? { ...worn, sweat: false } : worn, {
         umbrella: grown && !hooded ? [w / 2 - 12, -10] : null,
         strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] },
         glow: 70, mouth: [6, grown ? 14 : 10],
@@ -316,28 +375,32 @@ function jackOf(X) {
     dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.jackSnow }, glow: 90, sweat: false }),
   });
 }
-// a figure fades in where it stands, coming down the last few px
-function comeIn(C, a, x, y, d) {
+// a figure fades in where it stands, coming down the last few px, at the
+// size k it then dances at
+function comeIn(C, a, x, y, d, k = 1) {
   C.place(a, x, y, d);
   C.pose(a, a.n === 2 ? 0 : 6, d);
-  return C.move(a.el, [{ ...C.at(a, x, y - 14), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], 450, "ease-in");
+  const at = (v) => ({ transform: C.at(a, x, v).transform + (k === 1 ? "" : ` scale(${k})`) });
+  return C.move(a.el, [{ ...at(y - 14), opacity: 0 }, { ...at(y), opacity: 1 }], 450, "ease-in");
 }
 // fades out where it stands, and is gone
 const vanish = (C, a, delay = 0) => C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 500, "ease-in", delay).then((ok) => { if (ok) a.el.remove(); return ok; });
 
 // ---- the dance: four children, two each way, each with its own ribbon from
-// the pole to its hand. The back half of the round is a little higher,
-// smaller and behind the trunk.
+// the pole to its hand, in two pieces that bow with the weather (ribbonBow).
+// The back half of the round is a little higher, smaller and behind the
+// trunk; the two going the other way dance a smaller ring a little further
+// back, so two who pass read as two.
 const START = [0, 180, 114, 294], WAY = [1, 1, -1, -1];
 function ribbonAt(top, hx, hy) {
   const dx = hx - top.x, dy = hy - top.y;
   return `translate(${(top.x - 1.5).toFixed(1)}px,${top.y.toFixed(1)}px) rotate(${((Math.atan2(-dx, dy) * 180) / Math.PI).toFixed(2)}deg) scaleY(${(Math.hypot(dx, dy) / 100).toFixed(3)})`;
 }
 function dancerAt(X, i, deg) {
-  const r = (deg * Math.PI) / 180, depth = Math.sin(r), back = depth < -0.01;
-  const x = X.cx + X.P.ring * Math.cos(r);
-  const y = X.y + Math.min(0, depth) * 6 - (WAY[i] < 0 ? 2 : 0);
-  return { x, y, k: back ? 0.85 : 1 };
+  const r = (deg * Math.PI) / 180, depth = Math.sin(r), back = depth < -0.01, inner = WAY[i] < 0;
+  const x = X.cx + (X.ring - (inner ? 9 : 0)) * Math.cos(r);
+  const y = X.y + Math.min(0, depth) * 6 - (inner ? 6 : 0);
+  return { x, y, k: (back ? 0.85 : 1) * (inner ? 0.92 : 1) };
 }
 async function dance(X, ms, grow) {
   const { run, C, S, P, D } = X, step = 90, quarter = P.turn / 4;
@@ -350,14 +413,19 @@ async function dance(X, ms, grow) {
   const strip = frameEl(sp, poleIndex(0, stage, P.snow), X.cx - sp.w / 2, base, { attrs: 'data-md="trunk"' });
   strip.style.zIndex = "2";
   strip.style.clipPath = `inset(0 ${sp.w / 2 - 8}px 0 ${sp.w / 2 - 8}px)`;
-  const ribbons = KIDS.map((k, i) => {
+  // each ribbon: the piece from the plait to its middle, and on to the hand
+  const ribbons = KIDS.map((k, i) => [0, 1].map((half) => {
     const el = document.createElement("div");
     el.dataset.md = "ribbon";
+    el.dataset.half = String(half);
     el.style.cssText = `position:absolute;left:0;top:0;width:3px;height:100px;transform-origin:50% 0;background:${(P.wet ? RIB_WET : RIB_CSS)[i]};box-shadow:0 0 0 .5px rgba(40,30,20,.6);opacity:0`;
     return el;
-  });
-  X.extra.push(strip, ...ribbons);
-  const hand = (i, p, d) => ({ x: p.x + d * 8 * p.k, y: p.y - 18 * p.k });
+  }));
+  const pieces = ribbons.flat();
+  X.extra.push(strip, ...pieces);
+  const hand = (i, p, d) => ({ x: p.x + d * 8 * p.k, y: p.y - P.lift * p.k });
+  const t0 = performance.now();
+  const lie = (h, t) => { const top = topAt(stage), b = ribbonBelly(top, h, P.bow, t); return [ribbonAt(top, b.x, b.y), ribbonAt(b, h.x, h.y)]; };
   const zOf = (i, deg) => (Math.sin((deg * Math.PI) / 180) < -0.01 ? (WAY[i] > 0 ? 1 : 0) : WAY[i] > 0 ? 4 : 3);
   const facing = (i, deg) => (-Math.sin((deg * Math.PI) / 180) * WAY[i] >= 0 ? 1 : -1);
   const place = (i, deg) => { const p = dancerAt(X, i, deg); return { p, t: `${C.at(kids[i], p.x, p.y).transform} scale(${p.k})` }; };
@@ -367,15 +435,17 @@ async function dance(X, ms, grow) {
     const { p } = place(i, START[i]), d = facing(i, START[i] + WAY[i] * step / 2);
     a.el.style.transformOrigin = "50% 100%";
     a.el.style.zIndex = String(zOf(i, START[i]));
-    if (!(await comeIn(C, a, p.x, p.y, d))) return false;
+    if (!(await comeIn(C, a, p.x, p.y, d, p.k))) return false;
     C.pose(a, 5, d);
-    const h = hand(i, p, d);
-    run.stage.appendChild(ribbons[i]);
-    ribbons[i].style.zIndex = a.el.style.zIndex;
-    ribbons[i].style.transform = ribbonAt(topAt(stage), h.x, h.y);
-    return C.move(ribbons[i], [{ opacity: 0 }, { opacity: 1 }], 250);
+    const tr = lie(hand(i, p, d), performance.now() - t0);
+    return allOf(ribbons[i].map((el, half) => {
+      run.stage.appendChild(el);
+      el.style.zIndex = a.el.style.zIndex;
+      el.style.transform = tr[half];
+      return C.move(el, [{ opacity: 0 }, { opacity: 1 }], 250);
+    }));
   })));
-  for (const el of ribbons) el.style.opacity = "1";
+  for (const el of pieces) el.style.opacity = "1";
   // the dancers hold the ribbons now: none hang from the pole
   const bare = () => {
     if (X.pole) setDecor(X.pole, "f", poleIndex(0, stage, P.snow));
@@ -383,20 +453,25 @@ async function dance(X, ms, grow) {
   };
   bare();
   const n = Math.round(ms / quarter), every = Math.max(1, Math.floor(n / 4));
-  const angle = START.slice();
+  const angle = START.slice(), RK = 12; // the ribbons' steps a quarter: enough for a whip
   for (let q = 0; q < n; q++) {
+    const tq = performance.now() - t0;
     await $(allOf(kids.map((a, i) => {
-      const from = angle[i], to = from + WAY[i] * 90, mid = from + WAY[i] * 45, d = facing(i, mid), kf = [], rk = [];
+      const from = angle[i], to = from + WAY[i] * 90, mid = from + WAY[i] * 45, d = facing(i, mid), kf = [], rk = [[], []];
       for (let s = 0; s <= 6; s++) {
-        const deg = from + ((to - from) * s) / 6, { p, t } = place(i, deg), h = hand(i, p, d);
+        const { p, t } = place(i, from + ((to - from) * s) / 6);
         kf.push({ transform: t });
-        rk.push({ transform: ribbonAt(topAt(stage), h.x, h.y) });
         if (s === 6) { a.x = p.x; a.y = p.y; }
       }
+      for (let s = 0; s <= RK; s++) {
+        const { p } = place(i, from + ((to - from) * s) / RK), tr = lie(hand(i, p, d), tq + (quarter * s) / RK);
+        rk[0].push({ transform: tr[0] });
+        rk[1].push({ transform: tr[1] });
+      }
       angle[i] = to;
-      a.el.style.zIndex = ribbons[i].style.zIndex = String(zOf(i, mid));
+      a.el.style.zIndex = ribbons[i][0].style.zIndex = ribbons[i][1].style.zIndex = String(zOf(i, mid));
       C.pose(a, -1, d);
-      return allOf([C.move(a.el, kf, quarter), C.move(ribbons[i], rk, quarter)]);
+      return allOf([C.move(a.el, kf, quarter), C.move(ribbons[i][0], rk[0], quarter), C.move(ribbons[i][1], rk[1], quarter)]);
     })));
     // the plait comes a step further down, and stays
     if (grow && stage < 4 && (q + 1) % every === 0) {
@@ -406,34 +481,33 @@ async function dance(X, ms, grow) {
       setFrame(strip, sp, poleIndex(0, stage, P.snow));
     }
   }
-  X.stage = stage;
-  for (const el of ribbons) C.move(el, [{ opacity: 1 }, { opacity: 0 }], 400);
+  for (const el of pieces) C.move(el, [{ opacity: 1 }, { opacity: 0 }], 400);
   C.move(strip, [{ opacity: 1 }, { opacity: 0 }], 400, "linear", 400);
   return $(allOf(kids.map((a, i) => vanish(C, a, i * 90))));
 }
 
-// ---- the May Queen with her friends on side s of the pole (0: not here),
-// from the px `edge` outwards
-function queenGroup(X, edge, s) {
+// ---- the May Queen with her friends on side s of the pole, or at the left
+// end of another card (s 1), from the px `edge` outwards, on that card's leg
+function queenGroup(X, { edge, side: s, leg }) {
   const { S, P } = X;
   const q = actorOf(X, P.crowned ? "queenCrowned" : "queen", "queen");
   // the two friends come for the crowning; later the Queen watches alone
   const two = P.scene === "crown";
   const f0 = two ? actorOf(X, "friend0", "friend") : null, f1 = two ? actorOf(X, "friend1", "friend") : null;
   // alone she stands close by the pole, with her friends between them
-  return { q, f0, f1, s, xs: [edge + s * 16, edge + s * (two ? 46 : 18), edge + s * 76], sheet: S.queenCrowned };
+  return { q, f0, f1, s, y: leg.y, xs: [edge + s * 16, edge + s * (two ? 46 : 18), edge + s * 76], sheet: S.queenCrowned };
 }
 async function crowning(X, G) {
-  const { C, S, D, P } = X, { q, f0, f1, s, xs } = G;
-  // the friend by the pole faces out to the Queen; she and the other face in
-  await $(comeIn(C, q, xs[1], X.y, -s));
+  const { C, S, D, P } = X, { q, f0, f1, s, xs, y } = G;
+  // the friend nearer the pole faces out to the Queen; she and the other face in
+  await $(comeIn(C, q, xs[1], y, -s));
   if (!f0) return true;
-  await $(allOf([comeIn(C, f0, xs[0], X.y, s), comeIn(C, f1, xs[2], X.y, -s)]));
+  await $(allOf([comeIn(C, f0, xs[0], y, s), comeIn(C, f1, xs[2], y, -s)]));
   if (!P.crown) return true;
   C.pose(f0, 5, s);
   await $(C.wait(1800));
-  const head = { x: xs[1], y: X.y - q.h + 14 };
-  await $(C.toss(S.ring, 0, { x: xs[0] + s * 12, y: X.y - 24 }, head, 10, 1300, { wait: 400, attrs: 'data-md="ring"' }));
+  const head = { x: xs[1], y: y - q.h + 14 };
+  await $(C.toss(S.ring, 0, { x: xs[0] + s * 12, y: y - 24 }, head, 10, 1300, { wait: 400, attrs: 'data-md="ring"' }));
   C.swap(q, G.sheet);
   diaryMark(D, "crowned");
   C.pose(f0, 6, s);
@@ -442,16 +516,16 @@ async function crowning(X, G) {
   C.pose(f1, 6, -s);
   return true;
 }
-// the Jack paces between a and b, at the children's walking pace
-async function pace(X, a, b, ms) {
-  const { C } = X, jack = jackOf(X), t0 = performance.now();
-  await $(comeIn(C, jack, a, X.y, Math.sign(b - a) || 1));
+// the Jack paces between a and b on its leg, at the children's walking pace
+async function pace(X, { a, b, leg }, ms) {
+  const { C } = X, jack = jackOf(X), t0 = performance.now(), y = leg.y;
+  await $(comeIn(C, jack, a, y, Math.sign(b - a) || 1));
   let to = b;
   while (Math.abs(b - a) > 6 && performance.now() - t0 < ms) {
     C.pose(jack, -1, Math.sign(to - jack.x) || 1);
     const x0 = jack.x, t = (Math.abs(to - x0) / 30) * 1000;
     jack.x = to;
-    await $(C.move(jack.el, [C.at(jack, x0, X.y), C.at(jack, to, X.y)], t));
+    await $(C.move(jack.el, [C.at(jack, x0, y), C.at(jack, to, y)], t));
     C.pose(jack, 0, jack.d);
     await $(C.wait(600));
     to = to === b ? a : b;
@@ -460,18 +534,19 @@ async function pace(X, a, b, ms) {
   return $(vanish(C, jack));
 }
 
-// the morning and the afternoon: X.lay says where the group and the Jack are
+// the morning and the afternoon: X.lay (standAt) says where the group and
+// the Jack stand; one with no room on this dashboard is left out
 async function maypole(X) {
   const { C, P } = X, L = X.lay;
-  const G = queenGroup(X, L.queenEdge, L.queenSide);
+  const G = L.queen ? queenGroup(X, L.queen) : null;
   const ms = P.scene === "crown" ? (P.crown ? 16000 : 20000) : 21000;
   // (safe: a halt while these run beside the dance ends them quietly)
-  const jack = safe(pace(X, L.jack[0], L.jack[1], ms + (P.crown ? 7000 : 1000)));
-  const group = safe(crowning(X, G));
+  const jack = L.jack ? safe(pace(X, L.jack, ms + (P.crown ? 7000 : 1000))) : true;
+  const group = G ? safe(crowning(X, G)) : true;
   if (P.crown) await $(group);
   await $(dance(X, ms, true));
   await $(allOf([group, jack]));
-  return $(allOf([G.q, G.f0, G.f1].filter(Boolean).map((a) => vanish(C, a))));
+  return $(allOf(G ? [G.q, G.f0, G.f1].filter(Boolean).map((a) => vanish(C, a)) : []));
 }
 
 // a note rises from the singers and fades
@@ -495,7 +570,7 @@ async function crowd(X) {
     return C.walk(a, null, L.spots[i]);
   })));
   for (const a of people) C.pose(a, 6, face);
-  const frame = (state) => { T.set(state + 6 * (P.lamp ? 1 : 0) + 12 * (P.snow ? 1 : 0)); };
+  const frame = (state) => { T.set(state + 6 * (P.towerLit ? 1 : 0) + 12 * (P.snow ? 1 : 0)); };
   if (P.scene === "wait") {
     await $(C.wait(1500));
     C.pose(people[0], 5, face);
@@ -551,7 +626,7 @@ async function stroll(X) {
 }
 
 // ---- one sequence on the cards
-async function onCards(run, ctx, X, pass) {
+async function onCards(run, X, pass) {
   const { S, P } = X, st = run.md, own = ownCard(run);
   const find = (el) => pass.find((c) => c.el === el);
   const pick = (w, avoid = []) => pickCard(pass, w, { own, avoid, room: 104 });
@@ -589,30 +664,13 @@ async function onCards(run, ctx, X, pass) {
     const n = Math.max(1, Math.min(3, Math.floor((free - 4) / 32)));
     X.lay = { side, spots: Array.from({ length: n }, (_, i) => edge + side * (20 + 32 * i)), from: edge + side * Math.min(free - 14, 20 + 32 * n) };
     X.tower = { x: tb.x + tb.w / 2, top: tb.y, set: (f) => setDecor(st.tower, "f", f) };
-    X.tower.set((P.scene === "choir" ? 1 : 0) + 6 * (P.lamp ? 1 : 0) + 12 * (P.snow ? 1 : 0));
+    X.tower.set((P.scene === "choir" ? 1 : 0) + 6 * (P.towerLit ? 1 : 0) + 12 * (P.snow ? 1 : 0));
   } else if (P.children) {
+    // beside the pole, else on another card with room, else left out
     const need = P.scene === "crown" ? GROUP : QUEEN_NEED;
-    const s = sides(card.l, card.r, pb.x, pb.x + pb.w, need, true);
-    const edgeOf = (side) => (side > 0 ? pb.x + pb.w : pb.x);
-    const lay = {};
-    if (s.queen) { lay.queenSide = s.queen; lay.queenEdge = edgeOf(s.queen); }
-    if (s.jack) {
-      const e = edgeOf(s.jack) + s.jack * s.jackAt, a = e + s.jack * (24 + GAP), room = s.free[s.jack] - s.jackAt - 24;
-      lay.jack = [a, e + s.jack * Math.max(24 + GAP, Math.min(room, 120))];
-    }
-    X.lay = lay;
-    if (!s.queen || !s.jack) {
-      // the next card holds whoever does not fit beside the pole
-      const want = (s.queen ? 0 : need) + (s.jack ? 0 : JACK_NEED + 30);
-      const other = pick(want, [card.el]) || pick(Math.min(want, 120), [card.el]);
-      if (other) X.other = { c: other, y: legOf(other).y, queen: !s.queen, jack: !s.jack };
-    }
-    if (!X.lay.queenSide) Object.assign(X.lay, { queenSide: 1, queenEdge: X.other && X.other.queen ? X.other.c.l + 6 : pb.x + pb.w });
-    if (!X.lay.jack) {
-      const o = X.other && X.other.jack ? X.other.c : null;
-      const e = o ? (X.other.queen ? o.l + 6 + need : o.l + 6) : pb.x + pb.w + (s.queen > 0 ? need : 0);
-      X.lay.jack = [e + 30, o ? Math.max(e + 30, Math.min(o.r - 26, e + 110)) : e + 30];
-    }
+    const others = [pick(need + GAP + 2 * JACK_HALF + 8, [card.el]), pick(need + 8, [card.el]), pick(2 * JACK_HALF + 8, [card.el])];
+    X.lay = standAt(card, pb, others, need, P.ring);
+    X.ring = X.lay.ring;
   } else {
     const other = pick(200, [card.el]) || pick(150, [card.el]);
     const c = other || card;
@@ -627,12 +685,14 @@ async function onCards(run, ctx, X, pass) {
     }
   }
   X.y = stage.y;
-  await castPass(run, { legs: [stage.leg], stand: 6, speed: 46, halt: () => X.extra.forEach((el) => el.remove()) }, (C) => play1({ ...X, C }));
+  const legs = [stage.leg];
+  for (const f of [X.lay && X.lay.queen, X.lay && X.lay.jack]) if (f && !legs.some((g) => g.c === f.leg.c)) legs.push(f.leg);
+  await castPass(run, { legs, stand: 6, speed: 46, halt: () => X.extra.forEach((el) => el.remove()) }, (C) => play1({ ...X, C }));
   return true;
 }
 // ---- along the bottom of the screen: no two cards to stand on. The pole and
 // the tower stand there as figures of the cast.
-async function alongBottom(run, ctx, X) {
+async function alongBottom(run, X) {
   const { S, P } = X;
   await castPass(run, { legs: null, stand: 6, speed: 46, halt: () => X.extra.forEach((el) => el.remove()) }, async (C) => {
     const W = C.vw, y = C.vh - 2, Y = { ...X, C, y, pole: null };
@@ -646,7 +706,7 @@ async function alongBottom(run, ctx, X) {
     Y.sp = S.pole;
     if (P.tower) {
       const x = Math.round(W * 0.78);
-      const t = still(S.tower, "tower", x, (P.scene === "choir" ? 1 : 0) + 6 * (P.lamp ? 1 : 0) + 12 * (P.snow ? 1 : 0));
+      const t = still(S.tower, "tower", x, (P.scene === "choir" ? 1 : 0) + 6 * (P.towerLit ? 1 : 0) + 12 * (P.snow ? 1 : 0));
       Y.tower = { x, top: y - S.tower.h, set: (f) => C.pose(t, f, 1) };
       const edge = x - S.tower.w / 2;
       Y.lay = { side: -1, spots: [0, 1, 2].map((i) => edge - 20 - 34 * i), from: Math.max(14, edge - 130) };
@@ -654,7 +714,11 @@ async function alongBottom(run, ctx, X) {
       const cx = Math.round(W / 2);
       Y.cx = cx;
       Y.poleActor = still(S.pole, "maypole", cx, poleIndex(P.hang, P.stage, P.snow));
-      if (P.children) Y.lay = { queenSide: -1, queenEdge: cx - BOX_W / 2, jack: [cx + BOX_W / 2 + 24 + GAP, Math.min(W - 26, cx + BOX_W / 2 + 130)] };
+      // the steady glow at its foot, as on the cards
+      if (P.lamp) Y.poleActor.el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(44, S.pole.w / 2, S.pole.h - 14, { opacity: 0.8, attrs: 'data-md="glow"' }));
+      const leg = { y };
+      Y.ring = P.ring;
+      if (P.children) Y.lay = { queen: { side: -1, edge: cx - BOX_W / 2, leg }, jack: { a: cx + BOX_W / 2 + JACK_HALF + GAP, b: Math.min(W - JACK_HALF - 2, cx + BOX_W / 2 + 130), leg } };
       else {
         const d = X.turnNo % 2 ? 1 : -1;
         const stop = cx - d * 70;
@@ -676,12 +740,11 @@ async function show(run, ctx) {
   const S = sprites(), D = diaryOf(run, "mdDate"), st = run.md || (run.md = { seq: 0 });
   const P = plan(ctx, D.st);
   const look = { ...LOOKS.of(ctx), slip: false };
-  if (P.hoods && !(ctx.family === "rain" || ctx.family === "storm")) look.acc = null;
   const X = { run, S, P, D, look, extra: [], turnNo: ++st.seq };
   if (!(await run.settle(1500))) return;
   const pass = DECOR.forPass(run.owner);
   try {
-    if (pass.length < 2 || !(await onCards(run, ctx, X, pass))) await alongBottom(run, ctx, X);
+    if (pass.length < 2 || !(await onCards(run, X, pass))) await alongBottom(run, X);
   } finally {
     for (const el of X.extra) el.remove();
     // the ribbons the dancers held hang from the pole again
@@ -706,5 +769,5 @@ defineSeason({
     actor: { name: "jack", select: '[data-sf-actor="jack"]' },
     decor: { name: "the maypole", id: "maypole", min: 1 },
   },
-  internals: { ART, sprites, PEOPLE, FRAMES, JACK, SCENE_OF, PARTS, plan, sides, poleIndex, poleRows, towerRows, plaitRow, START, WAY, BOX_W, GROUP, JACK_NEED, TALL, SHORT },
+  internals: { ART, sprites, PEOPLE, FRAMES, JACK, SCENE_OF, PARTS, plan, sides, standAt, ribbonBow, ribbonBelly, JACK_HALF, QUEEN_NEED, poleIndex, poleRows, towerRows, plaitRow, START, WAY, BOX_W, GROUP, JACK_NEED, TALL, SHORT },
 });

@@ -23,7 +23,18 @@ const install = (p) => p.evaluate(() => {
     const f = m ? Math.round(-m[1] / w) : 0;
     return [f % 4, Math.floor(f / 4) % 5];
   };
-  window.__ribbons = () => [...document.querySelectorAll('#skyfolk-show [data-md="ribbon"]')].filter((r) => +getComputedStyle(r).opacity > 0.5);
+  window.__ribbons = () => [...document.querySelectorAll('#skyfolk-show [data-md="ribbon"][data-half="0"]')].filter((r) => +getComputedStyle(r).opacity > 0.5);
+  // how each held ribbon bows, as drawn now: its middle (where its two pieces
+  // meet) against the straight line from the plait to the hand, px (dx > 0:
+  // downwind to the right, dy < 0: lifted)
+  window.__bows = () => __ribbons().map((up) => {
+    const lo = up.parentElement.querySelectorAll('[data-md="ribbon"][data-half="1"]')[[...up.parentElement.querySelectorAll('[data-md="ribbon"][data-half="0"]')].indexOf(up)];
+    const ends = (el) => { const m = new DOMMatrix(getComputedStyle(el).transform); return [{ x: m.e + 1.5, y: m.f }, { x: m.e + 1.5 + m.c * 100, y: m.f + m.d * 100 }]; };
+    const [top, mid] = ends(up), [, hand] = ends(lo);
+    return { dx: mid.x - (top.x + (hand.x - top.x) * 0.55), dy: mid.y - (top.y + (hand.y - top.y) * 0.55) };
+  });
+  // the bows sampled n times, every 150 ms
+  window.__sample = async (n) => { const out = []; for (let i = 0; i < n; i++) { out.push(...__bows()); await new Promise((r) => requestAnimationFrame(() => r())); await new Promise((r) => { const t = performance.now(); const f = () => (performance.now() - t > 150 ? r() : requestAnimationFrame(f)); f(); }); } return out; };
   // the widest overlap (px each way) between any two of the standing figures, or one and the maypole
   window.__clash = () => {
     const els = ["queen", "friend", "jack", "crowd", "walker"].flatMap((n) => __seen(n));
@@ -82,11 +93,36 @@ describe("May Day", () => {
     assert.equal(await p.evaluate(() => __pole()[1]), 4, "the next sequence keeps it");
   }, { mode: "window", cfg: cfg(AFTERNOON), timeout: 150000 });
 
-  h.test("rain: the children plait on under hoods", async (p) => {
+  h.test("rain: the children plait on under hoods, the held ribbons sag heavy and dark", async (p) => {
     await install(p);
-    await until(p, () => __seen("dancer").length === 4, null, 40000);
+    await until(p, () => __seen("dancer").length === 4 && __ribbons().length === 4, null, 40000);
     assert.equal(await p.evaluate(() => __seen("dancer").filter((a) => a.querySelector('[data-look="hood"]')).length), 4);
+    const bows = await p.evaluate(() => __sample(10));
+    assert.ok(bows.length >= 20 && bows.every((b) => b.dy >= 6 && Math.abs(b.dx) < 2), JSON.stringify(bows.slice(0, 4)));
+    assert.equal(await p.evaluate(() => getComputedStyle(__ribbons()[0]).backgroundColor === "rgb(156, 42, 48)" || __ribbons().some((r) => getComputedStyle(r).backgroundColor === "rgb(156, 42, 48)")), true);
   }, { mode: "window", cfg: cfg({ ...AFTERNOON, condition: "rainy" }), timeout: 90000 });
+
+  h.test("sun: the held ribbons lift and bow upwards", async (p) => {
+    await install(p);
+    await until(p, () => __seen("dancer").length === 4 && __ribbons().length === 4, null, 40000);
+    const bows = await p.evaluate(() => __sample(10));
+    assert.ok(bows.length >= 20 && bows.every((b) => b.dy <= -5 && Math.abs(b.dx) < 2), JSON.stringify(bows.slice(0, 4)));
+  }, { mode: "window", cfg: cfg(AFTERNOON), timeout: 90000 });
+
+  h.test("wind: the held ribbons stream to one side", async (p) => {
+    await install(p);
+    await until(p, () => __seen("dancer").length === 4 && __ribbons().length === 4, null, 40000);
+    const bows = await p.evaluate(() => __sample(10));
+    assert.ok(bows.length >= 20 && bows.every((b) => b.dx >= 7), JSON.stringify(bows.slice(0, 4)));
+  }, { mode: "window", cfg: cfg({ ...AFTERNOON, condition: "windy" }), timeout: 90000 });
+
+  h.test("storm: the held ribbons whip to and fro downwind", async (p) => {
+    await install(p);
+    await until(p, () => __seen("dancer").length === 4 && __ribbons().length === 4, null, 40000);
+    const bows = await p.evaluate(() => __sample(14));
+    const dx = bows.map((b) => b.dx);
+    assert.ok(Math.min(...dx) >= 8 && Math.max(...dx) - Math.min(...dx) >= 8, JSON.stringify(dx.slice(0, 12)));
+  }, { mode: "window", cfg: cfg({ ...AFTERNOON, condition: "lightning-rainy" }), timeout: 90000 });
 
   h.test("dusk: the plaited pole, the Queen and a friend stop by it; no dancers", async (p) => {
     await install(p);
@@ -99,6 +135,11 @@ describe("May Day", () => {
     await until(p, () => __seen("walker").length >= 1 && !!document.querySelector('[data-md="glow"]'), null, 30000);
     assert.equal(await p.evaluate(() => __pole()[1]), 4);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
+
+  h.test("no cards in the fog: a steady glow at the foot of the maypole along the bottom", async (p) => {
+    await install(p);
+    await until(p, () => __seen("maypole").length === 1 && !!document.querySelector('#skyfolk-show [data-sf-actor="maypole"] [data-md="glow"]'), null, 40000);
+  }, { mode: "window", cfg: cfg({ phase: "morning", condition: "fog" }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 
   h.test("no cards: the maypole, the dance, the Queen and the Jack along the bottom of the screen", async (p) => {
     await install(p);
