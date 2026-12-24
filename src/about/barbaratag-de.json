@@ -18,9 +18,9 @@
     }
   ],
   "scenes": {
-    "ready": "The bare cherry tree stands in the dark, and somebody fills an empty vase by the window with water. The twigs are not cut yet. This quiet moment before the day is the show's own.",
-    "cut": "Somebody cuts three bare twigs from the cherry tree in the cold garden, carries them to the window and stands them in a glass vase. That the stems are cut at a slant is advice from one source. Cherry is the usual choice; apple, plum, hazel or forsythia are used too. Later the same day they only look after the vase.",
-    "tag": "A small paper tag is hung on each twig. In parts of Westphalia, one source says, every twig is given the name of someone in the family; another tells of an older custom of young women naming the twigs after their suitors. The show hangs tags wherever it plays and writes no names on them.",
+    "ready": "The bare cherry tree stands in the dark, and somebody fills an empty vase by the window with water, in two trips with a small jug. The twigs are not cut yet. This quiet moment before the day is the show's own.",
+    "cut": "One after the other, somebody cuts three bare twigs from the cherry tree in the cold garden, carries them to the window and stands them in a glass vase. That the stems are cut at a slant is advice from one source. Cherry and forsythia are named by both sources; one or the other adds apple, plum and hazel. Once all three stand in the vase, they are only looked after for the rest of the morning.",
+    "tag": "A small brown paper tag is hung on each twig, one after the other. In parts of Westphalia, one source says, every twig is given the name of someone in the family; another tells of an older custom of young women naming the twigs after their suitors. The show hangs tags wherever it plays and writes no names on them.",
     "water": "As the light goes, the vase is topped up from a jug. One source advises a light, cool place and fresh water every few days; the topping up on this evening is the show's own.",
     "sill": "Somebody stands by the dark window with the vase on the sill, and the bud at the tip of one twig swells a little; that bud is the show's own. The twigs stay bare today: they should flower by Christmas Eve, twenty days later, which is said to bring luck for the new year."
   },
@@ -29,8 +29,8 @@
     "rain": "Rain falls outside the window; in the morning an umbrella goes up at the tree.",
     "storm": "Rain drives past the window, and in the morning whoever is out at the tree hurries.",
     "snow": "Snow falls outside the glass and settles on the ledge, and until noon on the bare tree too.",
-    "fog": "Fog hides the view behind the glass: pale by day, dark grey at night.",
-    "cloudy": "A grey sky shows behind the window.",
+    "fog": "Fog hides the view behind the glass: pale by day, dark grey from dusk.",
+    "cloudy": "A grey sky shows behind the window, dark from dusk.",
     "freezing": "In the morning the breath shows in the frost out at the tree.",
     "hot": "In the heat the morning's work at the tree is done in sunglasses; the custom goes on as ever."
   },

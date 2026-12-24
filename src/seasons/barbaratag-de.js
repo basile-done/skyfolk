@@ -1,59 +1,55 @@
 // barbaratag-de: Barbaratag, 4 December (one day): bare cherry twigs are cut in the cold garden and stood in a vase of water by a window; they get a name tag each, the vase is topped up at dusk, and at night one bud swells a little; no blossom (that is Christmas Eve, twenty days on)
 //
 // One day, no lead-up and no afterglow. plan(ctx) picks the scene by the time
-// of day:
+// of day; each sequence brings the story one step on (what the date has seen,
+// so a scroll undoes nothing) and ends on a quiet beat:
 //   ready  (small hours)     the bare tree in the dark garden; somebody fills
-//                            the empty vase with water.
-//   cut    (dawn, morning)   three twigs are cut from the tree, carried to the
-//                            window and stood in the vase, one by one (what is
-//                            cut and what stands in the vase is kept for the
-//                            date, so a scroll undoes neither; later sequences
-//                            only look and straighten them).
+//                            the empty vase, in two trips with a small jug.
+//   cut    (dawn, morning)   three twigs, one a sequence: cut from the tree,
+//                            carried to the window, stood in the vase.
 //   tag    (afternoon)       a small tag, with nothing written on it, is hung
-//                            on each twig.
-//   water  (dusk)            the vase is topped up from a jug (the show's own),
-//                            which is then set down under the window.
+//                            on each twig, one a sequence.
+//   water  (dusk)            the vase is topped up from the jug (the show's own).
 //   sill   (night)           somebody stands by the dark window; the bud at the
-//                            tip of one twig swells a little.
-// The window is a piece of the room: a plain wall, a white frame, a sill with
-// a clear glass vase. It shows the real weather outside the glass (sky by time
-// and family, falling rain or snow, snow on the outer ledge). The one at the
-// tree wears the weather's look; at the window it is indoors. One thing is in
-// the hands at a time, and it is put down where the scene says. No cards: the
-// same person walks along the bottom edge with the vase or the twigs in hand.
+//                            tip of one twig swells a little, in two steps.
+// Once a scene's steps are done, its later sequences are quiet ones, in turn:
+// the twigs are set straight, a look out at the weather, a stroll past.
+// The window is a white frame in a wooden one, over a sill with a clear glass
+// vase. It shows the real weather outside the glass (sky by time and family,
+// falling rain or snow, snow on the outer ledge). One window and one tree at
+// any time: both move together to another card when theirs has left the screen.
+// The one at the tree wears the weather's look; at the window it is indoors.
+// One thing is in the hands at a time. No cards: the same person walks along
+// the bottom edge with the vase or the twigs in hand.
 // The saint and the legend are not drawn.
 
 // ---- art
 const BT_PAL = {
   ...PAL,
-  // the room: wall, its shade and edge, the frame's shade, the sill
-  W: "#ead7b5", V: "#cdb285", G: "#9d8058", q: "#c9d0d6", S: "#d9a566", F: "#8a5a32",
-  // bark, by day dark on the pale pane, at night a middle brown on the dark one; the slanted cut; the one bud that swells
-  H: "#4e2f1c", I: "#b08860", i: "#e0bd90", J: "#8f8a4a", j: "#746c38",
+  // the window: its wooden edge, the frame's shade, the sill
+  G: "#8a6d49", q: "#c9d0d6", S: "#d9a566", F: "#8a5a32",
+  // bark, by day dark on the pale pane, at night a duller brown on the dark one; the slanted cut; the one bud that swells
+  H: "#4e2f1c", I: "#8f6d4a", i: "#d9b88e", J: "#8f8a4a", j: "#746c38",
   // the tree and the bunch in the hands (no outline): bark that shows on a light card and a dark one
   O: "#7a4a2c", X: "#4e2f1c", D: "#8f6038", Y: "#8f8a4e", y: "#6d5a3a", f: "#eef4f8",
   // glass and water by day, then at night
   E: "#5d8ba6", A: "#e9f6fc", T: "#8fc6e6", e: "#b9d3e2", t: "#5f93bd", Q: "#d6ecf8",
-  // paper tag, its shade, hole and string
-  P: "#f3e6c8", p: "#c4a274", h: "#6b4a2f", m: "#c9bfa8",
+  // the tags: brown kraft paper, its shade, the hole, the string
+  P: "#d29a52", p: "#8f5f2c", h: "#4a2f1a", m: "#7b8794",
   // the one at work, the shears, the jug
   C: "#3f7a5a", c: "#2e5c43", L: "#4a4f66", K: "#3b2a1e", N: "#6b4a2f", M: "#c2573f", Z: "#c3ccd6", z: "#6d7884", U: "#6f8fae", u: "#9db7cf",
 };
 const rowsOf = (g) => g.map((r) => r.join(""));
 const drawAll = (g, pts, ch) => { for (let i = 1; i < pts.length; i++) line(g, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], ch); };
 
-// The window in its piece of wall, 32 x 31: a white frame with a cross of glazing bars, a wooden sill standing out under it, the wall and a white skirting board. No outline ring. The panes are clear: the sky lies behind them.
-const WIN_W = 32, WIN_H = 31, PANE = { x: 4, y: 3, w: 24, h: 19 }, BAR = { x: 23, y: 6 };
+// The window, 28 x 24: a thin wooden edge, a white frame with a cross of glazing bars, a wooden sill standing out under it. The panes are clear: the sky lies behind them.
+const WIN_W = 28, WIN_H = 24, PANE = { x: 2, y: 2, w: 24, h: 19 }, BAR = { x: 21, y: 5 };
 function windowArt() {
   const g = grid(WIN_W, WIN_H), [, H, V] = pen(g), x1 = PANE.x + PANE.w - 1, y1 = PANE.y + PANE.h - 1;
-  for (let y = 0; y < WIN_H; y++) H(0, WIN_W - 1, y, "W");
-  for (let y = PANE.y - 1; y <= y1 + 1; y++) { H(PANE.x - 1, x1 + 1, y, "n"); }
-  V(x1 + 2, PANE.y, y1, "V");
-  for (let y = PANE.y; y <= y1; y++) H(PANE.x, x1, y, ".");
+  H(1, WIN_W - 2, 0, "G"); V(0, 1, y1, "G"); V(WIN_W - 1, 1, y1, "G");
+  H(1, x1 + 1, 1, "n"); V(1, 1, y1, "n"); V(x1 + 1, 1, y1, "q");
   V(BAR.x, PANE.y, y1, "n"); H(PANE.x, x1, BAR.y, "n");
-  H(1, 30, 22, "S"); H(1, 30, 23, "S"); H(2, 29, 24, "F"); H(3, 28, 25, "V"); // the sill and its shadow
-  H(1, 30, 28, "q"); H(1, 30, 29, "n"); // the skirting board
-  H(0, WIN_W - 1, 0, "G"); H(0, WIN_W - 1, WIN_H - 1, "G"); V(0, 0, WIN_H - 1, "G"); V(WIN_W - 1, 0, WIN_H - 1, "G");
+  H(0, WIN_W - 1, 21, "S"); H(0, WIN_W - 1, 22, "S"); H(1, WIN_W - 2, 23, "F"); // the sill
   return rowsOf(g);
 }
 
@@ -61,7 +57,7 @@ function windowArt() {
 const SKY = ["dawn", "day", "dusk", "grey", "greyDark", "fog", "fogDark", "partly", "stars"];
 const SKY_PAL = {
   ...PAL,
-  a: "#f2cdb6", b: "#bfe0f4", c: "#e7a878", d: "#1f2b49", e: "#aebccb", f: "#3a475c", g: "#dde3e8", h: "#434e5c", j: "#f6fbff", m: "#8fa3cc",
+  a: "#f2cdb6", b: "#bfe0f4", c: "#33406a", k: "#a8715f", d: "#1f2b49", e: "#aebccb", f: "#2f3b4e", g: "#dde3e8", h: "#36404d", j: "#f6fbff", m: "#8fa3cc",
 };
 function skyArt() {
   const base = { dawn: "a", day: "b", dusk: "c", grey: "e", greyDark: "f", fog: "g", fogDark: "h", partly: "b", stars: "d" };
@@ -69,7 +65,8 @@ function skyArt() {
   for (const snow of [0, 1]) for (const k of SKY) {
     const g = grid(PANE.w, PANE.h), [P, H] = pen(g);
     for (let y = 0; y < PANE.h; y++) H(0, PANE.w - 1, y, base[k]);
-    if (k === "partly") { H(18, 22, 7, "j"); H(16, 23, 8, "j"); H(0, 3, 14, "j"); H(0, 5, 15, "j"); }
+    if (k === "partly") { H(21, 23, 4, "j"); H(20, 23, 5, "j"); H(0, 1, 14, "j"); H(0, 3, 15, "j"); } // clear of the twigs: white on the wood would look like blossom
+    if (k === "dusk") { H(0, PANE.w - 1, 16, "k"); H(0, PANE.w - 1, 17, "k"); H(0, PANE.w - 1, 18, "k"); }
     if (k === "stars") { for (const [x, y] of [[21, 5], [22, 11], [20, 15], [21, 1], [1, 16]]) P(x, y, "m"); }
     if (snow) { H(0, PANE.w - 1, PANE.h - 1, "j"); H(0, 3, PANE.h - 2, "j"); H(13, 21, PANE.h - 2, "j"); }
     out.push(rowsOf(g));
@@ -89,28 +86,29 @@ function fallArt(kind) {
 }
 const FALL_PAL = { ...PAL, j: "#ffffff", r: "#4f7fb0" };
 
-// The glass vase on the sill, tall and narrow (drawn on the window's own grid): the stems are seen in the water. Frames: empty, water low, full; then the same at night.
+// The glass vase on the sill, tall and narrow (drawn on the window's own grid): the stems are seen in the water. Frames: empty, half full, a finger down, full; then the same at night.
+const LEVEL = [0, 17, 16, 14], FULL = 3; // the waterline's row
 function vaseArt(water, lit) {
   const g = grid(WIN_W, WIN_H), [P, H, V] = pen(g), glass = lit ? "e" : "E";
-  if (!lit) for (let y = 14; y <= 21; y++) H(10, 16, y, "A");
+  if (!lit) for (let y = 13; y <= 20; y++) H(8, 14, y, "A");
   if (water) {
-    const top = water === 2 ? 16 : 19;
-    for (let y = top; y <= 21; y++) H(10, 16, y, lit ? "t" : "T");
-    H(10, 16, top, lit ? "Q" : "E"); // the waterline
+    for (let y = LEVEL[water]; y <= 20; y++) H(8, 14, y, lit ? "t" : "T");
+    H(8, 14, LEVEL[water], lit ? "Q" : "E");
   }
-  V(9, 14, 22, glass); V(17, 14, 22, glass); H(10, 16, 22, glass); P(8, 13, glass); P(18, 13, glass);
+  V(7, 13, 21, glass); V(15, 13, 21, glass); H(8, 14, 21, glass); P(6, 12, glass); P(16, 12, glass);
   return rowsOf(g);
 }
-const VASE_FRAMES = [0, 1].flatMap((lit) => [0, 1, 2].map((w) => vaseArt(w, lit)));
-const vaseFrame = (water, lit) => water + (lit ? 3 : 0);
+const VASE_FRAMES = [0, 1].flatMap((lit) => LEVEL.map((_, w) => vaseArt(w, lit)));
+const vaseFrame = (water, lit) => water + (lit ? LEVEL.length : 0);
 
 // The twigs: three long slim ones, apart from each other from the foot in the water to the tip. Each has one short fork and a few buds of the bark's own brown, and is cut at a slant (a pale foot).
 const TWIGS = [
-  { stem: [[11, 20], [11, 14], [8, 10], [6, 6], [5, 3]], fork: [[7, 8], [8, 6]], buds: [[8, 11], [4, 5]], tag: [4, 10], tie: [6, 7] },
-  { stem: [[13, 20], [13, 10], [12, 7], [12, 3]], fork: [[13, 14], [14, 13]], buds: [[11, 9], [13, 5]], tag: [15, 7], tie: [13, 7] },
-  { stem: [[15, 20], [15, 14], [18, 11], [20, 8], [21, 3]], fork: [[20, 7], [22, 5]], buds: [[19, 11], [20, 4]], tag: [20, 11], tie: [20, 9] },
+  { stem: [[9, 19], [9, 13], [6, 9], [4, 5], [3, 2]], fork: [[5, 7], [6, 5]], buds: [[6, 10]], tag: [2, 12], tie: [[4, 7], [4, 8], [3, 9], [3, 11]] },
+  { stem: [[11, 19], [11, 9], [10, 6], [10, 2]], fork: [[10, 5], [13, 2]], buds: [[9, 8], [11, 4]], tag: [12, 6], tie: [[13, 3], [13, 5]] },
+  { stem: [[13, 19], [13, 13], [16, 10], [18, 7], [19, 2]], fork: [[18, 6], [20, 4]], buds: [[17, 10], [18, 3]], tag: [18, 11], tie: [[19, 7], [19, 10]] },
 ];
-const SWOLLEN = [[12, 3, "J"], [13, 3, "j"], [12, 4, "J"], [13, 4, "J"], [12, 5, "j"]]; // the bud at the tip of the middle twig, at night
+// The bud at the tip of the left twig, at night: swelling, then swollen.
+const SWOLLEN = [[[3, 2, "J"], [3, 3, "j"]], [[3, 2, "J"], [2, 2, "j"], [3, 3, "J"], [2, 3, "J"], [3, 4, "j"]]];
 function twigArt(n, bud, lit) {
   const g = grid(WIN_W, WIN_H), [P] = pen(g), bark = lit ? "I" : "H";
   for (const t of TWIGS.slice(0, n)) {
@@ -120,18 +118,18 @@ function twigArt(n, bud, lit) {
     const [x, y] = t.stem[0];
     P(x, y, "i"); P(x - 1, y + 1, "i");
   }
-  if (bud && n > 1) for (const [x, y, ch] of SWOLLEN) P(x, y, ch);
+  if (bud && n) for (const [x, y, ch] of SWOLLEN[bud - 1]) P(x, y, ch);
   return rowsOf(g);
 }
 const TWIG_FRAMES = [];
-for (const lit of [0, 1]) for (const bud of [0, 1]) for (let n = 0; n <= 3; n++) TWIG_FRAMES.push(twigArt(n, bud, lit));
-const twigFrame = (n, bud, lit) => n + 4 * bud + 8 * (lit ? 1 : 0);
-// The name tags, one per twig: an upright luggage label of pale paper with its hole, on a plain string; nothing is written on them.
-const TAG = [".P.", "PhP", "PPP", "PPP", "ppp"];
+for (const lit of [0, 1]) for (const bud of [0, 1, 2]) for (let n = 0; n <= 3; n++) TWIG_FRAMES.push(twigArt(n, bud, lit));
+const twigFrame = (n, bud, lit) => n + 4 * bud + 12 * (lit ? 1 : 0);
+// The name tags, one per twig: a luggage label of brown kraft paper, square at the foot, its top corner clipped, with a hole, hanging clear below the wood on its string, each at its own height; nothing is written on them.
+const TAG = [".PP.", "PhPp", "PPPp", "PPPp", "pppp"];
 function tagArt(n) {
   const g = grid(WIN_W, WIN_H);
   for (const { tag: [x, y], tie } of TWIGS.slice(0, n)) {
-    line(g, tie[0], tie[1], x + 1, y, "m");
+    drawAll(g, tie, "m");
     TAG.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") px(g, x + i, y + j, ch); }));
   }
   return rowsOf(g);
@@ -149,8 +147,8 @@ function treeArt(cut, snow) {
   for (const b of SHOOTS) drawAll(g, b, "O");
   for (let y = 18; y <= 27; y++) { H(10, 12, y, "O"); P(13, y, "X"); }
   V(10, 20, 26, "D");
-  H(9, 14, 27, "X"); H(5, 19, 28, "Y"); H(3, 21, 29, "y");
-  for (const x of [6, 8, 16, 18]) P(x, 27, "Y");
+  H(9, 14, 27, "X"); H(2, 23, 28, "Y"); H(0, 25, 29, "y"); // a strip of garden
+  for (const x of [3, 6, 8, 16, 18, 22]) P(x, 27, "Y");
   for (const [x, y] of [[2, 3], [6, 3], [1, 11], [9, 0], [13, 1], [7, 4], [16, 2], [22, 2], [5, 6], [15, 5], [9, 8], [3, 7]]) P(x, y, "D");
   CUTS.forEach((t, i) => {
     if (i < cut) { P(t[0][0], t[0][1], "i"); return; } // the pale stub where it was cut
@@ -160,7 +158,7 @@ function treeArt(cut, snow) {
   });
   if (snow) {
     for (const [x0, x1, y] of SNOW_ON) H(x0, x1, y, "f");
-    H(4, 9, 27, "f"); H(15, 19, 27, "f"); H(3, 9, 28, "f"); H(14, 21, 28, "f");
+    H(4, 9, 27, "f"); H(15, 19, 27, "f"); H(1, 9, 28, "f"); H(14, 24, 28, "f");
   }
   return rowsOf(g);
 }
@@ -169,7 +167,7 @@ for (const snow of [0, 1]) for (let cut = 0; cut <= 3; cut++) TREE_FRAMES.push(t
 const treeFrame = (cut, snow) => cut + (snow ? 4 : 0);
 
 // The one who cuts and carries, 16 x 22, facing right: brown hair, a green jumper, a red scarf, boots.
-// Frames: walk 0-3, jump 4, stand 5, reach 6 (shears open), snip 7 (shears shut), up 8 (the hand held out high, over the vase's mouth or at a twig), low 9 (the hand down before it), carry 10-13 (walking with a hand before it). In 6-8 the other hand is free behind for the bunch.
+// Frames: walk 0-3, jump 4, stand 5, reach 6 (shears open), snip 7 (shears shut), up 8 (the hand held out before it, over the vase's mouth or at a twig), low 9 (the hand down before it), carry 10-13 (walking with a hand before it).
 function folkArt() {
   const LEGS = [[[4, 7], [3, 8], [3, 4, 8, 9]], [[5, 6], [5, 6], [5, 6, 7]], [[4, 7], [4, 8], [4, 5, 8, 9]], [[5, 6], [5, 6], [4, 5, 6]], [[4, 7], [3, 8], []], [[4, 7], [4, 7], [3, 4, 7, 8]]];
   const mk = (leg, arm) => {
@@ -187,8 +185,7 @@ function folkArt() {
       if (arm === "reach") { P(12, 7, "Z"); P(13, 6, "Z"); P(12, 9, "Z"); P(13, 10, "Z"); P(12, 8, "z"); }
       else { H(12, 14, 8, "Z"); P(12, 7, "z"); P(12, 9, "z"); }
     }
-    if (arm === "up") drawAll(g, [[6, 8], [8, 7], [12, 3]], "c"), P(13, 2, "s");
-    if (arm === "reach" || arm === "snip" || arm === "up") { P(2, 10, "c"); P(2, 11, "c"); P(2, 12, "s"); }
+    if (arm === "up") drawAll(g, [[6, 8], [9, 8], [12, 6]], "c"), P(13, 5, "s");
     if (arm === "low") { drawAll(g, [[6, 8], [7, 11], [9, 13]], "c"); P(10, 14, "s"); }
     if (arm === "carry") { V(6, 8, 10, "c"); H(7, 10, 11, "c"); P(11, 12, "s"); P(11, 11, "s"); }
     return rowsOf(g);
@@ -206,7 +203,7 @@ const BUNCH = [1, 2, 3].map((n) => {
   return rowsOf(g);
 });
 // The vase carried (no cards), cut out of the window's: with water only, or with its three bare twigs.
-const HELD = [0, 3].map((n) => stamp(stamp(blank(WIN_W, WIN_H), VASE_FRAMES[vaseFrame(2, 0)]), TWIG_FRAMES[twigFrame(n, 0, 1)]).slice(3, 23).map((r) => r.slice(4, 23)));
+const HELD = [0, 3].map((n) => stamp(stamp(blank(WIN_W, WIN_H), VASE_FRAMES[vaseFrame(FULL, 0)]), TWIG_FRAMES[twigFrame(n, 0, 1)]).slice(2, 22).map((r) => r.slice(2, 21)));
 // A water jug, 9 x 8, its handle on the left: upright, and tipped to pour.
 const JUG = [
   ["...uUUUUU", ".UUuUUUU.", "U...uUUU.", "U...uUUU.", ".UUuUUUU.", "...uUUUU.", "...uUUUU.", "...UUUUU."],
@@ -240,28 +237,30 @@ const SCENES = ["ready", "cut", "tag", "water", "sill"];
 const BY_CELL = ["ready", "cut", "cut", "tag", "water", "sill"];
 // The sky behind the glass: the weather now, then the time of day.
 function skyOf(ctx) {
-  const f = ctx.family, ph = ctx.phase, dark = ph === "night";
+  const f = ctx.family, ph = ctx.phase, dark = ph === "dusk" || ph === "night";
   if (f === "fog") return dark ? "fogDark" : "fog";
   if (f === "rain" || f === "storm" || f === "snow" || f === "cloudy" || f === "exceptional") return dark || f === "storm" ? "greyDark" : "grey";
-  if (dark) return "stars";
-  if (ph === "dawn" || ph === "dusk") return ph;
+  if (ph === "night") return "stars";
+  if (ph === "dawn" || dark) return ph;
   return f === "partly" ? "partly" : "day";
 }
-const DARK_SKY = ["stars", "greyDark", "fogDark"];
+const DARK_SKY = ["dusk", "stars", "greyDark", "fogDark"]; // the wood in the lighter brown before them
 const fallOf = (ctx) => (ctx.family === "snow" ? "flakes" : ctx.family === "rain" || ctx.family === "storm" ? (windOf(ctx) >= 2 ? "slant" : "rain") : null);
-// seen: what the date has seen (cut: twigs off the tree; placed: of those, stood in the vase; hung: tags on them; filled, watered: the vase; swelled)
-// → what stands there as the sequence opens; hand: the cut twigs still to be placed.
+// The steps of a scene the date has seen (a number each), and how many there are.
+const STEPS = { ready: ["filled", 2], cut: ["placed", 3], tag: ["hung", 3], water: ["watered", 1], sill: ["swelled", 2] };
+// seen: those marks, and cut: twigs off the tree (placed: of those, stood in the vase)
+// → what stands there as the sequence opens; hand: a cut twig still to be placed; done: only quiet sequences are left.
 function plan(ctx, seen = {}) {
-  const scene = BY_CELL[cell(ctx)], placed = seen.placed || 0, off = Math.max(seen.cut || 0, placed), sky = skyOf(ctx);
+  const scene = BY_CELL[cell(ctx)], placed = seen.placed || 0, off = Math.max(seen.cut || 0, placed), sky = skyOf(ctx), [mark, steps] = STEPS[scene];
   const v = {
-    ready: { twigs: 0, tags: 0, water: seen.filled ? 2 : 0, jug: seen.filled ? 1 : 0 },
-    cut: { twigs: placed, tags: 0, water: 2, jug: 0 },
-    tag: { twigs: 3, tags: seen.hung || 0, water: 2, jug: 0 },
-    water: { twigs: 3, tags: 3, water: seen.watered ? 2 : 1, jug: seen.watered ? 1 : 0 },
-    sill: { twigs: 3, tags: 3, water: 2, jug: 0 },
+    ready: { twigs: 0, tags: 0, water: [0, 1, FULL][seen.filled || 0] },
+    cut: { twigs: placed, tags: 0, water: FULL },
+    tag: { twigs: 3, tags: seen.hung || 0, water: FULL },
+    water: { twigs: 3, tags: 3, water: seen.watered ? FULL : 2 },
+    sill: { twigs: 3, tags: 3, water: FULL },
   }[scene];
   return {
-    scene, ...v, bud: scene === "sill" && seen.swelled ? 1 : 0,
+    scene, ...v, bud: scene === "sill" ? seen.swelled || 0 : 0, done: (seen[mark] || 0) >= steps,
     tree: scene === "ready" || scene === "cut", cutDone: scene === "cut" ? off : 0, hand: scene === "cut" ? off - placed : 0,
     sky, lit: DARK_SKY.includes(sky), snow: ctx.family === "snow", fall: fallOf(ctx), wind: windOf(ctx) >= 2,
     indoors: !(scene === "cut" && placed < 3),
@@ -272,95 +271,150 @@ function plan(ctx, seen = {}) {
 const sizeOf = (sp) => ({ w: sp.w, h: sp.h });
 // Frame f of a layer drawn on the window's own grid.
 const layer = (sp, f, flip, attrs) => frameHtml(sp, f, 0, 0, { flip, attrs });
-const JUG_AT = { x: 2, y: 23 }; // where the jug is set down: on the floor, before the wall
 // The window's picture for the data d in its box.
 function windowHtml(d) {
   const S = sprites(), flip = !!d.flip, w = S.window.w, X = (x, wide) => (flip ? w - x - wide : x);
   const pane = { x: X(PANE.x * 2, PANE.w * 2), y: PANE.y * 2 };
-  const fall = d.fall ? `<div data-pane style="position:absolute;left:${pane.x}px;top:${pane.y}px;width:${PANE.w * 2}px;height:${PANE.h * 2}px;overflow:hidden">${imgHtml(S[d.fall], 0, -PANE.h * 2, { attrs: `data-fall="${d.fall}"` })}</div>` : "";
+  const fall = d.fall ? `<div data-pane="${d.fall}" style="position:absolute;left:${pane.x}px;top:${pane.y}px;width:${PANE.w * 2}px;height:${PANE.h * 2}px;overflow:hidden">${imgHtml(S[d.fall], 0, -PANE.h * 2, { attrs: `data-fall="${d.fall}"` })}</div>` : "";
   return frameHtml(S.sky, skyFrame(d.sky, d.snow), pane.x, pane.y, { flip, attrs: `data-sky="${d.sky}"` }) + fall +
     layer(S.window, 0, flip, "data-window") +
     layer(S.vase, vaseFrame(d.water, d.lit), flip, `data-vase="${d.water}"`) +
     layer(S.twigs, twigFrame(d.twigs, d.bud, d.lit), flip, `data-twigs="${d.twigs}" data-bud="${d.bud}"`) +
-    layer(S.tags, d.tags, flip, `data-tags="${d.tags}"`) +
-    (d.jug ? frameHtml(S.jug, 0, X(JUG_AT.x * 2, S.jug.w), S.window.h - S.jug.h, { flip, attrs: "data-jug" }) : "");
+    layer(S.tags, d.tags, flip, `data-tags="${d.tags}"`);
 }
-const winData = (p) => ({ sky: p.sky, snow: p.snow, fall: p.fall, lit: p.lit, water: p.water, twigs: p.twigs, tags: p.tags, bud: p.bud, jug: p.jug });
+const winData = (p) => ({ sky: p.sky, snow: p.snow, fall: p.fall, lit: p.lit, water: p.water, twigs: p.twigs, tags: p.tags, bud: p.bud });
 const setWin = (run, st, data) => propSet(run, st.win, data, false);
 
+// A child of box.el drawn anew that is the same as before (data.kept) keeps the old element, so its endless movement neither starts again nor piles up; else fx starts it.
+function keepMoving(box, sel, k, fx) {
+  const now = box.el.querySelector(sel), had = box.data.kept;
+  if (had && now && had.k === k) return now.replaceWith(had.el);
+  if (had) had.fx.cancel();
+  box.data.kept = now ? { k, el: now, fx: fx(now) } : null;
+}
+// Moves a standing decoration to its new place, or makes it: never a second one.
+function standOn(run, d, card, at, data, spec) {
+  if (!propLive(d) || d.leaving) return run.decorate({ ...spec, at, data: { card: card.el, ...data }, grow: (b) => settleIn(run, b) });
+  const moves = d.data.card !== card.el;
+  if (moves) d.at = at;
+  Object.assign(d.data, data, { card: card.el });
+  DECOR.redraw(d);
+  if (moves && firstBox(d)) settleIn(run, firstBox(d));
+  return d;
+}
+const WINDOW_AT = { inset: 6, sink: 2 };
 function windowOn(run, st, card, p) {
-  const S = sprites();
-  if (propLive(st.win) && st.win.data.card === card.el) {
-    // the water of an hour ago sinks slowly, never at a cut
-    const { water, ...rest } = winData(p), sinks = water < st.win.data.water && rest.twigs === st.win.data.twigs;
-    setWin(run, st, sinks ? rest : { ...rest, water });
-    if (sinks) fadeFrame(run, st.win, water, 2500, "water");
+  const S = sprites(), data = winData(p), d = propLive(st.win);
+  if (d && !d.leaving && d.data.card === card.el) {
+    // another part of the day, weather or water level: it changes softly, never at a cut
+    const was = Object.keys(data).map((k) => d.data[k]).join(), now = Object.values(data).join();
+    if (was === now) return;
+    d.data.look = was;
+    Object.assign(d.data, data);
+    fadeFrame(run, d, now, 1800, "look");
     return;
   }
-  st.win = run.decorate({
-    id: "barbara-window", zone: "centre-top", at: st.at, ...sizeOf(S.window), inset: 34, sink: 2,
-    data: { card: card.el, flip: st.at < 0.5, ...winData(p) },
-    pick: onCardEl(card.el),
-    grow: (b) => settleIn(run, b),
+  st.win = standOn(run, d, card, st.at, { flip: st.at < st.treeAt, ...data }, {
+    id: "barbara-window", zone: "centre-top", ...sizeOf(S.window), ...WINDOW_AT,
+    pick: (cards, d) => cards.filter((c) => c.el === d.data.card),
     draw(box) {
       box.el.innerHTML = windowHtml(box.data);
-      const fall = box.el.querySelector("[data-fall]");
-      if (fall) run.fx(fall, [{ transform: "translateY(0px)" }, { transform: `translateY(${PANE.h * 2}px)` }], { duration: box.data.fall === "flakes" ? 3200 : 700, iterations: Infinity, easing: "linear" });
+      keepMoving(box, "[data-pane]", `${box.data.fall}${box.data.flip}`, (e) => run.fx(e.firstElementChild, [{ transform: "translateY(0px)" }, { transform: `translateY(${PANE.h * 2}px)` }], { duration: box.data.fall === "flakes" ? 3200 : 700, iterations: Infinity, easing: "linear" }));
     },
   });
 }
-// The tree looks for its own blank place on the window's card, nearest to a good walk away from it; the twigs to be cut are on the side of the window.
+// The tree's place on card c beside the window's box w (px from its left): GAP px of garden between them, on the side where it covers least of what is drawn above, then the nearest; a narrower gap (GAP_MIN) before covering anything. → { x, cost, gap } or null: no room for a tree.
+const GAP = 92, GAP_MIN = 60, TREE_IN = 6;
+const treeReach = () => turnReach(sprites().tree.w, sprites().tree.h, [-3, 3]);
+function treePlace(c, wx, ww) {
+  const t = sprites().tree, R = treeReach(), up = t.h - 2 + R.t;
+  if (c.room != null && c.room < up) return null;
+  const lo = c.left + TREE_IN, hi = c.left + c.width - TREE_IN - t.w, out = [];
+  for (const gap of [GAP, GAP_MIN]) for (const [a, b, x0] of [[lo, wx - gap - t.w, wx - gap - t.w], [wx + ww + gap, hi, wx + ww + gap]]) {
+    if (b < a) continue;
+    const q = quietX(c, x0 - R.l, t.w + R.l + R.r, up, a - R.l, b - R.l);
+    out.push({ x: q.x + R.l, cost: q.cost, gap });
+  }
+  return out.sort((m, n) => (m.cost > 0.5) - (n.cost > 0.5) || n.gap - m.gap || m.cost - n.cost)[0] || null;
+}
+const treeWants = (d, c) => { const b = firstBox(d.data.win); return b && b.card.el === c.el ? treePlace(c, b.x, b.w) : null; };
+// The tree stands where the window really ended up leaves it room (asked again at every draw, the window drawn before it); the twigs to be cut are on the window's side.
 function treeOn(run, st, card, p) {
-  const S = sprites(), d = { cut: p.cutDone, snow: p.snow, wind: p.wind };
-  if (propLive(st.tree) && st.tree.data.card === card.el) return propSet(run, st.tree, d, false);
-  st.tree = run.decorate({
-    id: "barbara-tree", zone: "centre-top", at: st.at > 0.5 ? st.at - 0.42 : st.at + 0.42, ...sizeOf(S.tree), inset: 6, sink: 2,
-    reach: turnReach(S.tree.w, S.tree.h, [-3, 3]),
-    data: { card: card.el, ...d },
-    pick: onCardEl(card.el),
-    grow: (b) => settleIn(run, b),
+  const S = sprites();
+  st.tree = standOn(run, st.tree, card, 0.5, { win: st.win, cut: p.cutDone, snow: p.snow, wind: p.wind }, {
+    id: "barbara-tree", zone: "centre-top", ...sizeOf(S.tree), inset: TREE_IN, sink: 2, reach: treeReach(), slide: false,
+    pick(cards, d) {
+      const c = cards.find((k) => k.el === d.data.card), q = c && treeWants(d, c);
+      if (!q) return [];
+      d.at = (q.x + S.tree.w / 2 - c.left) / c.width;
+      return [c];
+    },
     draw(box) {
-      const d = box.data, win = firstBox(st.win), flip = !!win && win.x < box.x;
-      box.el.innerHTML = frameHtml(S.tree, treeFrame(d.cut, d.snow), 0, 0, { flip, attrs: `data-tree="${d.cut}"`, foot: true });
-      if (d.wind) run.fx(box.el.firstElementChild, [{ transform: "rotate(-2deg)" }, { transform: "rotate(2deg)" }], { duration: 1400, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+      const d = box.data, win = firstBox(d.win), flip = !!win && win.x < box.x;
+      box.el.innerHTML = `<div data-sway style="position:absolute;inset:0;transform-origin:50% 100%"></div>`;
+      keepMoving(box, "[data-sway]", !!d.wind, (e) => (d.wind ? run.fx(e, [{ transform: "rotate(-2deg)" }, { transform: "rotate(2deg)" }], { duration: 1400, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }) : { cancel() {} }));
+      box.el.firstElementChild.innerHTML = frameHtml(S.tree, treeFrame(d.cut, d.snow), 0, 0, { flip, attrs: `data-tree="${d.cut}"`, foot: true });
     },
   });
 }
-function retireTree(st) {
-  const d = propLive(st.tree);
-  st.tree = null;
+function retire(st, k) {
+  const d = propLive(st[k]);
+  st[k] = null;
   if (d) DECOR.retire(d);
 }
-// The card the window stands on: kept while it is measured, else the widest fit for the whole scene.
-function homeCard(run, st) {
-  const cards = DECOR.forPass(run.owner);
-  let c = st.card && cards.find((k) => k.el === st.card);
-  const spot = { w: sprites().window.w, up: sprites().window.h - 2 };
-  if (!c) c = pickCard(cards, 240, { room: 64, spot }) || pickCard(cards, 170, { room: 64, spot }) || pickCard(cards, 130, { room: 56, spot });
-  st.card = c ? c.el : null;
-  return c || null;
+// Where the window goes on card c so that, with the tree, both have room and cover least: { at, treeAt, cost } (fractions of the card), nearest to the side st.side.
+function layout(c, st, withTree) {
+  const w = sprites().window, lo = c.left + WINDOW_AT.inset, hi = c.left + c.width - WINDOW_AT.inset - w.w, want = Math.min(hi, Math.max(lo, c.left + c.width * st.side - w.w / 2));
+  const frac = (x, wide) => (x + wide / 2 - c.left) / c.width;
+  let best = null;
+  if (withTree) for (let x = lo; x <= hi; x += 4) {
+    const t = treePlace(c, x, w.w);
+    if (!t) continue;
+    const cost = inkCost(c, x, w.w, w.h - 2) + t.cost, k = cost * 10 + (GAP - t.gap) * 4 + Math.abs(x - want);
+    if (!best || k < best.k) best = { k, cost, at: frac(x, w.w), treeAt: frac(t.x, sprites().tree.w) };
+  }
+  // no room for a tree, or none wanted: the window alone, with more of the card on one side
+  return best || { cost: withTree ? 1e6 : 0, at: frac(want, w.w), treeAt: st.side > 0.5 ? 0 : 1 };
+}
+// The card the window stands on: kept while it is measured, else the best of a few that fit; the window's place on it goes to st.at.
+function homeCard(run, st, withTree) {
+  const w = sprites().window, cards = DECOR.forPass(run.owner).filter((c) => c.room == null || c.room >= w.h), kept = st.card && cards.find((k) => k.el === st.card);
+  if (kept) return kept;
+  const spot = { w: w.w, up: w.h - 2 }, avoid = [];
+  let best = null;
+  for (let i = 0; i < 5; i++) {
+    const c = pickCard(cards, 240, { room: 60, spot, avoid }) || pickCard(cards, 130, { room: 56, spot, avoid });
+    if (!c) break;
+    avoid.push(c.el);
+    const l = layout(c, st, withTree);
+    if (!best || l.cost < best.l.cost) best = { c, l };
+    if (l.cost <= 0.5) break;
+  }
+  st.card = best ? best.c.el : null;
+  if (best) Object.assign(st, { at: best.l.at, treeAt: best.l.treeAt });
+  return best ? best.c : null;
 }
 
 // ---- the stage beside the window
-// The hand of a figure stands this far (px) before its middle: held up (F.up), and with the jug's spout in it; the shears' tip (F.reach).
-const REACH = { up: 11, spout: 27, shears: 13 };
+// The hand of a figure stands this far (px) before its middle: held out (F.up), and with the jug's spout in it; the shears' tip (F.reach).
+const REACH = { up: 12, spout: 28, shears: 13 };
 // From the drawn boxes: dir (the way the person faces at the window: 1 from its left), where it stands there and at the tree, and where it comes from.
 // at(col, reach): where it stands with its hand at column col of the window's picture (from its own side; side -1: from the other side).
 function stageOf(st, p, card) {
   const win = firstBox(st.win);
   if (!win) return null;
-  const tree = p.tree ? firstBox(st.tree) : null, mid = win.x + win.w / 2;
+  const tree = firstBox(st.tree), mid = win.x + win.w / 2;
   const dir = tree ? (tree.x + tree.w / 2 < mid ? 1 : -1) : mid - card.l > card.r - mid ? 1 : -1;
   const clamp = (x) => Math.min(card.r - 14, Math.max(card.l + 14, x));
   const col = (c) => (dir > 0 ? win.x + c * 2 + 1 : win.x + win.w - c * 2 - 1);
   const at = (c, reach, side = 1) => clamp(col(c) - dir * side * reach);
-  const beside = clamp(col(0) - dir * 4), atTree = tree ? clamp((dir > 0 ? tree.x + 40 : tree.x + tree.w - 40) + dir * REACH.shears) : null;
+  const beside = clamp(col(0) - dir * 4), atTree = tree ? clamp((dir > 0 ? tree.x + 40 : tree.x + tree.w - 40) + dir * REACH.shears) : null; // null: no tree on this card
   return { dir, at, beside, atTree, back: clamp(col(0) - dir * 34), behind: clamp(col(WIN_W - 1) + dir * 34), from: clamp((tree ? atTree : beside) - dir * 70), far: dir > 0 ? card.l + 14 : card.r - 14 };
 }
 
 // ---- the person
-// Where each thing is pinned on the body (px in its box): before it, over the vase or at a twig, and in the hand behind (mirrored).
-const PIN = { bunch: { front: [22, 6], behind: [-8, 6] }, held: { front: [12, -6] }, jug: { front: [22, 18], up: [26, -2] }, tag: { up: [26, 8] } };
+// Where each thing is pinned on the body (px in its box): before it, and over the vase or at a twig.
+const PIN = { bunch: { front: [22, 6], up: [23, -2] }, held: { front: [12, -6] }, jug: { front: [22, 18], up: [26, 4] }, tag: { front: [20, 26], up: [25, 12] } };
 // One thing in the hands at a time: hold puts away what was there; emptyHands leaves nothing.
 function emptyHands(a) {
   if (a.thing) a.thing.remove();
@@ -371,7 +425,6 @@ function hold(a, name, f, where = "front") {
   emptyHands(a);
   a.thing = wearFrame(a.el, sprites()[name], ...PIN[name][where], name, f);
   a.thing.dataset.f = f;
-  if (where === "behind") a.thing.style.transform = "scaleX(-1)";
   if (where === "front") a.carry = F.carry;
 }
 const dress = (run, look) => (el) => LOOKS.dress(run, el, look, { umbrella: [-10, -16], strips: { snow: sprites().folkSnow, shades: sprites().folkShades }, glow: 56, mouth: [6, 9] });
@@ -393,7 +446,7 @@ async function goOff(C, L, a, x1, speed) {
   return C.move(a.el, [{ ...C.at(a, xm, a.y), opacity: 1 }, { ...C.at(a, x1, a.y), opacity: 0 }], Math.max(300, (f / speed) * 1000));
 }
 
-// Water from the jug into the vase, from level by level to full, then the jug set down on the floor.
+// One trip with the jug: water into the vase, level by level; the person keeps the jug and takes it away.
 async function pour(C, a, run, st, G, levels, mark) {
   C.pose(a, F.up, G.dir);
   hold(a, "jug", 1, "up");
@@ -401,92 +454,113 @@ async function pour(C, a, run, st, G, levels, mark) {
   mark();
   await $(C.wait(500));
   hold(a, "jug", 0);
-  C.pose(a, F.carry, G.dir); await $(C.wait(450));
-  C.pose(a, F.low, G.dir);
-  emptyHands(a);
-  setWin(run, st, { jug: 1 });
-  await $(C.wait(500));
+  C.pose(a, F.carry, G.dir);
+  await $(C.wait(900));
 }
-// What each scene does once the person has come; each step marks what the date has seen as it is seen.
-const SCENE = {
-  async ready(C, a, st, G, D, L, speed, run) {
-    if (!D.st.filled) {
-      hold(a, "jug", 0);
-      await $(walkOn(C, L, a, G.at(13, REACH.spout), speed));
-      await pour(C, a, run, st, G, [1, 2], () => diaryMark(D, "filled"));
-    } else await $(walkOn(C, L, a, G.beside, speed));
-    C.pose(a, F.stand, -G.dir); // a look out at the tree
-    await $(C.wait(1800));
-    C.pose(a, F.stand, G.dir);
-    await $(C.wait(2200));
+// The quiet beats, in turn: the twigs set straight, a look out at the weather, a stroll past to see them from the other side.
+const QUIET = [
+  async (X) => {
+    const { C, a, G, L, speed, st } = X;
+    await $(walkOn(C, L, a, G.at(6, REACH.up), speed));
+    C.pose(a, F.up, G.dir);
+    await $(C.wait(700));
+    straighten(X.run, st);
+    await $(C.wait(1500));
+    await stepBack(X);
   },
-  async cut(C, a, st, G, D, L, speed, run) {
-    let placed = D.st.placed || 0, cut = Math.max(D.st.cut || 0, placed);
-    if (placed < 3) {
-      if (cut > placed) hold(a, "bunch", cut - placed - 1);
-      await $(walkOn(C, L, a, G.atTree, speed));
-      if (cut < 3 && cut > placed) hold(a, "bunch", cut - placed - 1, "behind");
-      while (cut < 3) {
-        C.pose(a, F.reach, -G.dir); await $(C.wait(700));
-        C.pose(a, F.snip, -G.dir); await $(C.wait(300));
-        propSet(run, st.tree, { cut: ++cut }, false); diaryMark(D, "cut", cut);
-        hold(a, "bunch", cut - placed - 1, "behind");
-        await $(C.wait(300));
-      }
-      hold(a, "bunch", cut - placed - 1);
-      await $(C.walk(a, L, G.at(11, REACH.up), speed));
-      LOOKS.inside(a.el); // at the window: indoors
-      hold(a, "bunch", cut - placed - 1, "behind");
-      while (placed < 3) {
-        C.pose(a, F.up, G.dir); await $(C.wait(700));
-        setWin(run, st, { twigs: ++placed }); diaryMark(D, "placed", placed);
-        if (placed < 3) hold(a, "bunch", 2 - placed, "behind"); else emptyHands(a);
-        await $(C.wait(350));
-      }
-    } else {
-      await $(walkOn(C, L, a, G.at(6, REACH.up), speed));
-      C.pose(a, F.up, G.dir); await $(C.wait(900));
-    }
-    await $(C.walk(a, L, G.back, speed)); // a step back to look
+  async (X) => {
+    const { C, a, G, L, speed, ctx, run } = X;
+    await $(walkOn(C, L, a, G.beside, speed));
     C.pose(a, F.stand, G.dir);
-    await $(C.wait(2400));
+    await $(C.wait(900));
+    if (skyLook(ctx) === "palm") { C.pose(a, F.up, G.dir); await $(C.wait(1900)); C.pose(a, F.stand, G.dir); } // a hand to the glass
+    else { nod(run, a); await $(C.wait(1600)); }
+    await $(C.wait(1400));
+  },
+  async (X) => {
+    const { C, a, G, L, speed, run } = X;
+    await $(walkOn(C, L, a, G.behind, speed * 0.8));
+    C.pose(a, F.stand, -G.dir);
+    await $(C.wait(1500));
+    nod(run, a);
+    await $(C.wait(2000));
+  },
+];
+// The twigs (and their tags) sway a little in the vase and stand again.
+const straighten = (run, st) => { for (const b of boxesOf(st.win)) for (const e of b.el.querySelectorAll("[data-twigs],[data-tags]")) run.fx(e, [0, -2, 2, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 1100, easing: "steps(4, end)" }); };
+async function stepBack({ C, a, G, L, speed, run }) {
+  await $(C.walk(a, L, G.back, speed));
+  C.pose(a, a.carry || F.stand, G.dir);
+  await $(C.wait(1200));
+  nod(run, a);
+  await $(C.wait(1400));
+}
+// One step of each scene, once the person has come; it marks what the date has seen as it is seen.
+const SCENE = {
+  async ready(X) {
+    const { C, a, st, G, D, L, speed, run } = X, n = D.st.filled || 0;
+    hold(a, "jug", 0);
+    await $(walkOn(C, L, a, G.at(11, REACH.spout), speed));
+    await pour(C, a, run, st, G, n ? [2, FULL] : [1], () => diaryMark(D, "filled", n + 1));
+    await stepBack(X);
+  },
+  async cut(X) {
+    const { C, a, st, G, D, L, speed, run } = X, n = D.st.placed || 0;
+    if ((D.st.cut || 0) > n || G.atTree === null) {
+      // one was cut before a scroll, or this card has no room for the tree: it is brought in
+      if (!((D.st.cut || 0) > n)) diaryMark(D, "cut", n + 1);
+      hold(a, "bunch", 0);
+      await $(walkOn(C, L, a, G.beside, speed));
+    } else {
+      await $(walkOn(C, L, a, G.atTree, speed));
+      C.pose(a, F.reach, -G.dir); await $(C.wait(1000));
+      C.pose(a, F.snip, -G.dir); await $(C.wait(400));
+      propSet(run, st.tree, { cut: n + 1 }, false); diaryMark(D, "cut", n + 1);
+      hold(a, "bunch", 0);
+      C.pose(a, F.carry, -G.dir); await $(C.wait(900));
+    }
+    await $(C.walk(a, L, G.at(8 + 2 * n, REACH.up), speed));
+    LOOKS.inside(a.el); // at the window: indoors
+    C.pose(a, F.up, G.dir);
+    hold(a, "bunch", 0, "up"); await $(C.wait(900));
+    emptyHands(a);
+    setWin(run, st, { twigs: n + 1 }); diaryMark(D, "placed", n + 1);
+    await $(C.wait(700));
+    await stepBack(X);
     LOOKS.inside(a.el, false);
   },
-  async tag(C, a, st, G, D, L, speed, run) {
-    let hung = D.st.hung || 0, on = false;
+  async tag(X) {
+    const { C, a, st, G, D, L, speed, run } = X, n = D.st.hung || 0, last = n === 2;
     // the last twig hangs over the far side: there the person goes round
-    const spot = (i) => (i < 2 ? G.at([6, 14][i], REACH.up) : G.at(21, REACH.up, -1)), facing = (i) => (i < 2 ? G.dir : -G.dir);
-    while (hung < 3) {
-      await $(on ? C.walk(a, L, spot(hung), speed) : walkOn(C, L, a, spot(hung), speed));
-      on = true;
-      C.pose(a, F.up, facing(hung));
-      hold(a, "tag", 0, "up"); await $(C.wait(1100));
-      emptyHands(a);
-      setWin(run, st, { tags: ++hung }); diaryMark(D, "hung", hung);
-      await $(C.wait(400));
-    }
-    if (on) { await $(C.walk(a, L, G.behind, speed)); C.pose(a, F.stand, -G.dir); }
-    else { await $(walkOn(C, L, a, G.beside, speed)); C.pose(a, F.stand, G.dir); }
-    await $(C.wait(3000));
+    const x = last ? G.at(20, REACH.up, -1) : G.at([4, 13][n], REACH.up), d = last ? -G.dir : G.dir;
+    hold(a, "tag", 0);
+    await $(walkOn(C, L, a, x, speed));
+    C.pose(a, F.up, d);
+    hold(a, "tag", 0, "up"); await $(C.wait(1500));
+    emptyHands(a);
+    setWin(run, st, { tags: n + 1 }); diaryMark(D, "hung", n + 1);
+    await $(C.wait(900));
+    if (!last) return stepBack(X);
+    await $(C.walk(a, L, G.behind, speed));
+    C.pose(a, F.stand, d);
+    await $(C.wait(2600));
   },
-  async water(C, a, st, G, D, L, speed, run) {
-    if (!D.st.watered) {
-      hold(a, "jug", 0);
-      await $(walkOn(C, L, a, G.at(13, REACH.spout), speed));
-      await pour(C, a, run, st, G, [2], () => diaryMark(D, "watered"));
-      await $(C.walk(a, L, G.back, speed));
-    } else await $(walkOn(C, L, a, G.beside, speed));
-    C.pose(a, F.stand, -G.dir); await $(C.wait(1200));
-    C.pose(a, F.stand, G.dir); await $(C.wait(2200));
+  async water(X) {
+    const { C, a, st, G, D, L, speed, run } = X;
+    hold(a, "jug", 0);
+    await $(walkOn(C, L, a, G.at(11, REACH.spout), speed));
+    await pour(C, a, run, st, G, [FULL], () => diaryMark(D, "watered", 1));
+    await stepBack(X);
   },
-  async sill(C, a, st, G, D, L, speed, run) {
+  async sill(X) {
+    const { C, a, st, G, D, L, speed, run } = X, n = D.st.swelled || 0;
     await $(walkOn(C, L, a, G.beside, speed * 0.8));
     C.pose(a, F.stand, G.dir);
-    await $(C.wait(3200));
-    if (!D.st.swelled) { setWin(run, st, { bud: 1 }); diaryMark(D, "swelled"); }
-    await $(C.wait(1400));
-    await $(C.move(a.el.sq, [{ transform: "translateY(0px)" }, { transform: "translateY(2px)" }, { transform: "translateY(0px)" }], 600));
-    await $(C.wait(3200));
+    await $(C.wait(3000));
+    fadeFrame(run, st.win, n + 1, 1800, "bud"); diaryMark(D, "swelled", n + 1);
+    await $(C.wait(2600));
+    nod(run, a, 600);
+    await $(C.wait(2400));
   },
 };
 
@@ -495,8 +569,8 @@ function noCards(run, ctx, p, side, look) {
   return castPass(run, { side, legs: null, speed: 55, cycle: 520 }, async (C) => {
     const a = actor(run, C, look), E = edgeLeg(side, Math.ceil(a.w / 2)), mid = innerWidth / 2;
     const speed = Math.max(55, Math.abs(mid - E.x0) / 5);
-    const name = p.scene === "cut" ? "bunch" : "held";
-    hold(a, name, p.scene === "cut" ? 2 : p.scene === "ready" ? 0 : 1);
+    const cuts = p.scene === "cut" && !p.done; // the twigs of the morning, then the vase they stand in
+    hold(a, cuts ? "bunch" : "held", cuts ? 2 : p.twigs ? 1 : 0);
     C.place(a, E.x0, E.y, side);
     if (!(await C.walk(a, E, mid, speed))) return;
     C.pose(a, F.carry, side);
@@ -507,18 +581,20 @@ function noCards(run, ctx, p, side, look) {
 
 // ---- the story: one sequence per call
 async function play(run, ctx) {
-  const st = run.bt || (run.bt = { at: Math.random() < 0.5 ? 0.72 : 0.28, card: null, win: null, tree: null });
+  const st = run.bt || (run.bt = { side: Math.random() < 0.5 ? 0.72 : 0.28, at: 0.5, treeAt: 0, quiet: Math.floor(Math.random() * QUIET.length), card: null, win: null, tree: null });
   const D = diaryOf(run, "barbaraDate"), p = plan(ctx, D.st);
   if (!(await run.settle(1500))) return;
-  const card = homeCard(run, st), side = Math.random() < 0.5 ? 1 : -1;
+  const card = homeCard(run, st, p.tree), side = Math.random() < 0.5 ? 1 : -1;
   const look = LOOKS.of(ctx, { indoor: p.indoors });
-  if (!card) return noCards(run, ctx, p, side, LOOKS.of(ctx));
+  // the card has left the screen and no other fits: the window goes too
+  const bare = () => { retire(st, "win"); retire(st, "tree"); return noCards(run, ctx, p, side, LOOKS.of(ctx)); };
+  if (!card) return bare();
   const fresh = !propLive(st.win);
   windowOn(run, st, card, p);
-  if (p.tree) treeOn(run, st, card, p); else retireTree(st);
-  for (let t = 0; t < 1500 && !(firstBox(st.win) && (!p.tree || firstBox(st.tree))); t += 100) if (!(await run.sleep(100))) return;
+  if (p.tree) treeOn(run, st, card, p); else retire(st, "tree");
+  for (let t = 0; t < 1500 && !firstBox(st.win); t += 100) if (!(await run.sleep(100))) return;
   const G = stageOf(st, p, card);
-  if (!G) return noCards(run, ctx, p, side, LOOKS.of(ctx));
+  if (!G) return bare();
   if (st.win.data.flip !== G.dir < 0) {
     setWin(run, st, { flip: G.dir < 0 });
     if (fresh) settleIn(run, firstBox(st.win)); // turned before it was seen: it still settles in
@@ -529,7 +605,7 @@ async function play(run, ctx) {
     const a = actor(run, C, look);
     a.el.style.opacity = "0";
     C.place(a, G.from, L.y, G.dir);
-    await SCENE[p.scene](C, a, st, G, D, L, speed, run);
+    await (p.done ? QUIET[st.quiet++ % QUIET.length] : SCENE[p.scene])({ C, a, st, G, D, L, speed, run, ctx });
     await $(goOff(C, L, a, G.far, speed));
   });
 }
@@ -554,5 +630,5 @@ defineSeason({
     actor: { name: "the one with the twigs", select: '[data-sf-actor="gardener"]' },
     decor: { name: "the window", id: "barbara-window", min: 1 },
   },
-  internals: { BT_PAL, SKY, SCENES, PANE, SKY_PAL, SHOOTS, TWIGS, SWOLLEN, SNOW_ON, VASE_FRAMES, TWIG_FRAMES, TREE_FRAMES, BUNCH, HELD, TAG, FOLK, F, ART, sprites, plan, skyOf, fallOf, vaseFrame, twigFrame, treeFrame },
+  internals: { BT_PAL, SKY, SCENES, STEPS, FULL, PANE, SKY_PAL, SHOOTS, TWIGS, SWOLLEN, SNOW_ON, VASE_FRAMES, TWIG_FRAMES, TREE_FRAMES, BUNCH, HELD, TAG, FOLK, F, ART, sprites, plan, skyOf, fallOf, vaseFrame, twigFrame, treeFrame },
 });
