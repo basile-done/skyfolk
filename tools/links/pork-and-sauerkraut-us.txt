@@ -1,0 +1,15 @@
+1 Jan, morning: the pig roots forward, the hen rakes and slides back | pork-and-sauerkraut-us:day,sunny,morning,mild
+1 Jan, dawn: the same walk at first light | pork-and-sauerkraut-us:day,partlycloudy,dawn,cool
+1 Jan, afternoon: the lidded pot carried to the family table | pork-and-sauerkraut-us:day,cloudy,afternoon,cool
+1 Jan, dusk: the pig asleep facing forward, the hen standing the other way | pork-and-sauerkraut-us:day,clear-night,dusk,cool
+1 Jan, evening: asleep, the hen roosting the other way | pork-and-sauerkraut-us:day,clear-night,night,rising:0,cold
+1 Jan, small hours: asleep | pork-and-sauerkraut-us:day,clear-night,night,rising:1,cold
+1 Jan, rain: a dark furrow and shaken drops | pork-and-sauerkraut-us:day,rainy,morning,cool
+1 Jan, storm: the two hurry | pork-and-sauerkraut-us:day,lightning-rainy,morning,cool
+1 Jan, snow: snow on both backs, snow turned up | pork-and-sauerkraut-us:day,snowy,morning,freezing,-6
+1 Jan, freezing and dry: breath | pork-and-sauerkraut-us:day,sunny,morning,freezing,-12
+1 Jan, windy: the hen pushed further back | pork-and-sauerkraut-us:day,windy,morning,cool
+1 Jan, fog | pork-and-sauerkraut-us:day,fog,morning,cool
+1 Jan, hot: the table, the cook sweating | pork-and-sauerkraut-us:day,sunny,afternoon,hot,33
+1 Jan, snow, afternoon: the table indoors, no weather on anyone | pork-and-sauerkraut-us:day,snowy,afternoon,cold
+1 Jan, snow, evening: snow on the sleepers | pork-and-sauerkraut-us:day,snowy,night,rising:0,cold
