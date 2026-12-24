@@ -1,0 +1,12 @@
+Small hours: the bare table, lanterns dark, one grown-up, a neighbour walks past | mid-autumn-us:day,clear-night,night,rising
+Dawn: the cloth on, a grandparent carries plates in | mid-autumn-us:day,sunny,dawn,rising
+Morning: plates laid, a grown-up and a child with unlit lanterns | mid-autumn-us:day,sunny,morning,rising
+Afternoon: the whole mooncake ready, two walk past | mid-autumn-us:day,partlycloudy,afternoon
+Dusk: lanterns lit, four children in a line, the star first | mid-autumn-us:day,sunny,dusk,rising:0
+Evening: the mooncake cut and a wedge to the child, then the lanterns | mid-autumn-us:day,clear-night,night,rising:0
+Rain at night: the umbrella over the table, umbrellas on the walkers | mid-autumn-us:day,rainy,night,rising:0
+Storm at dusk: the umbrella up over the table, the lanterns swing, the walkers hurry | mid-autumn-us:day,lightning-rainy,dusk,rising:0
+Snow at night: snow on the posts and heads | mid-autumn-us:day,snowy,night,rising:0,-4
+Fog by day: the lanterns lit | mid-autumn-us:day,fog,afternoon
+Hot afternoon: dark glasses on the walkers | mid-autumn-us:day,sunny,afternoon,33
+Freezing evening: breath | mid-autumn-us:day,clear-night,night,rising:0,-12
