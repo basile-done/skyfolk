@@ -1,0 +1,41 @@
+{
+  "id": "juneteenth-us",
+  "summary": "Juneteenth, on 19 June, remembers the day in 1865 when the order ending slavery reached Texas. African American communities have kept it since 1866, and it has been a federal holiday since 2021. Families and neighbours gather outdoors for barbecue and for red food and drink; there are parades and festivals in parks, games, readings and visits to family graves.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "19 June: Juneteenth",
+      "phases": {
+        "small": "rest",
+        "dawn": "setup",
+        "morning": "graves",
+        "afternoon": "cookout",
+        "dusk": "reading",
+        "night": "lamps"
+      }
+    }
+  ],
+  "scenes": {
+    "rest": "A round grill stands cold with its lid closed, and a parent comes by with a lantern. This quiet moment before the day is the show's own.",
+    "setup": "A parent lays the cloth on the bare table, then comes again with glasses and with a bowl, and smooths the cloth. Setting out early in the morning is the show's own quiet scene.",
+    "graves": "A grandmother, a parent and a child come up beside two plain stones; they stand while she tells, then go back the way they came. Many families visit the graves of their forebears on Juneteenth and tell their stories.",
+    "cookout": "Two elders sit at a table with strawberries, a red velvet cake and a jug of red hibiscus tea; beside a closed grill the cook sees to a platter of barbecued meat, a neighbour brings a covered pot, which stays on the table, and a child plays ball. Barbecue is the centre of the meal and red food belongs on the table: the red stands for the blood shed by enslaved people and for their resilience. Baseball has been part of the day since its early times.",
+    "reading": "One of the family reads aloud from a sheet of paper while two elders and a child listen, with the red table close by. Readings belong to the day; by one account the Emancipation Proclamation and works by African American writers are read aloud, and songs are sung. The show does not act out their words.",
+    "lamps": "Lamps hang over the table where two elders still sit, a neighbour comes by, and far off there is a small festival in a park. Towns hold Juneteenth parades and festivals, most often in a park; the lamps and the late visit are the show's own."
+  },
+  "weather": {
+    "rain": "In rain people are under umbrellas and there is no ball game; where food is out, clear covers go over it.",
+    "storm": "In a storm people are under umbrellas and there is no ball game; where food is out, it is covered and the tablecloth flutters.",
+    "snow": "In snow it settles on heads and things and there is no ball game; where food is out, it is covered.",
+    "fog": "In fog the lamps over the table are lit in the afternoon too.",
+    "hot": "In the heat the people sweat.",
+    "freezing": "When it is freezing, the people's breath shows."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Juneteenth", "url": "https://en.wikipedia.org/wiki/Juneteenth" },
+    { "publisher": "Library of Congress", "title": "Today in History, June 19: Juneteenth", "url": "https://www.loc.gov/item/today-in-history/june-19/" },
+    { "publisher": "History.com", "title": "What Are Juneteenth Traditions?", "url": "https://www.history.com/articles/juneteenth-foods-traditions" },
+    { "publisher": "National Geographic", "title": "The symbolism behind traditional Juneteenth foods, from barbecue to hibiscus", "url": "https://www.nationalgeographic.com/history/article/juneteenth-food-history" },
+    { "publisher": "Smithsonian Magazine", "title": "Why Juneteenth Celebrates the New Birth of Freedom", "url": "https://www.smithsonianmag.com/smithsonian-institution/juneteenth-a-new-birth-of-freedom-9572263/" }
+  ]
+}
