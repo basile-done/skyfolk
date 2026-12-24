@@ -726,7 +726,7 @@ async function easter(run, ctx) {
 
 defineSeason({
   id: "easter-gb",
-  name: "Easter",
+  name: "Easter (United Kingdom)",
   since: "0.3.4",
   cultures: ["uk"],
   date: DATE.westernEaster(0, 2),

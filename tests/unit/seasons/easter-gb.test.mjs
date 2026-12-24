@@ -38,7 +38,7 @@ describe("easter-gb on the calendar", () => {
   test("a British show, nationwide, named Easter, at most two lead-up days and no afterglow; through the card and switched off", () => {
     assert.deepEqual(S.cultures, ["uk"]);
     assert.deepEqual(S.region, ["nationwide"]);
-    assert.equal(S.name, "Easter");
+    assert.equal(S.name, "Easter (United Kingdom)");
     assert.equal(S.since, "0.3.4");
     assert.ok([0, 1, 2].includes(LEAD));
     assert.equal(GB_PARTS.after.days, 0);
