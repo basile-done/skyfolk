@@ -19,14 +19,14 @@
   ],
   "scenes": {
     "baking": "Before dawn a baker carries a galette to the shop window and sets it in the place left for it among the cakes and paper crowns. Bakeries in France sell the cakes for Epiphany. The baker and this early hour are the show's own.",
-    "bakery": "A grown-up stops at the lit shop window and walks on with a paper bag. In the window stand flat galettes, paper crowns and one ring of brioche with candied fruit, the cake of Provence and the south. The walk home at dawn is the show's own.",
+    "bakery": "A grown-up stops at the door of the lit shop and walks on with a paper bag. In the window stand flat galettes, paper crowns and one ring of brioche with candied fruit, the cake of Provence and the south. The walk home at dawn is the show's own.",
     "waiting": "The cake waits on the table in its paper with a gold paper crown folded on top, and a child reaches up to look. In most of France it is a galette, a flat round of puff pastry filled with almond cream, with a small charm hidden inside. The morning wait is the show's own.",
-    "sharing": "The cake is cut into one slice more than there are people, and the extra one is set aside on its own plate: the share of the poor, once kept for the first needy caller. A child goes under the table and calls who gets each slice, so that nobody can pick the one with the charm. Whoever finds the fève, a bean or a small figure, is king or queen for the day, wears a gold paper crown and may crown someone else instead.",
+    "sharing": "The cake is cut into one slice more than there are people, and the extra one is set aside on its own plate: the share of the poor, according to one source meant for the first poor person to call. The youngest goes under the table and calls who gets each slice, so that nobody can pick the one with the charm. Whoever finds the fève, a bean or a small figure, is king or queen for the day, wears a gold paper crown and may crown someone else instead.",
     "evening": "The crown stays on through the evening, the extra slice still waits on its plate and crumbs are left on the table. The sources name no time of day for the cake, so this quiet end of the day is the show's own."
   },
   "weather": {
-    "clear": "Behind the table a low winter sun stands in the window and glints on the paper crown, with frost on the panes when it freezes; at night the window shows stars.",
-    "partly": "A cloud shows in the window behind the table.",
+    "clear": "Where the cake stands on its table, the window behind it shows the sun, which glints on the paper crown, or the stars at night. When it freezes, frost lies on the panes.",
+    "partly": "Where the cake stands on its table, a cloud shows in the window behind it.",
     "rain": "Rain spots the window panes, walkers carry umbrellas and the paper bag from the baker is spotted with rain.",
     "storm": "Rain streaks the windows, walkers hurry under umbrellas and the paper bag gets wet.",
     "snow": "Snow falls past the window and lies on the sill and on the shop's awning.",

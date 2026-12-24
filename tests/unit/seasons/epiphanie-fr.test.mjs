@@ -9,7 +9,7 @@ import { T, card, only } from "../env.mjs";
 
 const S = T.season("epiphanie-fr");
 const I = S.internals;
-const { ART, TABLE, SHOP, RING, CHARM, CROWN, GALETTE, SLICE, FOUND, MINI, SLICES, CALLED, CALLS, CAKE_X, CAKE_Y, SIDE_X, sceneOf, plan, windowOf, shopOf, PAPER, WHOLE, CUT, ASIDE, SERVED, AFTER, SETTING, FULL, SOLD } = I;
+const { ART, TABLE, SHOP, RING, CHARM, CROWN, GALETTE, SLICE, PIECE, FOUND, MINI, SLICES, CALLED, CALLS, CAKE_X, CAKE_Y, SIDE_X, sceneOf, plan, windowOf, shopOf, PAPER, WHOLE, CUT, ASIDE, SERVED, AFTER, SETTING, FULL, SOLD } = I;
 const beat = (y, m, d, list = [S]) => { const b = T.resolveDate(T.DAY.num(y, m, d), list); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const ctx = (phase, o = {}) => ({ part: "day", phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex: 0, ...o });
@@ -130,6 +130,20 @@ describe("epiphanie-fr: sprites and content", () => {
     assert.ok(SLICE.join("").includes("c"), "its cream shows");
     for (const g of TABLE) for (const r of g.slice(14, 21)) assert.ok(!r.includes("."), r);
   });
+  test("a slice in the hand: of the same cake as the one on its plate, and smaller", () => {
+    assert.ok(PIECE.length < SLICE.length && PIECE[0].length < SLICE[0].length);
+    assert.deepEqual([...new Set(PIECE.join(""))].sort(), [...new Set(SLICE.join(""))].sort());
+  });
+  test("the sun stands in an upper pane, above the cake and the table", () => {
+    const rows = I.VIEW[I.ONS.indexOf("sun")].flatMap((r, y) => (/[^.]/.test(r) ? [y] : []));
+    assert.ok(Math.max(...rows) < 6, `${rows}`);
+  });
+  test("weather seen at a glance: frost all round the shop's glass, the bag's foot soaked", () => {
+    const lit = (g) => g.join("").replace(/\./g, "").length;
+    assert.ok(lit(I.SHOP_VIEW[I.SHOP_ONS.indexOf("frost")]) > 60);
+    const [dry, wet] = [ART.bag.frames[0], ART.bagWet.frames[0]];
+    assert.ok(wet.slice(4).join("").split("b").length > 15 && !dry.join("").includes("b"));
+  });
   test("the crown on the table until it is given", () => {
     const left = (g) => g.slice(8, 15).map((r) => r.slice(0, 11)).join("");
     for (let f = WHOLE; f <= SERVED; f++) assert.ok(left(TABLE[f]).includes("y"), `${f}`);
@@ -151,7 +165,7 @@ describe("epiphanie-fr: sprites and content", () => {
     assert.ok(CHARM.length <= 5 && CHARM[0].length <= 5, "smaller than a head");
     const beans = CHARM.join("").match(/n/g).length;
     assert.ok(beans >= 4 && beans <= 8 && CHARM.join("").includes("s"));
-    assert.ok(FOUND.join("").includes("nn") && !SLICE.join("").includes("n"));
+    assert.ok(FOUND.join("").includes("nn") && !SLICE.join("").includes("n") && !PIECE.join("").includes("n"));
     assert.ok(CROWN.every((r) => /^[yq.]+$/.test(r)));
   });
   test("the brioche ring with its candied fruit stands once, in the shop window only", () => {

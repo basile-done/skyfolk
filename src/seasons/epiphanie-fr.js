@@ -1,4 +1,4 @@
-// epiphanie-fr: Épiphanie in France, the Sunday after 1 January only (before dawn a baker sets cakes in the shop window; at dawn a grown-up stops there and goes home with a paper bag; in the morning the cake waits in its paper with a paper crown folded on top and a child looks at it; in the afternoon the cake is cut into one slice more than there are people, the child crawls under the table and calls who gets each one, someone holds up the charm and is crowned or crowns the child; from dusk the crown stays on, the extra slice waits, crumbs)
+// epiphanie-fr: Épiphanie in France, the Sunday after 1 January only (before dawn a baker sets cakes in the shop window; at dawn a grown-up stops at its door and goes home with a paper bag; in the morning the cake waits in its paper with a paper crown folded on top and a child looks at it; in the afternoon the cake is cut into one slice more than there are people, the child crawls under the table and calls who gets each one, someone holds up the charm and is crowned or crowns the child; from dusk the crown stays on, the extra slice waits, crumbs)
 //
 // A home and a baker's shop on the cards. From the sources (their ids in the
 // show's research notes): the Sunday after 1 January (s12, s119); the flat
@@ -15,14 +15,14 @@
 //
 // The story, by phase (plan() decides; the unit tests pin it down):
 //   small hours: the baker sets a cake in the shop window.
-//   dawn: a grown-up stops at the window, takes a paper bag and walks on;
+//   dawn: a grown-up stops at the door, takes a paper bag and walks on;
 //     the bag is wet in rain.
 //   morning: the cake in its paper, the crown folded on top; the child
 //     reaches up to it.
 //   afternoon: the cake cut in four, a slice set aside; the child under the
-//     table calls the other three, turning to who gets each; the bean in one
-//     of them is held up; the gold crown goes on the finder, who the next
-//     time sets it on the child.
+//     table calls the other three, turning to who gets each, and comes out
+//     for its own; the bean in one of them is held up; the gold crown goes on
+//     the finder, or the next time on the child.
 //   dusk and night: the crown stays on; the extra slice and crumbs on the
 //     table.
 // The table is indoors (LOOKS.of's indoor: no umbrella, no snow on heads);
@@ -43,7 +43,7 @@ const EF_PAL = {
   t: "#f0a060", // dusk sky
   z: "#222c4e", // night sky
   j: "#3a3446", // dark coat
-  x: "#8e2f4a", // wine-red jumper
+  x: "#8e2f4a", // dark red jumper
   m: "#2b3a67", // navy
   f: "#2f6b50", // green awning, shop front
   T: "#a9c8e6", // the tablecloth from above
@@ -87,23 +87,24 @@ const UNDER = [
 // A grown-up, 12 × 17: H hair, C coat or jumper, J front, L legs, B shoes, N a
 // white cap. Front hand (9, 8). Frames: walk 0–3, jump 4, slip 5, stand 6,
 // give 7 (the front arm out), show 8 (the back arm up, the front one out),
-// serve 9 (both arms out), lift 10 (the front arm up).
+// lift 9 (the front arm up), and walking so 10–11.
 const AD_TOP = ["....HHHH....", "...HHHHHH...", "..HHHsssss..", "..HHsssks...", "...HHssss...", "....ssss....", "...CCCCCC...", "..CCJJJJCC..", "..CCJJJJCs..", "..sCJJJJC...", "...CJJJJC...", "...CCCCCC...", "...CCCCCC..."];
 const AD_STILL = ["...LL..LL...", "...LL..LL...", "...LL..LL...", "..BBB..BBB.."];
 const AD_LEGS = [
   ["...LL..LL...", "..LL....LL..", "..LL....LL..", ".BB......BBB"], ["....LLLL....", "....LLL.....", "....LL......", "....BBB....."],
   ["...LL..LL...", "...LL...LL..", "..LL.....LL.", "..BB.....BBB"], ["....LLLL....", ".....LL.....", ".....LL.....", ".....BBB...."],
   ["..LL...LL...", ".LL.....LL..", ".BB......BB.", "............"], [".LL......LL.", "LL........LL", "BB........BB", "............"],
-  AD_STILL, AD_STILL, AD_STILL, AD_STILL, AD_STILL,
+  AD_STILL, AD_STILL, AD_STILL, AD_STILL,
 ];
+AD_LEGS.push(AD_LEGS[0], AD_LEGS[1]);
 const AD_ARMS = [
   {}, { 8: "..CCJJJJCC..", 9: ".sCJJJJC...." }, {}, { 8: "..CCJJJJCC..", 9: ".sCJJJJC...." }, { 6: ".s.CCCCCC.s.", 7: "..CCJJJJCC.." }, { 8: "sCCCJJJJCCCs", 9: "...CJJJJC..." }, {},
   { 8: "..CCJJJJCCCs", 9: "...CJJJJC..." },
   { 8: "..CCJJJJCCCs", 9: "...CJJJJC..." },
-  { 8: "sCCCJJJJCCCs", 9: "...CJJJJC..." },
-  { 8: "..CCJJJJC...", 9: "..sCJJJJC..." },
+  ...Array(3).fill({ 8: "..CCJJJJC...", 9: "..sCJJJJC..." }),
 ];
-const UP = { 8: [[1, 0, "s"], [1, 1, "C"], [1, 2, "C"], [1, 3, "C"], [1, 4, "C"], [2, 5, "C"], [2, 6, "C"]], 10: [[10, 0, "s"], [10, 1, "C"], [10, 2, "C"], [10, 3, "C"], [10, 4, "C"], [9, 5, "C"], [9, 6, "C"]] };
+const FRONT_UP = [[10, 0, "s"], [10, 1, "C"], [10, 2, "C"], [10, 3, "C"], [10, 4, "C"], [9, 5, "C"], [9, 6, "C"]];
+const UP = { 8: [[1, 0, "s"], [1, 1, "C"], [1, 2, "C"], [1, 3, "C"], [1, 4, "C"], [2, 5, "C"], [2, 6, "C"]], 9: FRONT_UP, 10: FRONT_UP, 11: FRONT_UP };
 const adult = (top) => AD_LEGS.map((legs, i) => [...dots(fr(top, AD_ARMS[i]), UP[i] || []), ...legs]);
 const PEOPLE = {
   child: [KID, { H: "a", C: "r", L: "m", B: "a" }],
@@ -112,7 +113,7 @@ const PEOPLE = {
   baker: [adult(fr(AD_TOP, { 0: "...NNNNN....", 1: "...NNNNNN...", 9: "..sCNNNNC...", 10: "...CNNNNC...", 11: "...NNNNNN...", 12: "...NNNNNN..." })), { H: "a", C: "w", J: "w", N: "n", L: "j", B: "k" }],
 };
 const people = (who) => tint(PEOPLE[who][0], PEOPLE[who][1]);
-const JUMP = 4, STAND = 6, GIVE = 7, SHOW = 8, SERVE = 9, LIFT = 10, REACH = 7, CHEER = 8, HOLDING = 9, CALL = 4;
+const JUMP = 4, STAND = 6, GIVE = 7, SHOW = 8, LIFT = 9, LIFTED = 10, REACH = 7, CHEER = 8, HOLDING = 9, CALL = 4;
 // What the child calls out: a small bubble with the head of the one who gets
 // the slice, 9 × 8, its tail towards the child. Frames: child, parent,
 // partner with the child on the left, then the same on the right.
@@ -125,9 +126,10 @@ const CALLS = [...BUBBLES, ...BUBBLES.map((b) => [...b.slice(0, 7), "......nn."]
 // fingers, 4 × 4.
 const CROWN = ["y...y...y", "yy..y..yy", "yyy.y.yyy", "yyyyyyyyy", "yqyyqyyqy", "qqqqqqqqq"];
 const CHARM = ["nnn.", "cnnn", "s..s", ".ss."];
-// A paper bag from the baker, 7 × 8: dry, and spotted by the rain.
+// A paper bag from the baker, 7 × 8: dry; and in the rain, its paper soaked
+// dark from the foot up, with drops on it.
 const BAG = [".l...l.", "llllll.", "lccccll", "lccccll", "lcPGPll", "lcGPGll", "lccccll", "llllll."];
-const BAG_WET = dots(BAG, [[1, 2, "b"], [4, 3, "b"], [2, 6, "b"], [5, 5, "b"], [3, 1, "b"]]);
+const BAG_WET = [".l...l.", "llvlll.", "lccccvl", "lbccbll", "bbbcbbb", "bbvbbbb", "bbbbbvb", "bbbbbb."];
 
 // A galette: a flat round of puff pastry seen from above at an angle, w × d
 // and one row of crust below it, its top scored in a lattice. have: the
@@ -149,11 +151,13 @@ const cake = (have, cut = false, w = 22, d = 9) => {
   return out(g);
 };
 const GALETTE = cake(ALL);
-// One slice, 11 × 7 (the back left quarter, its cream showing); the same
-// with a bite gone; and with the bean showing where it was bitten.
+// One slice on its plate, 11 × 7 (the back left quarter, its cream showing).
 const SLICE = cake(1).slice(0, 7).map((r) => r.slice(0, 11));
-const BITTEN = SLICE.map((r, y) => r.slice(0, 7 - (y % 2)).padEnd(11, "."));
-const FOUND = dots(BITTEN, [[5, 4, "n"], [6, 4, "n"], [5, 5, "n"], [6, 5, "g"]]);
+// A slice in the hand, 8 × 6, small enough to leave faces and the crown in
+// sight; the same with a bite gone; and with the bean where it was bitten.
+const PIECE = cake(1, false, 16, 6).slice(0, 6).map((r) => r.slice(0, 8));
+const BITTEN = PIECE.map((r, y) => r.slice(0, 6 - (y % 2)).padEnd(8, "."));
+const FOUND = dots(BITTEN, [[4, 2, "n"], [5, 2, "n"], [4, 3, "n"], [5, 3, "n"], [3, 2, "a"], [3, 3, "a"], [4, 4, "a"], [5, 4, "a"], [4, 1, "a"], [5, 1, "a"]]);
 // A plate, w × d.
 const plate = (w, d) => {
   const g = grid(w, d), inside = (x, y) => ((x - (w - 1) / 2) / (w / 2)) ** 2 + ((y - (d - 1) / 2) / (d / 2)) ** 2 <= 1;
@@ -220,14 +224,15 @@ const PANE = ["v", "C", "t", "z"].map((ink) => {
   hl(all, 0, 27, 0, "a");
   return stamp(stamp(stamp(out(all), out(g), 4, 0), half, 0, 1), mirror(half), 23, 1);
 });
-// What is seen in it: 0 nothing, 1 a low sun, 2 a cloud, 3 rain on the pane,
-// 4 snow falling and lying on the sill, 5 fog, 6 fog at night, 7 stars and a
-// moon, 8 frost in the corners (over any of the others).
+// What is seen in it: 0 nothing, 1 the sun (in an upper pane, clear of the
+// cake), 2 a cloud, 3 rain on the pane, 4 snow falling and lying on the sill,
+// 5 fog, 6 fog at night, 7 stars and a moon, 8 frost in the corners (over any
+// of the others).
 const ONS = ["none", "sun", "cloud", "rain", "snow", "fog", "fognight", "stars", "frost"];
 const VIEW = ONS.map((on) => {
   let g = blank(20, 15);
   const set = (list, ch) => { g = dots(g, list.map(([x, y]) => [x, y, ch])); };
-  if (on === "sun") { set([[13, 9], [14, 9], [15, 9], [12, 10], [13, 10], [14, 10], [15, 10], [16, 10], [12, 11], [13, 11], [14, 11], [15, 11], [16, 11], [13, 12], [14, 12], [15, 12]], "y"); set([[14, 7], [11, 9], [17, 9]], "L"); }
+  if (on === "sun") { set([[14, 1], [15, 1], [13, 2], [14, 2], [15, 2], [16, 2], [13, 3], [14, 3], [15, 3], [16, 3], [13, 4], [14, 4], [15, 4], [16, 4], [14, 5], [15, 5]], "y"); set([[11, 3], [18, 3], [12, 1], [17, 1], [12, 5], [17, 5], [14, 2], [14, 3]], "L"); }
   if (on === "cloud") set([[3, 3], [4, 3], [5, 2], [6, 2], [7, 3], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [13, 9], [14, 8], [15, 8], [16, 9], [12, 10], [13, 10], [14, 10], [15, 10], [16, 10], [17, 10]], "n");
   if (on === "rain") set([[2, 2], [3, 3], [6, 1], [7, 2], [4, 8], [5, 9], [12, 2], [13, 3], [16, 4], [17, 5], [13, 8], [14, 9], [2, 10], [3, 11], [7, 7], [8, 8], [16, 10], [17, 11]], "u");
   if (on === "snow") { set([[2, 2], [6, 4], [4, 8], [13, 3], [17, 2], [15, 8], [7, 9], [12, 10], [3, 4]], "n"); for (let x = 1; x < 19; x++) if (x !== 9 && x !== 10) set([[x, 12]], "n"); set([[1, 11], [2, 11], [7, 11], [8, 11], [11, 11], [17, 11], [18, 11]], "n"); }
@@ -269,7 +274,13 @@ const SHOP_VIEW = SHOP_ONS.map((on) => {
     const low = 24 - Math.round(3.5 + 2 * Math.sin(x / 3)), high = 7 + Math.round(1 + 1.4 * Math.sin(x / 4 + 1));
     for (let y = 7; y < 25; y++) if (y >= low || y <= high) px(g, x, y, y === low || y === high ? "C" : "M");
   }
-  if (on === "frost") for (const [x, y] of [[2, 7], [3, 7], [2, 8], [4, 7], [2, 9], [29, 7], [28, 7], [29, 8], [27, 7], [2, 24], [3, 24], [2, 23], [29, 24], [28, 24], [29, 23], [35, 10], [40, 20]]) px(g, x, y, "n");
+  if (on === "frost") for (const [l, r, t, b] of [[2, 29, 7, 24], [35, 40, 10, 20]]) { // ferns of ice from the corners and the foot of the glass, the cakes in sight
+    const deep = l < 30 ? 6 : 3;
+    for (let y = t; y <= b; y++) for (let x = l; x <= r; x++) {
+      const k = Math.min(x - l, r - x) + Math.min(y - t, b - y);
+      if (k < deep - 2 || (k <= deep && (x + y) % 2 === 0) || b - y < (x * 5) % 3) px(g, x, y, k < deep - 2 ? "n" : "M");
+    }
+  }
   return out(g);
 });
 
@@ -279,7 +290,7 @@ const ART = {
   ...Object.fromEntries(Object.keys(PEOPLE).flatMap((who) => [[who, EF(people(who))], [`${who}Snow`, snowOf(people(who))]])),
   under: EF(tint(UNDER, PEOPLE.child[1])),
   table: EF(TABLE), pane: EF(PANE), view: EF(VIEW, { ring: false }), shop: EF(SHOP), shopView: EF(SHOP_VIEW, { ring: false }),
-  crown: EF([CROWN]), charm: EF([CHARM]), slice: EF([SLICE]), sliceBitten: EF([BITTEN]), sliceFound: EF([FOUND]), call: EF(CALLS),
+  crown: EF([CROWN]), charm: EF([CHARM]), slice: EF([PIECE]), sliceBitten: EF([BITTEN]), sliceFound: EF([FOUND]), call: EF(CALLS),
   bag: EF([BAG]), bagWet: EF([BAG_WET]), carried: EF([CARRIED]),
 };
 const sprites = lazyArt(ART);
@@ -317,9 +328,10 @@ function plan(ctx, n = 0, st = {}) {
 // (one of the two at a time; the other's box draws nothing). The table's box
 // is as wide as its people need, or as its card where that is narrower, and
 // lower (low) where the card has less room above it: the window sits deeper
-// behind the table. In a frost the shop likes
-// a wide card, with room for a slip on the way to it.
+// behind the table. In a frost the shop likes a wide card, with room for a
+// slip on the way to it, but only among the cards with a blank spot for it.
 const BOX = { table: { w: 188, least: 112, h: 72, low: 64 }, shop: { w: 92, least: 92, h: 64, low: 64 } };
+const ICY = 280; // px of card for a slip
 const TABLE_W = 96, TABLE_H = 64, WIN_W = 60;
 const drawTable = (box) => {
   const S = sprites(), d = box.data, x = Math.round((box.w - TABLE_W) / 2), wx = Math.round((box.w - WIN_W) / 2);
@@ -339,7 +351,9 @@ function prop(run, id, data) {
   if (propLive(W[id])) { propSet(run, W[id], data); return W[id]; }
   if (data.f == null) return null;
   const choose = (cards, w) => pickCard(cards, w, { room: size.h }) || pickCard(cards, w, { room: size.low }) || pickCard(cards, w);
-  const all = DECOR.forDecor(run.owner), card = (id === "shop" && run.ctx().band === "freezing" && choose(all, 280)) || choose(all, size.w + 12) || choose(all, size.least + 8);
+  const all = DECOR.forDecor(run.owner);
+  const icy = id === "shop" && run.ctx().band === "freezing" ? all.filter((c) => c.width >= ICY && !blankCost(c, { w: size.w, up: size.h })) : [];
+  const card = pickCard(icy, ICY, { room: size.h }) || choose(all, size.w + 12) || choose(all, size.least + 8);
   const w = card ? Math.min(size.w, Math.floor(card.width) - 8) : size.least;
   const h = card && card.room < size.h ? size.low : size.h;
   W[`${id}El`] = card && card.el;
@@ -363,11 +377,10 @@ const sparkleAt = (run, x, y, colour = "#ffe36b") => puff(run, x, y, { n: 6, spr
 
 // ---- the people
 const FIT = { child: { umbrella: [4, -16], mouth: [4, 12], glow: 70 }, adult: { umbrella: [6, -16], mouth: [6, 10], glow: 80 } };
-// Where the crown sits on a head, and in a hand in front; a slice in the
-// front hand and in the back one; the charm over the raised back hand; what
-// is carried.
-const CROWN_AT = { child: [4, -10], adult: [4, -10] }, CROWN_HELD = [22, 6];
-const SLICE_AT = { child: [20, 2], adult: [20, 3] }, SLICE_BACK = [-16, 3], CHARM_AT = [-2, -9], BAG_AT = [17, 14], BOARD_AT = [10, 12];
+// Where the crown sits on a head, and in a hand in front or held up; a slice
+// in the front hand; the charm over the raised back hand; what is carried.
+const CROWN_AT = { child: [4, -10], adult: [4, -10] }, CROWN_HELD = [22, 6], CROWN_HIGH = [13, -10];
+const SLICE_AT = { child: [20, 7], adult: [22, 8] }, CHARM_AT = [-2, -9], BAG_AT = [17, 14], BOARD_AT = [10, 12];
 const kindOf = (a) => (a.el.dataset.sfActor === "child" ? "child" : "adult");
 function dress(run, el, look, who) {
   const S = sprites(), fit = who === "child" ? FIT.child : FIT.adult;
@@ -379,8 +392,8 @@ const actorOf = (C, run, look, who) => C.actor(sprites()[who], who, { dress: (el
 const put = (run, a, what, at) => run.wear(a.el, sprites()[what], at[0], at[1], what);
 const crownOn = (run, a) => put(run, a, "crown", CROWN_AT[kindOf(a)]);
 // What of the cake an actor holds: a slice, a bitten one, the one with the
-// bean showing, or null for none (put: where, its front hand).
-const holdSlice = (run, a, what, at) => { for (const img of a.el.querySelectorAll('img[data-look^="slice"]')) img.remove(); if (what) put(run, a, what, at || SLICE_AT[kindOf(a)]); };
+// bean showing, or null for none.
+const holdSlice = (run, a, what) => { for (const img of a.el.querySelectorAll('img[data-look^="slice"]')) img.remove(); if (what) put(run, a, what, SLICE_AT[kindOf(a)]); };
 // A walk to x on leg lg, with one slip on ice on the way where it is long enough.
 const walkTo = (C, lg, a, x, slips) => walkRoute(C, [lg], { a, g: 0 }, 0, x, { slip: () => slips.left-- > 0 });
 const PACE = { calm: 56, hurry: 84 };
@@ -418,7 +431,10 @@ async function stage(run, ctx, p, d, look, script) {
 const within = (lg, x) => Math.max(lg.c.l + 12, Math.min(lg.c.r - 12, x));
 // Drop in at `from` and walk to x.
 const come = async (C, lg, a, from, x, wait = 0) => (await C.wait(wait)) && (await C.drop(a, lg, from, x >= from ? 1 : -1)) && C.walk(a, lg, x);
-const go = async (C, lg, a, d, wait = 0) => (await C.wait(wait)) && (await C.walk(a, lg, d > 0 ? lg.c.r - 16 : lg.c.l + 16)) && C.exit(a, d);
+// A place far px from x on side d, or the card's end where that is nearer: in
+// and out near by, so that no scene is longer on a wide card.
+const nearBy = (lg, x, d, far = 120) => (d > 0 ? Math.min(lg.c.r - 16, x + far) : Math.max(lg.c.l + 16, x - far));
+const go = async (C, lg, a, d, wait = 0) => (await C.wait(wait)) && (await C.walk(a, lg, nearBy(lg, a.x, d, 60))) && C.exit(a, d);
 const all = async (list) => (await Promise.all(list)).every(Boolean);
 
 // ---- the scenes
@@ -429,20 +445,20 @@ async function baking(run, ctx, p) {
   return stage(run, ctx, p, d, look, async (C, lg, box) => {
     const a = actorOf(C, run, look, "baker"), s = run.efSide, x = within(lg, s > 0 ? box.x - 12 : box.x + 48);
     put(run, a, "carried", BOARD_AT);
-    if (!(await come(C, lg, a, s > 0 ? lg.c.l + 16 : lg.c.r - 16, x))) return false;
+    if (!(await come(C, lg, a, nearBy(lg, x, -s), x))) return false;
     if (!(await C.hold([[a, GIVE, s]], 1200))) return false;
     propDrop(a, "carried");
     propSet(run, d, { f: FULL }, false);
     sparkleAt(run, box.x + 18, box.y + 24);
     if (!(await C.hold([[a, STAND, s]], 2000))) return false;
-    return (await walkTo(C, lg, a, s > 0 ? lg.x0 : lg.x1, slips)) && C.exit(a, -s);
+    return (await walkTo(C, lg, a, nearBy(lg, x, -s), slips)) && C.exit(a, -s);
   });
 }
-// Dawn: a grown-up stops at the window and walks on with a paper bag.
+// Dawn: a grown-up stops at the door and walks on with a paper bag.
 async function bakery(run, ctx, p) {
   const look = LOOKS.of(ctx), d = run.ef.shop, slips = { left: look.slip ? 1 : 0 };
   return stage(run, ctx, p, d, look, async (C, lg, box) => {
-    const a = actorOf(C, run, look, "parent"), s = run.efSide, x = within(lg, box.x + box.w * 0.82), from = s > 0 ? lg.c.l + 16 : lg.c.r - 16;
+    const a = actorOf(C, run, look, "parent"), s = run.efSide, x = within(lg, box.x + box.w * 0.82), from = nearBy(lg, x, -s);
     propSet(run, d, { f: FULL });
     if (!(await C.drop(a, lg, from, s)) || !(await walkTo(C, lg, a, x, slips))) return false;
     if (!(await C.hold([[a, STAND, s]], 1400))) return false;
@@ -450,10 +466,10 @@ async function bakery(run, ctx, p) {
     propSet(run, d, { f: SOLD }, false);
     put(run, a, p.wet ? "bagWet" : "bag", BAG_AT);
     if (!(await C.hold([[a, STAND, s]], 1400))) return false;
-    return (await walkTo(C, lg, a, s > 0 ? lg.x1 : lg.x0, slips)) && C.exit(a, s);
+    return (await walkTo(C, lg, a, nearBy(lg, x, s), slips)) && C.exit(a, s);
   });
 }
-// The glint of a low sun on the paper crown.
+// The glint of the sun on the paper crown.
 const glint = (run, p, x, y) => { if (p.window.on === "sun") sparkleAt(run, x, y, "#fff3b0"); };
 // Morning: the cake waits; the child at the edge of the table reaches up to
 // the crown.
@@ -461,7 +477,7 @@ async function waiting(run, ctx, p) {
   const look = LOOKS.of(ctx, { indoor: true }), d = run.ef.table;
   return stage(run, ctx, p, d, look, async (C, lg, box) => {
     const k = actorOf(C, run, look, "child"), s = run.efSide, cx = box.x + box.w / 2, x = within(lg, cx - s * 36);
-    if (!(await come(C, lg, k, s > 0 ? lg.c.l + 16 : lg.c.r - 16, x))) return false;
+    if (!(await come(C, lg, k, nearBy(lg, x, -s), x))) return false;
     glint(run, p, cx, box.y + 26);
     if (!(await C.hold([[k, REACH, s]], 2400))) return false;
     if (!(await C.hold([[k, [CHEER, STAND], s]], 1200, 300))) return false;
@@ -469,81 +485,81 @@ async function waiting(run, ctx, p) {
     return go(C, lg, k, -s);
   });
 }
-// Where everybody is at the table, from its middle: the child outside the
-// parent on the left, the partner on the right; closer in on a narrow card.
-const placesAt = (lg, cx) => {
-  const child = within(lg, cx - 80);
-  return { child, parent: Math.max(cx - 58, child + 16), partner: within(lg, cx + 62) };
-};
+// Where everybody is at the table, from its middle: a grown-up at each end,
+// the child in front of it (its head is below the crown and the cake), so
+// nobody stands before anybody else, on a narrow card either.
+const placesAt = (lg, cx) => ({ child: cx - 20, parent: within(lg, cx - 62), partner: within(lg, cx + 62) });
 // Afternoon: the cake is cut, a slice set aside; the child under the table
 // calls who gets each of the others; the bean in one of them; the crown.
+// About 20 s with the ways in and out, on a card of any width.
 async function sharing(run, ctx, p, D) {
   const look = LOOKS.of(ctx, { indoor: true }), d = run.ef.table, S = sprites();
   return stage(run, ctx, p, d, look, async (C, lg, box) => {
     const cx = Math.round(box.x + box.w / 2), floor = lg.y, at = placesAt(lg, cx);
     const P = actorOf(C, run, look, "parent"), Q = actorOf(C, run, look, "partner"), K = actorOf(C, run, look, "child");
     tableTo(run, WHOLE);
-    const from = Math.max(lg.c.l + 16, at.child - 60), to = Math.min(lg.c.r - 16, at.partner + 60); // near by: two sharings fit in a minute
-    if (!(await all([come(C, lg, P, from, at.parent), come(C, lg, Q, to, at.partner), come(C, lg, K, from, at.child, 500)]))) return false;
+    if (!(await all([come(C, lg, K, nearBy(lg, at.child, -1, 60), at.child), come(C, lg, P, nearBy(lg, at.parent, -1, 40), at.parent, 500), come(C, lg, Q, nearBy(lg, at.partner, 1, 40), at.partner, 200)]))) return false;
     // cut, one slice more than there are people, and the extra one set aside
-    if (!(await C.hold([[P, GIVE, 1], [Q, STAND, -1], [K, STAND, 1]], 900))) return false;
+    if (!(await C.hold([[P, GIVE, 1], [Q, STAND, -1], [K, STAND, 1]], 600))) return false;
     tableTo(run, CUT);
     sparkleAt(run, cx, box.y + 30, "#ffffff");
-    if (!(await C.hold([[P, GIVE, 1], [Q, STAND, -1]], 1200))) return false;
+    if (!(await C.hold([[P, GIVE, 1], [Q, STAND, -1]], 1100))) return false;
     tableTo(run, ASIDE);
-    if (!(await C.hold([[P, STAND, 1]], 800))) return false;
+    if (!(await C.hold([[P, STAND, 1]], 700))) return false;
     // under the table
-    if (!(await C.walk(K, lg, cx - 34))) return false;
     K.el.style.visibility = "hidden";
     const U = C.actor(S.under, "child-under", { speed: 30, cycle: 600 });
-    C.place(U, cx - 26, floor, 1);
+    C.place(U, at.child, floor, 1);
     if (!(await C.walk(U, lg, cx))) return false;
     // a call for each: the child turns to who gets the slice, its bubble
-    // shows that head, and one slice more leaves the cake. The child's own
-    // is kept for it in the parent's other hand.
-    const calls = [["partner", Q, 1, SLICE_AT.adult], ["parent", P, -1, SLICE_AT.adult], ["child", P, -1, SLICE_BACK]];
+    // shows that head, and one slice more leaves the cake. For its own, the
+    // last, it comes out and stands up.
     let left = SLICES[ASIDE];
-    for (const [who, a, side, hand] of calls) {
+    for (const [who, a, side] of [["partner", Q, 1], ["parent", P, -1], ["child", K, 1]]) {
       C.pose(U, CALL, side);
       const by = { x: U.x + side * 26, y: floor };
-      const said = C.toss(S.call, CALLED.indexOf(who) + (side > 0 ? 0 : CALLED.length), by, by, 0, 1500, { attrs: `data-ef="call" data-for="${who}"` });
-      if (!(await C.wait(700))) return false;
-      C.pose(a, who === "child" ? SERVE : GIVE, a === Q ? -1 : 1);
+      const said = C.toss(S.call, CALLED.indexOf(who) + (side > 0 ? 0 : CALLED.length), by, by, 0, 1300, { attrs: `data-ef="call" data-for="${who}"` });
+      if (!(await C.wait(600))) return false;
+      if (a === K) {
+        if (!(await said)) return false;
+        U.el.remove();
+        C.place(K, cx, floor, -1); // its hand under the last slice
+        K.el.style.visibility = "";
+      }
+      C.pose(a, a === K ? HOLDING : GIVE, a === P ? 1 : -1);
       tableTo(run, SLICES.indexOf(--left, ASIDE));
-      const to = onActor(a, [hand[0] + S.slice.w / 2, hand[1] + S.slice.h]);
-      if (!(await C.toss(S.slice, 0, { x: cx, y: box.y + 38 }, to, 16, 650, { attrs: 'data-ef="slice"' }))) return false;
+      const hand = SLICE_AT[kindOf(a)], to = onActor(a, [hand[0] + S.slice.w / 2, hand[1] + S.slice.h]);
+      if (!(await C.toss(S.slice, 0, { x: a === K ? cx - 14 : cx, y: box.y + box.h - 34 }, to, a === K ? 6 : 16, 600, { attrs: 'data-ef="slice"' }))) return false;
       put(run, a, "slice", hand);
-      if (!(await said) || !(await C.wait(250))) return false;
+      if (!(await said) || !(await C.wait(150))) return false;
     }
-    if (!(await C.walk(U, lg, cx - 28))) return false;
-    U.el.remove();
-    K.el.style.visibility = "";
-    if (!(await C.walk(K, lg, at.child))) return false;
-    holdSlice(run, P, "slice");
-    holdSlice(run, K, "slice");
-    if (!(await C.hold([[K, HOLDING, 1], [P, GIVE, 1], [Q, GIVE, -1]], 900))) return false;
+    if (!(await C.wait(700))) return false;
     // everybody eats, and one of them finds the bean in the slice
     const F = p.finder === "partner" ? Q : P, fd = F === Q ? -1 : 1;
     for (const a of [P, Q, K]) holdSlice(run, a, a === F ? "sliceFound" : "sliceBitten");
-    const bean = onActor(F, [SLICE_AT.adult[0] + 14, SLICE_AT.adult[1] + 10]);
+    const bean = onActor(F, [SLICE_AT.adult[0] + 11, SLICE_AT.adult[1] + 7]);
     sparkleAt(run, bean.x, bean.y, "#fff3b0");
     if (!(await C.wait(1300))) return false;
     // held up between two fingers, the slice in the other hand
     holdSlice(run, F, "sliceBitten");
     put(run, F, "charm", CHARM_AT);
     const other = F === Q ? P : Q;
-    if (!(await C.hold([[F, SHOW, fd], [other, GIVE, -fd], [K, HOLDING, 1]], 2800))) return false;
+    if (!(await C.hold([[F, SHOW, fd], [other, GIVE, -fd], [K, HOLDING, -fd]], 2600))) return false;
     for (const a of [P, Q, K]) holdSlice(run, a, null);
     propDrop(F, "charm");
     // the crown: the parent takes it from the table; the finder gets it, or
-    // sets it on the child's head
+    // steps over and sets it on the child's head
     tableTo(run, AFTER);
     const inHand = put(run, P, "crown", CROWN_HELD), mine = p.crowned === "child" ? K : F;
-    if (!(await C.hold([[P, GIVE, 1], [Q, STAND, -1], [K, STAND, 1]], 800))) return false;
+    if (!(await C.hold([[P, GIVE, 1], [Q, STAND, -1], [K, STAND, 1]], 700))) return false;
     if (mine === K) {
-      inHand.style.left = `${Math.round(P.w / 2 + (P.x - K.x) - S.crown.w / 2)}px`;
-      inHand.style.top = `${CROWN_AT.child[1] + P.h - K.h}px`;
-      if (!(await C.hold([[P, LIFT, -1], [K, STAND, 1]], 900))) return false;
+      const high = (x, y) => Object.assign(inHand.style, { left: `${Math.round(x)}px`, top: `${y}px` });
+      P.carry = LIFTED;
+      high(...CROWN_HIGH);
+      if (!(await C.walk(P, lg, cx - 26))) return false;
+      P.carry = 0;
+      high(P.w / 2 + (K.x - P.x) - S.crown.w / 2, CROWN_AT.child[1] + P.h - K.h);
+      if (!(await C.hold([[P, LIFT, 1], [K, STAND, 1]], 800))) return false;
       propDrop(P, "crown");
     } else {
       const c = S.crown, from = onActor(P, [CROWN_HELD[0] + c.w / 2, CROWN_HELD[1] + c.h]), to = onActor(F, [CROWN_AT.adult[0] + c.w / 2, CROWN_AT.adult[1] + c.h]);
@@ -556,24 +572,24 @@ async function sharing(run, ctx, p, D) {
     diaryMark(D, "turns", (D.st.turns || 0) + 1);
     sparkleAt(run, mine.x, floor - mine.h - 6);
     glint(run, p, mine.x, floor - mine.h);
-    if (!(await C.hold(mine === K ? [[K, CHEER, 1], [P, STAND, -1], [Q, STAND, -1]] : [[F, GIVE, fd], [P, STAND, 1], [K, CHEER, 1]], 2600))) return false;
-    return all([go(C, lg, K, -1), go(C, lg, P, -1, 400), go(C, lg, Q, 1, 200)]);
+    if (!(await C.hold(mine === K ? [[K, CHEER, 1], [P, STAND, 1], [Q, STAND, -1]] : [[F, GIVE, fd], [P, STAND, 1], [K, CHEER, 1]], 2400))) return false;
+    return all([go(C, lg, P, -1), go(C, lg, K, -1, 500), go(C, lg, Q, 1, 200)]);
   });
 }
 // From dusk: the crown stays on; the extra slice still waits, and crumbs.
-async function evensong(run, ctx, p) {
+async function eveningAt(run, ctx, p) {
   const look = LOOKS.of(ctx, { indoor: true }), d = run.ef.table;
   return stage(run, ctx, p, d, look, async (C, lg, box) => {
     const who = p.crowned, grown = who === "parent" ? "partner" : "parent";
     const k = actorOf(C, run, look, who), g = actorOf(C, run, look, grown), cx = box.x + box.w / 2;
     crownOn(run, k);
-    if (!(await all([come(C, lg, k, lg.c.l + 16, within(lg, cx - 54)), come(C, lg, g, lg.c.r - 16, within(lg, cx + 54), 900)]))) return false;
+    if (!(await all([come(C, lg, k, nearBy(lg, cx - 54, -1), within(lg, cx - 54)), come(C, lg, g, nearBy(lg, cx + 54, 1), within(lg, cx + 54), 900)]))) return false;
     if (!(await C.hold([[k, STAND, 1], [g, [GIVE, STAND], -1]], 3200, 700))) return false;
     if (!(await C.hold([[k, who === "child" ? REACH : GIVE, 1], [g, STAND, -1]], 1800))) return false;
     return all([go(C, lg, k, -1), go(C, lg, g, 1, 300)]);
   });
 }
-const SCENES = { baking, bakery, waiting, sharing, evening: evensong };
+const SCENES = { baking, bakery, waiting, sharing, evening: eveningAt };
 
 // ---- one sequence
 async function epiphanie(run, ctx) {
@@ -604,7 +620,7 @@ defineSeason({
     decor: { name: "the table", id: "table", min: 1 },
   },
   internals: {
-    ART, EF_PAL, PEOPLE, KID, UNDER, TABLE, GALETTE, SLICE, CROWN, CHARM, SHOP, SHOP_VIEW, PANE, VIEW, RING, BOX, FOLDED,
+    ART, EF_PAL, PEOPLE, KID, UNDER, TABLE, GALETTE, SLICE, PIECE, CROWN, CHARM, SHOP, SHOP_VIEW, PANE, VIEW, RING, BOX, FOLDED,
     PAPER, WHOLE, CUT, ASIDE, SERVED, AFTER, SETTING, FULL, SOLD, SKIES, ONS, SHOP_ONS, STAND, GIVE, SHOW, CALL, CALLED, CALLS, SLICES, FOUND, MINI, CAKE_X, CAKE_Y, SIDE_X, sceneOf, plan, windowOf, shopOf, sprites,
   },
 });
