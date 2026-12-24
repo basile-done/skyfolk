@@ -18,7 +18,7 @@ const PZ_PAL = {
   ...PAL,
   M: "#9c5a48", m: "#83493a", T: "#2f8a80", t: "#54aaa0", // brick and its mortar, the awning
   L: "#ffe3a0", K: "#3f4a5c", W: "#8a5a34", // lit glass, dark glass, wood
-  Q: "#b0691f", q: "#c67f2c", D: "#e9a24a", E: "#efc47a", // golden-brown dough: its shade, itself, its light, the paler stripe
+  Q: "#b0691f", q: "#c67f2c", D: "#e0963a", E: "#f3d08f", // golden-brown dough: its shade, itself, its light, the paler stripe
   p: "#f3dfc0", j: "#c02f3d", // thin sugar and the crumb inside, jam
   c: "#ded3b8", h: "#b8aa88", // inside the white box, and its folds
   1: "#3f6d9e", 2: "#5f7040", 3: "#7d4670", 4: "#7a5333", 5: "#70737c", 6: "#b23a3a", // coats
@@ -90,14 +90,17 @@ const GROWN = tint(atHome(HOME, HOME_ARM, LEGS), { X: "a", J: "9", T: "b", B: "k
 const CHILD = tint(atHome(KHOME, KHOME_ARM, KLEGS), { X: "l", J: "7", T: "u", B: "k" }, true);
 
 // The doughnut: a flattened ball seen a little from above, golden brown,
-// lightly sugared on top (a soft patch in the dough's own light: a few white
-// dots are sesame, a white cap is icing). Round its middle runs a stripe only
-// a little paler than the dough, curved like the ball, with as much dough
-// below it as above; a straight, pale band makes a bun with cheese of it. No
-// hole. Bitten: the crumb and the jam show, which nothing does before.
-const DOUGHNUT = ["...qDDDq...", ".qDDpDpDDq.", "qDpDnpnDpqq", "qDDnpnpnDqq", "EqDDpDpDqqE", "qEEqqqqqEEq", "qqEEEEEEEqQ", "qqqqqqqqqQQ", ".QqqqqqQQQ.", "...QQQQQ..."];
-const BITTEN = [".....DDDq..", "....pDpDDq.", "...ppDnDpqq", "....pnpnDqq", "...pjppDqqE", "...pjjpqqEq", "...pjjjEEqQ", "....pjqqqQQ", "....pqqqQQ.", ".....QQQQ.."];
-const MINI = [".qDq.", "qpDpq", "qEEEQ", ".QQQ."];
+// lightly sugared on top (a soft dusting: a few separate white dots are sesame,
+// a white cap is icing). Round its middle runs the paler stripe, two pixels
+// thick so that it shows at real size, with the same brown above and below
+// it and curved like the ball: a straight band from edge to edge makes a bun
+// with cheese of it. No hole. Bitten: the crumb and the jam show, which
+// nothing does before.
+const DOUGHNUT = ["...qqqqq...", ".qqDpDpDqq.", "qqDpDpDpDqq", "qqqDpDpDqqq", "EEqqqqqqqEE", "qEEEEEEEEEq", "qqqEEEEEqqQ", "qqqqqqqqqqQ", ".QqqqqqqQQ.", "...QQQQQ..."];
+const BITTEN = [".....qqq...", "....pDpDqq.", "...ppDpDpqq", "....pDpDqqq", "...pjjpqqEE", "...pjjpEEEq", "...pjjjEqqQ", "....pjqqqqQ", "....pqqqQQ.", ".....QQQQ.."];
+// On the window's shelves: plain brown with the stripe (two dots of sugar are
+// eyes, and pale ones are lost against the lit glass).
+const MINI = [".qqq.", "qqqqq", "qDDDQ", ".QQQ."];
 
 // rows drawn with pen P, their top left at (x, y)
 const put = (P, rows, x, y) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") P(x + i, y + j, ch); }));
@@ -151,12 +154,18 @@ function box(f) {
   return out(g);
 }
 const BOXES = [0, 1, 2, 3, 4, 5, 6].map(box);
-// The table, 60 × 11; frame 1 with sugar spilled on its top.
+// The table, 60 × 13, its top seen a little from above (the box stands on its
+// row 3, a little to the right). Frame 1: a small heap of sugar spilled at its
+// left end, where the grown-up reaches, and some along the front.
 function table(sugar) {
-  const g = grid(60, 11), [P, H, V] = pen(g);
-  H(0, 59, 1, "l"); H(0, 59, 2, "W"); H(1, 58, 3, "a");
-  for (const x of [4, 5, 54, 55]) V(x, 4, 10, "W");
-  if (sugar) { H(2, 7, 0, "n"); P(4, 1, "n"); P(10, 1, "n"); H(50, 53, 0, "n"); P(48, 1, "n"); P(56, 1, "n"); P(57, 0, "n"); }
+  const g = grid(60, 13), [P, H, V] = pen(g);
+  H(1, 58, 3, "l"); H(0, 59, 4, "l"); H(0, 59, 5, "W"); H(1, 58, 6, "a");
+  for (const x of [4, 5, 54, 55]) V(x, 7, 12, "W");
+  if (sugar) {
+    H(3, 4, 1, "n"); H(2, 6, 2, "n"); H(1, 7, 3, "n"); H(2, 9, 4, "n");
+    for (const [a, b] of [[12, 13], [16, 21], [25, 25], [29, 33], [37, 38], [44, 48], [52, 52]]) H(a, b, 4, "n");
+    for (const x of [6, 19, 31]) P(x, 5, "n");
+  }
   return out(g);
 }
 const TABLES = [table(0), table(1)];
@@ -196,7 +205,7 @@ function plan(ctx, st = {}) {
     scene, set: SET_OF[scene], wx: weatherOf(ctx),
     lit: scene !== "early" || !!s.lit, // the window is lit from the first comers on
     open: scene === "doors",
-    lamp: ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog",
+    lamp: lampsLit(SET_OF[scene] === "street" ? ctx : { phase: ctx.phase }), // indoors the fog lights none
   };
 }
 // How many stand in a full line on a card this wide (2 on a very narrow one, up to 6).
@@ -204,7 +213,8 @@ const STEP = 24, BAKE_W = 80;
 const fullLine = (width) => Math.max(2, Math.min(6, Math.floor((width - BAKE_W - (width < 184 ? 16 : 24)) / STEP)));
 // The line as the scene opens: two before light (three once the third has
 // come), one short at dawn until made up, full once the door is open.
-const lineAtStart = (scene, st, n) => (scene === "early" ? Math.min(n, st.early ? 3 : 2) : scene === "line" && !st.gathered ? n - 1 : n);
+const beforeLight = (st, n) => Math.min(n, st.early ? 3 : 2);
+const lineAtStart = (scene, st, n) => (scene === "early" ? beforeLight(st, n) : scene === "line" && !st.gathered ? n - 1 : n);
 // The box's frame as the scene opens: once three are taken, the last one and
 // the bitten one that was put back.
 const boxAtStart = (scene, st) => (scene === "box" ? (st.opened ? [1, 2, 3, 6][Math.min(3, st.taken || 0)] : 0) : 5);
@@ -217,6 +227,7 @@ const TABLE_W = 184, TABLE_H = 66;
 const bakerX = (b) => b.w - BAKE_W; // the bakery's left edge in the box
 const sideOf = (b) => (b.w < TABLE_W ? 12 : 16); // how far in from its ends the two at the table stand
 const stoolX = (b) => Math.min(b.w - 12, Math.round(b.w / 2) + 62); // the stool's middle, at the box's end
+const boxX = (S, b) => Math.round((b.w - S.box.w) / 2) + 6; // the box's left edge: room for the sugar at its left
 const STOOL_UP = 12; // its seat above the floor
 // where the i-th of the line stands in the box (its sprite's left and top)
 function placeOf(S, b, i, k) {
@@ -237,14 +248,14 @@ function draw(S, box) {
     const x = bakerX(box), f = (D.lit ? (D.door ? 2 : 1) : 0) + (D.wx.snow ? 3 : 0);
     let html = frameHtml(S.bakery, f, x, box.h - S.bakery.h, { attrs: "data-bakery" });
     for (let i = D.line.length - 1; i >= 0; i--) html += figureHtml(S, D, box, D.line[i], i);
-    if (D.lit && D.lamp) html += steadyGlowHtml(52, x + 52, box.h - 28, { opacity: 0.6 }); // the window's light
+    if (D.lit && D.lamp) html += steadyGlowHtml(72, x + 50, box.h - 26, { opacity: 1, attrs: "data-glow" }); // the window's light
     box.el.innerHTML = html;
   } else {
     const tx = Math.round((box.w - S.table.w) / 2), ty = box.h - S.table.h;
-    let html = D.lamp ? steadyGlowHtml(56, box.w / 2, box.h - 28, { opacity: 0.8 }) : "";
-    html += frameHtml(S.table, D.box === 5 ? 1 : 0, tx, ty, { attrs: "data-table" });
+    let html = frameHtml(S.table, D.box === 5 ? 1 : 0, tx, ty, { attrs: "data-table" });
     if (D.stool) html += frameHtml(S.stool, 0, stoolX(box) - S.stool.w / 2, box.h - S.stool.h, { attrs: "data-stool" });
-    html += frameHtml(S.box, D.box, Math.round((box.w - S.box.w) / 2), ty + 4 - S.box.h, { attrs: `data-box="${D.box}"` });
+    html += frameHtml(S.box, D.box, boxX(S, box), ty + 8 - S.box.h, { attrs: `data-box="${D.box}"` });
+    if (D.lamp) html += steadyGlowHtml(66, box.w / 2, box.h - 33, { opacity: 0.8, attrs: "data-glow" }); // a lamp over the table
     box.el.innerHTML = html;
   }
 }
@@ -380,7 +391,7 @@ function customer(X, k, white) {
 // Out of the door with a white box, home past the whole line (as far as the
 // card goes).
 async function comeOut(X, k) {
-  const { C, L, S, d } = X, b = firstBox(d);
+  const { C, S, d } = X, b = firstBox(d), { L } = X;
   if (!b) return true;
   const a = customer(X, k, true), n = d.data.line.length - 1;
   await routeStepIn(X, a, vx(X, bakerX(b) + 16), -1, 500);
