@@ -1,4 +1,4 @@
-17 Jan, small hours: one grown-up looks up at the sleeping robin; bare trees | wassail-gb:day,clear-night,night,rising,2
+17 Jan, small hours: one grown-up rubs their hands by the sleeping robin; bare trees | wassail-gb:day,clear-night,night,rising,2
 17 Jan, dusk: villagers walk into the orchard with pans, the singer begins; no toast yet | wassail-gb:day,sunny,dusk,4
 17 Jan, evening: round the big apple tree, singing and banging, a slice of toast hung | wassail-gb:day,clear-night,night,rising:0,3
 17 Jan, evening, freezing: rime on the twigs, breath, hands rubbed | wassail-gb:day,clear-night,night,rising:0,freezing,-5

@@ -23,9 +23,15 @@ const install = (p, at = null) => p.evaluate((at) => {
   window.__frame = (a) => Math.round(-new DOMMatrixReadOnly(getComputedStyle(a.querySelector("img.st")).transform).m41 / parseFloat(a.style.width));
   // for ms: overlaps of people standing or walking on the ground, with each other and with the tree
   window.__paths = async (ms) => {
-    const out = { bad: [], most: 0, struck: false, names: new Set() };
+    const out = { bad: [], most: 0, struck: false, names: new Set(), v: [] }, last = new Map();
     for (let t = 0; t < ms; t += 100) {
-      const tree = __tree(), list = __seen().filter((a) => __frame(a) !== 4);
+      const tree = __tree(), list = __seen().filter((a) => __frame(a) !== 4), now = performance.now();
+      // the walking speed: two samples in a row in a walk frame
+      for (const a of list) {
+        const r = __rect(a), c = (r.left + r.right) / 2, was = last.get(a), walking = __frame(a) <= 3;
+        if (walking && was && was.walking && now - was.t > 50) out.v.push(Math.abs(c - was.c) / ((now - was.t) / 1000));
+        last.set(a, { c, t: now, walking });
+      }
       out.most = Math.max(out.most, list.length);
       for (const a of list) {
         out.names.add(a.dataset.sfActor);
@@ -36,7 +42,8 @@ const install = (p, at = null) => p.evaluate((at) => {
       }
       await new Promise((res) => setTimeout(res, 100));
     }
-    return { ...out, bad: out.bad.slice(0, 5), names: [...out.names] };
+    const v = out.v.sort((a, b) => a - b);
+    return { ...out, bad: out.bad.slice(0, 5), names: [...out.names], v: v.length, speed: v.length ? Math.round(v[v.length >> 1]) : null };
   };
 }, at);
 
@@ -93,15 +100,18 @@ describe("Wassailing", () => {
     assert.ok(r.most >= 3, JSON.stringify(r));
   }, { mode: "window", cfg: cfg(EVENING), viewport: PHONE, timeout: 90000 });
 
-  for (const [name, query] of [["no cards", { tiles: "0", stack: "0" }], ["one row of cards", { sections: "1", tiles: "2", stack: "0" }]]) {
-    h.test(`${name}: one tree fixed along the bottom, the villagers beside it`, async (p) => {
+  const NO_CARDS = { tiles: "0", stack: "0" };
+  for (const [name, query, viewport] of [["no cards", NO_CARDS, PHONE], ["no cards at 1280", NO_CARDS, undefined], ["one row of cards", { sections: "1", tiles: "2", stack: "0" }, PHONE]]) {
+    h.test(`${name}: one tree fixed along the bottom, the villagers beside it, walking at the phone's px per second`, async (p) => {
       await install(p);
       await until(p, () => !!document.querySelector("#skyfolk-show .wa-ground[data-sf-fixed]"), null, 30000);
       await until(p, () => __seen().length >= 1, null, 30000);
       const r = await p.evaluate(() => __paths(14000));
       assert.deepEqual(r.bad, []);
       assert.ok(r.most >= 4, JSON.stringify(r));
+      // the same speed in px per second at every width (70: a calm evening)
+      assert.ok(r.v >= 5 && r.speed >= 60 && r.speed <= 80, JSON.stringify(r));
       assert.equal(await p.evaluate(() => T.decor("tree").length), 0, "not shown twice");
-    }, { mode: "window", cfg: cfg(EVENING), viewport: PHONE, query, timeout: 90000 });
+    }, { mode: "window", cfg: cfg(EVENING), viewport, query, timeout: 90000 });
   }
 });

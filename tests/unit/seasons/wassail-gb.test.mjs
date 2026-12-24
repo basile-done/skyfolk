@@ -57,6 +57,7 @@ describe("the story", () => {
     assert.deepEqual(cells().map((c) => I.plan(c).tie), [false, false, false, false, false, true]);
     assert.equal(I.plan(ctx(), { toast: [0, 1] }).tie, true);
     assert.equal(I.plan(ctx(), { toast: [0, 1, 2] }).tie, false);
+    assert.ok(I.plan(ctx(), { toast: [0, 1] }).cast.includes("bearer"));
     for (const c of cells({ family: "rain", condition: "rainy" })) assert.deepEqual(I.plan(c, { toast: [1] }).toast, [1]);
   });
   test("the slice goes on the bearer's limb, then the other, then the middle, never twice", () => {
@@ -66,8 +67,13 @@ describe("the story", () => {
     assert.equal(I.slotFor(1, [1, 0]), 2);
     assert.equal(I.slotFor(1, [0, 1, 2]), undefined);
   });
-  test("every weather, band and time of day has a plan; frost, snow and the robin follow the weather", () => {
-    for (const [f, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const c of cells({ family: f, condition, band })) assert.ok(I.SCENES[I.plan(c).scene], `${f} ${band}`);
+  test("with every slice hung, nobody in the evening carries one", () => {
+    const P = I.plan(ctx(), { toast: [0, 1, 2] });
+    assert.ok(!P.cast.includes("bearer") && P.cast.includes("bearerBare"), P.cast.join());
+    for (const f of I.PEOPLE.bearerBare) assert.doesNotMatch(chars(f), /g/);
+  });
+  test("no weather or band changes the time of day's scene; frost, snow and the robin follow the weather", () => {
+    for (const [f, condition] of Object.entries(FAMILIES)) for (const band of BANDS) cells({ family: f, condition, band }).forEach((c, i) => assert.equal(I.plan(c).scene, I.SCENE_OF[i], `${f} ${band}`));
     const at = (family, extra = {}) => I.plan(ctx({ family, condition: FAMILIES[family], ...extra }));
     assert.equal(at("clear").frame, 0);
     assert.equal(at("clear", { band: "freezing" }).frame, 1);
@@ -104,6 +110,27 @@ describe("the places beside the tree", () => {
     assert.deepEqual(mid.slice(0, 2).map((m) => [m.kind, m.side, m.k]), [["bearer", 1, 0], ["panner", -1, 0]]);
     for (const m of mid) assert.ok(mid.filter((o) => o.side === m.side && o.k < m.k).length === m.k);
     assert.deepEqual(I.places(kinds, I.spots(0, 120, 4, I.TREE_W), 1).map((m) => m.kind), ["bearer"]);
+  });
+  test("every card the tree can be given has a place beside it, wherever the tree slides", () => {
+    for (let w = I.MIN_W; w <= 420; w++) for (let tx = 0; tx <= w - I.TREE_W; tx += 0.5) for (const kinds of Object.values(I.CAST)) {
+      assert.ok(I.places(kinds, I.spots(10, 10 + w, 10 + tx, I.TREE_W), 1).length >= 1, `w ${w}, tree at ${tx}`);
+    }
+    // a 130 px card with the tree in the middle has none: such a card is never chosen
+    assert.deepEqual(I.places(I.CAST.sing, I.spots(0, 130, 25, I.TREE_W), 1), []);
+    const c = (l, w, top = 300) => ({ el: { l }, l, r: l + w, left: l, width: w, top, height: 100, room: 100 });
+    const tiles = [c(0, 115), c(130, 115), c(260, 130)];
+    assert.equal(I.cardFor(tiles, null, null), null, "three narrow tiles: the bottom of the screen");
+    assert.equal(I.cardFor(tiles, tiles[2].el, null), null, "not kept once too narrow");
+    const wide = c(400, I.MIN_W);
+    for (let i = 0; i < 20; i++) assert.equal(I.cardFor([...tiles, wide], null, null), wide);
+    assert.equal(I.cardFor([...tiles, wide], null, null, new Set([wide.el])), null, "a card found too narrow is skipped");
+  });
+  test("a walk starts and ends at most IN px from the place, never past the end", () => {
+    for (const [x, side, end] of [[600, -1, -20], [600, 1, 1300], [100, -1, -20], [1900, -1, -20], [300, 1, 320]]) {
+      const o = I.outFrom(x, side, end);
+      assert.ok(Math.abs(o - x) <= I.IN && Math.sign(o - x) !== -side && (side < 0 ? o >= end : o <= end), `${x} ${side} ${end}: ${o}`);
+    }
+    assert.ok(I.outFrom(500, -1, -20) <= I.outFrom(538, -1, -20) && I.outFrom(538, -1, -20) < 538, "the outer one starts further out");
   });
 });
 

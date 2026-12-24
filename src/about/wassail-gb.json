@@ -11,11 +11,11 @@
   "scenes": {
     "quiet": "One grown-up in winter clothes comes to the bare apple tree, rubs their hands and goes away again, while a robin sleeps on a low branch. The wassail is kept in the evening; this quiet visit, the robin and the small trees of the orchard are the show's own.",
     "arrive": "Villagers walk into the orchard with a saucepan, pan lids and a slice of toast, gather by the biggest tree, sing and begin to bang. People go out to the trees on a winter evening and make as much noise as they can. The child, the robin and the small trees are the show's own.",
-    "sing": "Round the big apple tree the villagers sing and bang pots and pans, and someone hangs toast in the branches, where it stays. The noise is meant to drive off bad spirits and the song to bring a good crop. The toast may be soaked in cider, and at Carhampton it is said to be for the robins. Some call this a blessing, a folk word with no church in it. The child, the robin and the small trees are the show's own."
+    "sing": "Round the big apple tree the villagers sing and bang pots and pans, and someone hangs a slice of toast in the branches, where it stays; once three hang there, they only reach up to the limb. The noise is meant to drive off bad spirits and the song to bring a good crop. The toast may be soaked in cider, and at Carhampton it is said to be for the robins. Some call this a blessing, a folk word with no church in it. The child, the robin and the small trees are the show's own."
   },
   "weather": {
-    "rain": "The show's own: two of them hold umbrellas while the others keep banging, and the robin crouches on its branch.",
-    "storm": "The show's own: everyone hurries, the hung toast swings hard and the robin flattens itself to the branch. The wassail goes on.",
+    "rain": "The show's own: at dusk and in the evening two of them hold umbrellas while the others keep banging, and the robin crouches on its branch.",
+    "storm": "The show's own: everyone hurries and the robin flattens itself to the branch; in the evening the hung toast swings hard. The wassail goes on.",
     "exceptional": "The show's own: everyone hurries and the robin flattens itself to the branch. The wassail goes on.",
     "snow": "The show's own: snow lies on the branches, the hats and the card tops.",
     "freezing": "The show's own: frost whitens the twigs, breath shows in the air and hands are rubbed.",
