@@ -1,0 +1,12 @@
+7 Jan, afternoon: the line walks to the room, sings and is fed | slaviq-us:day:0,snowy,afternoon,freezing,-12
+7 Jan, dusk: the visit with lamps lit | slaviq-us:day:0,partlycloudy,dusk,cold,2
+7 Jan, evening: the visit at night, the star with a soft halo | slaviq-us:day:0,clear-night,night,rising:0,cold,1
+7 Jan, small hours: the star rests, the woman of the house at the covered table | slaviq-us:day:0,clear-night,night,rising:1,freezing,-9
+8 Jan, dawn: the woman looks at the sky beside the resting star | slaviq-us:day:1,partlycloudy,dawn,cold,0
+8 Jan, morning: she sweeps by the porch and lays the table | slaviq-us:day:1,sunny,morning,cool,4
+9 Jan, afternoon: rain, umbrellas outdoors | slaviq-us:day:2,rainy,afternoon,cool,7
+9 Jan, afternoon: a windy day, the tinsel tails stream from under the star | slaviq-us:day:2,windy,afternoon,cool,6
+9 Jan, afternoon: a storm, a hurried walk | slaviq-us:day:2,lightning-rainy,afternoon,mild,11
+7 Jan, evening: fog | slaviq-us:day:0,fog,night,rising:0,cold,1
+7 Jan, afternoon: a hot day | slaviq-us:day:0,sunny,afternoon,hot,33
+8 Jan, morning in snow: snow on her as she sweeps beside the porch, none once she is at the table | slaviq-us:day:1,snowy,morning,freezing,-9
