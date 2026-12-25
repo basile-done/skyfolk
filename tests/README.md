@@ -374,8 +374,8 @@ the shows the tables add, and prints a line when that estimate passes 25
 minutes (`WARN_MINUTES`), so growth shows early (then raise `CI_COUNT` and
 the matrix). `node tests/tools/shards.mjs` prints both plans' longest shard
 and total, and the fewest shards that stay within the limit. With 40
-shards the longest is estimated at ~31 minutes with this branch's 181 shows
-(~35 with the margin; the tables time no show this branch lacks), and ~13
+shards the longest is estimated at ~34 minutes with this branch's 203 shows
+(~38 with the margin; the tables time no show this branch lacks), and ~13
 in the local plan: the longest file alone.
 
 **Refreshing the timing tables.** After a local full run, `node
@@ -706,6 +706,9 @@ Run on a real Home Assistant for 0.3.1. On the test channel:
    the explanation over the dashboard in the theme's colours (light and
    dark), and snow caps, puddles and characters are gone until it closes.
 3. Close, Escape and leaving the view close it; the dashboard comes back.
+   On a television whose app turns the remote into a mouse, on a day with a
+   long text: the arrows at the foot scroll it to the end and Close, always
+   in view, closes it.
 4. The network panel shows `skyfolk-today.js` once, from the card's folder,
    and nothing else from the card until the dialog opens; opening it on a
    day (Nicolinas, 29 November to 7 December, with Portugal followed) shows

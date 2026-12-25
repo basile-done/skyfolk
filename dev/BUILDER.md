@@ -100,7 +100,7 @@ at most 900 KB raw (no gzipped limit), a failing test; the core's own
 calendar facts under 4 KB and each calendar file under 16 KB, failing tests
 too (`tests/unit/facts.test.mjs`); a show file above
 100 KB is a warning in the test output, not a failure. The build also warns
-for the editor's file above 500 KB, the today card's above 32 KB, a helper
+for the editor's file above 500 KB, the today card's above 36 KB, a helper
 file above 40 KB and an about file above 10 KB (docs/DECISIONS.md, "Size
 budget").
 
@@ -339,7 +339,7 @@ From [DECISIONS.md, "Content rules"](../docs/DECISIONS.md#content-rules):
 
 From [DECISIONS.md, "Content rules"](../docs/DECISIONS.md#content-rules):
 
-- **Always a character, and nothing controversial or insulting.** Religious and traditional figures, symbols and pageant roles that are part of how a holiday is celebrated are in scope, drawn the way the people who keep the day show them: respectfully, never as the joke, and nothing is done to them. The rite itself (a service, a blessing, a crowning) is not acted out. A stand-in is used only where showing a figure would offend, mock or be contested; it comes from the tradition and must not be mistakable for the figure left out. Where the tradition supplies its own unseen bringer (the closed door, the winged bells), that is the custom, not a stand-in. Decided 4 December 2026.
+- **Always a character, and nothing controversial or insulting.** Religious and traditional figures, symbols and pageant roles that are part of how a holiday is celebrated are in scope, drawn the way the people who keep the day show them: respectfully, never as the joke, and nothing is done to them. The rite itself (a service, a blessing, a crowning) is not acted out. A stand-in is used only where showing a figure would offend, mock or be contested; it comes from the tradition and must not be mistakable for the figure left out. Where the tradition supplies its own unseen bringer (the closed door, the winged bells), that is the custom, not a stand-in. Decided 4 December 2026. One named exception: La Toussaint's small hours (`docs/DECISIONS.md`, "La Toussaint's small hours are the one exception to "Always a character"").
 - **A plain cross is in scope,** as an object (the wooden cross the swimmers race for) or on a church. Every church, chapel and monastery a show draws carries the same small plain cross on top, nothing on it (`plainCross`, helper family `church`); a church is never drawn with its cross left off. Decided 5 December 2026.
 - **No copyrighted characters, no real people.** All art is original pixel art embedded in the show's file.
 - **No text and no brands** (20 December 2026, chosen by the maintainer). A show draws no text or letters on screen (no writing on signs, banners or labels), and no brand, logo or product name, in its art or its about file.
@@ -479,6 +479,12 @@ From [SEASONS.md, "Step by step"](SEASONS.md#step-by-step):
    Then shoot the whole file in one command,
    `node tools/shoot.mjs --links=<id> /tmp/shots/<id> --phone=<n,n,n>`, and
    after a fix only the lines it touched, with `--only=<n,n,…>` (same section).
+   Your design note holds one checkable line for each line of this file:
+   who is on screen, wearing what, holding what, where they stand, and how
+   they leave, so a reviewer has something exact to compare the screen with
+   (the maintainer, 25 December 2026, for shows built from then on; not for
+   shows already built: `docs/DECISIONS.md`, "One checkable line for each
+   review link in the design note").
 9. Commit the five files only, one commit per show:
    `Add the <Public name> show (<Calendar>)` (an entry:
    `Add the <Public name> entry (<Calendar>)`). Report (see the end).

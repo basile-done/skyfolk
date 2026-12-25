@@ -1,0 +1,26 @@
+21 June morning: walkers climb the whole path with ribboned bundles, the heap grows | flamme-du-canigou-fr:lead:0,sunny,morning,rising,18,2027-06-21
+21 June rain: bundles under umbrellas | flamme-du-canigou-fr:lead:0,rainy,afternoon,rising:0,15,2027-06-21
+21 June dusk: the bundles heaped on the summit | flamme-du-canigou-fr:lead:0,partlycloudy,dusk,rising:0,21,2027-06-21
+22 June small hours: the flame kept at the tower window | flamme-du-canigou-fr:lead:1,clear-night,night,rising,15,2027-06-22
+22 June morning: the lantern leaves the gate and climbs the mountain | flamme-du-canigou-fr:lead:1,sunny,morning,rising,19,2027-06-22
+22 June rain: the lantern leaves the gate under a cape | flamme-du-canigou-fr:lead:1,rainy,morning,rising,14,2027-06-22
+22 June evening: the flame waits at the summit | flamme-du-canigou-fr:lead:1,clear-night,night,rising:0,18,2027-06-22
+23 June small hours: the flame waits on the summit | flamme-du-canigou-fr:day,clear-night,night,rising,12,2027-06-23
+23 June dawn: the summit fire is lit and the flame goes down the path | flamme-du-canigou-fr:day,sunny,dawn,rising,13,2027-06-23
+23 June morning: two hand-overs, away from the mountain | flamme-du-canigou-fr:day,sunny,morning,rising,20,2027-06-23
+23 June rain: the lantern under a cape, handed on | flamme-du-canigou-fr:day,rainy,morning,rising,15,2027-06-23
+23 June wind: a hand shields the glass | flamme-du-canigou-fr:day,windy,afternoon,rising:0,19,2027-06-23
+23 June heat: the path shimmers | flamme-du-canigou-fr:day,sunny,afternoon,rising:0,hot,35,2027-06-23
+23 June fog: mist on the summit, only its glow | flamme-du-canigou-fr:day,fog,morning,rising,12,2027-06-23
+23 June snow: white heads and summit | flamme-du-canigou-fr:day,snowy,morning,rising,freezing,-3,2027-06-23
+23 June storm: runners hurry, the lantern under a cape | flamme-du-canigou-fr:day,lightning-rainy,afternoon,rising:0,17,2027-06-23
+23 June exceptional weather: runners hurry, the flame goes on | flamme-du-canigou-fr:day,exceptional,morning,rising,20,2027-06-23
+23 June dusk: the same bearer at the gate, the window and the top | flamme-du-canigou-fr:day,partlycloudy,dusk,rising:0,21,2027-06-23
+23 June night: the bonfire on the green and the ring round it | flamme-du-canigou-fr:day,clear-night,night,rising:0,20,2027-06-23
+23 June night in rain: a late small fire and the ring | flamme-du-canigou-fr:day,rainy,night,rising:0,15,2027-06-23
+24 June small hours: the embers on the card's edge | flamme-du-canigou-fr:day:1,clear-night,night,rising,14,2027-06-24
+24 June morning: the four herbs hung on a door, the keeper by with the lantern | flamme-du-canigou-fr:day:1,sunny,morning,rising,17,2027-06-24
+24 June afternoon: the lantern goes back into the tower | flamme-du-canigou-fr:day:1,sunny,afternoon,rising:0,24,2027-06-24
+24 June dusk: the lantern back at the window | flamme-du-canigou-fr:day:1,partlycloudy,dusk,rising:0,20,2027-06-24
+24 June night: the lantern in the window, no new fire | flamme-du-canigou-fr:day:1,clear-night,night,rising:0,19,2027-06-24
+# Phone width with six tile columns (one card with room): node tools/shoot.mjs --links=flamme-du-canigou-fr <outDir> 390 3,6,9,12,20 6 --only=5,19,22

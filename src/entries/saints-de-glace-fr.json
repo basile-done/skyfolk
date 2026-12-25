@@ -1,0 +1,11 @@
+{
+  "id": "saints-de-glace-fr",
+  "show": "ijsheiligen-nl",
+  "name": "Les saints de glace",
+  "aka": ["Saint Mamert", "Saint Pancrace", "Saint Servais"],
+  "cultures": ["france"],
+  "region": "nationwide",
+  "date": ["fixed", 5, 11, 5, 13],
+  "parts": { "lead": 0, "after": 1 },
+  "since": "0.3.4"
+}

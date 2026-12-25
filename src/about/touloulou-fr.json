@@ -1,0 +1,137 @@
+{
+  "id": "touloulou-fr",
+  "summary": "The carnival of French Guiana runs from the first Sunday after Epiphany to Ash Wednesday. Its queen is the Touloulou, a woman masked and covered from head to toe. At the Saturday night ball she asks the men to dance, and they may not refuse. The streets parade on Sunday afternoons. The last days end with King Vaval's farewell.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "Friday before Dimanche gras",
+      "phases": {
+        "small": "band",
+        "dawn": "band",
+        "morning": "cake",
+        "afternoon": "cake",
+        "dusk": "cake",
+        "night": "arrive"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "Saturday, the night of the ball",
+      "phases": {
+        "small": "ball",
+        "dawn": "home",
+        "morning": "dress",
+        "afternoon": "dress",
+        "dusk": "arrive",
+        "night": "ball"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Dimanche gras",
+      "phases": {
+        "small": "ball",
+        "dawn": "home",
+        "morning": "band",
+        "afternoon": [
+          "parade",
+          "jefarin"
+        ],
+        "dusk": "parade",
+        "night": "home"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "Lundi gras",
+      "phases": {
+        "small": "ball",
+        "dawn": "home",
+        "morning": "band",
+        "afternoon": "band",
+        "dusk": "band",
+        "night": "band"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "Mardi gras",
+      "phases": {
+        "small": "redblack",
+        "dawn": "redblack",
+        "morning": "redblack",
+        "afternoon": "redblack",
+        "dusk": "redblack",
+        "night": "redball"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 3
+      },
+      "title": "Ash Wednesday",
+      "phases": {
+        "small": "redball",
+        "dawn": "vaval",
+        "morning": "vaval",
+        "afternoon": "vaval",
+        "dusk": "vaval",
+        "night": "vaval"
+      }
+    }
+  ],
+  "scenes": {
+    "band": "A drummer stands on a card beside a post with three pennants, and a horn player walks up to play a short tune with him. A dance band plays for the carnival balls; this street meeting is the show's own, here before dawn on Friday, on Sunday morning and from Monday morning on.",
+    "cake": "A host cuts a kings' cake at a table and turns to hand a slice to a guest, who finds the charm. One source says the cake is shared on Fridays all season, at home, at work and at school, and that the finder brings the next one.",
+    "arrive": "A Touloulou in her hood, mask, veil, long gloves and wide dress walks up to a lamp where a drummer waits, and goes in. The dance halls open for the weekend; her walk there is the show's own picture.",
+    "home": "A covered Touloulou leaves the lamp where the drummer stays and walks away over the card. The walk home is the show's own picture; who she is stays her secret.",
+    "ball": "A Touloulou holds out her gloved hand to a man in a white shirt; he takes it, she leads him onto the floor for slow turns, and they part with a small bow. At the masked ball, the bal paré-masqué, the women invite and lead, and the men may not refuse.",
+    "redball": "The same invitation and dance, with the Touloulou in red and black and her partner in a red shirt. On Mardi gras the dancers wear red; one source says the partners in the dance halls do too.",
+    "dress": "A seamstress sews at a dress on a stand in front of a curtain, adds a ribbon and turns the skirt. One source says the dresses are chosen and sewn in secret from December; this small scene is the show's own picture of that.",
+    "parade": "Touloulous and a horn player walk over the cards, turn once together and go on, sometimes behind a small decorated cart. Jé farin and a child stand on a card as it passes on Sunday afternoon, a drummer by pennants at dusk. On Dimanche gras the street groups parade along a set route and a jury marks them.",
+    "jefarin": "A figure all in white with a tall cone hat and a floury apron stands with two children who hop beside him. This is Jé farin, the baker of the street carnival.",
+    "redblack": "Touloulous in red and black walk over the cards and turn once, while a drummer stands by red and black pennants. Mardi gras is the day of red and black.",
+    "vaval": "Two Touloulous in black and white carry King Vaval, a patched rag doll with a small crown, on a pole over the cards and away. Ash Wednesday is a day of mourning in black and white, when his reign ends. The crown is the show's own."
+  },
+  "weather": {
+    "rain": "The show's own: Touloulous with a hand free, Jé farin and the children take umbrellas, and the pennants hang.",
+    "storm": "The show's own: walkers hurry, the cart stays away and Vaval is carried lower.",
+    "snow": "The show's own: snow settles on hoods, hats and heads outdoors.",
+    "fog": "The show's own: the figures who come and go have a soft glow, and the lamp, where there is one, is lit.",
+    "freezing": "The show's own: outdoors, the musicians who play breathe white.",
+    "hot": "The show's own: dark glasses on grown-ups' bare faces outdoors, and drops of sweat."
+  },
+  "sources": [
+    {
+      "publisher": "Ministère de la Culture",
+      "title": "Le carnaval de Cayenne avec le touloulou du bal paré-masqué (national inventory of intangible cultural heritage)",
+      "url": "https://www.culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/Le-carnaval-de-Cayenne-avec-le-touloulou-du-bal-pare-masque"
+    },
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Carnaval de Guyane",
+      "url": "https://fr.wikipedia.org/wiki/Carnaval_de_Guyane"
+    },
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Touloulou",
+      "url": "https://fr.wikipedia.org/wiki/Touloulou"
+    }
+  ]
+}

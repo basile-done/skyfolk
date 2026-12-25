@@ -56,7 +56,9 @@ the customs and props, and a sensitivity block.
    facts used, the content check, the dates for the next five years and any
    clashes with shows already on `main`, the cast and sprites, the story per
    part and per phase of the day, what changes in each weather and
-   temperature band.
+   temperature band, and one checkable line for each review link (each line
+   you will write in `tools/links/<id>.txt`): who is on screen, wearing
+   what, holding what, where they stand, and how they leave.
 2. Build the show from your design, following `dev/BUILDER.md` and
    `dev/SEASONS.md`, "Step by step".
 3. Shoot your whole links file in one command, three of its lines also at

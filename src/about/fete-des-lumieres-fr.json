@@ -1,0 +1,57 @@
+{
+  "id": "fete-des-lumieres-fr",
+  "summary": "Le 8 décembre is Lyon's evening of lights. An older name is Les Illuminations; Fête des Lumières, the city festival's name, is now also used for the day. At nightfall people set lumignons, small candles in glasses, along their window ledges and go out to walk through the lit city. It began in 1852: bad weather nearly cancelled the unveiling of a statue of the Virgin Mary on the hill of Fourvière, then the sky cleared and residents lit their windows of their own accord. One source says the custom had been fading in places. Since 1999 the city has added a festival of light installations.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "7 December: getting the glasses out",
+      "phases": { "all": "ready" },
+      "weather": {
+        "clear": "No candle burns yet: the first evening, in 1852, when the sky cleared, is told on the 8th.",
+        "partly": "No candle burns yet: the first evening, in 1852, when the sky cleared, is told on the 8th.",
+        "cloudy": "No candle burns yet: the first evening, in 1852, when the sky cleared, is told on the 8th.",
+        "rain": "In rain the neighbour comes home under an umbrella and the glasses are lined up behind the panes, unlit. This is the show's own.",
+        "storm": "In a storm the neighbour hurries home under an umbrella and the glasses are lined up behind the panes, unlit. This is the show's own.",
+        "exceptional": "In exceptional weather the neighbour hurries home and the glasses are lined up behind the panes, unlit. This is the show's own.",
+        "fog": "In fog the unlit glasses look a little paler.",
+        "freezing": "When it is freezing the neighbour's breath shows."
+      }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "8 December: the evening of the lumignons",
+      "phases": {
+        "small": "waiting",
+        "dawn": null,
+        "morning": null,
+        "afternoon": null,
+        "dusk": "lighting",
+        "night": "evening"
+      }
+    }
+  ],
+  "scenes": {
+    "ready": "Stretches of street stand on the cards, with tall windows and stone ledges over the street doors. A neighbour comes home with a bag of candles, and someone at a window lines up the glasses on the ledge, a candle in each, unlit. The candles and sets of glasses are sold in shops from November. No source gives a day for buying them or taking them out, so this scene on the 7th is the show's own. So is the passer who then looks up at the glasses.",
+    "waiting": "Before the evening the glasses stand unlit on the ledges, while someone looks out and, in dry weather, a late passer looks up at them and walks on. This quiet scene is the show's own.",
+    "lighting": "At dusk someone opens a window, sets thick glasses along the ledge, some coloured, puts a short fluted candle in each and lights it. Then window after window lights up along the street. It repeats what the people of Lyon did on the first evening in 1852. Now and then a candle has burned down and a new one is lit in its place, the show's own touch.",
+    "evening": "The little flames glow in rows along the ledges. Someone still sets out and lights the last one, or puts a new candle in a glass, which is the show's own. Families walk through the street and stop to look up at the windows, a child pointing. After lighting their own windows, people go out to see the city lit. The city's festival artworks and the procession up the hill are not drawn."
+  },
+  "weather": {
+    "clear": "On the evening of the 8th, while the cards are still wet from rain, one candle comes out first and the others follow, as in 1852 when the sky cleared.",
+    "partly": "On the evening of the 8th, on wet cards, one candle comes out first, as when the sky cleared in 1852. In wind a flame dies down, hands shield it and it is lit again: the show's own.",
+    "cloudy": "On the evening of the 8th, while the cards are still wet from rain, one candle comes out first and the others follow, as in 1852 when the sky cleared.",
+    "rain": "The story of 1852 begins in bad weather: the glasses stay behind the panes, unlit through dusk and burning indoors on the night of the 8th, and the street is empty. Staying in is the show's own.",
+    "storm": "In a storm the glasses stay behind the panes, unlit through dusk and burning indoors on the night of the 8th, and the street is empty. This is the show's own.",
+    "exceptional": "In exceptional weather the glasses stay behind the panes, unlit through dusk and burning indoors on the night of the 8th, and the street is empty. This is the show's own.",
+    "snow": "Snow lies on the roofs, and a ledge is brushed clear before its glasses go out. This is the show's own.",
+    "fog": "In fog each lit candle shows as a soft round disc. This is the show's own.",
+    "freezing": "When it is freezing, the breath of people out in the street shows, and without snow someone slips once on the ice.",
+    "hot": "In the heat people out in the street sweat a little."
+  },
+  "sources": [
+    { "publisher": "Ville de Lyon", "title": "Le 8 décembre, illuminez la ville avec vos lumignons", "url": "https://www.lyon.fr/actualite/culture/le-8-decembre-illuminez-la-ville-avec-vos-lumignons" },
+    { "publisher": "Wikipédia", "title": "Fête des Lumières (Lyon)", "url": "https://fr.wikipedia.org/wiki/F%C3%AAte_des_Lumi%C3%A8res_(Lyon)" },
+    { "publisher": "Le Routard", "title": "8 décembre : fête des Lumières à Lyon", "url": "https://www.routard.com/fr/mag/dossier/a/8-decembre-fete-des-lumieres-a-lyon" },
+    { "publisher": "Hozana", "title": "Festival of Lights: origin and meaning, celebration and traditions", "url": "https://hozana.org/en/feast/immaculate-conception/festival-of-lights" }
+  ]
+}

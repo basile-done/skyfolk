@@ -1,0 +1,13 @@
+Small hours: the cold pan wiped, a crate brought | omelette-de-bessieres-fr:day,clear-night,night,rising,cool,8
+Dawn: bowls set out, the empty pan warming | omelette-de-bessieres-fr:day,partlycloudy,dawn,cool,8
+Morning: cracked, poured, stirred, the first plate | omelette-de-bessieres-fr:day,sunny,morning,mild,14
+Afternoon: stirred, a tray to the table, free plates | omelette-de-bessieres-fr:day,sunny,afternoon,mild,17
+Dusk: the pan wiped empty, the crates stacked | omelette-de-bessieres-fr:day,cloudy,dusk,cool,11
+Evening: a last wipe, the step swept | omelette-de-bessieres-fr:day,clear-night,night,rising:0,cool,8
+Rain: guests under umbrellas | omelette-de-bessieres-fr:day,rainy,afternoon,cool,9
+Storm: steam leaning hard | omelette-de-bessieres-fr:day,lightning-rainy,morning,cool,10
+Wind: the steam leans | omelette-de-bessieres-fr:day,windy,afternoon,mild,13
+Snow: snow on the heads and the shells | omelette-de-bessieres-fr:day,snowy,afternoon,freezing,-3
+Fog: lantern glows | omelette-de-bessieres-fr:day,fog,morning,cold,4
+Heat: sunglasses and sweat | omelette-de-bessieres-fr:day,sunny,afternoon,hot,33
+Frost: breath at the table | omelette-de-bessieres-fr:day,sunny,morning,freezing,-4

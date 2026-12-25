@@ -1,0 +1,24 @@
+8 June, rain: face up, drops on the open hand, the umbrella goes up | saint-medard-fr:day,rainy,morning,cool,12
+8 June, sunny: face up, a dry hand, the umbrella stays shut by the door | saint-medard-fr:day,sunny,morning,mild,18
+8 June, cloudy afternoon: grey but dry | saint-medard-fr:day,cloudy,afternoon,cool,14
+8 June, storm: from the doorway, the umbrella up there | saint-medard-fr:day,lightning-rainy,afternoon,mild,17
+8 June, fog: the hand held out twice, a shrug | saint-medard-fr:day,fog,morning,cool,9
+8 June, hot sun: a fan, then the umbrella as a sunshade | saint-medard-fr:day,sunny,afternoon,hot,33
+8 June, snow: flakes on the open hand, snow on the roof and the umbrella | saint-medard-fr:day,snowy,morning,freezing,-1
+8 June, evening in rain: lamp at the window, a glow | saint-medard-fr:day,rainy,night,rising:0,cool,11
+8 June, small hours, clear: the same look under the night sky | saint-medard-fr:day,clear-night,night,rising,cool,10
+8 June, dawn, frost: breath, one wobble | saint-medard-fr:day,sunny,dawn,freezing,-4
+9 June, morning: the folded umbrella carried out and stood by the door; next pass: a look, a few steps, a hand on it | saint-medard-fr:after,partlycloudy,morning,mild,17
+10 June, cold rain: the umbrella opened, then stood by the door | saint-medard-fr:after:1,rainy,dusk,cold,6
+11 June, sunny: the same look, then the umbrella carried indoors; next pass: it stays there | saint-medard-fr:after:2,sunny,morning,mild,19
+11 June, rain: the umbrella goes up and stays by the door | saint-medard-fr:after:2,rainy,morning,cool,12
+11 June, cloudy: a shrug, the umbrella stays | saint-medard-fr:after:2,cloudy,afternoon,cool,14
+11 June, storm: at the doorway, the umbrella stays out | saint-medard-fr:after:2,lightning-rainy,dusk,mild,16
+11 June, windy: fine, the umbrella goes in | saint-medard-fr:after:2,windy,afternoon,mild,18
+The real date (8 June 2027, a Tuesday) | saint-medard-fr,2027-06-08,rainy,morning
+8 June, hot night: a fan, no sunshade | saint-medard-fr:day,clear-night,night,rising:0,hot,31
+8 June, hot and cloudy: a fan, no sunshade | saint-medard-fr:day,cloudy,afternoon,hot,33
+9 June, hot: the umbrella stood by the door first, then a fan | saint-medard-fr:after,sunny,afternoon,hot,33
+9 June, rain: the umbrella opened, then stood by the door; next pass: taken from there and opened again | saint-medard-fr:after,rainy,morning,cool,12
+11 June, snow: flakes on the hand, a shrug, the umbrella up, then left by the door | saint-medard-fr:after:2,snowy,morning,cold,1
+11 June, fog: a shrug, the umbrella stays | saint-medard-fr:after:2,fog,morning,cool,9

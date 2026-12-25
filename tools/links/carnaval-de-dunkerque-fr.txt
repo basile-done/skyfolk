@@ -1,0 +1,21 @@
+lead morning: a fur coat goes on, last year's hat gets one more feather, flower and soft toy | carnaval-de-dunkerque-fr:lead,sunny,morning
+lead before dawn: last year's hat waits on its stand | carnaval-de-dunkerque-fr:lead,clear-night,night,rising
+day morning: revellers gather and link arms, gull calls | carnaval-de-dunkerque-fr:day,sunny,morning
+day afternoon: the rows behind shove the front ones, then herrings into raised hands | carnaval-de-dunkerque-fr:day,sunny,afternoon
+day afternoon in rain: umbrellas held high | carnaval-de-dunkerque-fr:day,rainy,afternoon
+day afternoon in wind: hats held, feathers fly | carnaval-de-dunkerque-fr:day,windy,afternoon
+day afternoon in snow: white brims, the rows go on | carnaval-de-dunkerque-fr:day,snowy,afternoon
+day dusk: the rigodon round the bandstand, then the whole crowd kneels hand in hand | carnaval-de-dunkerque-fr:day,sunny,dusk
+day dusk in frost: steam over the crowd | carnaval-de-dunkerque-fr:day,sunny,dusk,freezing,-6
+day dusk in rain: the rigodon under umbrellas | carnaval-de-dunkerque-fr:day,rainy,dusk
+day evening: the ball, hats going in | carnaval-de-dunkerque-fr:day,clear-night,night
+day dawn: a door with a propped umbrella, a gull | carnaval-de-dunkerque-fr:day,sunny,dawn
+day hot: the band as on any day, only those who walk alone sweat | carnaval-de-dunkerque-fr:day,sunny,afternoon,hot,33
+day fog: the evening ball in fog | carnaval-de-dunkerque-fr:day,fog,night
+day storm: the band hurries | carnaval-de-dunkerque-fr:day,lightning-rainy,afternoon
+day morning in rain: more umbrellas over the three | carnaval-de-dunkerque-fr:day,rainy,morning
+day morning in wind: hats held, feathers fly | carnaval-de-dunkerque-fr:day,windy,morning
+lead in rain: dressing, the umbrella last | carnaval-de-dunkerque-fr:lead,rainy,afternoon
+lead in snow: dressing, snow on the hat | carnaval-de-dunkerque-fr:lead,snowy,afternoon
+day small hours: the door under its lamp, a gull | carnaval-de-dunkerque-fr:day,clear-night,night,rising
+day dawn in fog: the lamp over the door is lit | carnaval-de-dunkerque-fr:day,fog,dawn

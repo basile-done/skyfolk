@@ -142,6 +142,13 @@ export const FILE_SECONDS = {
   "seasons/halloween-gb.test.mjs": 200, "seasons/hogmanay-gb.test.mjs": 200, "seasons/horn-dance-gb.test.mjs": 101, "seasons/may-day-gb.test.mjs": 115,
   "seasons/notting-hill-carnival-gb.test.mjs": 200, "seasons/obby-oss-gb.test.mjs": 200, "seasons/pancake-day-gb.test.mjs": 315, "seasons/stir-up-sunday-gb.test.mjs": 200,
   "seasons/up-helly-aa-gb.test.mjs": 618, "seasons/wassail-gb.test.mjs": 200,
+  // The French shows of 0.3.4, not measured yet: the default, until a full run refreshes them.
+  "seasons/braderie-de-lille-fr.test.mjs": 200, "seasons/carnaval-de-dunkerque-fr.test.mjs": 200, "seasons/epiphanie-fr.test.mjs": 200, "seasons/fet-kaf-fr.test.mjs": 200,
+  "seasons/fete-des-lumieres-fr.test.mjs": 200, "seasons/flamme-du-canigou-fr.test.mjs": 200, "seasons/gayant-fr.test.mjs": 200, "seasons/matarii-i-nia-fr.test.mjs": 200,
+  "seasons/mi-careme-fr.test.mjs": 200, "seasons/noel-provencal-fr.test.mjs": 200, "seasons/olentzero-fr.test.mjs": 200, "seasons/omelette-de-bessieres-fr.test.mjs": 200,
+  "seasons/saint-jean-fr.test.mjs": 200, "seasons/saint-martin-fr.test.mjs": 200, "seasons/saint-medard-fr.test.mjs": 200, "seasons/saint-nicolas-fr.test.mjs": 200,
+  "seasons/sainte-catherine-fr.test.mjs": 200, "seasons/schieweschlawe-fr.test.mjs": 200, "seasons/touloulou-fr.test.mjs": 200, "seasons/toussaint-fr.test.mjs": 200,
+  "seasons/vaval-fr.test.mjs": 200, "seasons/vingt-deux-me-fr.test.mjs": 200,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -199,6 +206,13 @@ export const SEASON_SECONDS = {
   "halloween-gb": [400, 15, 30], "hogmanay-gb": [400, 15, 30], "horn-dance-gb": [400, 15, 30], "may-day-gb": [400, 15, 30],
   "notting-hill-carnival-gb": [400, 15, 30], "obby-oss-gb": [400, 15, 30], "pancake-day-gb": [400, 15, 30], "stir-up-sunday-gb": [400, 15, 30],
   "up-helly-aa-gb": [400, 15, 30], "wassail-gb": [400, 15, 30],
+  // The French shows of 0.3.4, not measured yet: the default, until a full run refreshes them.
+  "braderie-de-lille-fr": [400, 15, 30], "carnaval-de-dunkerque-fr": [400, 15, 30], "epiphanie-fr": [400, 15, 30], "fet-kaf-fr": [400, 15, 30],
+  "fete-des-lumieres-fr": [400, 15, 30], "flamme-du-canigou-fr": [400, 15, 30], "gayant-fr": [400, 15, 30], "matarii-i-nia-fr": [400, 15, 30],
+  "mi-careme-fr": [400, 15, 30], "noel-provencal-fr": [400, 15, 30], "olentzero-fr": [400, 15, 30], "omelette-de-bessieres-fr": [400, 15, 30],
+  "saint-jean-fr": [400, 15, 30], "saint-martin-fr": [400, 15, 30], "saint-medard-fr": [400, 15, 30], "saint-nicolas-fr": [400, 15, 30],
+  "sainte-catherine-fr": [400, 15, 30], "schieweschlawe-fr": [400, 15, 30], "touloulou-fr": [400, 15, 30], "toussaint-fr": [400, 15, 30],
+  "vaval-fr": [400, 15, 30], "vingt-deux-me-fr": [400, 15, 30],
   // The German shows of 0.3.3.
   "vogelhochzeit-de": [150, 13, 12], "fastnacht-de": [365, 13, 17],
   "biikebrennen-de": [300, 15, 20], "funkenfeuer-de": [300, 15, 20], "osterbrunnen-de": [300, 15, 20], "osterraederlauf-de": [300, 15, 20], "erster-mai-de": [300, 15, 20], "vatertag-de": [300, 15, 20],
