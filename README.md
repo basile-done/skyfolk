@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 201 small pixel-art shows
+- **Holidays come to life.** Around holidays, 217 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. There is also a snowman for snowy days, and fireflies for clear,
@@ -30,7 +30,7 @@ here? Go to the [Quick start](#quick-start).
 | Romania (`romania`) | 26 | 8 |
 | France (`france`) | 31 | 17 |
 | Portugal (`portugal`) | 21 | 12 |
-| Serbia (`serbia`) | 11 | 2 |
+| Serbia (`serbia`) | 27 | 10 |
 | United Kingdom (`uk`) | 14 | 10 |
 
 <details>
@@ -705,7 +705,7 @@ ones when you save.
 
 </details>
 
-**Serbia** (`serbia`):
+**Serbia** (`serbia`; the regional shows name their region):
 
 <details>
 <summary>Show the list</summary>
@@ -713,13 +713,29 @@ ones when you save.
 | Id | Show | When |
 | --- | --- | --- |
 | `bozic-rs` | Božić: the oak badnjak, the straw, the hearth, the town's badnjak fire before a small church at dusk on Badnji dan, and the first visitor | 6–9 Jan (days 7–9 Jan) |
+| `korindjanje-rs` | Korinđanje (Vojvodina): children go from door to door at dusk on Christmas Eve, sing short comic verses and are given walnuts, dried plums and sweets | 6 Jan, from the afternoon |
+| `srpska-nova-godina-rs` | Srpska nova godina: the Serbian New Year welcomed on the evening of the 13th, then Little Christmas with the small round vasilica breads | 13–14 Jan (day 14 Jan) |
+| `bogojavljenje-rs` | Bogojavljenje: the quiet fast of the eve, then the swimmers' race through the icy river to the cross and the walk home | 18–19 Jan (day 19 Jan) |
 | `sveti-sava-rs` | Sveti Sava: the school feast, the slava bread and the boiled wheat on the table while the pupils recite, sing and dance; in the village the flock kept home and a wolf watching from the edge of the trees | 27 Jan |
+| `sveti-trifun-rs` | Sveti Trifun (Wine-growing districts): the patron-day bread taken among the bare vines, a vine pruned and wine poured over it for a good harvest | 14 Feb |
 | `sretenje-rs` | Sretenje: a bear wakes and reads its shadow from the real sky | 15–16 Feb |
+| `bele-poklade-rs` | Bele poklade: quarrels forgiven before the fast, masked children going from house to house for eggs and sweets, straw fires jumped over at dusk | The last Sunday before Lent (Orthodox Easter − 49) |
+| `procka-rs` | Pročka (Sirinićka Župa): masked young men walk as a carnival wedding party with a banner, a big drum and a bride played by a young man; at dusk burning torches are whirled before the houses | The last Sunday before Lent (Orthodox Easter − 49) |
+| `osmi-mart-rs` | Osmi mart: a flower stall heaped with bouquets, flowers carried home for women of every age, one red carnation | 8 Mar |
+| `mladenci-rs` | Mladenci: in a couple's first year of marriage the young wife bakes forty small buns brushed with honey, and family and friends call with presents for the new home | 22 Mar |
+| `vodeni-ponedeljak-rs` | Vodeni ponedeljak (Bunjevac and Croat communities): young men go visiting by carriage with bells and musicians and sprinkle the girls with water, who give flowers and decorated eggs | Easter Monday (Western Easter + 1) |
 | `vrbica-rs` | Vrbica: small bells on ribbons for the children, pussy-willow twigs carried home from a small church, the twigs in a jar by the lamp at dusk | Lazarus Saturday (Orthodox Easter − 8 days) |
+| `lazarice-rs` | Lazarice (Sirinićka Župa): girls in white dresses with red sashes go from house to house singing, and are given eggs, sweets and coins | Lazarus Saturday (Orthodox Easter − 8 days) |
 | `vaskrs-rs` | Vaskrs: the first red egg kept as the guardian of the house, eggs dyed, the Sunday washing at dawn, egg tapping and Monday visits | Good Friday to Easter Tuesday (days Sunday to Tuesday, Orthodox date) |
+| `tucanijada-rs` | Tucanijada (Banat): Mokrin's egg-tapping championship, the egg chosen by tapping it on the teeth, two eggs tapped end to end before the judge, a small cup for the champion | Orthodox Easter Sunday, with the day before |
 | `prvi-maj-rs` | Prvi maj: friends pitch a tent on the eve, then a grill, a blanket and a slow second day | 30 Apr – 2 May (days 1–2 May) |
 | `djurdjevdan-rs` | Đurđevdan: herbs gathered and wreaths woven on the eve; a wreath on the gate and on the cow, water taken at the mill wheel at dawn, the swing under the tree | 5–6 May (day 6 May) |
+| `ivanjdan-rs` | Ivanjdan: wheat sown in a pot and a fire on the hill on the eve, flowers picked at dawn and plaited into a wreath with red thread and garlic, hung over the house door for the year | 6–9 Jul (day 7 Jul) |
+| `lilanje-rs` | Lilanje (Western Serbia): children run with lilas, torches of bark on hazel sticks, at dusk on the eve of St Peter's Day, a fire at the crossroads | 9–12 Jul (day 11 Jul, at dusk and at night) |
+| `duzijanca-rs` | Dužijanca (Northern Bačka): a wreath of wheat ears plaited, the bandaš and bandašica leading the carriages, the loaf of new wheat handed over, the bandašica's round dance | 13–15 Aug (day 15 Aug) |
+| `dan-primirja-rs` | Dan primirja: the ramonda badge pinned on, and the dried rock flower that revives with water | 10–11 Nov (day 11 Nov) |
 | `nikoljdan-rs` | Nikoljdan, the most common family slava: the slava bread baked on the eve; the candle lit and the bread broken with the eldest guest, guests arriving and seen off at night | 18–19 Dec (day 19 Dec) |
+| `materice-rs` | Materice: on three Sundays a cord round the feet, the children's tied by their parents, then the mother's and the father's by the children, and each buys their freedom with sweets, cakes or presents | The third, second and first Sundays before 7 January |
 | `nova-godina-rs` | Nova godina: the decorated tree and its star, Deda Mraz in his long coat handing out packets of sweets, the countdown and fireworks at midnight | 31 Dec – 2 Jan |
 | `ramazanski-bajram-novi-pazar-rs` | Ramazanski bajram, Novi Pazar calendar (Muslim communities): the rugs aired, the baklava, children coming for bajramluk, guests at the table | The two days before and the three days from 1 Shawwal (it moves through the year) |
 | `ramazanski-bajram-beograd-rs` | Ramazanski bajram, Belgrade calendar (Muslim communities): the same show, listed by the Belgrade calendar | The two days before and the three days from 1 Shawwal |
