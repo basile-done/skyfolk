@@ -52,7 +52,7 @@ deterministic) writes the shipped files into `dist/`:
   (`card/40-today.js`, `skyfolk-today-card`, dev `skyfolk-today-card-dev`),
   its picker entry and the loader it shares with the editor
   (`lazyModule`), which fetches the file next to the card once per page when
-  the card is first placed. The build warns above 32 KB.
+  the card is first placed. The build warns above 36 KB.
 - The ready-made dashboard (`card/50-dashboard.js`, a Home Assistant
   dashboard strategy, `docs/DECISIONS.md`, "The Skyfolk dashboard") has no
   file of its own: Home Assistant looks for it as soon as the core loads.
@@ -151,7 +151,7 @@ at most 900 KB raw (no gzipped limit), a failing test; the core's own
 calendar facts under 4 KB and each calendar file under 16 KB, failing tests
 too (`tests/unit/facts.test.mjs`); a show file above
 100 KB is a warning in the test output, not a failure. The build also warns
-for the editor's file above 500 KB, the today card's above 32 KB, a helper
+for the editor's file above 500 KB, the today card's above 36 KB, a helper
 file above 40 KB and an about file above 10 KB (docs/DECISIONS.md, "Size
 budget").
 

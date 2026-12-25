@@ -100,7 +100,7 @@ at most 900 KB raw (no gzipped limit), a failing test; the core's own
 calendar facts under 4 KB and each calendar file under 16 KB, failing tests
 too (`tests/unit/facts.test.mjs`); a show file above
 100 KB is a warning in the test output, not a failure. The build also warns
-for the editor's file above 500 KB, the today card's above 32 KB, a helper
+for the editor's file above 500 KB, the today card's above 36 KB, a helper
 file above 40 KB and an about file above 10 KB (docs/DECISIONS.md, "Size
 budget").
 

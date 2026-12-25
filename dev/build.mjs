@@ -105,7 +105,8 @@ export const TODAY_SRC = path.join(SRC, "today");
 export const ABOUT_SRC = path.join(SRC, "about");
 export const SHOW_WARN_KB = 100; // a warning for a show file above this (the unit tests report it)
 export const EDITOR_WARN_KB = 500; // a warning above this, not a failure; loaded only when the editor is opened (docs/DECISIONS.md, "Size budget")
-export const TODAY_WARN_KB = 32; // the same for the today file (20 until the about files: docs/DECISIONS.md, "Size budget")
+export const TODAY_WARN_KB = 36; // the same for the today file (20 until the about files, 32 until #173: docs/DECISIONS.md, "Size budget")
+// 36 since the pointer scroll and close buttons for televisions (#173) added the size.
 export const HELPER_WARN_KB = 40; // the same for each helper file
 export const ABOUT_WARN_KB = 10; // the same for each about file (docs/DECISIONS.md, "Size budget")
 // The calendar files (docs/DECISIONS.md, "Show files" and "Size budget"): a
