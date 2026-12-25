@@ -1,12 +1,12 @@
 // Calennig: 1 January alone (2027 to 2031 and the days around), dawn and
 // morning only, the scene of every time of day, the morning's turns (two
 // calls, then home), the gift, the weather's plan, and the art: the calennig
-// (a round red apple about the size of a child's head, hazelnuts proud of it, an upright green sprig, three
+// (a round red apple about the size of a child's head with a stalk and a leaf, hazelnuts proud of it, an upright evergreen sprig, three
 // splayed sticks), the bread and cheese the same way round in every hand, every face
 // the project's one face, four walk frames, a door the figures fit through.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card } from "../env.mjs";
+import { T, card, only } from "../env.mjs";
 
 const ID = "calennig-gb";
 const S = T.season(ID);
@@ -85,7 +85,9 @@ describe("the calennig", () => {
       const head = I.BODY.bearer[I.FR.stand].slice(0, 8);
       assert.ok(BODY <= head.length && Math.max(...wide) <= 10, "about the size of a child's head");
       assert.ok(wide[0] < Math.max(...wide) && wide.at(-1) < Math.max(...wide), `narrower at both ends: ${wide}`);
-      assert.match(apple[0], /r\.*a\.*r/, "the stalk stands in a dip");
+      const dip = apple[0].search(/r\.+r/) + 1 + apple[0].slice(apple[0].search(/r\.+r/) + 1).search(/\./);
+      assert.ok(dip > 0 && apple[0][dip] === ".", `a dip at the top: ${apple[0]}`);
+      assert.ok(f[SPRIG - 1][dip] === "a" && f[SPRIG - 2][dip] === "a", "a brown stalk two pixels tall stands in the dip");
       assert.ok(apple.join("").includes("pp"), "a shine");
       // three separate runs on every row under the apple, the outer two splaying outward
       const sticks = f.slice(-STICKS);
@@ -100,12 +102,17 @@ describe("the calennig", () => {
     const past = (row, side) => { const nut = xs(row, "fjN"), red = xs(row, "rdp"); return nut.length && red.length && (side < 0 ? nut[0] < red[0] - 1 : nut.at(-1) > red.at(-1)); };
     assert.ok(apple.some((r) => past(r, -1)) && apple.some((r) => past(r, 1)), "they stand out on both sides");
   });
-  test("the sprig is thin and upright, clear of the apple on a stalk", () => {
+  test("the evergreen sprig is thin and upright beside the stalk; one light leaf grows off the stalk; nothing green on the fruit", () => {
     for (const f of I.CALENNIG) {
-      const green = f.map((r) => xs(r, "eg")), rows = green.filter((x) => x.length), all = green.flat();
+      const sprig = f.map((r) => xs(r, "e")), rows = sprig.filter((x) => x.length), all = sprig.flat();
       assert.ok(rows.length >= 4, "tall");
       assert.ok(Math.max(...all) - Math.min(...all) + 1 <= rows.length, "no wider than it is high");
-      assert.equal(green.slice(SPRIG - 1).flat().length, 0, "no leaves on the fruit");
+      const stalk = f.slice(0, SPRIG).flatMap((r, y) => xs(r, "a").map((x) => [x, y]));
+      assert.ok(Math.max(...all) < Math.min(...stalk.map(([x]) => x)), "the sprig stands to one side of the stalk");
+      const leaf = f.slice(0, SPRIG).flatMap((r, y) => xs(r, "g").map((x) => [x, y]));
+      assert.ok(leaf.length >= 5, "a leaf, not a speck");
+      assert.ok(leaf.some(([x, y]) => stalk.some(([sx, sy]) => sy === y && Math.abs(sx - x) === 1)), "the leaf grows off the stalk");
+      assert.equal(f.slice(SPRIG).map((r) => xs(r, "eg")).flat().length, 0, "nothing green on the fruit");
     }
   });
   test("the sprig is the only difference between its two frames", () => {
@@ -150,5 +157,38 @@ describe("the figures and the house", () => {
     assert.ok(Object.values(I.BODY).every((fr) => body(fr[4]) <= wide));
     assert.equal(I.HOUSE.length, 2);
     assert.notDeepEqual(I.HOUSE[0], I.HOUSE[1]);
+  });
+});
+
+// docs/DECISIONS.md, "Overlap rule": 1 January is a main day of both
+// Calennig and Hogmanay, so they take turns; a show whose phase may not
+// play now is passed over for that window. Calennig plays at dawn and in
+// the morning only: then the two alternate, and Hogmanay has the rest of
+// the day. Neither is lost.
+describe("Calennig and Hogmanay on 1 January: they take turns", () => {
+  const HOG = T.season("hogmanay-gb"), both = [S, HOG], ids = ["calennig-gb", "hogmanay-gb"];
+  test("2027 to 2036: both main days, window by window in turn from either start", () => {
+    for (let y = 2027; y <= 2036; y++) {
+      const n = T.DAY.num(y, 1, 1);
+      assert.equal(T.resolveAll(n, both).map((b) => `${b.id}:${b.part}`).join("+"), "calennig-gb:day+hogmanay-gb:day", `${y}`);
+      for (const first of ids) {
+        let turn = first;
+        const played = [];
+        for (let i = 0; i < 4; i++) { const b = T.resolveDate(n, both, turn); played.push(b.id); turn = T.CALENDAR.nextTurn(ids, b.id); }
+        const other = ids.find((id) => id !== first);
+        assert.deepEqual(played, [first, other, first, other], `${y}: from ${first}`);
+      }
+    }
+  });
+  test("through the card: at dawn and in the morning each in its turn; later in the day Hogmanay plays on Calennig's turn", () => {
+    const at0 = T.TURN.at;
+    try {
+      const el = card({ ...only(...ids), preview: { date: "2027-01-01" } });
+      const at = (phase, turn) => { el._sc = { condition: "sunny", band: "cool", phase }; T.TURN.at = turn; const b = T.seasonFor(el); return [b.id, b.turns]; };
+      for (const phase of ["dawn", "morning"]) for (const turn of ids) assert.deepEqual(at(phase, turn), [turn, ids], `${phase}, ${turn}'s turn`);
+      for (const phase of ["afternoon", "dusk", "night"]) for (const turn of ids) assert.equal(at(phase, turn)[0], "hogmanay-gb", `${phase}, ${turn}'s turn`);
+    } finally {
+      T.TURN.at = at0;
+    }
   });
 });

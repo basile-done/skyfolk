@@ -42,16 +42,18 @@ const CG_PAL = {
   z: "#b9b6ae", // grey hair
 };
 
-// The calennig, 11 x 16, its apple about the size of a child's head: red, with
-// the stalk in a dip and a shine, three hazelnuts (two past its outline), an
-// upright sprig, and three wooden sticks splayed like a tripod. Frame 1: the sprig leans.
+// The calennig, 11 x 16, its apple about the size of a child's head: round
+// and red, wider than it is tall, with a dip at the top, a brown stalk in it
+// and one light green leaf off the stalk, a shine, three hazelnuts (two past
+// its outline), a small dark evergreen sprig standing beside the stalk, and
+// three wooden sticks splayed like a tripod. Frame 1: the sprig leans.
 const APPLE = [
-  "..rr.a.rr..", ".rppradrfj.", ".rprrrrrjjN", ".rrrrrrrNN.", "fjrrrrrrrd.", "jjNrrfjrdd.", ".NNrrjjNd..", "...rrrNd...",
+  "..rrr.rrr..", ".rpprrrrrd.", ".rprrrrrrfj", ".rprrrrrrjN", "fjrrrrrrrd.", "jNrrfjrrdd.", "..rrjNrdd..", "..rrddddd..",
   "..l..l..l..", ".l...l...l.", "l....l....l",
 ];
 const SPRIGS = [
-  [".....g.....", "....gg.....", ".....egg...", ".....e.....", ".....a....."],
-  ["......g....", ".....gg....", "......egg..", ".....e.....", ".....a....."],
+  ["..e........", ".eee...gg..", "..e...ggg..", ".eee.agg...", "..e..a....."],
+  ["...e.......", "..eee..gg..", "..e...ggg..", ".eee.agg...", "..e..a....."],
 ];
 const CALENNIG = SPRIGS.map((s) => [...s, ...APPLE]);
 
@@ -196,7 +198,10 @@ const DOOR_ID = "calennig-door"; // data-sf-decor
 const MIN_W = 240, INSET = 10, SINK = 2; // SINK: the house's foot below the card's top edge
 const HAND_GAP = 36; // the taker's centre to the grown-up's: what is handed over is between their hands
 const AT_HOME = 42; // the nearest child to the middle of their own door
-const CALENNIG_AT = [24, -8], CALENNIG_UP = [24, -16]; // the calennig's box on the bearer: walking, held up singing
+// The calennig's box on the bearer: walking, held up singing. Held up it
+// rises only 4 px, so that on a short card above the sprig stays off most of
+// the card's name, and the stick feet still rest on the standing hand.
+const CALENNIG_AT = [24, -8], CALENNIG_UP = [24, -12];
 
 // What lies on the house: the lit window and lamp, the snow. In the house's own box, so it settles and is mirrored with it.
 function dressHouse(S, P, spot, flip) {
