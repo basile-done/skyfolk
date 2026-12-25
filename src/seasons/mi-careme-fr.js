@@ -16,7 +16,8 @@
 //              clothes walks home and stops a moment in its light. The card
 //              remembers this for the date (diary), so neither the group nor
 //              the people who went home come back. All of it the show's own.
-// Plain everyday clothes; no masks, paint or costumes, and no headwear.
+// Plain everyday clothes; no masks, paint or costumes, and no headwear (how
+// the drums are carried and what is worn on the head are unconfirmed).
 // Weather (the show's own): umbrellas in the hand of those with one free in
 // rain and storm (nobody claps with one), a hurried walk in a storm or wild
 // weather, the conch's notes carried further by the wind, snow on heads,
@@ -426,7 +427,9 @@ async function lastDrum(X, C, legs) {
 // ---- one pass of the group, over the cards (or along the bottom edge)
 // Nobody sets out, or leaves a card, sooner after the one in front than they
 // walk behind: after a stall of the page, when several are due at once, each
-// waits its turn, so that they never go on one on top of the other.
+// waits its turn, so that they never go on one on top of the other. A
+// workaround for a shared fault (#167): it goes once the core's group walk
+// keeps its members apart after a stall.
 function inTurn(C, M, late) {
   const left = M.map(() => ({}));
   return async (m, g = -1) => { // g: the card it leaves, -1 the start
