@@ -130,6 +130,29 @@ describe("Barbaratag: the twigs", () => {
     }
     assert.ok(n > 5, "there are clouds");
   });
+  test("no star beside a twig, a tag or a string: a pale point on the wood would look like a bud", () => {
+    const flipped = (rows) => rows.map((r) => [...r].reverse().join(""));
+    const sky = ART.sky.frames[SKY.indexOf("stars")], tags = ART.tags.frames[TAGS], winW = tags[0].length;
+    const wood = [0, 1, 2].flatMap((bud) => [0, 1].map((lit) => TWIG_FRAMES[twigFrame(3, bud, lit)]));
+    for (const mirror of [false, true]) {
+      // the sky flips with the window, so a flipped window is the plain one mirrored
+      const sk = mirror ? flipped(sky) : sky, layers = [...wood, tags].map((f) => (mirror ? flipped(f) : f)), x0 = mirror ? winW - PANE.x - PANE.w : PANE.x;
+      let n = 0;
+      for (const [x, y, ch] of cells(sk)) if (ch === "m") {
+        n++;
+        for (const f of layers) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) assert.equal((f[y + PANE.y + dy] || "")[x + x0 + dx] || ".", ".", `star at ${x},${y}${mirror ? " (flipped)" : ""}`);
+      }
+      assert.ok(n >= 3, "there are stars");
+    }
+  });
+  test("the carried vase keeps the whole of its twigs, both fork tips too", () => {
+    const wood = TWIG_FRAMES[twigFrame(3, 0, 1)], xs = [], ys = [];
+    for (const [x, y] of cells(wood)) { xs.push(x); ys.push(y); }
+    const held = HELD[1], cols = (x) => held.some((r) => r[x] !== ".");
+    assert.ok(held[0].length >= Math.max(...xs) - Math.min(...xs) + 1, `${held[0].length} px wide for twigs ${Math.min(...xs)}..${Math.max(...xs)}`);
+    assert.ok(held.length >= Math.max(...ys) - Math.min(...ys) + 1, "tall enough for the twigs");
+    assert.ok(cols(0) && cols(held[0].length - 1), "a fork tip at each edge, none cut off");
+  });
   test("each twig branches: a fork that leaves its stem and parts from it", () => {
     for (const t of TWIGS) {
       const [j, , tip] = [t.fork[0], t.fork[1], t.fork.at(-1)], top = t.stem.at(-1);

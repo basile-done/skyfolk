@@ -66,7 +66,7 @@ function skyArt() {
     for (let y = 0; y < PANE.h; y++) H(0, PANE.w - 1, y, base[k]);
     if (k === "partly") { H(25, 27, 4, "j"); H(24, 27, 5, "j"); H(0, 2, 17, "j"); H(0, 4, 18, "j"); } // clear of the twigs and the tags: white on the wood would look like blossom
     if (k === "dusk") { H(0, PANE.w - 1, 16, "k"); H(0, PANE.w - 1, 17, "k"); H(0, PANE.w - 1, 18, "k"); } // the last light, below the tags
-    if (k === "stars") { for (const [x, y] of [[1, 5], [26, 7], [25, 0], [1, 17], [26, 17]]) P(x, y, "m"); }
+    if (k === "stars") { for (const [x, y] of [[1, 5], [26, 7], [21, 0], [1, 17], [26, 17]]) P(x, y, "m"); } // each a clear pixel from the wood, the tags and their strings: one beside a twig would look like a bud
     if (snow) { H(0, PANE.w - 1, PANE.h - 1, "j"); H(0, 4, PANE.h - 2, "j"); H(15, 25, PANE.h - 2, "j"); }
     out.push(rowsOf(g));
   }
@@ -204,8 +204,8 @@ const BUNCH = [1, 2, 3].map((n) => {
   [[[3, 3], [1, 5]], [[6, 3]], [[7, 7]]].slice(0, n).forEach((l) => l.forEach(([x, y]) => px(g, x, y, "D")));
   return rowsOf(g);
 });
-// The vase carried (no cards), cut out of the window's: with water only, or with its three bare twigs (no tags).
-const HELD = [0, 3].map((n) => stamp(stamp(blank(WIN_W, WIN_H), VASE_FRAMES[vaseFrame(FULL, 0)]), TWIG_FRAMES[twigFrame(n, 0, 1)]).slice(2, 22).map((r) => r.slice(5, 26)));
+// The vase carried (no cards), cut out of the window's: with water only, or with its three bare twigs (no tags), both fork tips in.
+const HELD = [0, 3].map((n) => stamp(stamp(blank(WIN_W, WIN_H), VASE_FRAMES[vaseFrame(FULL, 0)]), TWIG_FRAMES[twigFrame(n, 0, 1)]).slice(2, 22).map((r) => r.slice(4, 27)));
 // A water jug, 9 x 8, its handle on the left: upright, and tipped to pour.
 const JUG = [
   ["...uUUUUU", ".UUuUUUU.", "U...uUUU.", "U...uUUU.", ".UUuUUUU.", "...uUUUU.", "...uUUUU.", "...UUUUU."],
@@ -416,7 +416,7 @@ function stageOf(st, p, card) {
 
 // ---- the person
 // Where each thing is pinned on the body (px in its box): before it, and over the vase or at a twig.
-const PIN = { bunch: { front: [22, 6], up: [23, -2] }, held: { front: [12, -6] }, jug: { front: [22, 18], up: [26, 4] }, tag: { front: [20, 26], up: [25, 12] } };
+const PIN = { bunch: { front: [22, 6], up: [23, -2] }, held: { front: [10, -6] }, jug: { front: [22, 18], up: [26, 4] }, tag: { front: [20, 26], up: [25, 12] } };
 // One thing in the hands at a time: hold puts away what was there; emptyHands leaves nothing.
 function emptyHands(a) {
   if (a.thing) a.thing.remove();
