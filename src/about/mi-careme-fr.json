@@ -1,0 +1,27 @@
+{
+  "id": "mi-careme-fr",
+  "summary": "In Guadeloupe carnival comes back for one day in the middle of Lent. On the Thursday of the Mi-Carême, groups parade through the towns with drums, dressed in red and black. An artist quoted by the local radio gives the reason: black in mourning for Vaval, the carnival king, and red for the carnival that will come next year. That is one person's account.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "phases": { "small": null, "dawn": null, "morning": null, "afternoon": "walk", "dusk": "passing", "night": null }
+    }
+  ],
+  "scenes": {
+    "walk": "Drummers lead a group in red and black over the cards at a quick walk, and people by the way clap or step on the spot to the beat. On the afternoon of the Mi-Carême, groups in red and black parade behind their drums. The sources named here speak only of drums and the two colours: the small size of the drums, the shaker, the conch shell being blown, the quick step and the order of the walkers are how the show draws it.",
+    "passing": "The group passes on once, the people by the way wave and go home, and one last drum comes by alone, slows and fades out. After that the street stays quiet for the rest of the dusk: a lamp is lit, and now and then someone walks home past it. This end of the day is the show's own picture, not a custom."
+  },
+  "weather": {
+    "rain": "In rain everyone with a free hand holds an umbrella, and the people by the way step on the spot instead of clapping; the drums, the shaker and the conch go on.",
+    "storm": "In a storm everyone hurries, under umbrellas where a hand is free.",
+    "snow": "In snow there is snow on heads and footprints in the caps.",
+    "fog": "In fog the group and the people by the way carry a soft glow.",
+    "exceptional": "In exceptional weather the group hurries through.",
+    "freezing": "When it is freezing you can see the breath of those who walk by, and the group keeps its quick step.",
+    "hot": "When it is hot a drop of sweat falls now and then from the brow of those who walk by."
+  },
+  "sources": [
+    { "publisher": "RCI Guadeloupe", "title": "La célébration de la mi-carême, une spécificité guadeloupéenne", "url": "https://rci.fm/guadeloupe/infos/Societe/La-celebration-de-la-mi-careme-une-specificite-guadeloupeenne" },
+    { "publisher": "Wikipédia", "title": "Mi-Carême", "url": "https://fr.wikipedia.org/wiki/Mi-Car%C3%AAme" }
+  ]
+}
