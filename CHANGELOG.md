@@ -42,9 +42,6 @@ Eighteen more shows for the United States calendar (#86):
 - **Date rules may declare the years they cover:** Diwali's date rule
   (`DATE.diwali`) covers the years of its table, 1990 to 2100, and the
   show checks are made over those years.
-- **Geißbockversteigerung:** at dawn the last one to walk off is off the
-  screen before he is taken away; at a low frame rate he could vanish
-  while still in view.
 - Manual install: eighteen new show files and their about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each). Copy every
   `.js` file of the release, as always.
