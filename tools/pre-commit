@@ -1,0 +1,8 @@
+#!/bin/bash
+# Git pre-commit hook: a changed show gets the next version of its own
+# (tools/show-version.mjs). Install it once after cloning with npm run hooks
+# (copies this file to .git/hooks/pre-commit). All worktrees of a clone share
+# their hooks: a checkout without the script is left alone.
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+[ -f "$ROOT/tools/show-version.mjs" ] || exit 0
+cd "$ROOT" && exec node tools/show-version.mjs --staged

@@ -333,7 +333,7 @@ git push origin HEAD:test/<name>     # keeps the work on GitHub (starts no run)
 ```
 
 Every push, a `test/<name>` branch included, first passes the pre-push hook
-(`npm run hooks` once after cloning, and again when `tools/pre-push` changes):
+(`npm run hooks` once after cloning, and again when `tools/pre-push` or `tools/pre-commit` changes):
 the privacy check of `tools/README.md`, which blocks the push on any hit
 (what it reads, from the pushed files to the e-mails, which must be GitHub
 noreply addresses: `dev/DEVELOPER.md`, "Tests").

@@ -923,7 +923,9 @@ on GitHub Actions and in `npm run test:full`).
 
 <!-- builder: privacy -->
 
-**Once after cloning: `npm run hooks`.** It installs the pre-push hook
+**Once after cloning: `npm run hooks`.** It installs the pre-commit hook,
+which raises a changed show's own version (`dev/SEASONS.md`, "version"), and
+the pre-push hook
 (`tools/pre-push` copied to `.git/hooks/pre-push`; no git setting changes),
 which runs the privacy check (`tools/privacy-check.sh --commit`) on every
 push, test branches included, and blocks the push on any hit: a private
