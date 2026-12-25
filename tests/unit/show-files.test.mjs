@@ -295,6 +295,7 @@ describe("a spot named by a function (#119, #121)", () => {
     "pasen-nl": [(c) => I("pasen-nl").layout(c)],
     "vaskrs-rs": [(c) => I("vaskrs-rs").layout(c)],
     "easter-us": [(c) => I("easter-us").layout(c)],
+    "easter-gb": [(c) => I("easter-gb").layout(c)],
     "unu-iunie-ro": [(c) => I("unu-iunie-ro").cast(c)],
     "passagem-de-ano-pt": [(c) => I("passagem-de-ano-pt").spots(c, c)],
     "anul-nou-ro": [(c) => I("anul-nou-ro").fountainCards(c, 2), (c) => I("anul-nou-ro").padCards(c, 2)],

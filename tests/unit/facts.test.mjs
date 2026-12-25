@@ -70,13 +70,16 @@ describe("calendar facts", () => {
     const empty = Object.keys(all.CULTURES).filter((c) => !FACTS.some((f) => (f.cultures || []).includes(c)));
     assert.deepEqual(emptyIn(FILES[0].text), empty);
     assert.deepEqual(Object.keys(T.CULTURES), Object.keys(all.CULTURES).filter((c) => !empty.includes(c)));
-    // one entry that names the United Kingdom opens it
+    // the United Kingdom as it was before its first show (this build's shows
+    // of it left out): empty, then one entry that names it opens it
+    const noUk = SHOWN.filter((f) => !(f.cultures || []).includes("uk"));
+    assert.ok(splitFacts(noUk, all.CULTURES).empty.includes("uk"), "no holiday: empty");
     const flora = { id: "zz-flora-gb", show: "paques-fr", name: "ZZ Flora", cultures: ["uk"], region: "Cornwall", date: ["fixedMoved", 5, 8, 0, -1, 1, [[1, -2]]], since: "0.3.3" };
-    const listed = entryFacts([{ file: "zz-flora-gb.json", id: flora.id, data: flora }], SHOWN), split = splitFacts([...SHOWN, ...listed], all.CULTURES);
+    const listed = entryFacts([{ file: "zz-flora-gb.json", id: flora.id, data: flora }], SHOWN), split = splitFacts([...noUk, ...listed], all.CULTURES);
     assert.deepEqual(listed[0].date, flora.date);
     assert.ok(!split.empty.includes("uk"));
     assert.deepEqual(split.calendars.uk.map((f) => f.id), ["zz-flora-gb", "paques-fr"], "its file: the entry and the show it plays");
-    assert.equal(splitFacts(SHOWN.filter((f) => !(f.cultures || []).includes("uk")), all.CULTURES).calendars.uk, undefined, "none: no file");
+    assert.equal(splitFacts(noUk, all.CULTURES).calendars.uk, undefined, "none: no file");
   });
   test("a holiday shared by several calendars is in each of their files, the same facts", () => {
     const shared = FACTS.filter((f) => (f.cultures || []).length > 1);

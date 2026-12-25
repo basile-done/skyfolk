@@ -546,8 +546,8 @@ describe("the changes", () => {
     const half = CHANGE.follow(fr, "france", "regional", false);
     assert.deepEqual(half.shows, { cultures: ["romania", "france/national"] });
     assert.deepEqual(CHANGE.follow(half, "france", "national", false).shows, { cultures: ["romania"] }, "both halves off: the country is gone (Romania stays written down)");
-    assert.deepEqual(P.addable(start).map((o) => o.value), ["netherlands", "germany", "usa", "france", "portugal", "serbia"], "in CALENDAR_ORDER, the followed one left out");
-    assert.deepEqual(P.addable({ shows: { cultures: [] } }).map((o) => o.label), ["Netherlands", "Germany", "United States", "Romania", "France", "Portugal", "Serbia"]);
+    assert.deepEqual(P.addable(start).map((o) => o.value), ["netherlands", "germany", "usa", "france", "portugal", "serbia", "uk"], "in CALENDAR_ORDER, the followed one left out");
+    assert.deepEqual(P.addable({ shows: { cultures: [] } }).map((o) => o.label), ["Netherlands", "Germany", "United States", "Romania", "France", "Portugal", "Serbia", "United Kingdom"]);
     assert.deepEqual([...T.CALENDAR_ORDER].sort(), Object.keys(CULTURES).sort(), "CALENDAR_ORDER names every calendar once");
     assert.equal(P.addable(fr).some((o) => o.value === "france"), false);
     for (const b of P.calendarBlocks(fr)) for (const h of ["national", "regional"]) assert.equal(b[h].n, SEASONS.filter((s) => (s.cultures || []).includes(b.calendar) && T.holidayKind(s) === h).length);
@@ -894,9 +894,9 @@ describe("the rows", () => {
     assert.ok(P.filterRows(rows, { q: "hawaii" }).some((r) => r.id === "lei-day-us"), "\"hawaii\" finds Lei Day (region Hawai\u02BBi)");
     assert.ok(P.filterRows(rows, { q: "Hawai\u2019i" }).some((r) => r.id === "lei-day-us"), "typed with an apostrophe too");
   });
-  test("the search finds a Romanian holiday by its id from before 0.3.0: \"christmas\" finds Crăciun (and Christmas and the Christmas Eve bonfires in the US), \"paste\" Paște", () => {
+  test("the search finds a Romanian holiday by its id from before 0.3.0: \"christmas\" finds Crăciun (and Christmas in the US and the United Kingdom, and the Christmas Eve bonfires in the US), \"paste\" Paște", () => {
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en"), find = (q) => P.filterRows(rows, { q }).map((r) => r.id);
-    assert.deepEqual(find("christmas").sort(), ["bonfires-on-the-levee-us", "christmas-us", "craciun-ro"]);
+    assert.deepEqual(find("christmas").sort(), ["bonfires-on-the-levee-us", "christmas-gb", "christmas-us", "craciun-ro"]);
     assert.deepEqual(find("paste"), ["paste-ro"]);
     assert.deepEqual(find("mos-nicolae"), ["mos-nicolae-ro"]);
     assert.ok(!rows.find((r) => r.id === "christmas-us").hay.includes("craciun"), "an alias belongs to its own show only");
