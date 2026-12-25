@@ -706,6 +706,9 @@ Run on a real Home Assistant for 0.3.1. On the test channel:
    the explanation over the dashboard in the theme's colours (light and
    dark), and snow caps, puddles and characters are gone until it closes.
 3. Close, Escape and leaving the view close it; the dashboard comes back.
+   On a television whose app turns the remote into a mouse, on a day with a
+   long text: the arrows at the foot scroll it to the end and Close, always
+   in view, closes it.
 4. The network panel shows `skyfolk-today.js` once, from the card's folder,
    and nothing else from the card until the dialog opens; opening it on a
    day (Nicolinas, 29 November to 7 December, with Portugal followed) shows

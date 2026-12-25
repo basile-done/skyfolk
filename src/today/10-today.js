@@ -17,6 +17,8 @@ const TODAY_TEXT = {
   noHome0Line: "Skyfolk has no calendar for this home yet, so no holiday plays; the everyday shows still come with their weather.",
   about: "About today",
   close: "Close",
+  up: "Scroll up",
+  down: "Scroll down",
   "phase.dawn": "Dawn",
   "phase.morning": "Morning",
   "phase.afternoon": "Afternoon",
@@ -205,7 +207,7 @@ ha-icon{color:var(--state-icon-color,var(--primary-color));flex:none}
 .t{font-weight:500}
 .s{font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
 .ab b{font-weight:500}
-dialog{border:none;padding:24px;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;
+dialog{border:none;padding:24px 24px 0;scroll-padding-bottom:72px;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;
   border-radius:var(--ha-dialog-border-radius,28px);background:var(--ha-dialog-surface-background,var(--mdc-theme-surface,var(--card-background-color,#fff)));
   color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);box-shadow:var(--ha-card-box-shadow,0 8px 24px rgba(0,0,0,.25))}
 dialog::backdrop{background:var(--mdc-dialog-scrim-color,rgba(0,0,0,.32))}
@@ -222,7 +224,12 @@ p{margin:2px 0;line-height:1.45}
 .wx+p{margin-top:.4em}
 .src{margin:20px 0 0;font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
 .src a{color:var(--primary-color,#03a9f4);text-decoration:underline}
-.foot{display:flex;justify-content:flex-end;margin-top:12px}
+.foot{position:sticky;bottom:0;display:flex;align-items:center;margin:12px -24px 0;padding:8px 16px 12px;background:inherit}
+.close{margin-left:auto}
+.up,.down{display:none;padding:8px 12px;line-height:0}
+.long .up,.long .down{display:block}
+.long .foot{border-top:1px solid var(--divider-color,rgba(127,127,127,.3))}
+[aria-disabled=true]{opacity:.35;cursor:default}
 button{font:inherit;font-weight:500;color:var(--primary-color);background:none;border:none;border-radius:20px;padding:8px 16px;cursor:pointer}
 button:hover{background:rgba(127,127,127,.12)}
 `;
@@ -247,12 +254,27 @@ function todayNow(host) {
   return TODAY_LAST.w;
 }
 
+// A scroll button of the dialog (d: its arrow).
+const arrow = (dir, d) => `<button class="${dir}" aria-label="${esc(tt(dir))}"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="${d}"/></svg></button>`;
+
 function mount(host) {
   const root = host.shadowRoot;
   root.innerHTML = `<style>${TODAY_CSS}</style><ha-card role="button" tabindex="0"><ha-icon icon="mdi:calendar-star"></ha-icon>
     <div><div class="t">${esc(tt("title"))}</div><div class="s"></div></div></ha-card>
-    <dialog aria-labelledby="h"><h2 id="h">${esc(tt("title"))}</h2><p class="date"></p><div class="body"></div><div class="foot"><button>${esc(tt("close"))}</button></div></dialog>`;
+    <dialog aria-labelledby="h"><h2 id="h">${esc(tt("title"))}</h2><p class="date"></p><div class="body"></div><div class="foot">${arrow("up", "M4 15l8-8 8 8")}${arrow("down", "M4 9l8 8 8-8")}<button class="close" autofocus>${esc(tt("close"))}</button></div></dialog>`;
   const card = root.querySelector("ha-card"), dlg = root.querySelector("dialog");
+  const foot = root.querySelector(".foot"), up = root.querySelector(".up"), down = root.querySelector(".down");
+  // The scroll buttons: there only while the text is longer than the window,
+  // each off at its end (aria-disabled: a disabled button would drop the focus).
+  const arrows = () => {
+    if (!dlg.open) return;
+    const max = dlg.scrollHeight - dlg.clientHeight;
+    dlg.classList.toggle("long", max > 1);
+    up.setAttribute("aria-disabled", dlg.scrollTop <= 1);
+    down.setAttribute("aria-disabled", dlg.scrollTop >= max - 1);
+  };
+  // One press: the text in view above the buttons, less two lines to read on from.
+  const page = (dir) => { dlg.scrollTop += dir * Math.max(40, dlg.clientHeight - foot.offsetHeight - 48); };
   const render = () => {
     const w = todayNow(host);
     const home = noneKey(host._hass);
@@ -271,6 +293,7 @@ function mount(host) {
       + (view.full ? aboutHtml(view, w) : phaseLines(w).map((p) => `<section data-phase="${p.phase}"><h3${p.now ? ' class="now"' : ""}>${esc(p.title)}</h3>${p.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</section>`).join(""))
       + (failed ? `<p class="failed">${esc(tt("about.failed"))}</p>` : "")
       + sourcesHtml(view.full ? view.sources : []);
+    arrows();
   };
   // On opening: the about files of the day's shows not here yet (each once
   // per page; one that failed is tried again now), then render again.
@@ -284,9 +307,14 @@ function mount(host) {
     ownDialog(true); // card-tied things hide while it is open
     fetchAbout(); // first, so that a file tried again is not said to have failed
     render();
+    dlg.scrollTop = 0;
   };
   dlg.addEventListener("close", () => ownDialog(false));
-  root.querySelector("button").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("scroll", arrows, { passive: true });
+  new ResizeObserver(arrows).observe(dlg); // the window resized or turned, or a font that came late
+  up.addEventListener("click", () => page(-1));
+  down.addEventListener("click", () => page(1));
+  root.querySelector(".close").addEventListener("click", () => dlg.close());
   card.addEventListener("click", open);
   card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   render();
