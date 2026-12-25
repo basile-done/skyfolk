@@ -1,0 +1,63 @@
+{
+  "id": "procka-rs",
+  "summary": "Pročka is the last Sunday before Lent in the Serb villages of Sirinićka Župa, round Štrpce, and a day for forgiving. Masked young men walk as a wedding party, the carnival wedding of Prince Marko, with a bride played by a young man, horses, a banner and a big drum. At first dark households whirl burning kumbara torches, to drive the winter's troubles away. Lent begins the next morning.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Pročka",
+      "phases": {
+        "small": "quiet",
+        "dawn": "quiet",
+        "morning": "procession",
+        "afternoon": "kolo",
+        "dusk": "torches",
+        "night": "circles"
+      }
+    }
+  ],
+  "scenes": {
+    "quiet": "Before the party sets out, a horned mask hangs empty on a fence and the big drum rests by a door, while a neighbour passes along the cards. This picture is the show's own: nothing is told of these hours.",
+    "procession": "A wedding party walks in file over the cards: a standard-bearer with a banner, a drummer with a big drum, a bride in women's dress played by a young man, lads in horned masks who stop to dance, and a horse with a carriage, another of the lads riding. In the villages young men play every part. One publisher tells that they make the masks themselves, of leather and wool. How the banner looks is not told: the plain cloth is the show's own.",
+    "kolo": "A neighbour comes out of the gate and ties a ribbon on the big drum while it is beaten, and there it stays, as the party goes round hand in hand in a round dance on the road. One source says householders deck the drum for luck, without saying with what: the ribbon is the show's own.",
+    "torches": "At one house after another someone steps out and whirls a burning torch in a slow, wide circle at arm's length. In the villages people turn it round themselves; the show keeps the flame well out to the side. The custom is called mavanje kumbare, the waving of the kumbara torch: people say the fire drives off evil spirits and the troubles of the winter, so that Lent begins afresh.",
+    "circles": "The torches of the houses stand in the middle of the village, each in its own circle of light, and burn low. The households gather there, each with its own. Standing the torches in the ground with nobody by them is the show's own, and so is the drummer who walks home where there is a way clear of them. Lent begins in the morning."
+  },
+  "weather": {
+    "rain": "In rain those out of doors turn their collars up, and the big drum is under a cloth unless it is being beaten; one report says the day was held in bad weather.",
+    "storm": "In a storm collars are up, those on the road hurry, and a torch burns as steadily as ever.",
+    "snow": "In snow collars are up, heads are white, the big drum is under a cloth unless it is being beaten, and a torch lights the snow under it.",
+    "fog": "In fog those walking carry a glow.",
+    "exceptional": "In wild weather those on the road hurry; a torch burns as steadily as ever.",
+    "freezing": "In hard frost the breath of those without a mask shows.",
+    "hot": "In heat those on foot take it more slowly, and they sweat under their coats."
+  },
+  "sources": [
+    {
+      "publisher": "Ethnographic Museum in Belgrade",
+      "title": "Prince Marko's Wedding: carnival wedding at Štrpce",
+      "url": "https://nkns.etnografskimuzej.rs/en/node/1072"
+    },
+    {
+      "publisher": "Ethnographic Museum in Belgrade",
+      "title": "Burning the Shrovetide Fire",
+      "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/burning-shrovetide-fire"
+    },
+    {
+      "publisher": "Kurir",
+      "title": "Bele poklade u Štrpcu (17 Mar 2024)",
+      "url": "https://www.kurir.rs/vesti/drustvo/4367418/bele-poklade-u-strpcu"
+    },
+    {
+      "publisher": "A regional news site",
+      "title": "Paljenjem baklji \"kumbara\" završene Bele poklade u Štrpcu (17 Mar 2024)",
+      "url": "https://www.kosovo-online.com/vesti/drustvo/paljenjem-baklji-kumbara-zavrsene-bele-poklade-u-strpcu-17-3-2024"
+    },
+    {
+      "publisher": "A regional news site",
+      "title": "Bele poklade obeležene u Štrpcu manifestacijom „Ženidba Kraljevića Marka” (22 Feb 2026)",
+      "url": "https://www.kosovo-online.com/vesti/kultura/bele-poklade-obelezene-u-strpcu-zenidbom-kraljevica-marka-22-2-2026"
+    }
+  ]
+}
