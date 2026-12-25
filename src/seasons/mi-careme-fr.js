@@ -428,7 +428,7 @@ async function lastDrum(X, C, legs) {
 // Nobody sets out, or leaves a card, sooner after the one in front than they
 // walk behind: after a stall of the page, when several are due at once, each
 // waits its turn, so that they never go on one on top of the other. A
-// workaround for a shared fault (#167): it goes once the core's group walk
+// workaround for a shared fault (#167): it goes once the shared group walk
 // keeps its members apart after a stall.
 function inTurn(C, M, late) {
   const left = M.map(() => ({}));
