@@ -149,6 +149,11 @@ export const FILE_SECONDS = {
   "seasons/saint-jean-fr.test.mjs": 200, "seasons/saint-martin-fr.test.mjs": 200, "seasons/saint-medard-fr.test.mjs": 200, "seasons/saint-nicolas-fr.test.mjs": 200,
   "seasons/sainte-catherine-fr.test.mjs": 200, "seasons/schieweschlawe-fr.test.mjs": 200, "seasons/touloulou-fr.test.mjs": 200, "seasons/toussaint-fr.test.mjs": 200,
   "seasons/vaval-fr.test.mjs": 200, "seasons/vingt-deux-me-fr.test.mjs": 200,
+  // The Serbian shows of 0.3.4, not measured yet: the default, until a full run refreshes them.
+  "seasons/bele-poklade-rs.test.mjs": 200, "seasons/bogojavljenje-rs.test.mjs": 200, "seasons/dan-primirja-rs.test.mjs": 200, "seasons/duzijanca-rs.test.mjs": 200,
+  "seasons/ivanjdan-rs.test.mjs": 200, "seasons/korindjanje-rs.test.mjs": 200, "seasons/lazarice-rs.test.mjs": 200, "seasons/lilanje-rs.test.mjs": 200,
+  "seasons/materice-rs.test.mjs": 200, "seasons/mladenci-rs.test.mjs": 200, "seasons/osmi-mart-rs.test.mjs": 200, "seasons/procka-rs.test.mjs": 200,
+  "seasons/srpska-nova-godina-rs.test.mjs": 200, "seasons/sveti-trifun-rs.test.mjs": 200, "seasons/tucanijada-rs.test.mjs": 200, "seasons/vodeni-ponedeljak-rs.test.mjs": 200,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -213,6 +218,11 @@ export const SEASON_SECONDS = {
   "saint-jean-fr": [400, 15, 30], "saint-martin-fr": [400, 15, 30], "saint-medard-fr": [400, 15, 30], "saint-nicolas-fr": [400, 15, 30],
   "sainte-catherine-fr": [400, 15, 30], "schieweschlawe-fr": [400, 15, 30], "touloulou-fr": [400, 15, 30], "toussaint-fr": [400, 15, 30],
   "vaval-fr": [400, 15, 30], "vingt-deux-me-fr": [400, 15, 30],
+  // The Serbian shows of 0.3.4, not measured yet: the default, until a full run refreshes them.
+  "bele-poklade-rs": [400, 15, 30], "bogojavljenje-rs": [400, 15, 30], "dan-primirja-rs": [400, 15, 30], "duzijanca-rs": [400, 15, 30],
+  "ivanjdan-rs": [400, 15, 30], "korindjanje-rs": [400, 15, 30], "lazarice-rs": [400, 15, 30], "lilanje-rs": [400, 15, 30],
+  "materice-rs": [400, 15, 30], "mladenci-rs": [400, 15, 30], "osmi-mart-rs": [400, 15, 30], "procka-rs": [400, 15, 30],
+  "srpska-nova-godina-rs": [400, 15, 30], "sveti-trifun-rs": [400, 15, 30], "tucanijada-rs": [400, 15, 30], "vodeni-ponedeljak-rs": [400, 15, 30],
   // The German shows of 0.3.3.
   "vogelhochzeit-de": [150, 13, 12], "fastnacht-de": [365, 13, 17],
   "biikebrennen-de": [300, 15, 20], "funkenfeuer-de": [300, 15, 20], "osterbrunnen-de": [300, 15, 20], "osterraederlauf-de": [300, 15, 20], "erster-mai-de": [300, 15, 20], "vatertag-de": [300, 15, 20],
