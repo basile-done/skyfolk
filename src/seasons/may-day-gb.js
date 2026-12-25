@@ -6,7 +6,8 @@
 //   morning      crown   the May Queen is crowned, then four children plait
 //                        the ribbons; the Jack-in-the-Green walks by
 //   afternoon    dance   the Queen watches the children plait; the Jack
-//   dusk         dusk    the Queen and a friend stop to look up at the pole
+//   dusk         dusk    the Queen stops to look up at the pole, with a
+//                        friend where the card has room for two
 //   evening      home    one or two grown-ups walk home and look up
 // The date remembers the crown and how far the plait has come: a plait never
 // gets shorter. The maypole and the tower are decorations; the people are a

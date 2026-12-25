@@ -2,7 +2,7 @@ Small hours: grown-ups walk in and wait under the dark tower, the pole with loos
 Dawn: the choir sings on the tower, notes rise, then the bells | may-day-gb:day,sunny,dawn,rising,10
 Morning: the May Queen is crowned, then four children plait the ribbons beside the Jack-in-the-Green | may-day-gb:day,sunny,morning,16
 Afternoon: the Queen watches the children plait the pole, ribbons lifted in the sun, the Jack-in-the-Green walks by | may-day-gb:day,sunny,afternoon,18
-Dusk: the Queen and a friend stop to look up at the plaited pole | may-day-gb:day,partlycloudy,dusk,15
+Dusk: the Queen, and a friend where there is room, stop to look up at the plaited pole | may-day-gb:day,partlycloudy,dusk,15
 Evening: a grown-up walks home and looks up at the pole | may-day-gb:day,clear-night,night,rising:0,12
 Afternoon in the rain: hoods, the held ribbons sag heavy | may-day-gb:day,rainy,afternoon,13
 Afternoon in the wind: the held ribbons stream to one side | may-day-gb:day,windy,afternoon,15
