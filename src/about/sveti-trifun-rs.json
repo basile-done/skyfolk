@@ -1,0 +1,33 @@
+{
+  "id": "sveti-trifun-rs",
+  "summary": "Sveti Trifun, on 14 February, is the day of winegrowers in Serbia's wine districts, such as Negotinska Krajina and Župa; St Tryphon is the patron of vineyards. Growers go out to the bare vineyard, prune at least one vine and pour wine over it so that the grapes bear well. In many villages a round patron-day bread is taken among the vines first. Snow or rain on the day is said to mean a fruitful year, clear weather a dry one.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "14 February, Sveti Trifun",
+      "phases": { "small": "resting", "dawn": "resting", "morning": "pruning", "afternoon": "cellar", "dusk": "resting", "night": "resting" }
+    }
+  ],
+  "scenes": {
+    "pruning": "A round loaf is carried between the rows of a bare vineyard and set down on a cloth. A grower bends over a leafless vine and cuts it, and another pours wine over the same vine: the cut vine is given wine so that the grapes bear well, and there is wine enough. In many places each year another grower is the host who brings the bread. Its blessing and cutting are a rite and are not acted. The cloth, the stakes, the loaf's rim, the shears, the plain jug and the work clothes are the show's own.",
+    "cellar": "Growers stand among the vines with a glass in hand, then walk on towards a plain stone wall that stands for the cellars; a glass of wine among the vines, then a cellar and a shared meal, are how the day goes on. One player stands by the wall: one source tells of an orchestra at the wine cellars of Rajac, near Negotin, before the walk to the vineyard. The fiddle and the wall are the show's own picture.",
+    "resting": "The vineyard stands empty. One vine shows its short spurs and pale fresh cuts, with the cut canes on the ground beside it. What the vineyard looks like at these hours is the show's own picture."
+  },
+  "weather": {
+    "rain": "Rain on the day is said to mean a fruitful year: in the morning and the afternoon the growers smile and nod.",
+    "snow": "Snow on the day is said to mean a fruitful year: in the morning and the afternoon the growers smile and nod. One source has the work going ahead in snow.",
+    "clear": "A clear, dry day is said to mean a dry year and a poor harvest: in the morning and the afternoon the growers look up and shake their heads.",
+    "fog": "In fog the far rows of the vineyard fade.",
+    "storm": "In a thunderstorm the growers hurry through the morning and the afternoon; when it brings rain, said to mean a fruitful year, they also smile and nod.",
+    "exceptional": "In exceptional weather the growers hurry through the morning and the afternoon."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Свети Трифун", "url": "https://sr.wikipedia.org/wiki/%D0%A1%D0%B2%D0%B5%D1%82%D0%B8_%D0%A2%D1%80%D0%B8%D1%84%D1%83%D0%BD" },
+    { "publisher": "N1 Srbija", "title": "Sveti Trifun u Srbiji (13 Feb 2017)", "url": "https://n1info.rs/magazin/lifestyle/a227783-Sveti-Trifun-u-Srbiji/" },
+    { "publisher": "Večernje novosti", "title": "Danas je Sveti Trifun", "url": "https://www.novosti.rs/drustvo/vesti/1460411/danas-sveti-trifun-jedno-verovanje-posebno-vezuje-ovaj-dan-evo-kakva-nas-godina-ceka" },
+    { "publisher": "Večernje novosti", "title": "Vinari po svecu mere godinu", "url": "https://www.novosti.rs/vesti/naslovna/reportaze/aktuelno.293.html:650083-Vinari-po-svecu-mere-godinu" },
+    { "publisher": "Vreme", "title": "Praznik vina: Tradicija i kap tamjanike", "url": "https://vreme.com/mozaik/praznik-vina-tradicija-i-kap-tamjanike/" },
+    { "publisher": "Danas", "title": "Sveti Trifun na Rajačkim pivnicama (12 Feb 2016)", "url": "https://www.danas.rs/vesti/drustvo/sveti-trifun-na-rajackim-pivnicama/" },
+    { "publisher": "Večernje novosti", "title": "U Riđici kod Sombora obeležen Sveti Trifun", "url": "https://www.novosti.rs/srbija/vesti/1460681/proslavili-sveca-zastitnika-ridjici-kod-sombora-obelezen-sveti-trifun" }
+  ]
+}
