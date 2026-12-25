@@ -46,7 +46,7 @@ Eighteen more shows for the United States calendar (#86):
 A new calendar, **United Kingdom** (`uk`), opens with fourteen shows (a
 card that names no calendars follows it in a British home):
 
-- National: **Pancake Day** (Shrove Tuesday: a batter whisked, a pancake
+- Nationwide: **Pancake Day** (Shrove Tuesday: a batter whisked, a pancake
   tossed and caught, runners racing with frying pans), **Easter** (Good
   Friday to Easter Monday: hot cross buns, eggs wrapped in onion skins,
   chocolate eggs, eggs rolled down a grassy slope), **Stir-up Sunday**
@@ -64,11 +64,11 @@ card that names no calendars follows it in a British home):
   the May Queen, the maypole), **'Obby 'Oss** (Cornwall; 1 May, the 2nd
   when the 1st is a Sunday: the hobby horse dancing through Padstow),
   **Notting Hill Carnival** (London; the Sunday and Monday of the August
-  bank holiday weekend: steel pans and mas bands), **Braemar Gathering** (Scotland; the first
-  Saturday of September: pipers, the caber, the hill race), **Abbots
-  Bromley Horn Dance** (Staffordshire; Wakes Monday: the six dancers with
-  the old reindeer horns) and **Halloween** (Scotland; 31 October: a
-  turnip lantern, dookin' for apples, guisers at the door).
+  bank holiday weekend: steel pans and mas bands), **Braemar Gathering**
+  (Scotland; the first Saturday of September: pipers, the caber, the hill
+  race), **Abbots Bromley Horn Dance** (Staffordshire; Wakes Monday: the
+  six dancers with the old reindeer horns) and **Halloween** (Scotland;
+  31 October: a turnip lantern, dookin' for apples, guisers at the door).
 
 - Manual install: thirty-two new show files and their about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each, eighteen
