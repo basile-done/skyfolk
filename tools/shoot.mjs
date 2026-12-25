@@ -9,6 +9,10 @@
 //   --height=800, --scale=1; with --links also --only=<n,n,…> (those lines only,
 //   counted from 1), --phone=<n,n,…> (those lines also at 390 px), --jobs=<n>
 //   (scenes at once, default 1)
+// Pictures for a review (tools/README.md, "Reviewing a show from pictures"):
+//   node tools/shoot.mjs --links=<id> <reviewDir> --dense=<seconds> [--only=<n,n,…>] [--jobs=<n>]
+//   plays each link on the phone-sized demo for that long and writes 4 pictures
+//   a second, cropped to the show, into <reviewDir>/<id>/stills/<nn>/
 // Example:
 //   node tools/shoot.mjs "paste-ro:day:1,sunny,morning" /tmp/shots/paste-hunt 1280 3,7,12,18,26
 //   node tools/shoot.mjs "unu-iunie-ro:day,sunny,afternoon,22" /tmp/shots/kite --demo=outside
@@ -36,14 +40,16 @@ import { launch, openMock } from "../tests/browser/lib/browser.mjs";
 import { serve, ROOT } from "../tests/browser/lib/server.mjs";
 import { ensureMainTestBuild } from "../dev/build.mjs";
 import { seen, demoFont } from "./shot-info.mjs";
+import { dense, FPS } from "./dense.mjs";
+import { linksOf, linksFile, reviewDir, showOf } from "./review-lib.mjs";
 
 const args = process.argv.slice(2), flags = {};
 const pos = args.filter((a) => { const m = /^--([a-z]+)=(.*)$/.exec(a); if (m) flags[m[1]] = m[2]; return !m; });
 const batch = "links" in flags;
-const [spec, out, width = "1280", times = "3,7,12,18,26", cols] = batch ? [null, ...pos] : pos;
+const [spec, out, width = "dense" in flags ? "390" : "1280", times = "3,7,12,18,26", cols] = batch ? [null, ...pos] : pos;
 if (!(batch ? flags.links : spec) || !out) { console.error("usage: node tools/shoot.mjs <tokens> <outDir> [width] [times] [cols] [--look=demo|plain] [--demo=home|outside|gallery] [--amb=…] [--height=800] [--scale=1]\n       node tools/shoot.mjs --links=<id|file> <outDir> [width] [times] [cols] [--only=n,n] [--phone=n,n] [--jobs=1] [same flags]"); process.exit(2); }
-const look = flags.look || (cols ? "plain" : "demo"), demo = flags.demo || "home", height = +(flags.height || 800), scale = +(flags.scale || 1);
-const FLAGS = ["look", "demo", "amb", "height", "scale", ...(batch ? ["links", "only", "phone", "jobs"] : [])], BATCH = ["only", "phone", "jobs"];
+const look = flags.look || (cols ? "plain" : "demo"), demo = flags.demo || "home", height = +(flags.height || ("dense" in flags ? 844 : 800)), scale = +(flags.scale || ("dense" in flags ? 2 : 1));
+const FLAGS = ["look", "demo", "amb", "height", "scale", ...(batch ? ["links", "only", "phone", "jobs", "dense"] : [])], BATCH = ["only", "phone", "jobs", "dense"];
 const bad = (msg) => { console.error(msg); process.exit(2); };
 for (const a of args) if (a.startsWith("--") && !/^--([a-z]+)=/.test(a)) bad(`unknown flag ${a} (flags take a value: --name=value)`);
 for (const k of Object.keys(flags)) if (!batch && BATCH.includes(k)) bad(`--${k} goes with --links=<id|file>`);
@@ -60,14 +66,10 @@ const nums = (k) => (flags[k] ? flags[k].split(",").map((n) => (/^[1-9]\d*$/.tes
 let jobs;
 if (batch) {
   const isFile = (f) => fs.existsSync(f) && fs.statSync(f).isFile();
-  const file = isFile(flags.links) ? flags.links : path.join(ROOT, "tools", "links", `${flags.links}.txt`);
+  const file = isFile(flags.links) ? flags.links : linksFile(flags.links);
   if (!isFile(file)) bad(`no links file ${flags.links} (an id from tools/links/ or a path)`);
-  const lines = fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-  const links = lines.map((l, i) => {
-    const at = l.lastIndexOf("|");
-    if (at < 0) bad(`${file}, link ${i + 1}: not "<label> | <tokens>": ${l}`);
-    return { n: i + 1, label: l.slice(0, at).trim(), spec: l.slice(at + 1).trim() };
-  });
+  let links;
+  try { links = linksOf(file); } catch (e) { bad(e.message); }
   const only = nums("only"), phone = nums("phone");
   if (!links.length) bad(`${file} has no links`);
   for (const n of [...only, ...phone]) if (n > links.length) bad(`${file} has ${links.length} links, not ${n}`);
@@ -75,14 +77,36 @@ if (batch) {
   if (!/^[1-9]\d*$/.test(flags.jobs || "1")) bad("--jobs takes a whole number from 1");
   const dirOf = (k) => path.join(out, `${String(k.n).padStart(2, "0")}-${k.label.replace(/[^A-Za-z0-9]/g, "-").slice(0, 16)}`);
   const chosen = links.filter((k) => !only.length || only.includes(k.n));
-  jobs = [
+  if ("dense" in flags) {
+    if (!/^[1-9]\d?$/.test(flags.dense)) bad("--dense takes the seconds to play each link, 1 to 99");
+    if (isFile(flags.links) || phone.length || look !== "demo") bad("--dense goes with --links=<id>, on the demo look, without --phone");
+    let show, root;
+    try { show = showOf(flags.links); root = reviewDir(out); } catch (e) { bad(e.message); }
+    // a link already photographed from the same sources is not played again
+    jobs = chosen.map((k) => ({ ...k, show, dir: path.join(root, flags.links, "stills", String(k.n).padStart(2, "0")), info: "info.json" })).filter((k) => {
+      try { const i = JSON.parse(fs.readFileSync(path.join(k.dir, k.info), "utf8")); return !(i.hash === show.hash && i.core === show.core && i.seconds === +flags.dense && i.pictures && !i.errors.length); } catch { return true; }
+    });
+    if (jobs.length < chosen.length) console.log(`${chosen.length - jobs.length} link(s) photographed already`);
+    if (!jobs.length) process.exit(0);
+  } else jobs = [
     ...chosen.map((k) => ({ spec: k.spec, dir: dirOf(k), width: +width, info: "info.json" })),
     ...chosen.filter((k) => phone.includes(k.n) && +width !== 390).map((k) => ({ spec: k.spec, dir: dirOf(k), width: 390, info: "info-w390.json" })),
   ];
 } else jobs = [{ spec, dir: out, width: +width, info: "info.json" }];
 
+// One scene as dense pictures (tools/dense.mjs) and its info file.
+async function shootDense(env, job) {
+  const { show } = job, info = { show: show.id, link: job.n, label: job.label, spec: job.spec, version: show.version, core: show.core, hash: show.hash, seconds: +flags.dense, perSecond: FPS, scale, pictures: 0, errors: [] };
+  fs.rmSync(path.join(job.dir, job.info), { force: true });
+  try { Object.assign(info, await dense(env, job, { seconds: +flags.dense, demo, amb: flags.amb, width: +width, height, scale })); } catch (e) { info.errors.push(String(e)); }
+  fs.mkdirSync(job.dir, { recursive: true });
+  fs.writeFileSync(path.join(job.dir, job.info), JSON.stringify(info, null, 1));
+  return info;
+}
+
 // One scene in a fresh page: its PNGs and its info file.
 async function shoot(env, job) {
+  if ("dense" in flags) return shootDense(env, job);
   fs.mkdirSync(job.dir, { recursive: true });
   const info = { spec: job.spec, width: job.width, height, scale, look, ...(look === "demo" ? { demo } : {}), font: null, shots: [], errors: [] };
   let p;
@@ -112,7 +136,9 @@ if (process.env.SF_PREBUILT !== "1") {
   const t = Date.now(), { built } = ensureMainTestBuild();
   console.error(built ? `card built (${Math.round((Date.now() - t) / 1000)} s)` : "card unchanged since the last build: reused");
 } else if (!fs.existsSync(path.join(ROOT, "tests", ".build", "skyfolk.js"))) bad("SF_PREBUILT=1 but tests/.build/skyfolk.js is not built: run without it once");
-const server = await serve(), browser = await launch(), env = { browser, url: server.url };
+// the dense pictures come from the browser's screencast, which is drawn at the
+// emulated pixel ratio only when the browser itself runs at it
+const server = await serve(), browser = await launch("dense" in flags ? { args: [`--force-device-scale-factor=${scale}`] } : {}), env = { browser, url: server.url };
 if (!batch) console.log(JSON.stringify(await shoot(env, jobs[0]), null, 1));
 else {
   // A pool of --jobs pages; each scene reports one line as it finishes.
@@ -121,7 +147,7 @@ else {
     for (let job; (job = queue.shift()); ) {
       const info = await shoot(env, job), file = path.join(job.dir, job.info);
       summary.push(file);
-      console.log(`${path.relative(out, file)}: ${info.errors.length ? `${info.errors.length} error(s): ${info.errors[0]}` : "ok"} (${Math.round((Date.now() - t0) / 1000)} s)`);
+      console.log(`${path.relative(out, file)}: ${info.errors.length ? `${info.errors.length} error(s): ${info.errors[0]}` : job.show ? `${info.pictures} pictures, ${info.crop.width}x${info.crop.height}` : "ok"} (${Math.round((Date.now() - t0) / 1000)} s)`);
     }
   }));
   console.log(`${summary.length} scene(s) in ${out}`);

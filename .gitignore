@@ -20,3 +20,5 @@ desktop.ini
 !docs/images/*.png
 # the dev build (npm run build:dev): never committed or released
 dist-dev/
+# pictures and prompts of a review tried locally (tools/README.md, "Reviewing a show from pictures")
+show-review/
