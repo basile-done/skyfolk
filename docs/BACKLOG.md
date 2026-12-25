@@ -79,6 +79,7 @@ Built for 0.3.4 (`DECISIONS.md`, "The United Kingdom calendar"): the calendar op
 
 ## Features
 
+- **Puddles look like mounds** (#172; the maintainer, 25 December 2026): after rain the puddles sit on a card's top edge but are drawn upwards from their rim, so they rise above the edge like small blue heaps. Keep them on the top edge, drawn downwards into the card (rim on the border, water below, ice and ripple the same). One change in the shared puddle code (`src/core/55-puddles.js`, `PUD_WATER` in `src/core/20-art.js`); no show changes.
 - **La Saint-Nicolas** (#82; `saint-nicolas-fr`, 6 December, regional: the north-east of France): children leave carrots for the saint's donkey and find gingerbread and an orange. Moș Nicolae's polished boots and twig are Romanian, so it is a show of its own; the saint is shown by a stand-in, as Moș Nicolae is. A candidate for a shared shoe-and-boot family with `nikolaus` and `sinterklaas-nl`, taken out of Moș Nicolae.
 - **The German calendar reuses Romanian shows that do not fit.** Released for Germany in 0.2.6: Martinstag (also the Netherlands' 11 November), Siebenschläfertag and Karneval. The German set was planned to take eight Romanian shows as they are; seen with German eyes (Weihnachten, Silvester and Ostern got their own shows in 0.2.7):
   - **Nikolaus (`mos-nicolae-ro`)** fits: boots cleaned and set out on the evening of 5 December, filled in the night, a twig for the naughty. Keep it.
