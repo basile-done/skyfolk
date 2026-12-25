@@ -319,32 +319,34 @@ const SWEET = [["r...r", ".rnr.", ".rrr.", "r...r"], ["u...u", ".unu.", ".uuu.",
 const NOTE = ["...k.", "...kk", "...k.", "...k.", ".yyk.", "yyyk.", ".yy.."];
 // A peacock feather off a cap (Jacquot's), 15 × 6, its bare quill to the left.
 const FEATHER = [["..........jjj..", "........ejjuuj.", "......eejjuyuuj", "....eeeejjjuuj.", "..aaeeeejjjj...", "aa............."]];
-// The giants' house, 44 × 68: a plain brick front with tall double doors,
-// shut (0) or open (1), a lamp on the wall beside them.
+// The giants' house, 32 × 62: a plain brick front with tall double doors,
+// shut (0) or open (1), a lamp on the wall beside them. Kept as small as a
+// door Gayant fits through allows, since it stands over the end of the
+// lowest cards while it is up.
 function house(open) {
-  const g = grid(44, 68);
-  shape(g, 0, [[6, 37], [4, 39], [2, 41], [1, 42]], "a");
-  for (let y = 4; y <= 66; y++) for (let x = 1; x <= 42; x++) px(g, x, y, y % 4 === 0 || (x + (y >> 2) * 4) % 8 === 0 ? "S" : "B");
-  hl(g, 1, 42, 4, "S");
-  box(g, 6, 37, 9, 67, "S");
-  if (open) { box(g, 9, 34, 12, 67, "k"); box(g, 9, 11, 12, 67, "D"); box(g, 32, 34, 12, 67, "D"); }
+  const g = grid(32, 62);
+  shape(g, 0, [[6, 25], [4, 27], [2, 29], [1, 30]], "a");
+  for (let y = 4; y <= 60; y++) for (let x = 1; x <= 30; x++) px(g, x, y, y % 4 === 0 || (x + (y >> 2) * 4) % 8 === 0 ? "S" : "B");
+  hl(g, 1, 30, 4, "S");
+  box(g, 6, 27, 7, 61, "S");
+  if (open) { box(g, 7, 26, 9, 61, "k"); col(g, 7, 9, 61, "D"); col(g, 26, 9, 61, "D"); }
   else {
-    box(g, 9, 34, 12, 67, "D"); col(g, 21, 12, 67, "k"); col(g, 22, 12, 67, "k");
-    for (const x of [11, 24]) for (const y of [15, 34, 52]) { hl(g, x, x + 8, y, "v"); hl(g, x, x + 8, y + 12, "c"); col(g, x, y, y + 12, "v"); col(g, x + 8, y, y + 12, "c"); }
-    px(g, 19, 42, "G"); px(g, 24, 42, "G");
+    box(g, 7, 26, 9, 61, "D"); col(g, 16, 9, 61, "k"); col(g, 17, 9, 61, "k");
+    for (const x of [9, 19]) for (const y of [12, 29, 45]) { hl(g, x, x + 5, y, "v"); hl(g, x, x + 5, y + 10, "c"); col(g, x, y, y + 10, "v"); col(g, x + 5, y, y + 10, "c"); }
+    px(g, 15, 37, "G"); px(g, 18, 37, "G");
   }
   hl(g, 1, 5, 13, "k"); box(g, 2, 4, 14, 18, "F"); col(g, 3, 15, 17, "L"); hl(g, 1, 5, 19, "k");
   return out(g);
 }
 const HOUSE = [house(false), house(true)];
-// The same front further off, 28 × 32: the shut doors of the quiet scenes.
+// The same front further off, 28 × 30: the shut doors of the quiet scenes.
 const HOUSE_FAR = (() => {
-  const g = grid(28, 32);
+  const g = grid(28, 30);
   shape(g, 0, [[3, 24], [1, 26]], "a");
-  for (let y = 2; y <= 31; y++) for (let x = 1; x <= 26; x++) px(g, x, y, y % 4 === 1 || (x + (y >> 2) * 4) % 8 === 0 ? "S" : "B");
-  box(g, 4, 23, 5, 31, "S"); box(g, 6, 21, 7, 31, "D"); col(g, 13, 7, 31, "k"); col(g, 14, 7, 31, "k");
-  for (const x of [7, 16]) for (const y of [9, 20]) { hl(g, x, x + 4, y, "v"); hl(g, x, x + 4, y + 8, "c"); col(g, x, y, y + 8, "v"); col(g, x + 4, y, y + 8, "c"); }
-  px(g, 12, 19, "G"); px(g, 15, 19, "G");
+  for (let y = 2; y <= 29; y++) for (let x = 1; x <= 26; x++) px(g, x, y, y % 4 === 1 || (x + (y >> 2) * 4) % 8 === 0 ? "S" : "B");
+  box(g, 4, 23, 5, 29, "S"); box(g, 6, 21, 7, 29, "D"); col(g, 13, 7, 29, "k"); col(g, 14, 7, 29, "k");
+  for (const x of [7, 16]) for (const y of [9, 19]) { hl(g, x, x + 4, y, "v"); hl(g, x, x + 4, y + 8, "c"); col(g, x, y, y + 8, "v"); col(g, x + 4, y, y + 8, "c"); }
+  px(g, 12, 18, "G"); px(g, 15, 18, "G");
   hl(g, 1, 3, 8, "k"); box(g, 1, 3, 9, 11, "F"); px(g, 2, 10, "L"); hl(g, 1, 3, 12, "k");
   return [out(g)];
 })();
