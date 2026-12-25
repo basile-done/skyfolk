@@ -150,6 +150,37 @@ describe("Abbots Bromley Horn Dance", () => {
     assert.equal(w.bad, 0, `figures overlapped: ${w.at}`);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon" }), timeout: 150000 });
 
+  h.test("narrow tiles: along the bottom edge every figure walks wholly off the screen before it is taken off", async (p) => {
+    await install(p);
+    // each figure's box and opacity at every frame; when one is taken off the
+    // stage, where it was at the last frame
+    await p.evaluate(() => {
+      const W = (window.__off = { gone: [], bad: [], worst: 0 }), last = new Map();
+      const tick = () => {
+        for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) last.set(a, { r: a.getBoundingClientRect(), o: +getComputedStyle(a).opacity });
+        requestAnimationFrame(tick);
+      };
+      tick();
+      new MutationObserver((ms) => {
+        for (const m of ms) for (const n of m.removedNodes) {
+          const q = n.dataset && n.dataset.sfActor && last.get(n);
+          if (!q) continue;
+          // px of it still on the screen (0: wholly off, or faded out)
+          const on = q.o < 0.05 ? 0 : Math.max(0, Math.min(q.r.right, innerWidth) - Math.max(q.r.left, 0));
+          W.gone.push(n.dataset.sfActor);
+          W.worst = Math.max(W.worst, on);
+          if (on > 6) W.bad.push(`${n.dataset.sfActor}: ${q.r.left | 0}-${q.r.right | 0}, ${on | 0} px on`);
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await until(p, lines, null, 40000);
+    // the six, the musicians and the horse walk off at the end of the dance
+    await until(p, () => __off.gone.filter((k) => k === "deerman").length >= 6 && ["melodeon", "triangle", "hobbyhorse"].every((k) => __off.gone.includes(k)), null, 60000);
+    const w = await p.evaluate(() => __off);
+    // a frame's step (6 px at this speed) is the most the last picture may lag
+    assert.deepEqual(w.bad, [], `worst ${w.worst} px`);
+  }, { mode: "window", cfg: cfg({ phase: "afternoon" }), timeout: 150000 });
+
   h.test("a phone: the six still dance, apart all through the dance", async (p) => {
     await install(p);
     await p.evaluate(() => __watch("over", () => (__horned().length === 6 ? __overlaps() === 0 : null)));
