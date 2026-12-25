@@ -1,0 +1,18 @@
+7 Dec, morning: the bag of candles brought home, glasses lined up unlit on the ledges | fete-des-lumieres-fr:lead,sunny,morning,4
+7 Dec, night: the glasses set out, still unlit | fete-des-lumieres-fr:lead,clear-night,night,rising:0,3
+7 Dec, rain: the glasses set out behind the panes, the neighbour under an umbrella | fete-des-lumieres-fr:lead,rainy,afternoon,6
+7 Dec, snow: the ledge brushed before the glasses go out | fete-des-lumieres-fr:lead,snowy,afternoon,-3
+8 Dec, small hours: the glasses stand unlit, one late passer looks up | fete-des-lumieres-fr:day,clear-night,night,rising,2
+8 Dec, dusk: a glass, its candle, its light, then window after window | fete-des-lumieres-fr:day,sunny,dusk,5
+8 Dec, night: the rows glow, a family strolls and looks up | fete-des-lumieres-fr:day,clear-night,night,rising:0,4
+8 Dec, night, mild: the family and the lit street | fete-des-lumieres-fr:day,partlycloudy,night,rising:0,14
+8 Dec, night, hot: a warm night, the family sweats | fete-des-lumieres-fr:day,clear-night,night,rising:0,hot,31
+8 Dec, dusk, rain: the glasses wait unlit behind the panes, the street empty | fete-des-lumieres-fr:day,rainy,dusk,6
+8 Dec, night, rain: candles lit behind the glass, inside | fete-des-lumieres-fr:day,rainy,night,rising:0,5
+8 Dec, dusk, storm: unlit behind the panes | fete-des-lumieres-fr:day,lightning-rainy,dusk,8
+8 Dec, dusk, just cleared: one candle out and lit first, the others behind their panes, then the rest | fete-des-lumieres-fr:day,clear-night,dusk,puddles:3,5
+8 Dec, night, wind: a flame dies down, hands shield it, relit | fete-des-lumieres-fr:day,windy,night,rising:0,7
+8 Dec, dusk, snow: ledge brushed, lit glasses in the snow | fete-des-lumieres-fr:day,snowy,dusk,freezing,-4
+8 Dec, night, snow: the family on the snowy street | fete-des-lumieres-fr:day,snowy,night,rising:0,freezing,-6
+8 Dec, night, fog: each light a soft round disc | fete-des-lumieres-fr:day,fog,night,rising:0,2
+8 Dec, night, freezing and dry: breath, one slip | fete-des-lumieres-fr:day,clear-night,night,rising:0,freezing,-7
