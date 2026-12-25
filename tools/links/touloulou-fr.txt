@@ -1,0 +1,17 @@
+Friday, morning: the cake table, a slice cut, the charm found | touloulou-fr:lead,sunny,morning,26
+Friday, evening: a Touloulou arrives beside the lamp | touloulou-fr:lead,clear-night,night,rising:0,24
+Friday, dawn: the drummer and the horn player's tune | touloulou-fr:lead,sunny,dawn,rising,24
+Saturday, night: the ball, a gloved hand held out | touloulou-fr:lead:1,clear-night,night,rising:0,26
+Saturday, morning: the seamstress and the dress on its stand | touloulou-fr:lead:1,sunny,morning,24
+Saturday, dawn: a Touloulou walks home | touloulou-fr:lead:1,sunny,dawn,rising,24
+Saturday, night, phone: the ball on one column | touloulou-fr:lead:1,clear-night,night,rising:0,26
+Sunday, afternoon: the parade of Touloulous, Jé farin standing | touloulou-fr:day,sunny,afternoon,28
+Sunday, afternoon, rain: umbrellas on the parade and on Jé farin | touloulou-fr:day,rainy,afternoon,24
+Sunday, dusk: the parade at dusk | touloulou-fr:day,partlycloudy,dusk,24
+Sunday, afternoon, storm: a hurried parade | touloulou-fr:day,lightning-rainy,afternoon,24
+Monday, afternoon: the drum and the horn | touloulou-fr:day:1,cloudy,afternoon,24
+Tuesday, morning: Touloulous in red and black | touloulou-fr:day:2,sunny,morning,26
+Tuesday, night: the ball in red | touloulou-fr:day:2,clear-night,night,rising:0,26
+Wednesday, morning: King Vaval carried in black and white | touloulou-fr:day:3,sunny,morning,24
+Wednesday, morning, snow: snow on the walkers | touloulou-fr:day:3,snowy,morning,freezing,-3
+Wednesday, afternoon, windy and hot: pennants out, glasses | touloulou-fr:day:3,windy,afternoon,hot,33
