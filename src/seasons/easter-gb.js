@@ -44,7 +44,8 @@
 // biggest in sunshine; in snow the grass is white on top. At the table
 // everyone is indoors.
 
-// Lead-up and afterglow, in one place (the maintainer confirms the length).
+// Lead-up and afterglow, in one place: both lead-up days, Good Friday and
+// the Saturday, kept (the maintainer, December 2026).
 const GB_PARTS = { lead: { days: 2 }, after: { days: 0 } };
 
 // ---- art
