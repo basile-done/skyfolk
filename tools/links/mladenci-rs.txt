@@ -1,0 +1,14 @@
+Small hours: the lamp on, the young wife kneads and covers the dough | mladenci-rs:day,clear-night,night,rising:1,cold,2
+Dawn: rounds cut with a glass, five rows of eight on the tray, the tray carried to the cooker and into the oven | mladenci-rs:day,partlycloudy,dawn,cool,4
+Morning, sun: forty buns brushed with honey; a boy and a girl each get a bun at the door, eat, and lift their faces to the sun | mladenci-rs:day,sunny,morning,cool,9
+Morning, rain: umbrellas up on the way, down on the step, up again as the children leave | mladenci-rs:day,rainy,morning,cool,7
+Morning, snow: snow on the hood and the children, brushed off on the step | mladenci-rs:day,snowy,morning,freezing,-3
+Morning, wind: the wife holds the door | mladenci-rs:day,windy,morning,mild,12
+Afternoon: the godparents with wrapped presents, her husband unwraps the vase and the pot and sets them on the shelf; sheep and chicken buns on the tray | mladenci-rs:day,sunny,afternoon,mild,13
+Afternoon, rain: each umbrella down only when its guest is served, the presents taken in | mladenci-rs:day,rainy,afternoon,cool,8
+Dusk: the couple before the shelf, she takes the vase down and sets it back turned, the tray nearly empty | mladenci-rs:day,partlycloudy,dusk,cool,6
+Evening: the lamp, the full shelf, she gives her husband one of the last buns | mladenci-rs:day,clear-night,night,rising:0,cold,3
+Frost morning: a slip on the way, feet stamped on the step, breath | mladenci-rs:day,sunny,morning,freezing,-6
+Fog afternoon: the guests with their glow, a light in the doorway | mladenci-rs:day,fog,afternoon,cool,5
+Heat morning: sweat, the door open | mladenci-rs:day,sunny,morning,hot,31
+Storm afternoon: the guests hurry in under umbrellas, the wife holds the door | mladenci-rs:day,lightning-rainy,afternoon,mild,12
