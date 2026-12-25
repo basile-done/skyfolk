@@ -1,0 +1,113 @@
+{
+  "id": "saints-de-glace-fr",
+  "summary": "Les saints de glace, the Ice Saints, are 11, 12 and 13 May, each a saint's day: la Saint-Mamert, la Saint-Pancrace and la Saint-Servais. Popular belief since the Middle Ages has it that they bring the last frost of spring, so gardeners wait for them to pass before planting out tomatoes and other tender plants. Colder regions add later saints, and Alsace and Moselle count to 15 May. The belief is no promise: the national weather service, Météo-France, finds frost on these days rare, and in two years out of three some station in France still measures frost afterwards.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "11 May: la Saint-Mamert",
+      "phases": {
+        "small": "watch",
+        "dawn": "rime",
+        "morning": "tend",
+        "afternoon": "tend",
+        "dusk": "watch",
+        "night": "watch"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "12 May: la Saint-Pancrace",
+      "phases": {
+        "small": "watch",
+        "dawn": "rime",
+        "morning": "tend",
+        "afternoon": "tend",
+        "dusk": "watch",
+        "night": "watch"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "13 May: la Saint-Servais",
+      "phases": {
+        "small": "watch",
+        "dawn": "rime",
+        "morning": "tend",
+        "afternoon": "tend",
+        "dusk": "watch",
+        "night": "watch"
+      }
+    },
+    {
+      "match": {
+        "part": "after"
+      },
+      "title": "14 May: the three days have passed, and the plants go out",
+      "phases": {
+        "small": "watch",
+        "dawn": "plant",
+        "morning": "plant",
+        "afternoon": "plant",
+        "dusk": "plant",
+        "night": "plant"
+      },
+      "weather": {
+        "freezing": "It is freezing: nothing is planted out, and a tray of seedlings brought outside goes back in.",
+        "cold": "It is cold but not freezing: from dawn the planting goes ahead all the same.",
+        "snow": "Snow counts as frost here: nothing is planted out.",
+        "rain": "In rain nobody waters, and from dawn the planting goes ahead unless it freezes.",
+        "storm": "In a storm the gardener hurries and waters nothing.",
+        "exceptional": "In exceptional weather the gardener reads the thermometer from the step and goes back in.",
+        "hot": "In the heat the gardener wears dark glasses.",
+        "mild": "It is mild: from dawn the seedlings are planted out, and the row is watered if it is dry."
+      }
+    }
+  ],
+  "scenes": {
+    "watch": "A gardener steps out of the back door and reads the thermometer. When it freezes or snows a white cover goes over three flower pots; when it is cold it is laid folded beside them; otherwise the pots are watered at dusk if it is dry. In the small hours the gardener comes out to check. Gardeners fear a last frost on these days and keep tender plants sheltered; this gardener and this cover are the show's own picture of it.",
+    "rime": "At dawn after a freezing night rime lies on the cover; the gardener reads the thermometer, lifts a corner to look at the leaves and lays it back. After a cold night the unused cover is carried indoors; on a mild morning a leaf is touched and the gardener nods. The rime and the look under the cover are the show's own.",
+    "tend": "By day the gardener waters the pots, reads the thermometer and looks at the tray of seedlings on the windowsill indoors; in the afternoon a look at the sky follows. When it freezes the cover stays on and the gardener shakes their head at the tray. Gardeners wait for the three days to pass before planting tender plants such as tomatoes outdoors; the gardener's round is the show's own.",
+    "plant": "The three days are over, and by popular belief tender plants may now go out. The tray stands at the end of a bed, and the gardener sets the seedlings in one by one with a trowel, then waters the row if it is dry. When it freezes on this day nothing is planted: the gardener reads the thermometer, shakes their head and carries the tray back in, which is the show's own idea."
+  },
+  "weather": {
+    "freezing": "It is freezing: the cover lies over the pots.",
+    "cold": "It is cold but not freezing: from dusk the cover is laid ready beside the pots.",
+    "snow": "Snow counts as frost here: the pots are covered and the seedlings stay indoors.",
+    "rain": "In rain nobody waters; the rain does it.",
+    "storm": "In a storm the gardener hurries, waters nothing and does not stop at the window.",
+    "exceptional": "In exceptional weather the gardener reads the thermometer from the step and goes back in.",
+    "hot": "In the daytime heat the leaves hang until they are watered, twice.",
+    "mild": "It is mild: no cover is laid, and by day and at dusk the pots are watered if it is dry."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipédia",
+      "title": "Saints de glace",
+      "url": "https://fr.wikipedia.org/wiki/Saints_de_glace"
+    },
+    {
+      "publisher": "Météo-France",
+      "title": "De la fraîcheur aux Saints de glace : est-ce toujours d'actualité ?",
+      "url": "https://meteofrance.com/meteo-a-z/de-la-fraicheur-aux-saints-de-glace-est-ce-toujours-dactualite"
+    },
+    {
+      "publisher": "Futura",
+      "title": "Les saints de glace sont-ils toujours d'actualité ?",
+      "url": "https://www.futura-sciences.com/maison/actualites/jardinage-saints-glace-sont-ils-toujours-actualite-113232/"
+    },
+    {
+      "publisher": "RTBF",
+      "title": "Mamert, Pancrace et Servais : pourquoi sont-ils des saints de glace ?",
+      "url": "https://www.rtbf.be/article/mamert-pancrace-et-servais-pourquoi-sont-ils-des-saints-de-glace-10754841"
+    }
+  ]
+}
