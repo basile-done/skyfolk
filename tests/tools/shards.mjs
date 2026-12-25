@@ -154,6 +154,12 @@ export const FILE_SECONDS = {
   "seasons/ivanjdan-rs.test.mjs": 200, "seasons/korindjanje-rs.test.mjs": 200, "seasons/lazarice-rs.test.mjs": 200, "seasons/lilanje-rs.test.mjs": 200,
   "seasons/materice-rs.test.mjs": 200, "seasons/mladenci-rs.test.mjs": 200, "seasons/osmi-mart-rs.test.mjs": 200, "seasons/procka-rs.test.mjs": 200,
   "seasons/srpska-nova-godina-rs.test.mjs": 200, "seasons/sveti-trifun-rs.test.mjs": 200, "seasons/tucanijada-rs.test.mjs": 200, "seasons/vodeni-ponedeljak-rs.test.mjs": 200,
+  // The Dutch, German and Portuguese shows of 0.3.4, not measured yet: the default, until a full run refreshes them.
+  "seasons/dia-di-rincon-nl.test.mjs": 200, "seasons/groningens-ontzet-nl.test.mjs": 200, "seasons/keti-koti-nl.test.mjs": 200, "seasons/meierblis-nl.test.mjs": 200,
+  "seasons/ouwe-sunderklaas-nl.test.mjs": 200, "seasons/pinksterbruidjes-nl.test.mjs": 200, "seasons/sint-piter-nl.test.mjs": 200, "seasons/strao-nl.test.mjs": 200,
+  "seasons/vloggeln-nl.test.mjs": 200, "seasons/barbaratag-de.test.mjs": 200, "seasons/georgiritt-de.test.mjs": 200, "seasons/johannistag-de.test.mjs": 200,
+  "seasons/palmsonntag-de.test.mjs": 200, "seasons/pfingsten-de.test.mjs": 200, "seasons/pfingstritt-de.test.mjs": 200, "seasons/festa-dos-rapazes-pt.test.mjs": 200,
+  "seasons/sao-pedro-pt.test.mjs": 200,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -223,6 +229,12 @@ export const SEASON_SECONDS = {
   "ivanjdan-rs": [400, 15, 30], "korindjanje-rs": [400, 15, 30], "lazarice-rs": [400, 15, 30], "lilanje-rs": [400, 15, 30],
   "materice-rs": [400, 15, 30], "mladenci-rs": [400, 15, 30], "osmi-mart-rs": [400, 15, 30], "procka-rs": [400, 15, 30],
   "srpska-nova-godina-rs": [400, 15, 30], "sveti-trifun-rs": [400, 15, 30], "tucanijada-rs": [400, 15, 30], "vodeni-ponedeljak-rs": [400, 15, 30],
+  // The Dutch, German and Portuguese shows of 0.3.4, not measured yet: the default, until a full run refreshes them.
+  "dia-di-rincon-nl": [400, 15, 30], "groningens-ontzet-nl": [400, 15, 30], "keti-koti-nl": [400, 15, 30], "meierblis-nl": [400, 15, 30],
+  "ouwe-sunderklaas-nl": [400, 15, 30], "pinksterbruidjes-nl": [400, 15, 30], "sint-piter-nl": [400, 15, 30], "strao-nl": [400, 15, 30],
+  "vloggeln-nl": [400, 15, 30], "barbaratag-de": [400, 15, 30], "georgiritt-de": [400, 15, 30], "johannistag-de": [400, 15, 30],
+  "palmsonntag-de": [400, 15, 30], "pfingsten-de": [400, 15, 30], "pfingstritt-de": [400, 15, 30], "festa-dos-rapazes-pt": [400, 15, 30],
+  "sao-pedro-pt": [400, 15, 30],
   // The German shows of 0.3.3.
   "vogelhochzeit-de": [150, 13, 12], "fastnacht-de": [365, 13, 17],
   "biikebrennen-de": [300, 15, 20], "funkenfeuer-de": [300, 15, 20], "osterbrunnen-de": [300, 15, 20], "osterraederlauf-de": [300, 15, 20], "erster-mai-de": [300, 15, 20], "vatertag-de": [300, 15, 20],
