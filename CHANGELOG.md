@@ -144,14 +144,54 @@ Sixteen more shows for the Serbia calendar (#85):
   (Northern Bačka; 15 August: the wheat wreath, the loaf of new wheat
   handed over, the bandašica's round dance).
 
+Nine more shows for the Netherlands calendar (#165):
+
+- Nationwide: **Keti Koti** (1 July: the end of slavery remembered and
+  freedom celebrated, a wreath laid in the park, the walk in festive dress
+  with white parasols, heri heri shared).
+- Regional: **Straô** (Zeeland; the second Saturday of February: decorated
+  horses ridden into the surf at Renesse, a copper horn, spice cakes),
+  **Sint Piter** (Friesland; 21 February: the white-cloaked rider on a
+  black Frisian horse in Grou, his boat waved off from the quay at dusk),
+  **Vlöggeln** (Overijssel; Easter Sunday and Monday: eight young men lead
+  a hand-in-hand chain through Ootmarsum), **Meierblis** (Noord-Holland;
+  30 April: Texel's May bonfires), **Dia di Rincon** (Bonaire; 30 April:
+  the village festival, the Simadan lines walking arm in arm),
+  **Pinksterbruidjes** (Overijssel; Whit Sunday: girls in white dancing
+  under flowered arches in Borne, then under the Whitsun crown),
+  **Groningens Ontzet** (Groningen; 28 August: the funfair, the horses
+  before the judges) and **Ouwe Sunderklaas** (Noord-Holland; 12 December:
+  Texel's disguised islanders act out the year's news).
+
+Six more shows for the Germany calendar (#164):
+
+- Nationwide: **Palmsonntag** (Palm Sunday: tall bundles of catkins and
+  box carried to church, a twig behind the cross at home), **Pfingsten**
+  (Whit Sunday and Monday: ribboned birches by the doors, a garlanded ox,
+  the leaf-covered Pfingstl), **Johannistag** (24 June: a well hung with
+  flowers, St John's fire, a couple jumping over the embers) and
+  **Barbaratag** (4 December: bare cherry twigs stood in water to flower by
+  Christmas).
+- Regional: **Georgiritt** (Bavaria; Easter Monday: Traunstein's ride up
+  to the church, the sword dance) and **Pfingstritt** (Bavaria; Whit
+  Monday: Bad Kötzting's ride, the wreath and the Whitsun wedding).
+
+Two more shows for the Portugal calendar (#166):
+
+- Regional: **São Pedro** (Porto; 28 and 29 June: Póvoa de Varzim's night
+  of dancers in the quarters' colours, sardines and small fires) and
+  **Festa dos Rapazes** (Bragança; 25 December: masked lads in rag suits
+  with cowbells, a piper, the gifts and the embers).
+
 - **Fixed: the "what's on today" window can be scrolled and closed with a
   pointer alone,** as on a television whose app turns the remote into a
   mouse (#173).
 
-- Manual install: seventy new show files and their about files
+- Manual install: eighty-seven new show files and their about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each, eighteen
   for the United States, fourteen for the United Kingdom, twenty-two for
-  France and sixteen for Serbia), the about file of Les saints de glace
+  France, sixteen for Serbia, nine for the Netherlands, six for Germany
+  and two for Portugal), the about file of Les saints de glace
   (`skyfolk-about-saints-de-glace-fr.js`), and the new calendar file
   `skyfolk-calendar-uk.js`. Copy every `.js` file of the release, as
   always.
