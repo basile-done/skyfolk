@@ -142,8 +142,7 @@ export const FILE_SECONDS = {
   "seasons/halloween-gb.test.mjs": 200, "seasons/hogmanay-gb.test.mjs": 200, "seasons/horn-dance-gb.test.mjs": 101, "seasons/may-day-gb.test.mjs": 115,
   "seasons/notting-hill-carnival-gb.test.mjs": 200, "seasons/obby-oss-gb.test.mjs": 200, "seasons/pancake-day-gb.test.mjs": 315, "seasons/stir-up-sunday-gb.test.mjs": 200,
   "seasons/up-helly-aa-gb.test.mjs": 618, "seasons/wassail-gb.test.mjs": 200,
-  // The French shows of 0.3.4, not timed yet (the computer was busy with another run): the 200 s used for
-  // the unmeasured US and UK shows, until a full run measures them.
+  // The French shows of 0.3.4, not measured yet: the default, until a full run refreshes them.
   "seasons/braderie-de-lille-fr.test.mjs": 200, "seasons/carnaval-de-dunkerque-fr.test.mjs": 200, "seasons/epiphanie-fr.test.mjs": 200, "seasons/fet-kaf-fr.test.mjs": 200,
   "seasons/fete-des-lumieres-fr.test.mjs": 200, "seasons/flamme-du-canigou-fr.test.mjs": 200, "seasons/gayant-fr.test.mjs": 200, "seasons/matarii-i-nia-fr.test.mjs": 200,
   "seasons/mi-careme-fr.test.mjs": 200, "seasons/noel-provencal-fr.test.mjs": 200, "seasons/olentzero-fr.test.mjs": 200, "seasons/omelette-de-bessieres-fr.test.mjs": 200,
