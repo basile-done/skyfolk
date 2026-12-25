@@ -198,7 +198,11 @@ const tvInit = () => {
     return () => { on = false; return { peak, frames }; };
   };
 };
-const open = (s, o = {}) => ({ mode: "window", viewport: { width: s.width, height: s.height }, scale: s.scale, query: dashboard(s), throttle: TV_THROTTLE, init: tvInit, ...o });
+// A TV page at profile s. o.shows: the show files loaded before the page is
+// ready (the mock's shows=), only those the test plays: loading every show on
+// a page this slow took longer with each show added, until it passed the
+// page's load deadline. Any other show due is loaded by the card itself.
+const open = (s, { shows = ["craciun-ro"], query = dashboard(s), ...o } = {}) => ({ mode: "window", viewport: { width: s.width, height: s.height }, scale: s.scale, query: { shows: shows.join(","), ...query }, throttle: TV_THROTTLE, init: tvInit, ...o });
 const mb = (n) => (n / 1048576).toFixed(1);
 const costLine = (c) => `${(c.area / 1e6).toFixed(2)} M device px animated (${(c.css / 1e3).toFixed(0)} k CSS px over ${c.animated} elements), ${c.running} running animations, ${c.elements} overlay elements (peaks: sky ${c.layer}, decorations ${c.decor}, show ${c.show}), heap ${mb(c.heap)} MB`;
 const fmt = (k, n) => (k === "area" ? `${(n / 1e6).toFixed(2)} M device px` : `${n}`);
@@ -502,7 +506,7 @@ describe("the television profile", () => {
       assert.equal(r.v, true, `played to the end (${r.ms} ms)`);
       assert.ok(r.seen.length, "something of the show was drawn");
       assert.deepEqual(r.hits, [], "nothing in the zone, on any frame");
-    }, { ...ROW, timeout: 300000 });
+    }, { ...ROW, query: { ...ROW.query, shows: id }, timeout: 300000 });
 
     test("the ceilings keep to their rules", () => {
       assert.ok(COUNTS.running <= 150, `running animations: ceiling ${COUNTS.running}, never above 150`);
@@ -518,7 +522,7 @@ describe("the television profile", () => {
     for (const id of SHOW_IDS) {
       const family = (FAMILY_SHOWS.find((x) => x[1] === id) || [])[0];
       h.test(`${id}${family ? ` (the ${family} family)` : ""} at 960 × 540, ratio 2 and 4: played to the end on the short page; animated area, animations, elements, heap`, async (p, env) => {
-        const p4 = await openMock(env, open(TV[1]));
+        const p4 = await openMock(env, open(TV[1], { shows: [id] }));
         try {
           const [a, b] = await Promise.all([playShow(p, id), playShow(p4, id)]);
           for (const [s, r] of [[TV[0], a], [TV[1], b]]) {
@@ -536,7 +540,7 @@ describe("the television profile", () => {
         } finally {
           await p4.context().close();
         }
-      }, open(TV[0], { timeout: 420000 }));
+      }, open(TV[0], { shows: [id], timeout: 420000 }));
     }
 
     // 7, 8, 9: the sky and the weather's decorations in each weather, and Christmas's day in the heaviest skies

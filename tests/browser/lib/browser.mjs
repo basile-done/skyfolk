@@ -76,6 +76,11 @@ export async function throttle(p, rate) {
 export const DESKTOP = { width: 1280, height: 800 };
 export const PHONE = { width: 390, height: 800 };
 
+// How long a page may take to load. Like every wait here, the deadline only
+// ends a wait that will never succeed; a page slowed down on purpose gets
+// four times as long (as the editor's page does, openEditorPage).
+const LOAD = 15000;
+
 // Open the mock dashboard. Options:
 //   mode: "inner" | "window"; viewport; cfg (card config); reduced (true → prefers-reduced-motion);
 //   query: extra query params; hash: text after "#" (e.g. "sf_preview=snowy"); clock: Date/ISO string → Playwright fake clock installed at that time
@@ -107,7 +112,7 @@ export async function openMock(env, o = {}) {
   await p.goto(`${env.url}/tests/browser/mock/index.html?${q}${o.hash ? `#${o.hash}` : ""}`);
   if (o.waitCard !== false) {
     try {
-      await p.waitForFunction(() => window.mockReady === true, null, { timeout: 15000 });
+      await p.waitForFunction(() => window.mockReady === true, null, { timeout: rate > 1 ? 4 * LOAD : LOAD });
     } catch (e) {
       await ctx.close();
       throw new Error(`mock page did not load: ${e.message}\n  ${p.errs.join("\n  ")}`);
