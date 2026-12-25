@@ -1,6 +1,6 @@
-// Skyfolk 0.3.2, show file "rosh-hashanah-us": built from src/seasons/rosh-hashanah-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.3, show file "rosh-hashanah-us": built from src/seasons/rosh-hashanah-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.2";
+export const version = "0.3.3";
 export const id = "rosh-hashanah-us";
 export const helpers = ["diary","props","route","tiles"];
 export default function (K) {

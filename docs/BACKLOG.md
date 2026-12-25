@@ -1,6 +1,6 @@
 # Backlog
 
-Open work for the card and its 122 shows (120 holidays in seven calendars, and two everyday shows), as released in 0.3.2 (20 December 2026). Decisions and rules are in `DECISIONS.md`.
+Open work for the card and its 149 shows (147 holidays in seven calendars, and two everyday shows), as released in 0.3.3 (December 2026). Decisions and rules are in `DECISIONS.md`.
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 
@@ -62,6 +62,8 @@ Released in 0.2.6: **Koningsdag** (27 April, 26 April when the 27th is a Sunday;
 
 Built on `test/portugal` (`DECISIONS.md`, "The Portugal calendar"): 16 shows, six national (Dia de Reis, 25 de Abril, As Maias, Dia da Espiga, Pão-por-Deus, São Martinho) and ten regional (Fogaceiras, Caretos, Os Maios, Festa da Coca, Santo António, São João, Senhora d'Agonia, Nicolinas, Madeiro, A Festa). What is left:
 
+- **A Festa at night: the child in yellow looks unclothed** (#156): the orange T-shirt blends with the skin under the night light. Analyse the colours and give the shirt a clearer one.
+- **Madeiro de Natal: the jug and the left figure** (#157): the right-hand character's jug floats instead of resting in the hand, and stays on screen after the characters leave; the left-hand character turns into a beehive-like shape when it stops moving. Analyse and fix.
 - **Promote from the Portuguese shows** (each written inside the show today): backing away without turning (Festa da Coca's `backOff`) and a paper thing fluttering down to a card top (its `flutterDown`); a stop of a group at a door that steps the door's frames while things pass from it (Dia de Reis's `doorStop`; Pão-por-Deus does the same inline, Halloween with a follow tick); a picture thrown on an arc from a decoration (`lobFrom`, written twice, in As Maias and Os Maios; Koningsdag wants it too); a convoy of flybys that keep their distance (Nicolinas's `convoy`); Boboteaza's river on the `sea` family (`seaOn`, `cruise`, now shared by Sf. Maria and the Senhora d'Agonia); a far mover on a drawn skyline (São Martinho); a shelf of counted things (Fogaceiras; Koningsdag's stall too); one route walk with stops at doors for As Maias and Os Maios (their `walk`, which grew apart in review).
 - **Context values the shows read:** São Martinho reads `ctx.wet` (the rider and the closed umbrella after rain) and Dia da Espiga's still hour reads `ctx.noon`; both are in the core's context (`dev/SEASONS.md`, "The context"). Check both on screen with the preview tokens `puddles:<n>` and `noon`.
 
