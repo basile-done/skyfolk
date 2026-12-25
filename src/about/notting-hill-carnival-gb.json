@@ -1,0 +1,35 @@
+{
+  "id": "notting-hill-carnival-gb",
+  "summary": "Notting Hill Carnival is the street carnival of London's Caribbean community, on the Sunday and Monday of the August bank holiday weekend. Steel bands and dancers in bright costumes parade through west London. It grew from an earlier indoor carnival and from a street festival of the mid 1960s.",
+  "days": [
+    { "match": { "part": "day", "day": 0 }, "title": "Carnival Sunday, the children's and family day",
+      "phases": { "small": "rest-early", "dawn": "tune", "morning": "kids-band", "afternoon": "kids-band", "dusk": "kids-last", "night": "rest-night" } },
+    { "match": { "part": "day", "day": 1 }, "title": "Carnival Monday, the main parade",
+      "phases": { "small": "rest-early", "dawn": "tune", "morning": "tee-band", "afternoon": "tee-band", "dusk": "last-rack", "night": "rest-night" } }
+  ],
+  "scenes": {
+    "rest-early": "A wheeled rack of steel pans stands parked with a player beside it, and a passer-by walks up and gets a nod. This quiet scene is the show's own.",
+    "tune": "A second player walks up to the parked rack with sticks and tries a few notes. Steel bands play in the streets at Carnival; this moment of tuning is the show's own.",
+    "kids-band": "A steel band rolls along on its wheeled rack, and children in small feathered headpieces dance behind it. Sunday is the children's and family day. The organisers say pan is made from oil drums. Bands of masqueraders dance in costume; these simple headpieces are the show's own.",
+    "kids-last": "The rack of pans rolls by once more, and a child walks after it with a grown-up. The Sunday is the children's and family day; this end of the day is the show's own.",
+    "tee-band": "A steel band rolls along on its wheeled rack, and a mas band in matching T-shirts dances behind it. Monday is the main parade, when bands of masqueraders in bright costume dance to steel pan, calypso and soca. The plain T-shirts are the show's own.",
+    "last-rack": "The last rack of pans rolls by with a dancer behind it, and people at the kerb wave. One source says the parade winds down by about 9 pm; this last pass is the show's own.",
+    "rest-night": "The pans rest under a cloth with a player beside them, and someone walking home waves. This quiet end of the day is the show's own."
+  },
+  "weather": {
+    "rain": "In rain, people with a free hand put up umbrellas and the band plays on: the show's own.",
+    "storm": "In a storm the procession hurries, a little smaller, under umbrellas: the show's own.",
+    "snow": "In snow, snow rests on heads and on the rack, and the band still comes: the show's own.",
+    "fog": "In fog, a soft glow goes with the people and the rack: the show's own.",
+    "exceptional": "In exceptional weather the band hurries along but still rolls: the show's own.",
+    "hot": "In the heat people put on dark glasses: the show's own.",
+    "freezing": "When it is freezing, breath shows: the show's own."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Notting Hill Carnival" },
+    { "publisher": "Calendar Customs", "title": "Notting Hill Carnival" },
+    { "publisher": "Victoria and Albert Museum", "title": "A V&A celebration of carnival in seven objects" },
+    { "publisher": "Notting Hill Carnival Ltd (the organisers)", "title": "Steel Bands" },
+    { "publisher": "Notting Hill Carnival Ltd (the organisers)", "title": "Mas Bands" }
+  ]
+}

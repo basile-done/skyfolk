@@ -1,0 +1,39 @@
+{
+  "id": "obby-oss-gb",
+  "summary": "On 1 May the Cornish town of Padstow keeps its 'Obby 'Oss day, and the day belongs to the people of Padstow. Two hobby horses, each a man under a black frame with a small horse's head, dance through the streets all day, led by a Teaser and followed by townspeople in white with accordions and drums.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "May Day in Padstow",
+      "phases": {
+        "small": "singing",
+        "dawn": "dressing",
+        "morning": "red",
+        "afternoon": "blue",
+        "dusk": ["home", "quiet"],
+        "night": ["home", "quiet"]
+      }
+    }
+  ],
+  "scenes": {
+    "singing": "Three townspeople in everyday clothes stand and sing. In Padstow the singing begins just after midnight. The stable door with its green bough is shut; the door and its look are the show's own.",
+    "dressing": "A follower in white carries a green bough along the card while an accordion player tries a few notes. One source says the town is dressed with greenery and flowers round a maypole; this dawn scene and the maypole's look are the show's own.",
+    "red": "The 'Oss, a wide black frame with a small horse's head and a mask, sways and whirls behind the Teaser, who is in white with a short stick. It sinks to the ground, lies still and springs up. Followers in white play behind. Red in the morning is the show's choice.",
+    "blue": "The 'Oss dances behind its Teaser with followers in white, sinks to the ground, lies still and springs up again. Blue in the afternoon is the show's choice.",
+    "home": "The Teaser leads the 'Oss to its stable door and both go in; where no door stands by the street, they dance a last turn there and fade away. In Padstow the 'Osses go back to their stables in the evening; the door and how this is drawn are the show's own.",
+    "quiet": "With the 'Oss gone home and the door shut, two followers in white stroll along, playing softly. The show's own quiet end to the day."
+  },
+  "weather": {
+    "rain": "In rain the pennants hang; when the 'Oss is out it shines wet, and the singers hold umbrellas. The weather looks are the show's own.",
+    "storm": "In a storm the pennants stream and the dance is shorter and quicker. The show's own.",
+    "snow": "In snow, snow lies on heads and on the 'Oss. The show's own.",
+    "fog": "In fog the followers carry a soft glow. The show's own.",
+    "freezing": "When it is freezing, breath shows. The show's own.",
+    "hot": "When it is hot, the followers and townspeople wear sunglasses. The show's own."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "'Obby 'Oss festival", "url": "https://en.wikipedia.org/wiki/%27Obby_%27Oss_festival" },
+    { "publisher": "Calendar Customs", "title": "Padstow May Day", "url": "https://calendarcustoms.com/articles/padstow-may-day/" },
+    { "publisher": "Historic UK", "title": "Traditional Customs and Events Taking Place Each Year in May in Britain", "url": "https://www.historic-uk.com/CultureUK/The-Folklore-Year-May/" }
+  ]
+}

@@ -1,0 +1,10 @@
+17 Jan, small hours: one grown-up rubs their hands by the sleeping robin; bare trees | wassail-gb:day,clear-night,night,rising,2
+17 Jan, dusk: villagers walk into the orchard with pans, the singer begins; no toast on the tree yet | wassail-gb:day,sunny,dusk,4
+17 Jan, evening: round the big apple tree, singing and banging, a slice of toast hung | wassail-gb:day,clear-night,night,rising:0,3
+17 Jan, evening, freezing: rime on the twigs, breath, hands rubbed | wassail-gb:day,clear-night,night,rising:0,freezing,-5
+17 Jan, evening, snow: snow on the limbs, hats and cards | wassail-gb:day,snowy,night,rising:0,freezing,-4
+17 Jan, evening, rain: two umbrellas, the pans still banged | wassail-gb:day,rainy,night,rising:0,6
+17 Jan, evening, storm: everyone hurries, the toast swings, the robin flat | wassail-gb:day,lightning-rainy,night,rising:0,6
+17 Jan, evening, windy: the hung slice of toast swings | wassail-gb:day,windy,night,rising:0,8
+17 Jan, dusk, fog: the villagers walk in and bang in the fog | wassail-gb:day,fog,dusk,3
+17 Jan, evening, hot: the same winter clothes, small drops | wassail-gb:day,clear-night,night,rising:0,hot,31

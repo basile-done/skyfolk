@@ -188,7 +188,7 @@ describe("loading the calendar files", () => {
   });
   test("SEASONS keeps one order whatever order the files came in: the shows by id, then the entries by id", async () => {
     await CALENDARS.need(["usa", "serbia"]);
-    await CALENDARS.need(["germany", "romania", "netherlands", "portugal", "france"]);
+    await CALENDARS.need(["germany", "romania", "netherlands", "portugal", "france", "uk"]);
     const order1 = SEASONS.map((s) => s.id);
     fresh();
     await CALENDARS.need([...Object.keys(T.CULTURES)].reverse());

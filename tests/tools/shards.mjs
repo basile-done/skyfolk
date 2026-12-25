@@ -136,6 +136,12 @@ export const FILE_SECONDS = {
   "seasons/arbor-day-us.test.mjs": 200, "seasons/mothers-day-us.test.mjs": 200, "seasons/patriots-day-us.test.mjs": 200, "seasons/st-urhos-day-us.test.mjs": 200, "seasons/paczki-day-us.test.mjs": 190, "seasons/pork-and-sauerkraut-us.test.mjs": 200,
   "seasons/boys-day-us.test.mjs": 50, "seasons/st-lucia-day-us.test.mjs": 200, "seasons/diwali-us.test.mjs": 125, "seasons/eid-al-fitr-us.test.mjs": 200, "seasons/epiphany-us.test.mjs": 200, "seasons/juneteenth-us.test.mjs": 200,
   "seasons/kwanzaa-us.test.mjs": 200, "seasons/memorial-day-us.test.mjs": 595, "seasons/mid-autumn-us.test.mjs": 200, "seasons/mummers-us.test.mjs": 200, "seasons/pioneer-day-us.test.mjs": 200, "seasons/slaviq-us.test.mjs": 200,
+  // The UK shows of 0.3.4: seven timed alone (25 December 2026, the file's time less START), estimates for
+  // the rest until a full run measures them.
+  "seasons/braemar-gathering-gb.test.mjs": 200, "seasons/calennig-gb.test.mjs": 189, "seasons/christmas-gb.test.mjs": 92, "seasons/easter-gb.test.mjs": 360,
+  "seasons/halloween-gb.test.mjs": 200, "seasons/hogmanay-gb.test.mjs": 200, "seasons/horn-dance-gb.test.mjs": 101, "seasons/may-day-gb.test.mjs": 115,
+  "seasons/notting-hill-carnival-gb.test.mjs": 200, "seasons/obby-oss-gb.test.mjs": 200, "seasons/pancake-day-gb.test.mjs": 315, "seasons/stir-up-sunday-gb.test.mjs": 200,
+  "seasons/up-helly-aa-gb.test.mjs": 618, "seasons/wassail-gb.test.mjs": 200,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -188,6 +194,11 @@ export const SEASON_SECONDS = {
   "eid-al-fitr-us": [400, 15, 30], "epiphany-us": [400, 15, 30], "juneteenth-us": [400, 15, 30],
   "kwanzaa-us": [400, 15, 30], "memorial-day-us": [400, 15, 30], "mid-autumn-us": [400, 15, 30],
   "mummers-us": [400, 15, 30], "pioneer-day-us": [400, 15, 30], "slaviq-us": [400, 15, 30],
+  // The UK shows of 0.3.4, not measured yet: the default, until a full run refreshes them.
+  "braemar-gathering-gb": [400, 15, 30], "calennig-gb": [400, 15, 30], "christmas-gb": [400, 15, 30], "easter-gb": [400, 15, 30],
+  "halloween-gb": [400, 15, 30], "hogmanay-gb": [400, 15, 30], "horn-dance-gb": [400, 15, 30], "may-day-gb": [400, 15, 30],
+  "notting-hill-carnival-gb": [400, 15, 30], "obby-oss-gb": [400, 15, 30], "pancake-day-gb": [400, 15, 30], "stir-up-sunday-gb": [400, 15, 30],
+  "up-helly-aa-gb": [400, 15, 30], "wassail-gb": [400, 15, 30],
   // The German shows of 0.3.3.
   "vogelhochzeit-de": [150, 13, 12], "fastnacht-de": [365, 13, 17],
   "biikebrennen-de": [300, 15, 20], "funkenfeuer-de": [300, 15, 20], "osterbrunnen-de": [300, 15, 20], "osterraederlauf-de": [300, 15, 20], "erster-mai-de": [300, 15, 20], "vatertag-de": [300, 15, 20],

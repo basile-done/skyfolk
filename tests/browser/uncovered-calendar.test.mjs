@@ -24,7 +24,7 @@ const h = harness();
 const DAY6 = { clock: "2026-12-06T14:00:00" };
 // [code, name in these notes, its name as the browser gives it in English]
 const COUNTRIES = [["CD", "DR Congo", "Congo - Kinshasa"], ["CG", "Congo-Brazzaville", "Congo - Brazzaville"]];
-const ORDER = ["Netherlands", "Germany", "United States", "Romania", "France", "Portugal", "Serbia"];
+const ORDER = ["Netherlands", "Germany", "United States", "Romania", "France", "Portugal", "Serbia", "United Kingdom"];
 
 // The editor's mock page (lib/editor.mjs), with a page error failing the test.
 const edTest = (name, fn, o = {}) => test(name, { timeout: 120000 }, async () => {

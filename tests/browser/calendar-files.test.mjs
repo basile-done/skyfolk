@@ -45,7 +45,7 @@ const h = harness({
 const CLOUDY = { state: "cloudy", attributes: { temperature: 3 } };
 const SNOWY = { state: "snowy", attributes: { temperature: -2 } };
 const CAL_FILE = /skyfolk-calendar-([a-z0-9-]+)\.js/, SHOW_FILE = /skyfolk-show-([a-z0-9-]+)\.js/;
-const ALL = ["france", "germany", "netherlands", "portugal", "romania", "serbia", "usa"];
+const ALL = ["france", "germany", "netherlands", "portugal", "romania", "serbia", "uk", "usa"];
 const record = (p) => {
   p.reqs = [];
   p.cons = [];

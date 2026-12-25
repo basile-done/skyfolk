@@ -374,8 +374,8 @@ the shows the tables add, and prints a line when that estimate passes 25
 minutes (`WARN_MINUTES`), so growth shows early (then raise `CI_COUNT` and
 the matrix). `node tests/tools/shards.mjs` prints both plans' longest shard
 and total, and the fewest shards that stay within the limit. With 40
-shards the longest is estimated at ~27 minutes with this branch's 167 shows
-(~31 with the margin; the tables time no show this branch lacks), and ~13
+shards the longest is estimated at ~31 minutes with this branch's 181 shows
+(~35 with the margin; the tables time no show this branch lacks), and ~13
 in the local plan: the longest file alone.
 
 **Refreshing the timing tables.** After a local full run, `node
@@ -426,7 +426,10 @@ card before the page is ready, so the suites start as on a page that has
 every show. With `lazy=1` in its address it leaves them to the card, which
 loads the calendar files it follows at start and each show file when the
 show is due, as on a real dashboard (`show-files.test.mjs`,
-`calendar-files.test.mjs` and the baseline tool use it). The unit tests'
+`calendar-files.test.mjs` and the baseline tool use it). With
+`shows=<id>,<id>` it loads every calendar file but only those show files:
+`tv.test.mjs` opens its slowed-down pages so, because loading every show
+there takes longer with each show added. The unit tests'
 `env.mjs` loads every calendar file before the show files too. In the harness (`tests/browser/lib/browser.mjs`),
 `openMock(env, { onPage })` calls `onPage(page)` before the page loads (to
 listen to its requests from the first one), and `harness({ aliases })` has

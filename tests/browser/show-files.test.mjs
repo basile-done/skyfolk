@@ -35,7 +35,7 @@ import { TEST_BUILD } from "../../dev/build.mjs";
 // another version. Each has the calendar files (the holidays' facts:
 // calendar-files.test.mjs tests them missing).
 const OLD_SHOW = path.join(TEST_BUILD, "oldver", "skyfolk-show-craciun-ro.js");
-const CALENDAR_FILES = (dir) => Object.fromEntries(["france", "germany", "netherlands", "portugal", "romania", "serbia", "usa"].map((c) => [`/${dir}/skyfolk-calendar-${c}.js`, path.join(TEST_BUILD, `skyfolk-calendar-${c}.js`)]));
+const CALENDAR_FILES = (dir) => Object.fromEntries(["france", "germany", "netherlands", "portugal", "romania", "serbia", "uk", "usa"].map((c) => [`/${dir}/skyfolk-calendar-${c}.js`, path.join(TEST_BUILD, `skyfolk-calendar-${c}.js`)]));
 const h = harness({
   aliases: {
     ...CALENDAR_FILES("__missing"), ...CALENDAR_FILES("__oldver"), ...CALENDAR_FILES("__nomartisor"), ...CALENDAR_FILES("__nohelpers"),

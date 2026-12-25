@@ -178,7 +178,7 @@ describe("copies: none left in the shows", () => {
   // name → the shows that keep a function of that name doing something else
   const KEPT = {
     tint: [], live: [], dateState: ["easter-us", "ostern-de", "paques-fr", "pasen-nl", "pascoa-pt", "vaskrs-rs"], trailPose: [],
-    setProp: ["vaskrs-rs"], see: ["oud-en-nieuw-nl", "passagem-de-ano-pt"], putDown: [], inCell: [], cluster: [], covers: [], blow: [],
+    setProp: ["vaskrs-rs"], see: ["oud-en-nieuw-nl", "pancake-day-gb", "passagem-de-ano-pt"], putDown: [], inCell: [], cluster: [], covers: [], blow: [],
     // the visit's fades and route (routeStepIn, routeStepOut, routeToCard) and a carried prop put down (propDrop)
     appear: ["dierendag-nl", "sambra-oilor-ro"],
     leave: ["easter-us", "jour-de-l-an-fr", "koningsdag-nl", "lei-day-us", "madeiro-pt", "pao-por-deus-pt", "paques-fr", "quatorze-juillet-fr", "santo-antonio-pt", "three-kings-day-us"],

@@ -42,9 +42,39 @@ Eighteen more shows for the United States calendar (#86):
 - **Date rules may declare the years they cover:** Diwali's date rule
   (`DATE.diwali`) covers the years of its table, 1990 to 2100, and the
   show checks are made over those years.
-- Manual install: eighteen new show files and their about files
-  (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each). Copy every
-  `.js` file of the release, as always.
+
+A new calendar, **United Kingdom** (`uk`), opens with fourteen shows (a
+card that names no calendars follows it in a British home):
+
+- Nationwide: **Pancake Day** (Shrove Tuesday: a batter whisked, a pancake
+  tossed and caught, runners racing with frying pans), **Easter** (Good
+  Friday to Easter Monday: hot cross buns, eggs wrapped in onion skins,
+  chocolate eggs, eggs rolled down a grassy slope), **Stir-up Sunday**
+  (the last Sunday before Advent: the family stirs the Christmas pudding
+  and makes a wish) and **Christmas** (24 to 26 December: the stocking by
+  the fireplace, crackers and paper crowns, the flaming pudding, a Boxing
+  Day walk).
+- Regional: **Calennig** (Wales; 1 January: children carry the apple on
+  three sticks from door to door), **Hogmanay** (Scotland; 31 December to
+  2 January: the house made ready for the bells, a ring at midnight, the
+  first-footer), **Wassailing** (Somerset and Devon; 17 January: songs,
+  pans and toast for the orchard's apple tree), **Up Helly Aa**
+  (Scotland; the last Tuesday of January: the longship, the torches, the
+  burning), **May Day** (England; 1 May: the choir on the Oxford tower,
+  the May Queen, the maypole), **'Obby 'Oss** (Cornwall; 1 May, the 2nd
+  when the 1st is a Sunday: the hobby horse dancing through Padstow),
+  **Notting Hill Carnival** (London; the Sunday and Monday of the August
+  bank holiday weekend: steel pans and mas bands), **Braemar Gathering**
+  (Scotland; the first Saturday of September: pipers, the caber, the hill
+  race), **Abbots Bromley Horn Dance** (Staffordshire; Wakes Monday: the
+  six dancers with the old reindeer horns) and **Halloween** (Scotland;
+  31 October: a turnip lantern, dookin' for apples, guisers at the door).
+
+- Manual install: thirty-two new show files and their about files
+  (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each, eighteen
+  for the United States and fourteen for the United Kingdom), and the new
+  calendar file `skyfolk-calendar-uk.js`. Copy every `.js` file of the
+  release, as always.
 
 ## 0.3.3
 

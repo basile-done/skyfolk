@@ -1,0 +1,15 @@
+Sunday small hours: the parked rack and its player, a passer-by nods | notting-hill-carnival-gb:day,clear-night,night,rising,2027-08-29,17
+Sunday dawn: a second player tries a few notes at the rack | notting-hill-carnival-gb:day,sunny,dawn,rising,2027-08-29,16
+Sunday morning: rack, pusher, iron and children with small headpieces; a grown-up and a child at the kerb | notting-hill-carnival-gb:day,sunny,morning,2027-08-29,22,warm
+Sunday dusk: the rack rolls by, a grown-up and a child walk after it | notting-hill-carnival-gb:day,partlycloudy,dusk,2027-08-29,20
+Sunday evening: the pans under a cloth, a passer-by waves | notting-hill-carnival-gb:day,clear-night,night,rising:0,2027-08-29,18
+Monday morning: rack, iron, cowbell and the T-shirt band | notting-hill-carnival-gb:day:1,sunny,morning,2027-08-30,22,warm
+Monday afternoon: the dancers' arms go up more often | notting-hill-carnival-gb:day:1,sunny,afternoon,2027-08-30,23,warm
+Monday dusk: the last rack and one dancer; the kerb waves | notting-hill-carnival-gb:day:1,partlycloudy,dusk,2027-08-30,19
+Monday rain: umbrellas for dancers and onlookers, none for the players | notting-hill-carnival-gb:day:1,rainy,morning,2027-08-30,17
+Sunday rain: drooping headpiece feathers, umbrellas | notting-hill-carnival-gb:day,rainy,morning,2027-08-29,17
+Sunday windy: the headpiece feathers lean | notting-hill-carnival-gb:day,windy,afternoon,2027-08-29,19
+Monday snow: snow on heads and on the rack | notting-hill-carnival-gb:day:1,snowy,morning,2027-08-30,freezing,-2
+Monday hot: dark glasses | notting-hill-carnival-gb:day:1,sunny,afternoon,2027-08-30,hot,34
+Sunday small hours, rain: the player under an umbrella | notting-hill-carnival-gb:day,rainy,night,rising,2027-08-29,15
+Monday fog: a glow on the band | notting-hill-carnival-gb:day:1,fog,morning,2027-08-30,14

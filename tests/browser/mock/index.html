@@ -57,6 +57,10 @@
                         file of src and devsrc is loaded before the page is ready, so
                         the suites start as on a page that has every show; the
                         show-file and calendar-file suites use lazy=1)
+    shows=<id>,<id>     load every calendar file but only these show files before
+                        the page is ready; the card loads any other show itself when
+                        it is due. For slowed-down pages (tv.test.mjs), where loading
+                        every show takes longer with each show added
     dev=1               also load the dev build (like a second resource), after src:
                         devsrc=/tests/.build/dev/skyfolk-dev.js?v=test by default;
                         its test hook is window.sfDevTest
@@ -225,8 +229,9 @@ if (DEV) window.sfDevTest = (await import(DEVSRC)).__test;
 if (Q.get("lazy") !== "1") for (const t of [window.sfTest, window.sfDevTest].filter(Boolean)) {
   await t.CALENDARS.all(); // every calendar file first: the core itself knows only the everyday shows
   if (!t.CALENDARS.complete() || [...t.CALENDARS.facts.keys()].length !== Object.keys(t.CULTURES).length) throw new Error("mock: calendar files not loaded");
-  const ok = await Promise.all(t.SEASONS.map((s) => t.loadShow(s.id)));
-  if (ok.includes(false)) throw new Error(`mock: show files not loaded: ${t.SEASONS.filter((s, i) => !ok[i]).map((s) => s.id)}`);
+  const ids = Q.get("shows") == null ? t.SEASONS.map((s) => s.id) : Q.get("shows").split(",").filter(Boolean);
+  const ok = await Promise.all(ids.map((id) => t.loadShow(id)));
+  if (!ok.every((x) => x === true)) throw new Error(`mock: show files not loaded: ${ids.filter((_, i) => ok[i] !== true)}`);
 }
 const demo = DEMO ? await import("./demo/index.mjs") : null;
 if (demo) document.body.style.fontFamily = demo.FONT;

@@ -1,0 +1,66 @@
+{
+  "id": "hogmanay-gb",
+  "summary": "Hogmanay is Scotland's New Year, kept on the night of 31 December and through 1 and 2 January, both public holidays there. The house is cleaned before 'the bells' at midnight, when people join hands and sing Auld Lang Syne. Then friends go first-footing: the first visitor over the threshold in the new year, by tradition a dark-haired man, brings luck and gifts such as coal, shortbread and whisky.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "31 December: Hogmanay",
+      "phases": { "small": "wait", "dawn": "wait", "morning": "sweep", "afternoon": "ashes", "dusk": "fire", "night": "ring" },
+      "weather": {
+        "storm": "In a storm the window is lit, and once the new fire burns its chimney smoke leans with the wind. The weather here is the show's own.",
+        "freezing": "In freezing weather she rubs her hands while she waits between the day's tasks. The weather here is the show's own."
+      }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "1 January: New Year's Day",
+      "phases": { "small": "foot", "dawn": "foot", "morning": "foot", "afternoon": "foot", "dusk": "pie", "night": "pie" },
+      "weather": {
+        "rain": "In rain the visitor, who comes from the small hours to the afternoon, walks under an umbrella and puts it away indoors. The weather here is the show's own.",
+        "storm": "In a storm the window is lit, the chimney smoke leans and the visitor, until the afternoon, hurries under an umbrella. The weather here is the show's own.",
+        "snow": "Snow lies on the roof, and on the visitor of the small hours to the afternoon until he is indoors. The weather here is the show's own.",
+        "fog": "In fog the window is lit, and until the afternoon the visitor glows. The weather here is the show's own.",
+        "freezing": "In freezing weather the visitor's breath shows outdoors, from the small hours to the afternoon. The weather here is the show's own.",
+        "hot": "When it is hot the door stands ajar, and until the afternoon the visitor wears dark glasses outdoors. The weather here is the show's own."
+      }
+    },
+    {
+      "match": { "part": "day", "day": 2 },
+      "title": "2 January",
+      "phases": { "all": "quiet" },
+      "weather": {
+        "rain": "In rain the neighbour who comes by in the morning or afternoon carries an umbrella. The weather here is the show's own.",
+        "storm": "In a storm the window is lit, the chimney smoke leans and the neighbour of the morning or afternoon hurries under an umbrella. The weather here is the show's own.",
+        "snow": "Snow lies on the roof, and in the morning or afternoon on the neighbour who comes by. The weather here is the show's own.",
+        "fog": "In fog the window is lit, and the neighbour of the morning or afternoon glows. The weather here is the show's own.",
+        "freezing": "In freezing weather she rubs her hands, and the neighbour's breath shows in the morning or afternoon. The weather here is the show's own.",
+        "hot": "When it is hot the door stands ajar, and the neighbour of the morning or afternoon wears dark glasses. The weather here is the show's own."
+      }
+    }
+  ],
+  "scenes": {
+    "wait": "On a card stands a house cut open, with its hearth and someone at home. The house is quiet: now and then she nods, and at dawn she stands a broom by the door. The cut-open house and these quiet moments are the show's own.",
+    "sweep": "She takes the broom and sweeps from the door across the floor. Cleaning the house before the bells clears out the old year, so that the new one starts clean. Once it is done she waits.",
+    "ashes": "She takes the cold ash out of the hearth, sets the bucket out on the step and lays a new fire. Taking the ashes out is part of cleaning the house before the bells. Once it is done she waits.",
+    "fire": "She lights the new fire, which glows steadily, and warms her hands a little way off. That it is lit at dusk is the show's own. Once it is done she waits.",
+    "ring": "Five people come in, join hands in a ring and sing, cross their arms over their chests and all move in to the middle. At midnight people join hands to sing Auld Lang Syne, crossing arms for the last verse. The notes are the show's way of drawing song.",
+    "foot": "A dark-haired man knocks, steps over the threshold and hands over a lump of coal, shortbread, black bun (a dark fruit cake) and a bottle of whisky; the coal goes on the fire. This is first-footing: the first visitor of the new year, by tradition a dark-haired man, is thought to bring the household luck. An old belief read the wind's direction at New Year as a forecast.",
+    "pie": "The gifts are on the table, a steak pie joins them and the visitor stays as a guest. One source says some Scottish families eat steak pie on New Year's Day. The guest staying for it is the show's own.",
+    "quiet": "A quiet second day, the show's own: the gifts are still on the table and the fire burns. By day a neighbour comes to the door and waves, at dusk a piece of coal goes on the fire, and in the evening the guest stands by the table."
+  },
+  "weather": {
+    "storm": "In a storm the window is lit and the chimney smoke leans with the wind. The weather here is the show's own.",
+    "snow": "Snow lies on the roof of the house. The weather here is the show's own.",
+    "fog": "In fog the window of the house is lit. The weather here is the show's own.",
+    "warm": "When it is warm the door stands ajar. The weather here is the show's own.",
+    "hot": "When it is hot the door stands ajar. The weather here is the show's own."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Hogmanay", "url": "https://en.wikipedia.org/wiki/Hogmanay" },
+    { "publisher": "Historic UK", "title": "The History of Hogmanay", "url": "https://historic-uk.com/HistoryUK/HistoryofScotland/The-History-of-Hogmanay" },
+    { "publisher": "Scotland.org", "title": "Hogmanay", "url": "https://www.scotland.org/events/hogmanay" },
+    { "publisher": "Scotland.org", "title": "Ten facts you might not know about Hogmanay", "url": "https://www.scotland.org/inspiration/hogmanay-top-facts" },
+    { "publisher": "National Trust for Scotland", "title": "Hogmanay in the Highlands", "url": "https://www.nts.org.uk/stories/hogmanay-in-the-highlands" },
+    { "publisher": "GOV.UK", "title": "UK bank holidays", "url": "https://www.gov.uk/bank-holidays" }
+  ]
+}

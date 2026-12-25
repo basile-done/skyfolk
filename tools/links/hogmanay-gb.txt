@@ -1,0 +1,16 @@
+31 Dec, small hours: the host at home, dust and old ash | hogmanay-gb:day:0,clear-night,night,rising:1,cold,3
+31 Dec, dawn: the host stands the broom by the door | hogmanay-gb:day:0,sunny,dawn,cold,2
+31 Dec, morning: sweeping the floor | hogmanay-gb:day:0,sunny,morning,cool,6
+31 Dec, afternoon: the ash carried out, a new fire laid | hogmanay-gb:day:0,cloudy,afternoon,cool,7
+31 Dec, dusk: the new fire is lit | hogmanay-gb:day:0,partlycloudy,dusk,cold,5
+31 Dec, evening: the ring of joined hands | hogmanay-gb:day:0,clear-night,night,rising:0,cold,3
+1 Jan, small hours: the dark-haired visitor with the gifts | hogmanay-gb:day:1,clear-night,night,rising:1,cold,2
+1 Jan, morning: the visit at the door | hogmanay-gb:day:1,sunny,morning,cool,4
+1 Jan, dusk: the pie comes to the table | hogmanay-gb:day:1,partlycloudy,dusk,cold,3
+1 Jan, evening: the guest by the table | hogmanay-gb:day:1,clear-night,night,rising:0,cold,1
+2 Jan, afternoon: a neighbour waves | hogmanay-gb:day:2,sunny,afternoon,cool,6
+2 Jan, dusk: a piece of coal on the fire | hogmanay-gb:day:2,cloudy,dusk,cool,5
+Rain: the visitor under an umbrella | hogmanay-gb:day:1,rainy,morning,cool,7
+Snow: snow on the roof and the visitor | hogmanay-gb:day:1,snowy,morning,freezing,-3
+Heat: the door ajar, dark glasses | hogmanay-gb:day:1,sunny,afternoon,hot,33
+Windy: the chimney smoke leans | hogmanay-gb:day:1,windy,morning,cool,6
