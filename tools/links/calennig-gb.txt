@@ -1,0 +1,10 @@
+1 Jan, dawn: out of their own door with the calennig, a wave, and off; the window and the lamp lit | calennig-gb:day:0,sunny,dawn,cool,6
+1 Jan, morning: the song at a door, the gift from hand to hand | calennig-gb:day:0,sunny,morning,cool,7
+1 Jan, morning, cloudy | calennig-gb:day:0,cloudy,morning,mild,9
+Rain: umbrellas, a shorter song | calennig-gb:day:0,rainy,morning,cool,6
+Snow: snow on the roof and the woollen hats | calennig-gb:day:0,snowy,morning,freezing,-3
+Wind: the sprig stirs | calennig-gb:day:0,windy,morning,cool,6
+Fog at dawn: the window and the lamp lit | calennig-gb:day:0,fog,dawn,cold,3
+Storm: a quick step | calennig-gb:day:0,lightning-rainy,morning,cool,9
+Freezing: breath shows | calennig-gb:day:0,sunny,morning,freezing,-7
+Heat: the same story, a bead of sweat | calennig-gb:day:0,sunny,morning,hot,31
