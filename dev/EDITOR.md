@@ -218,7 +218,7 @@ warning opens it again. The controls inside are as before.
   dropdown of the calendars not followed yet (typing a name finds it),
   drawn as a dashed pill under the rows, in the core's `CALENDAR_ORDER`
   (the Netherlands, Germany, the United States, Romania, France,
-  Portugal, Serbia; the list's Calendar filter too; the README's calendar
+  Portugal, Serbia, the United Kingdom; the list's Calendar filter too; the README's calendar
   table and show lists follow it, `facts.test.mjs`). "Show in list" is
   gone.
 - **Holidays** (`shows.holidays`): one list of every holiday of every

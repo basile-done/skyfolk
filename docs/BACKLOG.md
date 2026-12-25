@@ -71,7 +71,9 @@ Built on `test/portugal` (`DECISIONS.md`, "The Portugal calendar"): 16 shows, si
 
 ## United Kingdom calendar
 
-Prepared (`DECISIONS.md`, "The United Kingdom calendar"): the calendar and its date rules are in the core, and nobody sees the calendar until its first show. Which holidays become shows is the maintainer's choice. With the first show, in the same commit: its row in the `README.md` calendar table and its list under "The shows", the count and names of the calendars in the README (its limits and its list of `shows: cultures:` values) and at the top of this file, and the calendar lists in `tests/unit/editor.test.mjs` and, under `tests/browser/`, `uncovered-calendar`, `calendar-files` and `show-files.test.mjs`. Open for the maintainer: the calendar's place in the order people are offered them (last for now).
+Built for 0.3.4 (`DECISIONS.md`, "The United Kingdom calendar"): the calendar opens with 14 shows. Four national: Pancake Day (`pancake-day-gb`), Easter (`easter-gb`, with its two lead-up days, Good Friday and the Saturday), Stir-up Sunday (`stir-up-sunday-gb`) and Christmas (`christmas-gb`, 24 to 26 December). Ten regional: Calennig (`calennig-gb`, Wales), Hogmanay (`hogmanay-gb`, Scotland), Wassailing (`wassail-gb`, Somerset and Devon), Up Helly Aa (`up-helly-aa-gb`, Scotland), May Day (`may-day-gb`, England), 'Obby 'Oss (`obby-oss-gb`, Cornwall), Notting Hill Carnival (`notting-hill-carnival-gb`, London), Braemar Gathering (`braemar-gathering-gb`, Scotland), the Abbots Bromley Horn Dance (`horn-dance-gb`, Staffordshire) and Halloween (`halloween-gb`, Scotland). The README's table and lists, the calendar lists of the tests and the calendar file (`skyfolk-calendar-uk.js`) came with them. Each was built from published sources; no community reader has checked any of them (`DECISIONS.md`, "Shows without a community reader"). What is left:
+
+- **Open for the maintainer:** the calendar's place in the order people are offered them (last for now).
 
 ## Features
 

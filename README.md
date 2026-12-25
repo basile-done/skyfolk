@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 165 small pixel-art shows
+- **Holidays come to life.** Around holidays, 179 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. There is also a snowman for snowy days, and fireflies for clear,
@@ -31,6 +31,7 @@ here? Go to the [Quick start](#quick-start).
 | France (`france`) | 8 | 0 |
 | Portugal (`portugal`) | 21 | 12 |
 | Serbia (`serbia`) | 11 | 2 |
+| United Kingdom (`uk`) | 14 | 10 |
 
 <details>
 <summary>How the table counts</summary>
@@ -425,7 +426,7 @@ All options:
 | `phase_strength` | `100` | Strength of the dawn and dusk tint, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { phase_strength: 2 }`. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C, whole degrees from −60 to 60; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `shows` | the whole calendar of the home's country (Home Assistant's Settings → System → General) when Skyfolk has one, else none; every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ halloween-us: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. Without `cultures`, a card with `holidays` or `everyday` entries (or the old `seasons:`) follows `romania`, 0.3.0's default. The visual editor writes this, and writes `cultures` down on every change it makes: the calendars in force, on a card without them the home's calendar (or `[]` when Skyfolk has none or no country is set). Only a new card from the card picker and "Reset all" leave `cultures` out, so the card follows its home. |
+| `shows` | the whole calendar of the home's country (Home Assistant's Settings → System → General) when Skyfolk has one, else none; every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `uk`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ halloween-us: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. Without `cultures`, a card with `holidays` or `everyday` entries (or the old `seasons:`) follows `romania`, 0.3.0's default. The visual editor writes this, and writes `cultures` down on every change it makes: the calendars in force, on a card without them the home's calendar (or `[]` when Skyfolk has none or no country is set). Only a new card from the card picker and "Reset all" leave `cultures` out, so the card follows its home. |
 | `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
 | `breaks` | `false` | `false`: the shows play without a pause. `true`: a show plays for `play_minutes`, then rests for `break_minutes`. |
 | `play_minutes` | `1` | With breaks: minutes a show keeps playing in one go, a whole number from 1 to 99. |
@@ -701,6 +702,30 @@ ones when you save.
 
 </details>
 
+**United Kingdom** (`uk`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `calennig-gb` | Calennig (Wales): three children carry an apple on three sticks, studded with hazelnuts and topped with a green sprig, from door to door and sing for a gift | 1 Jan, at dawn and in the morning |
+| `wassail-gb` | Wassailing (Somerset and Devon): villagers sing to the biggest apple tree of the orchard, bang pots and pans and hang toast in its branches | 17 Jan, at dusk and at night only |
+| `up-helly-aa-gb` | Up Helly Aa (Scotland): the squad in Viking dress marches its longship to the painted Bill and cheers it, a column of torches follows it after dark, and the torches are thrown into it | The last Tuesday of January |
+| `pancake-day-gb` | Pancake Day: a batter whisked, a pancake tossed and caught, the church bell, runners racing with frying pans, a long rope skipped on a seafront road | Shrove Tuesday (Western Easter − 47) |
+| `easter-gb` | Easter: hot cross buns on Good Friday, eggs wrapped in onion skins on the Saturday, chocolate eggs on the Sunday and eggs rolled down a grassy slope on the Monday | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `may-day-gb` | May Day (England): a college choir sings from an Oxford tower at dawn, the May Queen is crowned and children dance round the maypole until its ribbons plait | 1 May |
+| `obby-oss-gb` | 'Obby 'Oss (Cornwall): the black hobby horse dances through Padstow behind its Teaser, sinks to the ground and springs up again, followers in white with accordions | 1 May (the 2nd when the 1st is a Sunday) |
+| `notting-hill-carnival-gb` | Notting Hill Carnival (London): steel pans rolling on their racks, children in feathered headpieces on the Sunday, a mas band on the Monday | The last Monday of August and the Sunday before |
+| `braemar-gathering-gb` | Braemar Gathering (Scotland): pipers and a drummer march, the caber tossed, a dancer to a piper, runners on the hill | The first Saturday of September, morning and afternoon |
+| `horn-dance-gb` | Abbots Bromley Horn Dance (Staffordshire): six dancers fetch the old reindeer horns from the church, dance in two lines to a melodeon and carry them back | Wakes Monday (the Monday on or after 6 September) |
+| `halloween-gb` | Halloween (Scotland): a turnip lantern carved, dookin' for apples in a basin, guisers who sing or juggle at a door before they are given sweets | 31 Oct |
+| `stir-up-sunday-gb` | Stir-up Sunday: the family stirs the Christmas pudding in turns and makes a wish, then it steams and is set on a shelf until Christmas | The last Sunday before Advent |
+| `christmas-gb` | Christmas: a stocking hung by the fireplace and filled by Father Christmas, crackers and paper crowns at dinner, the pudding carried in with its blue flame, a walk on Boxing Day | 24–26 Dec (days 25–26 Dec) |
+| `hogmanay-gb` | Hogmanay (Scotland): the house swept and a new fire laid before the bells, hands joined in a ring at midnight, a dark-haired first-footer with coal, shortbread and black bun | 31 Dec – 2 Jan |
+
+</details>
+
 **Everyday shows:**
 
 <details>
@@ -809,8 +834,8 @@ clicks nothing and calls no Home Assistant API. Details in
 - **Dates follow the browser's clock:** a dashboard viewed from a time zone
   far from the home's may show the neighbouring date's show for a few hours
   around the change of date.
-- **Seven calendars** so far (the Netherlands, Germany, the United States,
-  Romania, France, Portugal, Serbia). A card that names no calendars (no
+- **Eight calendars** so far (the Netherlands, Germany, the United States,
+  Romania, France, Portugal, Serbia, the United Kingdom). A card that names no calendars (no
   `shows: cultures:`, as a card added from the card picker) follows the
   calendar of the home's country (Settings, System, General) when Skyfolk
   has one, or none otherwise (none either when no country is set); pick
@@ -876,7 +901,7 @@ and, in step 1, the resource list.
 - Every setting goes on the `custom:skyfolk-card` entry. The today card
   takes no options and reads the Skyfolk card on the same view.
 - Calendars for `shows: cultures:` are `romania`, `france`, `germany`,
-  `netherlands`, `portugal`, `serbia`, `usa`, or one half of one, such as
+  `netherlands`, `portugal`, `serbia`, `uk`, `usa`, or one half of one, such as
   `romania/national` or `romania/regional`. Without `shows: cultures:` the
   card follows the calendar of the home's country (Home Assistant's
   Settings → System → General) when Skyfolk has one, else none (none
