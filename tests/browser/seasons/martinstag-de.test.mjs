@@ -236,8 +236,9 @@ describe("Martinstag", () => {
 
   h.test("a storm: the walk ends at a front door, with no bonfire", async (p) => {
     await install(p);
-    await until(p, () => !!__box("door"), null, 15000);
-    await until(p, () => __seen("martin").length === 1, null, 30000);
+    // the walk that ends at the door: one whose route there holds the line
+    // (else it walks through and stops along the way, and the next walk tries again)
+    await until(p, () => { const m = __seen("martin")[0]; return !!(m && m.dataset.mtEnd === "door" && __box("door")); }, null, 60000);
     assert.equal(await p.evaluate(() => T.decor("bonfire").length + T.decor("traveller").length), 0, "no fire, no man by it");
     // the door opens and the bread men come from the doorway into the children's hands
     await until(p, () => { const b = __box("door"); return b && b.querySelector(".mt-open"); }, null, 40000);
