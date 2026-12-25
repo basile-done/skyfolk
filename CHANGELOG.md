@@ -70,15 +70,60 @@ card that names no calendars follows it in a British home):
   six dancers with the old reindeer horns) and **Halloween** (Scotland;
   31 October: a turnip lantern, dookin' for apples, guisers at the door).
 
+Twenty-three more holidays for the France calendar, twenty-two shows of
+their own and one entry that plays an existing show:
+
+- Nationwide: **Épiphanie** (the first Sunday after 1 January: the kings'
+  cake shared, a galette or the south's ring of brioche, the fève and the
+  day's king or queen), **Les saints de glace** (11 to 13 May: the Dutch
+  IJsheiligen show, a gardener waiting for the last frost), **La
+  Saint-Médard** (8 June: the sky watched for forty days of rain, unless
+  Saint Barnabé cuts it short), **Feux de la Saint-Jean** (23 and 24 June:
+  the bonfire at nightfall, the ring dance and the leap, herbs picked in
+  the dew), **La Toussaint** (1 and 2 November: chrysanthemums and
+  candles at the graves) and **Sainte-Catherine** (25 November: the
+  catherinette's yellow and green hat, a tree planted).
+- Regional: **Carnaval de Guyane** (Guyane; Dimanche gras to Ash
+  Wednesday: the masked Touloulou at the ball, King Vaval's farewell),
+  **Le carnaval de Martinique** (Martinique; Dimanche gras to Ash
+  Wednesday: Vaval the carnival king, pyjama parades, red on Tuesday,
+  black and white on Ash Wednesday), **Carnaval de Dunkerque**
+  (Hauts-de-France; the Trois Joyeuses: the bandes behind the drum major,
+  herrings thrown from the town hall, the rigodon), **Le Schieweschlawe**
+  (Alsace; the Sunday after Shrove Tuesday: glowing beech discs struck
+  over the valley), **La Mi-Carême** (Guadeloupe; mid-Lent Thursday:
+  groups in red and black with drums), **L'omelette géante de
+  Bessières** (Occitanie; Easter Monday: the giant omelette shared in the
+  square), **22 mé** (Martinique; 22 May: the drums of the early morning,
+  the march, the torches), **Flama del Canigó** (Occitanie; 23 and 24
+  June: the flame carried up the Canigou and down in relays to the
+  bonfires), **Fêtes de Gayant** (Hauts-de-France; from the Sunday after
+  5 July: Douai's wicker giants out for three days), **Braderie de
+  Lille** (Hauts-de-France; the first weekend of September: the stalls,
+  mussels and chips, the heaps of shells), **La Saint-Martin**
+  (Hauts-de-France; 10 November: beet lanterns and the folards),
+  **Matari'i i ni'a** (Polynésie française; 20 November: flowered floats
+  and the Pleiades rising at sunset), **Saint-Nicolas** (Grand Est and
+  Hauts-de-France; 6 December: a carrot for the donkey, gingerbread and
+  an orange in the morning; #82), **Le 8 décembre** (Auvergne-Rhône-Alpes;
+  Lyon's lumignons on the window ledges at nightfall), **Fèt Kaf** (La
+  Réunion; 20 December: the parade and the kabar), **Olentzero**
+  (Nouvelle-Aquitaine; 24 December: the charcoal burner's straw figure
+  carried from door to door) and **Noël en Provence**
+  (Provence-Alpes-Côte d'Azur; 24 and 25 December: Saint Barbara's wheat,
+  the santons, the big supper and the thirteen desserts).
+
 - **Fixed: the "what's on today" window can be scrolled and closed with a
   pointer alone,** as on a television whose app turns the remote into a
   mouse (#173).
 
-- Manual install: thirty-two new show files and their about files
+- Manual install: fifty-four new show files and their about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each, eighteen
-  for the United States and fourteen for the United Kingdom), and the new
-  calendar file `skyfolk-calendar-uk.js`. Copy every `.js` file of the
-  release, as always.
+  for the United States, fourteen for the United Kingdom and twenty-two
+  for France), the about file of Les saints de glace
+  (`skyfolk-about-saints-de-glace-fr.js`), and the new calendar file
+  `skyfolk-calendar-uk.js`. Copy every `.js` file of the release, as
+  always.
 
 ## 0.3.3
 

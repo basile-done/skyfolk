@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 179 small pixel-art shows
+- **Holidays come to life.** Around holidays, 201 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. There is also a snowman for snowy days, and fireflies for clear,
@@ -28,7 +28,7 @@ here? Go to the [Quick start](#quick-start).
 | Germany (`germany`) | 36 | 23 |
 | United States (`usa`) | 48 | 34 |
 | Romania (`romania`) | 26 | 8 |
-| France (`france`) | 8 | 0 |
+| France (`france`) | 31 | 17 |
 | Portugal (`portugal`) | 21 | 12 |
 | Serbia (`serbia`) | 11 | 2 |
 | United Kingdom (`uk`) | 14 | 10 |
@@ -41,8 +41,9 @@ regional; "Regional shows" is how many of them are customs of one region
 or community (every one is listed under [The shows](#the-shows)). The
 lantern walk of Martinstag is in both the German and the Dutch calendar,
 and Serbia's Ramazanski bajram is listed twice, by the Novi Pazar and the
-Belgrade calendar, with one show. Any show of any calendar can be turned
-on, wherever you live. More calendars are planned.
+Belgrade calendar, with one show. France's Saints de glace plays the
+Dutch IJsheiligen show, as Germany's Eisheilige does. Any show of any
+calendar can be turned on, wherever you live. More calendars are planned.
 
 </details>
 
@@ -632,19 +633,42 @@ ones when you save.
 
 </details>
 
-**France** (`france`):
+**France** (`france`; the regional shows name their region):
 
 <details>
 <summary>Show the list</summary>
 
 | Id | Show | When |
 | --- | --- | --- |
+| `epiphanie-fr` | Épiphanie: the kings' cake baked and shared, a galette of puff pastry or the south's ring of brioche, and whoever finds the fève is king or queen for the day | The first Sunday after 1 January |
 | `chandeleur-fr` | La Chandeleur: crêpes tossed with a coin in hand, candles on the cards, the crib's santons wrapped and packed away, and the real sky read for winter's end | 2 Feb |
+| `touloulou-fr` | Carnaval de Guyane (Guyane): the Touloulou, masked and covered from head to toe, asks the men to dance at the Saturday night ball, parades in the streets, King Vaval's farewell | Dimanche gras to Ash Wednesday (Western Easter − 49 to − 46), with the two days before |
+| `vaval-fr` | Le carnaval de Martinique (Martinique): Vaval, the giant carnival king, presented on Sunday, pyjama parades before sunrise and burlesque weddings on Monday, everyone in red on Tuesday, black and white on Ash Wednesday, and the vidés dancing behind a band | Dimanche gras to Ash Wednesday (Western Easter − 49 to − 46) |
+| `carnaval-de-dunkerque-fr` | Carnaval de Dunkerque (Hauts-de-France): carnavaleux walking arm in arm behind a drum major, fifes and drums, smoked herrings thrown from the town hall, the rigodon round the musicians | The Trois Joyeuses, Sunday to Shrove Tuesday (Western Easter − 49 to − 47), with the day before |
+| `schieweschlawe-fr` | Le Schieweschlawe (Alsace): a bonfire in a clearing above Offwiller, beech discs heated in its embers and struck off a sloping stone so that they fly glowing over the valley | The Sunday after Shrove Tuesday (Western Easter − 42), at dusk and at night |
+| `mi-careme-fr` | La Mi-Carême (Guadeloupe): carnival back for one day in the middle of Lent, groups in red and black parading through the town with drums | The Thursday of the third week of Lent (Western Easter − 24), in the afternoon and at dusk |
 | `paques-fr` | Pâques: the bells grow small wings and fly from the belfry on Good Friday, fly back ringing on Easter morning and drop eggs over the gardens for the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `omelette-de-bessieres-fr` | L'omelette géante de Bessières (Occitanie): a giant omelette cooked over a fire in the square, in a pan four metres wide, and shared with everyone | Easter Monday (Western Easter + 1) |
 | `poisson-d-avril-fr` | Poisson d'avril: a child sticks paper fish on unsuspecting backs | 1 Apr |
 | `premier-mai-fr` | Le 1er mai: a street seller's lily of the valley, a sprig pinned on a lapel | 1 May |
+| `saints-de-glace-fr` | Les saints de glace: a gardener reads the thermometer each morning and covers the pots on a frosty night until the three Ice Saints have passed (the same show as the Dutch IJsheiligen) | 11–14 May (days 11–13 May) |
+| `vingt-deux-me-fr` | 22 mé (Martinique): the day the abolition of slavery is remembered, drummers gathering early in the morning, a memorial march, bèlè dancing and torchlit marches towards evening | 22 May |
+| `saint-medard-fr` | La Saint-Médard: people watch the sky for the saying's rain, forty days more if it rains, unless Saint Barnabé's fine day on the 11th cuts it short | 8–11 Jun (day 8 Jun) |
 | `fete-de-la-musique-fr` | Fête de la musique: musicians tune up at dawn, a band on a lit stage at night | 21 Jun |
+| `saint-jean-fr` | Feux de la Saint-Jean: the wood brought the day before, the bonfire lit at nightfall on the 23rd, a ring dance round it and the leap once it has burned low, herbs picked in the dew on the 24th | 22–24 Jun (days 23–24 Jun) |
+| `flamme-du-canigou-fr` | Flama del Canigó (Occitanie): the flame kept in Perpignan's Castillet carried up the Canigou, a fire lit there on wood from the villages, then carried down in relays to light the bonfires of the plain | 21–24 Jun (days 23–24 Jun) |
+| `gayant-fr` | Fêtes de Gayant (Hauts-de-France): Douai's wicker giants, Gayant, Marie Cagenon and their three children, walk and dance through the town, children are lifted to kiss Binbin, and on Tuesday night the crowd walks them home | The Sunday after 5 July to the Tuesday, with two days before and one after |
 | `quatorze-juillet-fr` | Le 14 juillet: the firemen's ball on the eve, the village band, a long table, a torchlit walk and slow soft fireworks | 13–14 Jul (day 14 Jul) |
+| `braderie-de-lille-fr` | Braderie de Lille (Hauts-de-France): stalls along the streets from Saturday morning, bargain hunters, mussels and chips, and the empty shells heaped outside the restaurants | The first Sunday of September and the Saturday before, with the Friday |
+| `toussaint-fr` | La Toussaint: families take pots of chrysanthemums to the graves and light candles there | 1–2 Nov |
+| `saint-martin-fr` | La Saint-Martin (Hauts-de-France): children carve lanterns from beets, walk the streets with them after dark and are given folards, the sweet buns | 9–10 Nov (day 10 Nov) |
+| `matarii-i-nia-fr` | Matari'i i ni'a (Polynésie française): a parade of flowered floats, and the Pleiades watched as they rise in the east at sunset, with dance and song | 20 Nov, from the afternoon |
+| `sainte-catherine-fr` | Sainte-Catherine: friends make a catherinette an extravagant yellow and green hat, which she wears all day, and gardeners plant a tree | 24–25 Nov (day 25 Nov) |
+| `saint-nicolas-fr` | Saint-Nicolas (Grand Est and Hauts-de-France): shoes set out on the eve with a carrot for the saint's donkey, gingerbread and an orange found in them in the morning | 5–6 Dec (day 6 Dec) |
+| `fete-des-lumieres-fr` | Le 8 décembre (Auvergne-Rhône-Alpes): lumignons, small candles in glasses, set along Lyon's window ledges at nightfall, and a walk through the lit city | 7–8 Dec (day 8 Dec, at dusk and at night) |
+| `fet-kaf-fr` | Fèt Kaf (La Réunion): the day the abolition of slavery is remembered, with a street parade and a kabar of song, percussion and dance | 20 Dec |
+| `olentzero-fr` | Olentzero (Nouvelle-Aquitaine): the charcoal burner's straw figure carried from house to house, children singing at each door for the Christmas meal | 23–24 Dec (day 24 Dec) |
+| `noel-provencal-fr` | Noël en Provence (Provence-Alpes-Côte d'Azur): Saint Barbara's wheat green in its saucers, the crib with its santons, the big supper on three white cloths and the thirteen desserts | 17–27 Dec (days 24–25 Dec) |
 | `noel-fr` | Noël: an Advent window a day, the long supper of the 24th ending with the bûche, shoes by the tree filled by Père Noël with his basket on his back | 22–26 Dec (days 24–25 Dec) |
 | `jour-de-l-an-fr` | Jour de l'An: mistletoe over the door, the long supper and the kiss at midnight, the postal worker's calendar and good wishes in the street | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
