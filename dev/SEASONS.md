@@ -594,9 +594,9 @@ Size: 2 to 7 KB for most shows; the build and the unit tests warn above
 
 An **entry** lists an existing show again in a calendar under its own name,
 date and parts: a holiday of its own that plays the show's code
-(docs/DECISIONS.md, "Entries"). Ivanjdan over Sânziene, Bogojavljenje over
-Boboteaza. It is two new files and nothing else, never an edit of the
-show's file:
+(docs/DECISIONS.md, "Entries"): Les saints de glace and Eisheilige over
+IJsheiligen, Ramazanski bajram's Belgrade calendar over its Novi Pazar show.
+It is two new files and nothing else, never an edit of the show's file:
 
 | File | What |
 | --- | --- |
@@ -607,22 +607,21 @@ show's file:
 
 ```json
 {
-  "id": "ivanjdan-rs",
-  "show": "sanziene-ro",
-  "name": "Ivanjdan",
-  "aka": ["Ивањдан"],
-  "cultures": ["serbia"],
+  "id": "saints-de-glace-fr",
+  "show": "ijsheiligen-nl",
+  "name": "Les saints de glace",
+  "aka": ["Saint Mamert", "Saint Pancrace", "Saint Servais"],
+  "cultures": ["france"],
   "region": "nationwide",
-  "date": ["fixed", 7, 7],
-  "parts": { "lead": 1, "after": 0 },
-  "since": "0.3.0",
-  "variant": "ivanjdan"
+  "date": ["fixed", 5, 11, 5, 13],
+  "parts": { "lead": 0, "after": 1 },
+  "since": "0.3.4"
 }
 ```
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `id` | yes | the file's name; its own name plus its country's code, as a show's (`ivanjdan-rs`); never a show's id or an old id of `SHOW_ALIASES` |
+| `id` | yes | the file's name; its own name plus its country's code, as a show's (`saints-de-glace-fr`); never a show's id or an old id of `SHOW_ALIASES` |
 | `show` | yes | the show whose code it plays: a holiday of `src/seasons/` (not an everyday show, not another entry) |
 | `name`, `aka`, `cultures`, `region`, `since` | `aka` no, the others yes | as a show's (above, "The season object"); the entry is chosen, tagged and found by these, not by its show's |
 | `date` | yes | its date rule as data, `[rule, ...arguments]`, the arguments of `DATE.<rule>`: `["fixed", 7, 7]`, `["orthodoxEaster", -7]`, `["islamic", 10, 1, 3, { … }]` |
