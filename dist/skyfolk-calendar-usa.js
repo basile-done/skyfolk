@@ -4,7 +4,7 @@ export const version = "0.3.2";
 export const calendar = "usa";
 export default [
   {"id":"april-fools-day-us","name":"April Fools' Day","date":["fixed",4,1,4,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.2"},
-  {"id":"arbor-day-us","name":"Arbor Day","date":["nthWeekday",4,5,-1,1,[-2,-7]],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.4"},
+  {"id":"arbor-day-us","name":"Arbor Day","date":["nthWeekday",4,5,-1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.4"},
   {"id":"bonfires-on-the-levee-us","name":"Bonfires on the Levee","date":["fixed",12,24,12,24],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Louisiana"],"since":"0.3.2"},
   {"id":"boys-day-us","name":"Boys' Day","date":["fixed",5,5,5,5],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Hawaii"],"since":"0.3.4"},
   {"id":"christmas-us","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
