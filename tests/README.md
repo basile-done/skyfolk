@@ -374,8 +374,8 @@ the shows the tables add, and prints a line when that estimate passes 25
 minutes (`WARN_MINUTES`), so growth shows early (then raise `CI_COUNT` and
 the matrix). `node tests/tools/shards.mjs` prints both plans' longest shard
 and total, and the fewest shards that stay within the limit. With 40
-shards the longest is estimated at ~31 minutes with this branch's 181 shows
-(~35 with the margin; the tables time no show this branch lacks), and ~13
+shards the longest is estimated at ~34 minutes with this branch's 203 shows
+(~38 with the margin; the tables time no show this branch lacks), and ~13
 in the local plan: the longest file alone.
 
 **Refreshing the timing tables.** After a local full run, `node
