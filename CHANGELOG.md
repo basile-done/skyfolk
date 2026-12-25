@@ -70,6 +70,10 @@ card that names no calendars follows it in a British home):
   six dancers with the old reindeer horns) and **Halloween** (Scotland;
   31 October: a turnip lantern, dookin' for apples, guisers at the door).
 
+- **Fixed: the "what's on today" window can be scrolled and closed with a
+  pointer alone,** as on a television whose app turns the remote into a
+  mouse (#173).
+
 - Manual install: thirty-two new show files and their about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each, eighteen
   for the United States and fourteen for the United Kingdom), and the new
