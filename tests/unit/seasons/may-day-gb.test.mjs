@@ -3,7 +3,7 @@
 // beside the maypole, and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card } from "../env.mjs";
+import { T, card, only } from "../env.mjs";
 
 const ID = "may-day-gb";
 const S = T.season(ID);
@@ -208,5 +208,49 @@ describe("the pictures", () => {
     const f = (s) => I.towerRows(I.TALL, s, 0, false).join("");
     assert.notEqual(f(0), f(1));
     assert.notEqual(f(3), f(5));
+  });
+});
+
+// docs/DECISIONS.md, "Overlap rule": two main days on one date take turns,
+// from a random start, then in a fixed order; no show wins by its id, its
+// kind or its region, and no holiday has a rule of its own ("Lead-up and
+// afterglow lengths are judged show by show"). So on a 1 May that is
+// 'Obby 'Oss's day too, May Day does not win: the two take turns.
+describe("May Day and 'Obby 'Oss on 1 May: they take turns", () => {
+  const OSS = T.season("obby-oss-gb"), both = [S, OSS];
+  const on = (n) => T.resolveAll(n, both).map((b) => `${b.id}:${b.part}`).join("+");
+  test("2027 to 2040: both main days on 1 May, window by window in turn; when 1 May is a Sunday the 'Oss moves to the 2nd and each plays alone", () => {
+    for (let y = 2027; y <= 2040; y++) {
+      const n = T.DAY.num(y, 5, 1);
+      if (T.DAY.weekday(n) === 0) {
+        assert.equal(on(n), "may-day-gb:day", `${y}: a Sunday, May Day alone`);
+        assert.equal(on(n + 1), "obby-oss-gb:day", `${y}: the 'Oss on Monday 2 May`);
+        continue;
+      }
+      assert.equal(on(n), "may-day-gb:day+obby-oss-gb:day", `${y}: both on 1 May`);
+      for (const first of ["may-day-gb", "obby-oss-gb"]) {
+        let turn = first;
+        const played = [];
+        for (let i = 0; i < 4; i++) { const b = T.resolveDate(n, both, turn); played.push(b.id); turn = T.CALENDAR.nextTurn(["may-day-gb", "obby-oss-gb"], b.id); }
+        const other = first === "may-day-gb" ? "obby-oss-gb" : "may-day-gb";
+        assert.deepEqual(played, [first, other, first, other], `${y}: from ${first}, neither left out`);
+      }
+    }
+  });
+  test("a page just opened on 1 May 2027 starts with either, at random; May Day has no lead", () => {
+    const at0 = T.TURN.at, rng0 = T.TURN.rng;
+    try {
+      const el = card({ ...only("may-day-gb", "obby-oss-gb"), preview: { date: "2027-05-01" } });
+      el._sc = { condition: "sunny", band: "mild", phase: "afternoon" };
+      const start = (r) => { T.TURN.at = null; T.TURN.rng = () => r; return T.seasonFor(el).id; };
+      assert.deepEqual([0, 0.49, 0.5, 0.99].map(start), ["may-day-gb", "may-day-gb", "obby-oss-gb", "obby-oss-gb"]);
+      for (const phase of ["night", "dawn", "morning", "afternoon", "dusk"]) {
+        el._sc = { condition: "sunny", band: "mild", phase };
+        assert.deepEqual(T.seasonFor(el).turns, ["may-day-gb", "obby-oss-gb"], `${phase}: both in the turn`);
+      }
+    } finally {
+      T.TURN.at = at0;
+      T.TURN.rng = rng0;
+    }
   });
 });
