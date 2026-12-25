@@ -249,8 +249,11 @@ function place(run, id, sp, f, avoid, must) {
 // dip: a short fade as the frame changes; none where a hand makes the change.
 const setThing = (run, id, f, dip = true) => propSet(run, run.xgD && run.xgD[id], { f }, dip);
 // The thing the scene plays at comes first; the other one only where a card is free.
+// A thing this scene has none of leaves (the window goes on from an earlier
+// part of the day: the table of the afternoon is gone at dusk).
 function scenery(run, ctx, p) {
-  const S = sprites(), tree = treeOn(run, XG_TREE), taken = tree ? [tree.data.el] : [], at = { tree };
+  const S = sprites(), tree = treeOn(run, XG_TREE), taken = tree ? [tree.data.el] : [], at = { tree }, D = run.xgD || {};
+  for (const id of ["table", "hearth"]) if (p[id] == null && propLive(D[id])) { DECOR.retire(D[id]); D[id] = null; }
   const main = AT_HEARTH.includes(p.scene) ? "hearth" : "table";
   for (const id of main === "hearth" ? ["hearth", "table"] : ["table", "hearth"]) {
     at[id] = p[id] == null ? null : place(run, id, S[id], p[id], taken, id === main);

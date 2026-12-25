@@ -59,6 +59,17 @@ describe("christmas-gb", () => {
     assert.ok(w.carried >= 40 && w.seen > 20 && !w.off && !w.umb, JSON.stringify(w));
   }, { mode: "window", cfg: cfg("lead", "rainy", "dusk"), timeout: 90000 });
 
+  h.test("24 Dec, a page left open from the afternoon to dusk: the afternoon's table leaves as the stocking is carried in, the fireplace stays", async (p) => {
+    await until(p, () => T.decor("table").length === 1 && T.decor("hearth").length === 1, null, 20000);
+    await p.evaluate(() => { window.__run = sfTest.SHOW.run; });
+    await p.evaluate(() => wb.setPreview({ condition: "cloudy", phase: "dusk" }));
+    // the next sequence is dusk's: the child carries the stocking in
+    await until(p, (s) => !!document.querySelector(s + ' img[data-look="prop"]'), actor("child"), 60000);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run === window.__run), true, "the same window");
+    await until(p, () => !T.decor("table").length, null, 5000);
+    assert.equal(await p.evaluate(() => T.decor("hearth").length), 1, "the fireplace stays");
+  }, { mode: "window", cfg: { ...cfg("lead", "cloudy", "afternoon"), breaks: true, play_minutes: 5 }, timeout: 120000 });
+
   h.test("25 Dec in the afternoon: both seated, a cracker between them parts, a crown on each head, the toy left on the cloth", async (p) => {
     await until(p, () => T.decor("table").length === 1, null, 15000);
     // the two halves meet in the middle before the pull
