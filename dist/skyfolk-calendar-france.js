@@ -1,6 +1,6 @@
-// Skyfolk 0.3.2, calendar file "france": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.
+// Skyfolk 0.3.3, calendar file "france": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when a card follows this calendar, or names a show it does not know yet, and when the visual editor opens (docs/DECISIONS.md, "Show files").
-export const version = "0.3.2";
+export const version = "0.3.3";
 export const calendar = "france";
 export default [
   {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
