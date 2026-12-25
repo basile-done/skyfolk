@@ -559,8 +559,9 @@ export function splitFacts(facts, cultures) {
 // with every season inside, and every calendar fact (no show or calendar
 // files; for dev/preview.html only);
 // aboutDir: the about files' folder (default src/about/; tests); entries:
-// more entry folders (tests), after src/entries/.
-export function buildFiles({ extra = [], dev = false, stamp, single = false, aboutDir = ABOUT_SRC, entries: entryDirs = [] } = {}) {
+// more entry folders (tests), after src/entries/; keepFact: which calendar
+// facts to build from (tests only: a build with a calendar no holiday names).
+export function buildFiles({ extra = [], dev = false, stamp, single = false, aboutDir = ABOUT_SRC, entries: entryDirs = [], keepFact = () => true } = {}) {
   if (dev && stamp == null) stamp = gitStamp();
   const seasons = seasonFiles(extra);
   const ids = new Set();
@@ -593,7 +594,7 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
   // names they use (core/85-loader.js).
   // (the shows' facts, then the entries', after them)
   const shown = seasonFacts(seasons), listed = entryFacts(entries, shown), core = coreNames(), helpers = helperNames(core), hfiles = helperFiles();
-  const facts = Object.defineProperty([...shown, ...listed], "aka", { value: { ...shown.aka, ...listed.aka } });
+  const facts = Object.defineProperty([...shown, ...listed].filter(keepFact), "aka", { value: { ...shown.aka, ...listed.aka } });
   const split = splitFacts(facts, sandbox().real.CULTURES);
   const words = [...core, ...Object.values(helpers).flat()];
   // (each file read once, not once a name: that was most of a build's time, and it grew with every show)
