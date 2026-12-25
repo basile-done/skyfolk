@@ -122,7 +122,11 @@ describe("Groningens Ontzet", () => {
       });
       assert.deepEqual(bad, []);
       // and by the test's own measure, not the show's: the words on the cards (not the
-      // hours along a chart's axis: the core weighs those as less than a camera's picture)
+      // hours along a chart's axis: the core weighs those as less than a camera's picture).
+      // With no blank spot anywhere it stands at the least bad place, and icons and controls
+      // count as fully as words there (DECISIONS, #81): a spot free of words is only a better
+      // one when it covers no more by the core's measure. Without that the card it takes
+      // turned on the fonts (at 390 px on Linux: 12 px of "Floor lamp" against a row of controls).
       const words = await p.evaluate(() => {
         const texts = [], walk = (n) => {
           if (n.id && /^skyfolk/.test(n.id)) return;
@@ -132,14 +136,15 @@ describe("Groningens Ontzet", () => {
         };
         walk(document.body);
         const over = (l, t, w, h) => texts.filter(([a, b, c, d]) => a < l + w - 2 && c > l + 2 && b < t + h - 3 && d > t + 3).map((x) => x[4]);
-        const D = sfTest.DECOR, extra = { "go-square": 4, "go-tower": 56, "go-fair": 40 }, room = { "go-square": 72 }, out = { texts: texts.length, bad: [] };
+        const D = sfTest.DECOR, K = sfTest.TOOLKIT, extra = { "go-square": 4, "go-tower": 56, "go-fair": 40 }, room = { "go-square": 72 }, out = { texts: texts.length, bad: [] };
         const own = D.list.filter((d) => extra[d.id] && d.boxes.size), on = (d) => [...d.boxes.values()][0].card.el;
         for (const d of own) {
           const b = [...d.boxes.values()][0], hit = over(b.x, b.y, b.w, b.h);
           if (!hit.length) continue;
+          const up = d.h - (d.sink != null ? d.sink : 3), here = K.inkCost(b.card, b.x, b.w, up);
           for (const c of D.cards) {
             if (c.width < d.w + extra[d.id] || (c.room != null && c.room < (room[d.id] || d.h - 2)) || own.some((e) => e !== d && on(e) === c.el)) continue;
-            for (let x = c.l + 6; x + d.w <= c.r - 6; x += 6) if (!over(x, c.top - d.h + 2, d.w, d.h).length) { out.bad.push(`${d.id} covers ${hit}, though nothing is written at ${Math.round(x)},${Math.round(c.top)}`); break; }
+            for (let x = c.l + 6; x + d.w <= c.r - 6; x += 6) if (!over(x, c.top - up, d.w, d.h).length && K.inkCost(c, x, d.w, up) <= here + 1) { out.bad.push(`${d.id} covers ${hit}, though nothing is written at ${Math.round(x)},${Math.round(c.top)} (the core's cost: ${Math.round(here)} there, ${Math.round(K.inkCost(c, x, d.w, up))} here)`); break; }
           }
         }
         return out;
