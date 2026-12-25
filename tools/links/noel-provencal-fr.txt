@@ -1,0 +1,20 @@
+17 December, morning: the wheat at its first step, the child at the crib with the first santon | noel-provencal-fr:lead:0,sunny,morning,mild,10
+18 December: the second step, two santons | noel-provencal-fr:lead:1,sunny,morning,cool,8
+19 December: the third step, three santons | noel-provencal-fr:lead:2,cloudy,morning,cool,8
+20 December, windy: the fourth step, four santons; the cypress bent | noel-provencal-fr:lead:3,windy,afternoon,cool,9
+21 December, rain on the pane: the fifth step, five santons | noel-provencal-fr:lead:4,rainy,afternoon,cool,7
+22 December, fog: the sixth step, six santons | noel-provencal-fr:lead:5,fog,morning,cold,3
+23 December: the wheat thick and green, seven santons | noel-provencal-fr:lead:6,sunny,afternoon,cool,9
+23 December, small hours, snow: the grandmother looks in | noel-provencal-fr:lead:6,snowy,night,rising,freezing,-2
+24 December, morning: the angel hung, the cloths taken from the cupboard | noel-provencal-fr:day:0,sunny,morning,cool,8
+24 December, dusk: the three cloths spread, the wheat and candles set on them | noel-provencal-fr:day:0,cloudy,dusk,cool,7
+24 December, evening: the thirteen desserts, the manger empty | noel-provencal-fr:day:0,clear-night,night,cold,4
+24 December, evening, mistral: cloaks and ribbons on the shepherds' walk | noel-provencal-fr:day:0,windy,night,cold,3
+24 December, evening, rain: umbrellas for the shepherd and over the lamb | noel-provencal-fr:day:0,rainy,night,cool,6
+24 December, evening, snow | noel-provencal-fr:day:0,snowy,night,freezing,-3
+25 December, small hours: the figure in the manger, the table | noel-provencal-fr:day:1,clear-night,night,rising,cold,1
+25 December by day: the wheat among the dishes | noel-provencal-fr:day:1,sunny,afternoon,cool,9
+26 December: eight dishes | noel-provencal-fr:after:0,sunny,morning,cool,6
+27 December, hot: four dishes | noel-provencal-fr:after:1,sunny,afternoon,hot,31
+27 December, dusk: candles lit, four dishes | noel-provencal-fr:after:1,partlycloudy,dusk,cool,7
+24 December, evening, storm: the shepherds hurry, cloaks and ribbons blown back | noel-provencal-fr:day:0,lightning-rainy,night,cool,6
