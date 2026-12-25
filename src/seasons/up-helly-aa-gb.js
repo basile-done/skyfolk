@@ -495,12 +495,6 @@ function galley(X, name, key, snowKey) {
   a.el.style.opacity = "0";
   return a;
 }
-const appear = async (C, a, x, y, d, f = 6, ms = 500) => {
-  C.place(a, x, y, d);
-  C.pose(a, f, d);
-  a.el.style.opacity = "1";
-  return C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], ms);
-};
 const vanish = async (C, a, ms = 500) => {
   const ok = await C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], ms);
   if (ok) a.el.style.opacity = "0";
@@ -516,7 +510,7 @@ async function column(X, C, L, members, d, fixed) {
   const at = columnDelays(members, d, speed);
   const done = await Promise.all(members.map(async (m, i) => {
     if (!(await C.wait(at[i]))) return false;
-    if ((await appear(C, m.a, m.entry, L.y, d, 0, 400)) && m.seen) m.seen();
+    if ((await routeStepIn({ C }, m.a, m.entry, d, 400, L.y, 0)) && m.seen) m.seen();
     if (!(await C.walk(m.a, fixed ? null : L, L.x1 - d * (m.half || 12)))) return false;
     return vanish(C, m.a, 400);
   }));
@@ -527,7 +521,7 @@ async function watch(X, C, L, ms, kinds = ["local", "kid1"]) {
   if (!L) return true;
   const mid = (L.x0 + L.x1) / 2, d = L.x1 > L.x0 ? 1 : -1;
   const M = kinds.map((k) => person(X, k, "onlooker", { onlooker: true }));
-  await Promise.all(M.map((a, i) => appear(C, a, mid + (i - 0.5) * 30, L.y, d, 6, 700)));
+  await Promise.all(M.map((a, i) => routeStepIn({ C }, a, mid + (i - 0.5) * 30, d, 700, L.y, 6)));
   if (!(await C.wait(ms * 0.5))) return false;
   M.forEach((a) => C.pose(a, 7, d));
   if (!(await C.wait(ms * 0.3))) return false;
@@ -688,7 +682,7 @@ const SCENES = {
     return cast(X, onStreet(cards, st), d, async (C, L, more, fixed) => {
       const a = person(X, "walker", "walker", { onlooker: true });
       if (fixed) a.speed = Math.max(a.speed, Math.abs(L.x1 - L.x0) / 18);
-      await appear(C, a, L.x0, L.y, d, 0, 600);
+      await routeStepIn({ C }, a, L.x0, d, 600, L.y, 0);
       if (box) {
         if (!(await C.walk(a, fixed ? null : L, by(d)))) return false;
         C.pose(a, 6, d);
@@ -730,7 +724,7 @@ const SCENES = {
       const inner = (d > 0 ? Math.max(0, L.x0) : Math.min(innerWidth, L.x0)) + d * 58, want = edge - d * (narrow ? 120 : 150);
       const boatX = d > 0 ? Math.max(inner, want) : Math.min(inner, want);
       const room = d * (boatX - inner) > 40;
-      if (room) await appear(C, boat, inner, L.y, d, 0, 600);
+      if (room) await routeStepIn({ C }, boat, inner, d, 600, L.y, 0);
       const kinds = ["squad", "squadShield", "squad"].slice(0, narrow ? 2 : 3);
       // no room between the galley's prow and the board: the squad stands
       // beyond the board and looks back at it
@@ -739,13 +733,13 @@ const SCENES = {
       const squad = kinds.map((k) => person(X, k, "squad", { face }));
       const walkTo = async (a, x, lag) => {
         if (!(await C.wait(lag))) return false;
-        await appear(C, a, L.x0 + d * 14, L.y, d, 0, 400);
+        await routeStepIn({ C }, a, L.x0 + d * 14, d, 400, L.y, 0);
         if (!(await C.walk(a, fixed ? null : L, x))) return false;
         C.pose(a, 6, face);
         return true;
       };
       const came = await Promise.all([
-        room ? C.walk(boat, fixed ? null : L, boatX) : appear(C, boat, boatX, L.y, d, 0),
+        room ? C.walk(boat, fixed ? null : L, boatX) : routeStepIn({ C }, boat, boatX, d, 500, L.y, 0),
         ...squad.map((a, i) => walkTo(a, behind ? far + d * (16 + (squad.length - 1 - i) * step) : edge - d * (14 + i * step), i * 500)),
       ]);
       if (!came.every(Boolean)) return false;
@@ -782,14 +776,14 @@ const SCENES = {
       const came = await Promise.all([
         ...squad.map(async (a, i) => {
           if (!(await C.wait(i * 500))) return false;
-          await appear(C, a, L.x0, L.y, d, 0, 400);
+          await routeStepIn({ C }, a, L.x0, d, 400, L.y, 0);
           if (!(await C.walk(a, fixed ? null : L, squadAt[i]))) return false;
           C.pose(a, 6, d);
           return true;
         }),
         ...kids.map(async (a, i) => {
           if (!(await C.wait(1500 + i * 400))) return false;
-          return appear(C, a, kidsAt[i], L.y, -d, 6, 800);
+          return routeStepIn({ C }, a, kidsAt[i], -d, 800, L.y, 6);
         }),
       ]);
       if (!came.every(Boolean)) return false;
@@ -837,7 +831,7 @@ const SCENES = {
       const chief = person(X, "chief", "jarl");
       const hull = C.actor(sp, "hull", { n: 1, dress: (el) => { if (X.P.snow || X.P.frost) X.run.wear(el, X.S.burnSnow, null, null, "snow"); } });
       hull.el.style.opacity = "0";
-      await Promise.all([appear(C, chief, cx - 24, top + 80, 1, 6, 800), appear(C, hull, cx, top + sp.h - 2, 1, 0, 800)]);
+      await Promise.all([routeStepIn({ C }, chief, cx - 24, 1, 800, top + 80, 6), routeStepIn({ C }, hull, cx, 1, 800, top + sp.h - 2, 0)]);
       if (!(await C.wait(1200))) return false;
       // a short hop down past the stern (behind the hull and past the prow,
       // when there is room on that side only), then to his place
@@ -852,7 +846,7 @@ const SCENES = {
       const M = plan.guizers.map((p) => ({ ...p, a: person(X, p.who, "guizer", { speed: 70, face: -p.side }) }));
       const came = await Promise.all(M.map(async (m, i) => {
         if (!(await C.wait(i * 250))) return false;
-        await appear(C, m.a, m.side < 0 ? lo : hi, L.y, -m.side, 0, 400);
+        await routeStepIn({ C }, m.a, m.side < 0 ? lo : hi, -m.side, 400, L.y, 0);
         if (!(await C.walk(m.a, L, m.x))) return false;
         C.pose(m.a, 6, -m.side);
         return true;
@@ -896,7 +890,7 @@ const SCENES = {
     return cast(X, { ...cards, main: cards.fire, walk: true }, d, async (C, L) => {
       const { plan } = at, M = plan.guizers.map((p) => ({ ...p, a: person(X, p.who, "guizer", { noTorch: true, face: -p.side }) }));
       if (plan.chief) M.push({ ...plan.chief, a: person(X, "chief", "jarl") });
-      await Promise.all(M.map((m) => appear(C, m.a, m.x, L.y, -m.side, 8, 900)));
+      await Promise.all(M.map((m) => routeStepIn({ C }, m.a, m.x, -m.side, 900, L.y, 8)));
       diaryMark(X.D, "blazes", (X.D.st.blazes || 0) + 1);
       const song = async () => {
         for (let i = 0; i < 12; i++) {
@@ -951,7 +945,7 @@ const SCENES = {
       const M = at.map((x, i) => ({ x, a: person(X, i ? "local" : "walker", "walker", { onlooker: true }) }));
       return (await Promise.all(M.map(async ({ a, x }, i) => {
         if (!(await C.wait(i * (near ? 1600 : 900)))) return false;
-        await appear(C, a, from, L.y, dir, 0, 600);
+        await routeStepIn({ C }, a, from, dir, 600, L.y, 0);
         if (!(await C.walk(a, fixed ? null : L, x))) return false;
         C.pose(a, 6, dir);
         if (!(await C.wait(beside.length ? 2600 : 200))) return false;
