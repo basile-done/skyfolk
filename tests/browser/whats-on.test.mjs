@@ -48,12 +48,83 @@ describe("the \"what's on today\" card", () => {
     assert.ok(got.about.some((x) => /^Moș Nicolae\. \S/.test(x)), "the show says what it is");
     assert.equal(got.dialog, true, "card-tied things hide while it is open (DIALOG)");
     assert.equal(got.modal, true);
-    await p.evaluate(() => window.today.shadowRoot.querySelector(".foot button").click());
+    await p.evaluate(() => window.today.shadowRoot.querySelector(".close").click());
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open && !window.sfTest.DIALOG.open);
     assert.deepEqual(p.reqs.filter((u) => !/skyfolk-today\.js\?v=test$/.test(u)).map((u) => new URL(u).pathname), ["/tests/.build/skyfolk-about-mos-nicolae-ro.js"], "no other request but the day's about file");
     assert.equal(await p.evaluate(() => !!window.today.shadowRoot.querySelector(".note")), false, "no closing note");
     assert.deepEqual(await p.evaluate(() => window.__S), [], "no storage");
   }, DAY6);
+
+  // A television app that turns the remote into a mouse: moves and clicks,
+  // no wheel, no keys, no touch.
+  for (const [name, o] of [["960 × 540 at 2 (a television)", { viewport: { width: 960, height: 540 }, scale: 2 }], ["390 × 700 (a phone)", { viewport: { width: 390, height: 700 } }]]) {
+    h.test(`a text longer than the screen, ${name}: read to its end and closed with pointer moves and clicks alone; the wheel and the keys still scroll it`, async (p) => {
+      await place(p);
+      // where a button of the dialog is on the screen, and whether a click there reaches it
+      const at = (sel) => p.evaluate((sel) => {
+        const b = window.today.shadowRoot.querySelector(sel), r = b && b.getBoundingClientRect();
+        if (!r || !r.width) return null;
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return { x, y, h: r.height, hit: b.contains(window.today.shadowRoot.elementFromPoint(x, y)), off: b.getAttribute("aria-disabled") === "true" };
+      }, sel);
+      const click = async (sel) => {
+        const b = await at(sel);
+        assert.ok(b && b.hit, `${sel} is on the screen and takes the click`);
+        await p.mouse.move(b.x, b.y);
+        await p.mouse.down();
+        await p.mouse.up();
+      };
+      const pos = () => p.evaluate(() => { const d = window.today.shadowRoot.querySelector("dialog"); return { top: Math.round(d.scrollTop), max: d.scrollHeight - d.clientHeight, page: d.clientHeight }; });
+      const open = async () => {
+        await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+        await until(p, () => window.today.shadowRoot.querySelector("dialog").open && !!window.today.shadowRoot.querySelector('.show[data-show="nicolinas-pt"] h4'));
+      };
+      await open();
+      const start = await pos();
+      assert.ok(start.max > 100, `the text is longer than the window (${JSON.stringify(start)})`);
+      assert.equal(start.top, 0, "it opens at the top");
+      assert.ok((await at(".close")).hit, "Close is in view at once");
+      await until(p, () => !!window.today.shadowRoot.querySelector(".down").offsetWidth);
+      assert.ok((await at(".up")).off && !(await at(".down")).off, "at the top only down is on");
+      let n = 0;
+      for (let was = start; was.top < was.max - 1; n++) {
+        assert.ok(n < 40, "the end is reached");
+        await click(".down");
+        await until(p, (t) => window.today.shadowRoot.querySelector("dialog").scrollTop > t, was.top);
+        const now = await pos();
+        assert.ok(now.top - was.top < now.page, "no line is skipped");
+        was = now;
+      }
+      await until(p, () => window.today.shadowRoot.querySelector(".down").getAttribute("aria-disabled") === "true");
+      assert.ok(await p.evaluate(() => {
+        const r = window.today.shadowRoot, src = r.querySelector(".src").getBoundingClientRect(), foot = r.querySelector(".foot").getBoundingClientRect();
+        return src.bottom <= foot.top + 1;
+      }), "the last line is clear of the buttons");
+      await click(".up");
+      await until(p, () => { const d = window.today.shadowRoot.querySelector("dialog"); return d.scrollTop < d.scrollHeight - d.clientHeight - 20; });
+      await click(".close");
+      await until(p, () => !window.today.shadowRoot.querySelector("dialog").open && !window.sfTest.DIALOG.open);
+      // opened again: from the top; the keys and the wheel as before
+      await open();
+      assert.equal((await pos()).top, 0, "opened again, it starts at the top");
+      await p.keyboard.press("PageDown");
+      // the key's own smooth scroll over (a wheel turned during it is lost), then the wheel
+      await until(p, () => { const t = window.today.shadowRoot.querySelector("dialog").scrollTop, same = t > 50 && t === window.__top; window.__top = t; return same; });
+      const c = await at(".close");
+      await p.mouse.move(c.x, c.y - 150);
+      await p.mouse.wheel(0, -2000);
+      await until(p, () => window.today.shadowRoot.querySelector("dialog").scrollTop === 0);
+    }, { ...NICOLINAS, ...o });
+  }
+
+  h.test("a text that fits has no scroll buttons, only Close", async (p) => {
+    await place(p);
+    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open && !!window.today.shadowRoot.querySelector(".body").textContent);
+    const r = await p.evaluate(() => { const r = window.today.shadowRoot, d = r.querySelector("dialog"); return { over: d.scrollHeight - d.clientHeight, w: [".up", ".down", ".close"].map((s) => r.querySelector(s).offsetWidth > 0) }; });
+    assert.ok(r.over <= 1, `it fits (${r.over})`);
+    assert.deepEqual(r.w, [false, false, true]);
+  }, { ...DAY6, cfg: { shows: { cultures: [] } }, viewport: { width: 1280, height: 1600 } });
 
   h.test("with reduced motion it renders and says that no shows play on this device; Escape closes it", async (p) => {
     await place(p);
