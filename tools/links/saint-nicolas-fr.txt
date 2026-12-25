@@ -1,0 +1,21 @@
+5 Dec, morning: the baker sets gingerbread in the window | saint-nicolas-fr:lead,sunny,morning,cool,10
+5 Dec, dusk: the child carries out shoes, milk, oats and carrot | saint-nicolas-fr:lead,cloudy,dusk,cool,10
+5 Dec, rainy dusk: the shoes set just inside, an umbrella | saint-nicolas-fr:lead,rainy,dusk,cool,10
+5 Dec, mild night: the donkey eats the carrot, the bishop behind, no ice, no prints | saint-nicolas-fr:lead,clear-night,night,rising:0,cool,12
+5 Dec, rainy night: shoes just inside, the donkey shakes itself | saint-nicolas-fr:lead,rainy,night,rising:0,cool,10
+6 Dec, snowy small hours: hoof prints behind the donkey to the door, a cap on the carrot | saint-nicolas-fr:day,snowy,night,rising,freezing,-5
+6 Dec, frosty small hours: ice on the milk, rime, breath | saint-nicolas-fr:day,clear-night,night,rising,freezing,-6
+6 Dec, windy small hours: a hand on the mitre, the lamp swings | saint-nicolas-fr:day,windy,night,rising,cool,10
+6 Dec, dawn: gingerbread bishop and orange where the carrot was | saint-nicolas-fr:day,cloudy,dawn,rising,cool,10
+6 Dec, snowy dawn: the night's hoof prints still there | saint-nicolas-fr:day,snowy,dawn,rising,freezing,-3
+6 Dec, morning: the find, then the brioche men | saint-nicolas-fr:day,sunny,morning,cool,10
+6 Dec, afternoon: St Nicholas gives a gingerbread and goes on his way | saint-nicolas-fr:day,sunny,afternoon,cool,10
+6 Dec, windy afternoon: a hand on the mitre | saint-nicolas-fr:day,windy,afternoon,cool,10
+6 Dec, snowy afternoon: the visit in snow | saint-nicolas-fr:day,snowy,afternoon,freezing,-4
+6 Dec, hot afternoon: the child in sunglasses | saint-nicolas-fr:day,sunny,afternoon,hot,31
+6 Dec, stormy afternoon: everyone walks faster, no umbrella for the bishop | saint-nicolas-fr:day,lightning-rainy,afternoon,cool,10
+6 Dec, dusk: shoes on the rack, peel, hoof prints | saint-nicolas-fr:day,cloudy,dusk,cool,10
+6 Dec, rainy dusk: the rack clear of the door, an umbrella | saint-nicolas-fr:day,rainy,dusk,cool,10
+6 Dec, foggy night: the lamp lit | saint-nicolas-fr:day,fog,night,rising:0,cool,8
+5 Dec, snowy morning: snow on the baker's awning | saint-nicolas-fr:lead,snowy,morning,freezing,-3
+5 Dec, foggy morning: the baker's window lit | saint-nicolas-fr:lead,fog,morning,cool,6
