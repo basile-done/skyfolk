@@ -172,7 +172,8 @@ DATE.lunarNewYear()              // the Chinese New Year (a table for 1990–210
                                  //   DATE.lunarNewYear(-1, 2): its eve and the day
 DATE.midAutumn()                 // the Mid-Autumn Festival, 15th day of the 8th Chinese month (the same: a table, then the browser)
 DATE.diwali()                    // Diwali's main night by the Indian almanacs' rule for New Delhi (a table for 1990–2100, then none);
-                                 //   both take (offset, days) like lunarNewYear
+                                 //   both take (offset, days) like lunarNewYear; DATE.diwali() declares the
+                                 //   years it covers (rule.years: [1990, 2100]), every other rule none
 DATE.islamic(10, 1, 3, { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"] })
                                  // 1 Shawwal, 3 days: the table's years as published (a year it leaves out
                                  //   inside its span has none), any other year the browser's Umm al-Qura calendar
@@ -353,7 +354,8 @@ From [DECISIONS.md, "Content rules"](../docs/DECISIONS.md#content-rules):
 
 From [DECISIONS.md, "Calendar"](../docs/DECISIONS.md#calendar):
 
-- **Reader gates of the US shows** (decided 11 December 2026): where a research entry asks a reader from the community a question before release, the show keeps the answer in one constant and ships with the entry's "if no answer" value until a reader answers: Sukkot's four kinds at breakfast and the return after rain (`FOUR_KINDS`, `COMES_BACK`), Purim's dusk on the fast day and the basket that comes back (`EVE_PHASES`, `BASKET_RETURN`), Passover's six-food plate (`PLATE_SIX`: five foods meanwhile), Rosh Hashanah's horn on the table (`SHOFAR`: not drawn meanwhile), St. Joseph's Day's knocking pageant (`PAGEANT`), Greek Easter's Good Friday bier (`BIER`), Guadalupe's framed image (`IMAGE`) and Labor Day Carnival's costume pins (`STUB_FLAG`).
+- **Reader gates of the US shows** (decided 11 December 2026): where a research entry asks a reader from the community a question, the show keeps the answer in one constant and ships with the entry's "if no answer" value, so that a reader's answer, when one comes, is a correction to that constant: Sukkot's four kinds at breakfast and the return after rain (`FOUR_KINDS`, `COMES_BACK`), Purim's dusk on the fast day and the basket that comes back (`EVE_PHASES`, `BASKET_RETURN`), Passover's six-food plate (`PLATE_SIX`: five foods meanwhile), Rosh Hashanah's horn on the table (`SHOFAR`: not drawn meanwhile), St. Joseph's Day's knocking pageant (`PAGEANT`), Greek Easter's Good Friday bier (`BIER`), Guadalupe's framed image (`IMAGE`) and Labor Day Carnival's costume pins (`STUB_FLAG`). Since 22 December 2026 no show waits for a reader, these included (see "Shows without a community reader" below).
+- **Shows without a community reader** (the maintainer, 22 December 2026). A holiday whose research asks for a reader from the community is not held back when none can be found. It is built from published sources, first of all the community's own; every detail no source gives is drawn in the plainer, respectful way or left out; and what stayed unconfirmed is noted for a later correction. A reader's answer, when one comes, is applied as a correction.
 
 From [DECISIONS.md, "Structure"](../docs/DECISIONS.md#structure):
 
@@ -484,11 +486,12 @@ From [SEASONS.md, "Step by step"](SEASONS.md#step-by-step):
 From [SEASONS.md, "The conformance suites (automatic)"](SEASONS.md#the-conformance-suites-automatic):
 
 - **unit** (`tests/unit/conformance.test.mjs`): shape and field types; the
-  date rule for 1950–2100; the resolver returns it on every main day in
-  2026–2035, alone or taking turns, and its window resolves to it, to a show
-  it takes turns with, or to a higher-ranked beat; shows that take turns are
-  never starved, in any phase of the day (`defineSeason` rejects a
-  `priority` field); each
+  date rule for 1950–2100, or for the years it declares (`rule.years`, which
+  must reach from this year to 2100 at least: `DATE.diwali`, 1990–2100);
+  the resolver returns it on every main day in 2026–2035, alone or taking
+  turns, and its window resolves to it, to a show it takes turns with, or
+  to a higher-ranked beat; shows that take turns are never starved, in any
+  phase of the day (`defineSeason` rejects a `priority` field); each
   `seasonal_preview` part; `seasons:` switches it off; sprite data (sizes,
   palette); the self-test descriptor; every function in your `internals`
   whose first parameter is `ctx` (`plan`, `weatherOf`, …) called for every

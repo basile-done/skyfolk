@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.3.4
+
+Eighteen more shows for the United States calendar (#86):
+
+- Nationwide: **Arbor Day** (the last Friday of April: schoolchildren
+  plant a sapling in turns, a seedling handed to a child, a young tree set
+  in by a doorstep at dusk), **Mother's Day** (the second Sunday of May: a
+  folded card and a single pink carnation, the family meal, a grown child
+  arriving with flowers), **Memorial Day** (the last Monday of May: the
+  flag at half-staff until noon, then raised to the top, small flags,
+  flowers and a poppy at the graves, a moment of quiet) and **Juneteenth** (19 June: a quiet visit to
+  the graves, the cookout and the red table, a reading at dusk).
+- Regional: **Patriots' Day** (Massachusetts and Maine; two lanterns in
+  the steeple on the eve, the town green before sunrise, a fife and drum
+  parade, runners passed cups of water), **St. Urho's Day** (Finnish
+  American communities; 16 March: purple and green, grasshoppers shouted
+  away from the grapes), **Pączki Day** (Polish American communities of
+  the Midwest; Shrove Tuesday: the queue at the bakery door from before
+  dawn), **New Year's pork and sauerkraut** (Pennsylvania; 1 January: a
+  pig roots forward, a hen scratches backward, the pot on the table),
+  **Mummers Parade** (Philadelphia; 1 January: a string band in feathered
+  suits), **Boys' Day** (Hawaiʻi; 5 May: carp windsocks on a bamboo pole,
+  a rice cake for each boy), **St. Lucia Day** (Swedish American
+  communities; 13 December: the crown of candles in the dark morning,
+  saffron buns), **Epiphany in Tarpon Springs** (Florida; 6 January: the
+  dove, the boys' dive and the cross held high), **Pioneer Day** (Utah;
+  24 July: a family with a handcart, the parade, the rodeo, supper under
+  small fireworks), **Slaviq** (Alaska; 7 to 9 January: carollers follow a
+  spinning star from house to house), **Kwanzaa** (African American
+  communities; 26 December to 1 January: one more candle lit each evening,
+  black first, then red and green in turn from the middle out, the feast on
+  the 31st) and **Eid al-Fitr** (Muslim communities; 1 Shawwal:
+  new clothes, visits, sugared cookies, a balloon fair).
+- Regional, on dates of their own: **Diwali** (Indian and South Asian
+  American communities; the new-moon night by New Delhi's almanac date,
+  1990 to 2100: clay lamps lit in rows, petals at the door, sweets for the
+  neighbours) and the **Mid-Autumn Festival** (Chinese and Vietnamese
+  American communities; the 15th day of the 8th lunar month: lanterns at
+  dusk, a mooncake cut under the moon).
+- **Date rules may declare the years they cover:** Diwali's date rule
+  (`DATE.diwali`) covers the years of its table, 1990 to 2100, and the
+  show checks are made over those years.
+- Manual install: eighteen new show files and their about files
+  (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each). Copy every
+  `.js` file of the release, as always.
+
 ## 0.3.3
 
 - **A ready-made Skyfolk dashboard.** Settings → Dashboards → Add

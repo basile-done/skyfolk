@@ -1,0 +1,13 @@
+Small hours: the lamps wait in their basket, a grown-up looks out | diwali-us:day,clear-night,night,rising,12
+Dawn: the ground before the door is swept | diwali-us:day,sunny,dawn,rising,10
+Morning: the sweets box is filled and closed | diwali-us:day,sunny,morning,rising,14
+Afternoon: the floor pattern is laid ring by ring | diwali-us:day,sunny,afternoon,18
+Dusk: lamps set on the sill and step, then lit one by one | diwali-us:day,partlycloudy,dusk,rising:0,14
+Evening: the path lamps lit, then the sweets go to the neighbours | diwali-us:day,clear-night,night,rising:0,14
+Evening, rain: an awning over the path, umbrellas, the lamps lit | diwali-us:day,rainy,night,rising:0,8
+Evening, snow: snow on the roof and heads, the lamps lit | diwali-us:day,snowy,night,rising:0,freezing,-4
+Dusk, windy: the flames lean | diwali-us:day,windy,dusk,rising:0,10
+Evening, fog: a wider glow round each lamp | diwali-us:day,fog,night,rising:0,6
+Afternoon, hot: dark glasses while the pattern is laid | diwali-us:day,sunny,afternoon,hot,33
+Evening, storm: the figures hurry under umbrellas | diwali-us:day,lightning-rainy,night,rising:0,12
+Phone: the doorstep in the evening | diwali-us:day,clear-night,night,rising:0,10

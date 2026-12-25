@@ -1,0 +1,14 @@
+Small hours: two at the dark door, the window lights, a third joins | paczki-day-us:day,clear-night,night,rising,cold,0
+Dawn: the queue grows at the shut door | paczki-day-us:day,cloudy,dawn,cold,-1
+Morning: the door open, one comes out with a white box, the line steps up | paczki-day-us:day,sunny,morning,cool,4
+Afternoon: the box opened on striped doughnuts, a bite where the jam went in | paczki-day-us:day,partlycloudy,afternoon,cool,6
+Dusk: the empty box, sugar on the table | paczki-day-us:day,cloudy,dusk,cool,5
+Night: the child peeks into the empty box | paczki-day-us:day,clear-night,night,rising:0,cold,1
+Snow: snow on the hats, the line as long as ever | paczki-day-us:day,snowy,morning,freezing,-4
+Rain: umbrellas over the queue | paczki-day-us:day,rainy,morning,cool,7
+Mild: scarves off, no breath | paczki-day-us:day,sunny,morning,mild,16
+Hot: sunglasses in the queue | paczki-day-us:day,sunny,morning,hot,31
+Wind: scarf ends stream back | paczki-day-us:day,windy,dawn,cool,6
+Storm: umbrellas, the one leaving hurries | paczki-day-us:day,lightning-rainy,morning,cool,8
+Fog: the window glows | paczki-day-us:day,fog,dawn,cold,2
+Phone: the queue and the bakery on one card | paczki-day-us:day,sunny,morning,cold,1

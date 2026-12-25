@@ -131,6 +131,11 @@ export const FILE_SECONDS = {
   "seasons/mariae-himmelfahrt-de.test.mjs": 200, "seasons/erntedank-de.test.mjs": 200, "seasons/leonhardifahrt-de.test.mjs": 200, "seasons/rummelpottlaufen-de.test.mjs": 200, "seasons/sternsinger-de.test.mjs": 200, "seasons/nikolaus-de.test.mjs": 200,
   "seasons/sommertagszug-de.test.mjs": 200, "seasons/geissbock-de.test.mjs": 200, "seasons/brunnenfest-de.test.mjs": 200, "seasons/schwoermontag-de.test.mjs": 200, "seasons/lambertusfest-de.test.mjs": 200, "seasons/festzug-muenchen-de.test.mjs": 200,
   "seasons/kirchweih-de.test.mjs": 200, "seasons/martensmann-de.test.mjs": 200, "seasons/martinisingen-de.test.mjs": 200, "seasons/wolfauslassen-de.test.mjs": 200, "seasons/advent-de.test.mjs": 200,
+  // The US shows of 0.3.4: four measured alone (tests/tools/timings.mjs, 24 December 2026), estimates for
+  // the rest until a full run measures them.
+  "seasons/arbor-day-us.test.mjs": 200, "seasons/mothers-day-us.test.mjs": 200, "seasons/patriots-day-us.test.mjs": 200, "seasons/st-urhos-day-us.test.mjs": 200, "seasons/paczki-day-us.test.mjs": 190, "seasons/pork-and-sauerkraut-us.test.mjs": 200,
+  "seasons/boys-day-us.test.mjs": 50, "seasons/st-lucia-day-us.test.mjs": 200, "seasons/diwali-us.test.mjs": 125, "seasons/eid-al-fitr-us.test.mjs": 200, "seasons/epiphany-us.test.mjs": 200, "seasons/juneteenth-us.test.mjs": 200,
+  "seasons/kwanzaa-us.test.mjs": 200, "seasons/memorial-day-us.test.mjs": 595, "seasons/mid-autumn-us.test.mjs": 200, "seasons/mummers-us.test.mjs": 200, "seasons/pioneer-day-us.test.mjs": 200, "seasons/slaviq-us.test.mjs": 200,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -176,6 +181,13 @@ export const SEASON_SECONDS = {
   "passover-us": [400, 15, 30], "noche-de-san-juan-us": [400, 15, 30], "st-josephs-day-us": [400, 15, 30],
   "st-nicholas-day-us": [400, 15, 30], "pascha-us": [400, 15, 30], "rosh-hashanah-us": [400, 15, 30],
   "guadalupe-us": [400, 15, 30], "bonfires-on-the-levee-us": [400, 15, 30], "labor-day-carnival-us": [400, 15, 30],
+  // The US shows of 0.3.4, not measured yet: the default, until a full run refreshes them.
+  "arbor-day-us": [400, 15, 30], "mothers-day-us": [400, 15, 30], "patriots-day-us": [400, 15, 30],
+  "st-urhos-day-us": [400, 15, 30], "paczki-day-us": [400, 15, 30], "pork-and-sauerkraut-us": [400, 15, 30],
+  "boys-day-us": [400, 15, 30], "st-lucia-day-us": [400, 15, 30], "diwali-us": [400, 15, 30],
+  "eid-al-fitr-us": [400, 15, 30], "epiphany-us": [400, 15, 30], "juneteenth-us": [400, 15, 30],
+  "kwanzaa-us": [400, 15, 30], "memorial-day-us": [400, 15, 30], "mid-autumn-us": [400, 15, 30],
+  "mummers-us": [400, 15, 30], "pioneer-day-us": [400, 15, 30], "slaviq-us": [400, 15, 30],
   // The German shows of 0.3.3.
   "vogelhochzeit-de": [150, 13, 12], "fastnacht-de": [365, 13, 17],
   "biikebrennen-de": [300, 15, 20], "funkenfeuer-de": [300, 15, 20], "osterbrunnen-de": [300, 15, 20], "osterraederlauf-de": [300, 15, 20], "erster-mai-de": [300, 15, 20], "vatertag-de": [300, 15, 20],

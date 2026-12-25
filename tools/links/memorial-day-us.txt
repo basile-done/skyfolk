@@ -1,0 +1,16 @@
+Dawn: the flag is carried to the pole, run to the top and at once lowered to half-staff | memorial-day-us:day,sunny,dawn,mild,15
+Morning: half-staff; the visitor plants a small flag, lays flowers, pins a poppy | memorial-day-us:day,sunny,morning,mild,18
+Noon (morning sun): the flag goes from half-staff to the top | memorial-day-us:day,sunny,morning,noon,warm,24
+Noon (afternoon sun): the flag goes from half-staff to the top | memorial-day-us:day,partlycloudy,afternoon,noon,warm,24
+Afternoon: the flag at the top; two people stop and stand quiet | memorial-day-us:day,sunny,afternoon,warm,23
+Dusk: the flag comes down into the visitor's hands and is taken away | memorial-day-us:day,cloudy,dusk,mild,17
+Night: only the flowers at the headstones | memorial-day-us:day,clear-night,night,rising:0,mild,14
+Small hours: only the flowers | memorial-day-us:day,clear-night,night,rising,cool,10
+Rain, morning: an umbrella held over the flowers | memorial-day-us:day,rainy,morning,cool,11
+Storm, afternoon: the pause under an umbrella | memorial-day-us:day,lightning-rainy,afternoon,mild,18
+Windy, morning: the flags wave faster | memorial-day-us:day,windy,morning,mild,16
+Snow, morning: snow on the stones and the visitor | memorial-day-us:day,snowy,morning,freezing,-2
+Frost, dawn: breath | memorial-day-us:day,sunny,dawn,freezing,-6
+Fog, dusk | memorial-day-us:day,fog,dusk,cool,9
+Heat, afternoon: dark glasses | memorial-day-us:day,sunny,afternoon,hot,33
+Rain at night: only the flowers | memorial-day-us:day,rainy,night,cool,12

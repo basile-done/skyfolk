@@ -1,0 +1,33 @@
+{
+  "id": "st-lucia-day-us",
+  "summary": "St. Lucia Day, 13 December, is the Swedish festival of light, kept by Swedish Americans in Minnesota and the Midwest. Early in the dark morning a girl chosen as Lucia leads a singing procession in white, with a red sash and a crown of candles.",
+  "days": [
+    {
+      "match": {},
+      "title": "13 December, St. Lucia Day",
+      "phases": { "small": "set", "dawn": "enter", "morning": "sing", "afternoon": "rest", "dusk": "rest", "night": "rest" }
+    }
+  ],
+  "scenes": {
+    "set": "Before dawn the table is laid with a plate of buns beside the unlit crown, and a grown-up straightens the plate, looks out of the window and sits down. The custom itself begins at dawn: this quiet table and the grown-up are the show's own.",
+    "enter": "In the dark morning the girl chosen as Lucia walks in first, in a long white dress and a red sash, with a crown of candles. Attendants in white follow, with tinsel and a candle each, and star boys with stars on sticks. They stand and sing.",
+    "sing": "The procession comes in and sings, and a tray of buns goes round from hand to hand until each holds one. One source says saffron buns are served; they are drawn as plain round buns.",
+    "rest": "Later in the day the crown lies unlit on the table by the buns, fewer of them as the day goes on, and a grown-up sits beside it, gets up to look out of the window and sits down again. These scenes and the grown-up are the show's own."
+  },
+  "weather": {
+    "clear": "The window shows a clear sky, with stars when it is dark.",
+    "rain": "Rain runs down the window; the company is indoors and stays dry.",
+    "storm": "A darker window with slanting rain; nothing flashes.",
+    "snow": "Snow falls past the window and lies on the sill.",
+    "fog": "The window pane turns milky.",
+    "freezing": "Frost lies in the corners of the window.",
+    "cold": "Frost lies in the corners of the window.",
+    "warm": "The window stands open.",
+    "hot": "The window stands open, and small drops of sweat show on every brow but Lucia's."
+  },
+  "sources": [
+    { "publisher": "Minnesota Public Radio News", "title": "Minnesota Now and Then: Santa Lucia", "url": "https://www.mprnews.org/episode/2024/12/11/minnesota-now-and-then-santa-lucia" },
+    { "publisher": "Minnesota Public Radio News", "url": "https://www.mprnews.org/story/2013/12/19/arts/sankta-lucia-swedish-institude" },
+    { "publisher": "Wikipedia", "title": "Saint Lucy's Day", "url": "https://en.wikipedia.org/wiki/Saint_Lucy%27s_Day" }
+  ]
+}
