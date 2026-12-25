@@ -402,6 +402,8 @@ split, the harder it gets.
 
 <!-- /builder -->
 
+- **La Toussaint's small hours are the one exception to "Always a character"** (`toussaint-fr`; decided by the maintainer on 24 December 2026). In the small hours of 1 and 2 November nobody is in the scene: only the low wall, the shut gate, the pots of chrysanthemums and two small candles alight. The reason is the quiet of the night of All Saints: the visit to the graves is made by day. Every other phase of the show has people in it, and no other show may leave a phase without a character.
+
 - **A holiday is a small story over several days,** not a one-day doodle: a lead-up (two days by default), the day, an afterglow (two days by default).
 
 <!-- builder: season -->
