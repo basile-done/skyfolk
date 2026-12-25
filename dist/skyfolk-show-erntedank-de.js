@@ -1,6 +1,6 @@
-// Skyfolk 0.3.2, show file "erntedank-de": built from src/seasons/erntedank-de.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.3, show file "erntedank-de": built from src/seasons/erntedank-de.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.2";
+export const version = "0.3.3";
 export const id = "erntedank-de";
 export const helpers = ["church","diary","props","route","wind"];
 export default function (K) {

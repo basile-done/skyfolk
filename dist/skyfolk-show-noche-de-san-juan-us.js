@@ -1,6 +1,6 @@
-// Skyfolk 0.3.2, show file "noche-de-san-juan-us": built from src/seasons/noche-de-san-juan-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.3, show file "noche-de-san-juan-us": built from src/seasons/noche-de-san-juan-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.2";
+export const version = "0.3.3";
 export const id = "noche-de-san-juan-us";
 export const helpers = ["diary","embers","props","route","sea","tiles"];
 export default function (K) {

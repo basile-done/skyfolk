@@ -1,6 +1,6 @@
-// Skyfolk 0.3.2, helper file "tree": built from src/helpers/tree.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.3, helper file "tree": built from src/helpers/tree.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder, once, before the first show that names it (docs/DECISIONS.md, "Helper files").
-export const version = "0.3.2";
+export const version = "0.3.3";
 export const family = "tree";
 export default function (K) {
 "use strict";
