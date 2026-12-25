@@ -57,9 +57,9 @@ From [SEASONS.md, "An entry: your show on another holiday"](SEASONS.md#an-entry-
 
 An **entry** lists an existing show again in a calendar under its own name,
 date and parts: a holiday of its own that plays the show's code
-(docs/DECISIONS.md, "Entries"). Ivanjdan over Sânziene, Bogojavljenje over
-Boboteaza. It is two new files and nothing else, never an edit of the
-show's file:
+(docs/DECISIONS.md, "Entries"): Les saints de glace and Eisheilige over
+IJsheiligen, Ramazanski bajram's Belgrade calendar over its Novi Pazar show.
+It is two new files and nothing else, never an edit of the show's file:
 
 | File | What |
 | --- | --- |

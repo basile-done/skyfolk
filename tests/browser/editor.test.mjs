@@ -212,7 +212,8 @@ for (const haform of [true, false]) {
       await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("serbia");
       await p.getByRole("combobox", { name: "Kind", exact: true }).selectOption("national");
       const sr = await p.evaluate(() => sfTest.SEASONS.filter((s) => (s.cultures || []).includes("serbia") && sfTest.holidayKind(s) === "national").map((s) => s.id).sort());
-      assert.deepEqual((await p.evaluate(() => $rows(0))).sort(), sr);
+      // the list may hold more than the short list shows: every row with "Show all", then "Show fewer" again
+      assert.deepEqual((await p.evaluate(() => { $all(); const r = $rows(0), m = $list(0).querySelector(".more"); if (m.getAttribute("aria-expanded") === "true") m.click(); return r; })).sort(), sr);
       const grp = await p.evaluate(() => { const g = $list(0).querySelector(".grp"); return [g.hidden, g.textContent, g.querySelector("input").checked]; });
       assert.deepEqual(grp, [false, `Follow every national holiday of Serbia (${sr.length}), also those added later`, false]);
       await p.evaluate(() => $list(0).querySelector(".grp input").click());

@@ -1,0 +1,24 @@
+6 July, small hours: the old dry wreath over the door, no pot yet, a quiet stop | ivanjdan-rs:lead,clear-night,night,rising,cool,12
+6 July, morning: the girl sows wheat in the pot on the sill, the old wreath above the door | ivanjdan-rs:lead,sunny,morning,mild,19
+6 July, afternoon, heat: shades while she sows | ivanjdan-rs:lead,sunny,afternoon,hot,33
+6 July, dusk: the fire on the hilltop, people dance and sing at the foot of the hill, well apart | ivanjdan-rs:lead,partlycloudy,dusk,mild,18
+6 July, night: the fire's steady glow and the singers by their warm glows | ivanjdan-rs:lead,clear-night,night,rising:0,mild,16
+6 July, rainy evening: a low fire, umbrellas | ivanjdan-rs:lead,rainy,dusk,cool,13
+7 July, small hours: a look at last year's wreath, the pot sown | ivanjdan-rs:day,clear-night,night,rising,cool,11
+7 July, clear dawn: picking in the meadow, plaiting; the sun's rim trembles three times | ivanjdan-rs:day,sunny,dawn,cool,14
+7 July, cloudy dawn: the picking with no sun | ivanjdan-rs:day,cloudy,dawn,cool,13
+7 July, rainy dawn: the picking under shawls | ivanjdan-rs:day,rainy,dawn,cool,12
+7 July, morning: the dry wreath comes down, the new one with red thread and garlic goes up | ivanjdan-rs:day,sunny,morning,mild,20
+7 July, morning, rain: the new wreath drips over the door | ivanjdan-rs:day,rainy,morning,cool,13
+7 July, afternoon, wind: the household under the wreath, the thread's ends blow | ivanjdan-rs:day,windy,afternoon,mild,21
+7 July, dusk: the household under the fresh wreath | ivanjdan-rs:day,sunny,dusk,mild,18
+7 July, night: the same by warm glows | ivanjdan-rs:day,clear-night,night,rising:0,cool,14
+7 July, snow: snow on the roof and heads | ivanjdan-rs:day,snowy,afternoon,freezing,-2
+7 July, fog: warm glows by day | ivanjdan-rs:day,fog,afternoon,cool,10
+8 July, morning: the wreath a little drier, the wheat's first green | ivanjdan-rs:after,sunny,morning,mild,22
+9 July, morning: drier still, the wheat a little taller | ivanjdan-rs:after:1,sunny,morning,mild,22
+9 July, heat: the wreath drier still | ivanjdan-rs:after:1,sunny,afternoon,hot,34
+8 July, night: a quiet stop under the wreath | ivanjdan-rs:after,clear-night,night,rising:0,cool,15
+7 July, stormy morning: the wreath changed under the eaves, umbrellas down, everyone in a hurry | ivanjdan-rs:day,lightning-rainy,morning,cool,14
+6 July, exceptional weather at dusk: the fire, everyone in a hurry | ivanjdan-rs:lead,exceptional,dusk,mild,17
+9 July, night: a quiet stop, the wreath drier, the wheat taller | ivanjdan-rs:after:1,clear-night,night,rising:0,cool,14

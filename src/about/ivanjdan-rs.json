@@ -1,0 +1,61 @@
+{
+  "id": "ivanjdan-rs",
+  "summary": "Ivanjdan, 7 July, is the old-calendar midsummer and the birth of St John the Baptist. At dawn people pick the midsummer flower and plait it with herbs, garlic and red thread into one or three wreaths, which hang over the house door all year to keep the home from harm. In some regions fires were lit on the eve, and the sun is said to dance as it rises.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "6 July, the eve: wheat and fires",
+      "phases": { "small": "wait", "dawn": "sow", "morning": "sow", "afternoon": "sow", "dusk": "fire", "night": "fire" },
+      "weather": {
+        "rain": "In rain the hill fire burns low, and by day the old wreath over the door drips; the show's own.",
+        "storm": "In a storm the hill fire burns low, by day the old wreath over the door drips, and everyone hurries; the show's own."
+      }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "7 July, Ivanjdan",
+      "phases": { "small": "wait", "dawn": "pick", "morning": "hang", "afternoon": "home", "dusk": "home", "night": "home" },
+      "weather": {
+        "clear": "At a clear dawn the sun's rim moves up and down three times, gently: the rising sun is said to stop or dance three times on this morning.",
+        "cloudy": "At a cloudy dawn no dancing sun is drawn; the show's own.",
+        "rain": "In rain the picking at dawn is done under a shawl, and later the wreath drips over the door; the show's own.",
+        "storm": "In a storm the picking at dawn is done under a shawl, later the wreath drips over the door, and everyone hurries; the show's own."
+      }
+    },
+    {
+      "match": { "part": "after" },
+      "title": "The days after: the wreath stays",
+      "phases": { "small": "rest", "dawn": "sprout", "morning": "sprout", "afternoon": "sprout", "dusk": "rest", "night": "rest" },
+      "weather": {
+        "partly": "In the heat the wreath dries faster, and when the wind is up the loose ends of its red thread blow; the show's own.",
+        "rain": "In rain the wreath drips over the door; the show's own.",
+        "storm": "In a storm the wreath drips over the door and everyone hurries; the show's own.",
+        "hot": "In the heat the wreath dries faster; the show's own."
+      }
+    }
+  ],
+  "scenes": {
+    "wait": "Before daybreak someone of the house stops at the door, where last year's wreath hangs, dry and brown by now. The wreath stays over the door all year, until next Ivanjdan's takes its place. The quiet visit itself is the show's own.",
+    "sow": "By day on the eve a girl drops a few grains of wheat into a pot of earth on the window sill, and afterwards comes back to look at it. In some places girls sowed wheat in a pot on the eve and looked at the sprouts on St Peter's Day, 12 July: sprouts curled like a ring were said to mean a wedding within the year. The sources do not say where the pot stood: the outside window sill, where it can be seen, is the show's choice, and so is the second look.",
+    "fire": "A fire glows on a hilltop, and at the foot of the hill, well away from the flames, people dance and sing. In some regions fires were lit on the hills on the eve of Ivanjdan, and people danced and sang round them. Keeping to the foot of the hill is the show's own.",
+    "pick": "At first light two girls pick flowers and herbs in a meadow, then sit down singing: one plaits a wreath, the other hands her the flowers. The midsummer flower is picked at dawn with healing herbs, to the girls' singing. The mixed meadow flowers drawn here and the second girl's part are the show's own.",
+    "hang": "Last year's dry wreath comes down and a new one goes up over the house door, with red thread wound round it and a clove of garlic tucked in. It is believed to protect the house and everyone in it from illness and misfortune for a year; those who plait it say red drives off what is bad and garlic keeps evil away. Once it is up, the household comes and goes under it, the show's own.",
+    "home": "The new wreath hangs over the door and the household comes and goes under it, a child stretching up towards it. The wreath stays there all year, until the next Ivanjdan. The comings and goings are the show's own.",
+    "sprout": "The wreath is still over the door, a little drier each day, and on the window sill the wheat shows its first green, which a girl stops to look at. The wreath stays all year; this quiet look on the days after is the show's own.",
+    "rest": "At dusk and at night someone of the house stops at the door under the wreath, a little drier than the day before, then goes on. The wreath staying over the door is the custom; the visit is the show's own."
+  },
+  "weather": {
+    "partly": "When the wind is up, the loose ends of the wreath's red thread blow wherever the house door is drawn, while the wreath holds still; the show's own.",
+    "snow": "Snow lies on people's heads, and on the roof where the house stands; the show's own.",
+    "fog": "In fog a warm glow goes with everyone; the show's own.",
+    "exceptional": "In extreme weather everyone hurries; the show's own.",
+    "freezing": "When it is freezing, breath shows; the show's own.",
+    "hot": "In the heat people wear sunglasses; the show's own."
+  },
+  "sources": [
+    { "publisher": "Danas", "title": "Majdanpek: ivanjski venčići štite kuću od nedaća (7 July 2022)", "url": "https://www.danas.rs/kultura/majdanpek-ivanjski-vencici-stite-kucu-od-nedaca/" },
+    { "publisher": "N1 Srbija", "title": "SPC i vernici danas slave Ivanjdan (7 July 2026)", "url": "https://n1info.rs/vesti/spc-i-vernici-danas-slave-ivanjdan-zastitnik-kumstva-i-devojacki-praznik/" },
+    { "publisher": "Telegraf", "title": "Danas je Ivanjdan: jedan običaj posebno se odnosi na devojke", "url": "https://www.telegraf.rs/vesti/srbija/3709371-danas-je-ivanjdan-jedan-obicaj-posebno-se-odnosi-na-devojke-koje-zele-da-se-udaju" },
+    { "publisher": "Wikipedia", "title": "Ивањдан", "url": "https://sr.wikipedia.org/wiki/Ивањдан" }
+  ]
+}

@@ -113,14 +113,45 @@ their own and one entry that plays an existing show:
   (Provence-Alpes-Côte d'Azur; 24 and 25 December: Saint Barbara's wheat,
   the santons, the big supper and the thirteen desserts).
 
+Sixteen more shows for the Serbia calendar (#85):
+
+- Nationwide: **Srpska nova godina** (14 January: the Serbian New Year
+  welcomed on the evening before, Little Christmas and the vasilica
+  breads), **Bogojavljenje** (19 January: the fast of the eve, the
+  swimmers' race to the cross in the icy river), **Bele poklade** (the
+  last Sunday before Lent: forgiveness, masked children at the doors,
+  straw fires jumped at dusk), **Osmi mart** (8 March: a flower stall,
+  bouquets carried home, one red carnation), **Mladenci** (22 March: a
+  young wife's forty honeyed buns, callers with presents), **Ivanjdan**
+  (7 July: wheat sown and a fire on the hill on the eve, the wreath with
+  red thread and garlic over the door), **Dan primirja** (11 November:
+  the ramonda badge, the dried rock flower that revives) and **Materice**
+  (the three Sundays before Christmas on 7 January: the children, the
+  mother and the father tied by the feet and bought free).
+- Regional: **Korinđanje** (Vojvodina; 6 January: children singing from
+  door to door at dusk, given walnuts and sweets), **Sveti Trifun**
+  (wine-growing districts; 14 February: a vine pruned and wine poured
+  over it, the patron-day bread among the vines), **Pročka** (Sirinićka
+  Župa; the last Sunday before Lent: a masked wedding party with a big
+  drum, torches whirled at dusk), **Vodeni ponedeljak** (Bunjevac and
+  Croat communities; Western Easter Monday: young men by carriage
+  sprinkling the girls with water, flowers and eggs in return),
+  **Lazarice** (Sirinićka Župa; Lazarus Saturday: girls in white with
+  red sashes singing from house to house), **Tucanijada** (Banat;
+  Orthodox Easter Sunday and the day before: Mokrin's egg-tapping
+  championship), **Lilanje** (Western Serbia; 11 July: children running
+  with bark torches at dusk, a fire at the crossroads) and **Dužijanca**
+  (Northern Bačka; 15 August: the wheat wreath, the loaf of new wheat
+  handed over, the bandašica's round dance).
+
 - **Fixed: the "what's on today" window can be scrolled and closed with a
   pointer alone,** as on a television whose app turns the remote into a
   mouse (#173).
 
-- Manual install: fifty-four new show files and their about files
+- Manual install: seventy new show files and their about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each, eighteen
-  for the United States, fourteen for the United Kingdom and twenty-two
-  for France), the about file of Les saints de glace
+  for the United States, fourteen for the United Kingdom, twenty-two for
+  France and sixteen for Serbia), the about file of Les saints de glace
   (`skyfolk-about-saints-de-glace-fr.js`), and the new calendar file
   `skyfolk-calendar-uk.js`. Copy every `.js` file of the release, as
   always.

@@ -1,0 +1,12 @@
+small hours: a mother strings a paper mask by the gate | bele-poklade-rs:day,clear-night,night,rising,7
+dawn: straw carried to the heap | bele-poklade-rs:day,sunny,dawn,8
+morning: the children put on their masks and dance | bele-poklade-rs:day,sunny,morning,14
+afternoon: eggs at the gate, the swing | bele-poklade-rs:day,sunny,afternoon,16
+dusk: the young jump the embers | bele-poklade-rs:day,clear-night,dusk,8
+evening: the masks go back on the fence | bele-poklade-rs:day,clear-night,night,rising:0,8
+afternoon in rain: umbrellas at the gate | bele-poklade-rs:day,rainy,afternoon,9
+afternoon in snow | bele-poklade-rs:day,snowy,afternoon,-2
+dusk in the wind | bele-poklade-rs:day,windy,dusk,9
+evening in fog | bele-poklade-rs:day,fog,night,rising:0,6
+afternoon in the heat | bele-poklade-rs:day,sunny,afternoon,hot,33
+morning in frost | bele-poklade-rs:day,sunny,morning,freezing,-6
