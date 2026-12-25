@@ -7,7 +7,7 @@ The walk in snow: snow on the dune and on heads | saint-martin-fr:day,snowy,nigh
 The walk in a storm: a hurry, no search | saint-martin-fr:day,lightning-rainy,dusk,cool,10
 The walk in the heat | saint-martin-fr:day,clear-night,night,rising:0,hot,31
 Morning of the 10th: the carved lanterns in a row | saint-martin-fr:day,sunny,morning,cool,9
-Small hours of the 10th: three lanterns burned low on a doorstep, the cat | saint-martin-fr:day,clear-night,night,rising:1,cold,3
+Small hours of the 10th: one lantern softly lit on a windowsill, the cat | saint-martin-fr:day,clear-night,night,rising:1,cold,3
 The day before, small hours: the beets waiting, the cat | saint-martin-fr:lead,clear-night,night,rising:1,cool,6
 The day before, dawn: hollowing the beet | saint-martin-fr:lead,sunny,dawn,cool,7
 The day before, morning: a star cut | saint-martin-fr:lead,partlycloudy,morning,mild,11

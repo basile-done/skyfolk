@@ -1,8 +1,9 @@
 // La Saint-Martin on the mock dashboard: the day before (the beets waiting,
-// the carving, the lantern on the windowsill) and the day (the doorstep, the
-// row of lanterns, the walk: the search, the donkey out from behind the dune,
-// the buns, the donkey led back), everyone at a place of their own on every
-// layout, each weather's look, no cards, and the real dates. Scrolling, dialogs and teardown: the conformance suites.
+// the carving, the lantern on the windowsill) and the day (the lantern on the
+// sill in the small hours, the row of lanterns, the walk: the search, the
+// donkey out from behind the dune, the buns, the donkey led back), everyone
+// at a place of their own on every layout, each weather's look, no cards, and
+// the real dates. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -216,10 +217,14 @@ describe("La Saint-Martin", () => {
     assert.ok(await p.evaluate(() => Math.abs(__x(__seen("child-0")[0]) - __x(__seen("child-1")[0])) >= 34), "a place for each");
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning" }), timeout: 90000 });
 
-  h.test("the day's small hours: three lanterns on the doorstep, each with its low glow, and the cat", async (p) => {
+  h.test("the day's small hours: one lantern on the windowsill, softly lit and steady, and the cat; no doorstep", async (p) => {
     await install(p);
-    await until(p, () => T.decor("door").length === 1 && __seen("cat").length === 1, null, 30000);
-    assert.equal(await p.evaluate(() => T.decor("door")[0].querySelectorAll(".glow").length), 3);
+    await until(p, () => T.decor("window").length === 1 && __seen("cat").length === 1, null, 30000);
+    const glow = await p.evaluate(() => [...T.decor("window")[0].querySelectorAll(".glow")].map((g) => ({ op: +getComputedStyle(g).opacity, anim: g.getAnimations().length })));
+    assert.equal(glow.length, 1, "one lantern's glow");
+    assert.ok(glow[0].op > 0 && glow[0].op < 0.6, `softly lit: ${glow[0].op}`);
+    assert.equal(glow[0].anim, 0, "steady: nothing animates the glow");
+    assert.equal(await p.evaluate(() => T.decor("door").length), 0);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "night", rising: true }), timeout: 60000 });
 
   h.test("the day before, small hours: the beets and the cat", async (p) => {

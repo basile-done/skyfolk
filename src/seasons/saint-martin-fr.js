@@ -11,8 +11,8 @@
 //                 beet and cuts a star into it at a table, a stage further
 //                 each phase. Dusk and night: one finished lantern glows on a
 //                 windowsill and the child comes to look.
-//   day  (10 Nov) Small hours: three lanterns burned low on a doorstep, the
-//                 cat. Dawn, morning, afternoon: the carved lanterns stand in
+//   day  (10 Nov) Small hours: before the evening walk, one lantern on a
+//                 windowsill, softly lit and steady, and the cat. Dawn, morning, afternoon: the carved lanterns stand in
 //                 a row and children come to look. Dusk and night: a line of
 //                 children holds up glowing lanterns and searches: the first
 //                 goes up to the dune, the others look about. The donkey's
@@ -34,7 +34,7 @@
 // ---- art
 const SM_PAL = {
   ...PAL,
-  M: "#8a3358", H: "#c4703a", F: "#fff0a0", L: "#e8963c", // beet: purple shoulder, orange skin, lit cut, low cut
+  M: "#8a3358", H: "#c4703a", F: "#fff0a0", // beet: purple shoulder, orange skin, lit cut
   D: "#9a9da4", E: "#6d7078", P: "#e4e0d8", // donkey grey, shade, muzzle
   T: "#e3cd97", t: "#c4a86c", G: "#7d8f4a", J: "#a9b46a", // sand, marram grass
   c: "#e0a04a", C: "#a4652a", // bun crust
@@ -56,7 +56,7 @@ const CUTS = {
   window: [6, 7, 9, 10].flatMap((y) => span(y, 3, 4, 6, 7)),
 };
 const KINDS = Object.keys(CUTS);
-// cut colour: F lit, L burned low, i dark (unlit); the lid's cut line has it too.
+// cut colour: F lit, i dark (unlit); the lid's cut line has it too.
 const beet = (kind, cut = "F") => dots(BEET_BODY, [...CUTS[kind].map(([x, y]) => [x, y, cut]), ...[1, 3, 5, 7, 9].map((x) => [x, 5, cut])]);
 // The held lantern, 14 × 14: the beet with the child's two hands under it;
 // frames 0-3 the four cuts, 4-7 the same against the wind: the child's forearm
@@ -256,19 +256,6 @@ const beetsFrame = () => {
   return out(rows.map((r) => [...r]));
 };
 
-// A doorstep with three lanterns burned low, 54 × 26: one left of the door,
-// two right of it.
-const STEP_LANTERNS = [["star", 1], ["heart", 29], ["window", 42]];
-const doorFrame = () => {
-  const g = grid(54, 26), [P, H, V] = pen(g);
-  for (let y = 1; y <= 22; y++) H(15, 26, y, "e"); V(14, 0, 22, "w"); V(27, 0, 22, "w"); H(14, 27, 0, "w");
-  H(17, 24, 3, "a"); H(17, 24, 10, "a"); H(17, 24, 19, "a"); V(17, 3, 19, "a"); V(24, 3, 19, "a"); P(25, 13, "y");
-  H(0, 53, 23, "E"); H(0, 53, 24, "D"); H(0, 53, 25, "D");
-  let rows = out(g);
-  for (const [kind, x] of STEP_LANTERNS) rows = stamp(rows, beet(kind, "L").slice(0, 12), x, 11);
-  return rows;
-};
-
 // A cat, 16 × 11, facing right: 0-3 walk, 4 jump, 5 sit.
 const catFrame = (legs, sit) => {
   const g = grid(16, 11), [P, H, V] = pen(g);
@@ -296,7 +283,7 @@ const ART = {
   adult: art(ADULT), adultSnow: over(snowTop(ADULT, { rel: true, maxRow: 2 })),
   donkey: art(DONKEY), donkeySnow: over(snowTop(DONKEY, { maxRow: 12 })), rope: over([ROPE]), dune: art(DUNE), duneSnow: art(DUNE_SNOW),
   bun: art(BUN), table: art(TABLE), window: art([windowFrame()]), row: art([rowFrame()]), beets: art([beetsFrame()]),
-  door: art([doorFrame()]), cat: art(CAT), catSnow: over(snowTop(CAT, { rel: true, maxRow: 3 })),
+  cat: art(CAT), catSnow: over(snowTop(CAT, { rel: true, maxRow: 3 })),
 };
 const sprites = lazyArt(ART);
 
@@ -305,7 +292,7 @@ const sprites = lazyArt(ART);
 function sceneOf(ctx) {
   const dark = ctx.phase === "dusk" || ctx.phase === "night";
   if (ctx.part === "lead") return smallHours(ctx) ? "beets" : dark ? "windowsill" : "carving";
-  return smallHours(ctx) ? "doorsteps" : dark ? "walk" : "row";
+  return smallHours(ctx) ? "sill" : dark ? "walk" : "row";
 }
 const CARVE = { dawn: [0, 1], morning: [1, 2], afternoon: [2, 3] };
 function plan(ctx) {
@@ -658,6 +645,7 @@ async function carveScene(X) {
   });
 }
 // The lantern on the windowsill: the child comes to look.
+const SILL_GLOW = 0.45; // the small hours' soft light on the sill
 async function windowScene(X) {
   const { P, S } = X, near = S.window.w / 2 + 18, spot = onCardAt(X, "window", [near + 50, near + 14], 0, (box, s) => {
     box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.glow.size + 10, s.x0 - box.x + S.window.w / 2, box.h - S.window.h + 32, { opacity: P.glow.op }));
@@ -674,10 +662,12 @@ async function windowScene(X) {
     return true;
   });
 }
-// The small hours: the cat by the doorstep (the day), or by the beets (the day before).
+// The small hours: the cat by the beets (the day before), or by the window
+// (the day), where the lantern waits for the evening's walk on its sill,
+// softly lit: a smaller, fainter glow than the evening before's, as steady.
 async function catScene(X, key) {
-  const { P, S } = X, near = S[key].w / 2 + 14, spot = onCardAt(X, key, [near + 50, near + 14], 0, key === "door" ? (box, s) => {
-    for (const [, x] of STEP_LANTERNS) box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.glow.size - 12, s.x0 - box.x + 2 * (x + 1) + 11, box.h - S.door.h + 40, { opacity: 0.5 }));
+  const { P, S } = X, near = S[key].w / 2 + 14, spot = onCardAt(X, key, [near + 50, near + 14], 0, key === "window" ? (box, s) => {
+    box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.glow.size - 8, s.x0 - box.x + S.window.w / 2, box.h - S.window.h + 32, { opacity: SILL_GLOW }));
   } : null);
   return onWay(X, spot, () => [{ a: catActor(X) }], async (way) => {
     const { C } = X, { L, d, cx } = way, m = { a: catActor(X), g: null };
@@ -699,7 +689,7 @@ async function play(run, ctx) {
   else if (P.scene === "row") await rowScene(X);
   else if (P.scene === "carving") await carveScene(X);
   else if (P.scene === "windowsill") await windowScene(X);
-  else await catScene(X, P.scene === "doorsteps" ? "door" : "beets");
+  else await catScene(X, P.scene === "sill" ? "window" : "beets");
   await run.sleep(1200);
 }
 

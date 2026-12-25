@@ -44,8 +44,8 @@ describe("the scenes", () => {
   test("the day before: beets, carving by day, the windowsill after dark", () => {
     assert.deepEqual(CELLS.map(([phase, rising]) => I.sceneOf(ctx("lead", { phase, rising }))), ["beets", "carving", "carving", "carving", "windowsill", "windowsill"]);
   });
-  test("the day: doorsteps, the row by daylight, the walk at dusk and at night", () => {
-    assert.deepEqual(CELLS.map(([phase, rising]) => I.sceneOf(ctx("day", { phase, rising }))), ["doorsteps", "row", "row", "row", "walk", "walk"]);
+  test("the day: the lantern on the sill in the small hours, the row by daylight, the walk at dusk and at night", () => {
+    assert.deepEqual(CELLS.map(([phase, rising]) => I.sceneOf(ctx("day", { phase, rising }))), ["sill", "row", "row", "row", "walk", "walk"]);
     assert.equal(I.sceneOf(ctx("day", { phase: "night", rising: null })), "walk", "an unknown rising is the evening");
   });
   test("the beet is a stage further each phase of the day before", () => {
