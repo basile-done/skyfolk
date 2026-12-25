@@ -1,0 +1,34 @@
+{
+  "id": "matarii-i-nia-fr",
+  "summary": "Matari'i i ni'a, on 20 November, marks the time when the Pleiades rise in the east at sunset and the season of abundance begins in French Polynesia: the rains return and the breadfruit ripens. A public holiday since 2025, it is kept with a ceremony for the stars, a parade of flowered floats, dance and song.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "20 November",
+      "phases": { "small": "watch", "afternoon": "parade", "dusk": "rising", "night": "shore" }
+    }
+  ],
+  "scenes": {
+    "parade": "A float heaped with flowers rolls along a card with dancers behind it, as flowered floats and hundreds of dancers parade in Papeete; their clothes here are the show's own. Where another card has room, someone at a table weaves a flower crown: craft workshops are part of the day, and one programme, from 2022, included flower crowns.",
+    "rising": "People on the shore look east while a small, tight cluster of stars comes up low over the sea. It is the Pleiades: their return in the evening sky opened the season of rains, ripe breadfruit and good fishing.",
+    "shore": "Later in the evening the same people are still on the shore, some of them sitting, and the Pleiades stand a little higher over the sea. A few loose blossoms lie on the sand. This quiet evening is the show's own.",
+    "watch": "In the small hours before the day begins, one person sits on the quiet shore by a dark sea. The parade and the rising of the stars are still to come. The sources tell nothing of these hours; the scene is the show's own."
+  },
+  "weather": {
+    "clear": "At dusk and in the evening, under a clear sky, the small cluster stands over the sea and glints on the water.",
+    "cloudy": "At dusk and in the evening cloud hides the cluster; the people on the shore still look east.",
+    "rain": "The day opens the season when the rains return, so in this show nobody minds the rain and no umbrellas go up. At dusk and in the evening cloud hides the stars.",
+    "storm": "In a storm the swell runs higher at dusk and in the evening, cloud hides the stars, and the people on the shore stay.",
+    "snow": "In snow flakes settle on heads and on the float; at dusk and in the evening the sand turns white and cloud hides the stars.",
+    "fog": "In fog at dusk and in the evening banks of mist lie over the sea and the stars are hidden.",
+    "exceptional": "In wild weather the float goes on without hurry; at dusk and in the evening cloud hides the stars and the watchers stay.",
+    "freezing": "When it is freezing, breath shows in the air.",
+    "hot": "In the heat a drop of sweat falls now and then, from the dancers in the afternoon and from the people on the shore at dusk and in the evening."
+  },
+  "sources": [
+    { "publisher": "Outremers 360", "title": "Histoires et cultures d'Océanie, par Alexandre Juster", "url": "https://outremers360.com/bassin-pacifique-appli/histoires-et-cultures-doceanie-en-polynesie-francaise-quand-un-lever-detoiles-devient-un-jour-ferie-par-alexandre-juster" },
+    { "publisher": "Polynésie française, Direction de la culture et du patrimoine", "title": "Matari'i ni'a 2026 (Hiro'a no. 227)", "url": "https://www.service-public.pf/dcp/2026/11/24/matarii-nia-2026-a-lecoute-des-signes-du-ciel-de-la-terre-hiroa-n-227-novembre-2026/" },
+    { "publisher": "Outremers 360", "url": "https://outremers360.com/bassin-pacifique-appli/polynesie-pour-leur-premiere-edition-les-festivites-du-matarii-i-nia-rassemblent-plus-de-6-000-personnes-a-papeete" },
+    { "publisher": "Polynésie française, Direction de la culture et du patrimoine", "title": "Matari'i i ni'a 2022, dossier de présentation", "url": "https://www.service-public.pf/dcp/wp-content/uploads/sites/25/2022/11/2022-Matarii-i-nia-dossier-de-presentation-vf.pdf" }
+  ]
+}
