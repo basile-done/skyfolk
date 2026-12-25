@@ -20,7 +20,7 @@ Below are the scenario the show was built from and the visible rules every show 
 - R6. Everyone faces the way they move; nothing slides that should walk or roll.
 - R7. People who enter from the same side come one after another.
 - R8. A figure or thing keeps its shape, size and colours when it stops, turns or changes pose, except for the pose itself.
-- R9. Nothing blinks: no sudden cut when a thing is lit, changed or replaced.
+- R9. Nothing blinks: no sudden cut when a thing is lit, changed or replaced. A thing in a hand is taken up, handed over or put down where that can be seen, or fades: it is not there in one still and gone in the next.
 - R10. Each figure and main thing can be recognised at its size, and every figure reads as dressed.
 - R11. Names and values on the cards are hidden as little as possible; the weather strip stays clear.
 - R12. Glows are steady or breathe slowly.
@@ -30,7 +30,7 @@ How shows normally look, none of it a fault: figures fade in when they arrive an
 # Your answer, in at most 700 words
 
 1. For each statement of the scenario that applies to this scene and can be seen (cast, clothing, props and where they sit, poses, what stands on the cards, lamps, timings): matches / does not match / cannot tell, with the times of the stills that show it. Compare where things are, not only whether they are there.
-2. For each visible rule R1 to R12: kept or broken, with times.
+2. For each visible rule R1 to R12: kept or broken, with times. For R9, first list each thing that is not on screen all the time, with the still where it is first seen, the still where it is last seen, and how it came and went.
 3. Anything on screen that neither the scenario nor the rules explain, with its time and place. The dashboard itself (cards, text, graph lines, sliders, icons that never change) needs no mention.
 4. Last, the faults alone, one line each, in exactly this form and with nothing after them:
 
