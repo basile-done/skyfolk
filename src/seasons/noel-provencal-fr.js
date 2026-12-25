@@ -476,21 +476,27 @@ function change(run, id, data, cut) {
 // none of the home's things on it before the others. Words and buttons count
 // fully (blankCost), pictures and graphs a sixth of the little they do there:
 // these things are wide, and a wide stretch of a graph is still less than a label.
+// clear: only a card where it hides no words or buttons, else null.
 const FIGURE = 44; // px beside a thing for somebody to stand on its card
-function cardFor(run, id) {
+function cardFor(run, id, clear = false) {
   const sz = SIZE[id], own = ownCard(run), used = Object.values(run.np.on), spot = { w: sz.w, up: sz.h - 2 };
   const ok = byTop(DECOR.forDecor(run.owner), (c) => c.el !== own && c.width >= sz.w + 8 && c.top >= 0 && c.top < innerHeight - 24);
   const harm = (c) => blankCost(Array.isArray(c.ink) ? { ...c, ink: c.ink.map((q) => (q.k < 1 ? { ...q, k: q.k / 6 } : q)) } : c, spot);
   const cost = new Map(ok.map((c) => [c, harm(c) + (c.width < sz.w + FIGURE ? 2000 : 0) + ((c.room != null ? c.room : c.top - KEEP.y) < sz.h ? 1e5 : 0)]));
   const best = (list) => blankFirst(list.sort((a, b) => cost.get(a) - cost.get(b)), spot)[0];
-  return best(ok.filter((c) => !used.includes(c.el))) || best(ok)
+  const c = best(ok.filter((c) => !used.includes(c.el))) || best(ok)
     || blankFirst(byTop(DECOR.forDecor(run.owner), (c) => c.el !== own).sort((a, b) => b.width - a.width), spot)[0] || null;
+  const words = (k) => (Array.isArray(k.ink) ? blankCost({ ...k, ink: k.ink.filter((q) => q.k >= 1) }, spot) : harm(k));
+  return c && clear && words(c) > 0 ? null : c;
 }
-// The thing id on its card, kept for the window.
+// The thing id on its card, kept for the window. Once the wheat has left the
+// sill (from dusk on the 24th) the window is only the view, and it comes only
+// where it hides no words (on a phone the table and the crib take the cards
+// that have room).
 function thing(run, id, data) {
   const H = run.np;
   if (propLive(H[id])) { change(run, id, data); return H[id]; }
-  const S = sprites(), sz = SIZE[id], c = cardFor(run, id);
+  const S = sprites(), sz = SIZE[id], c = cardFor(run, id, id === "window" && !data.sill);
   if (!c) return null;
   H.on[id] = c.el;
   H[id] = run.decorate({

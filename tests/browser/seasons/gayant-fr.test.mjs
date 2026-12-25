@@ -196,8 +196,10 @@ describe("Fêtes de Gayant", () => {
       const way = log.filter((s) => of(s, "gayant") && of(s, "binbin") && all(s, "watcher").length && all(s, "watcher").every((f) => f.frame < 4));
       assert.ok(way.length > 5);
       for (const s of way.slice(0, 10)) for (const f of all(s, "watcher")) assert.ok(f.x < of(s, "binbin").x, "behind Binbin");
-      const x0 = all(way[0], "watcher")[0].x;
-      assert.ok(all(way[way.length - 1], "watcher")[0].x > x0 + 30, "walking with them");
+      // the front of the crowd steps on as Gayant does, sample after sample
+      // (on a phone its place is near the left edge: it walks only a few dozen px in view)
+      const front = (s) => Math.max(...all(s, "watcher").map((f) => f.x)), steps = way.filter((s, i) => i && log.indexOf(s) === log.indexOf(way[i - 1]) + 1 && front(s) > front(way[i - 1]) + 1 && of(s, "gayant").x > of(way[i - 1], "gayant").x + 1).length;
+      assert.ok(steps >= 2, `walking with them: ${steps} steps together`);
       // the game, told by the crowd, the cards and Gayant's distance to the door
       const beats = [];
       for (const s of log) {

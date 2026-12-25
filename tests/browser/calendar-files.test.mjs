@@ -227,6 +227,8 @@ describe("calendar files: the gates, retries and waits", () => {
     await until(p, () => sfTest.CALENDARS.facts.has("romania"));
     await p.clock.runFor(2500);
     assert.equal(await run(p), null, "still waiting for France's file");
+    // France's 25th has two holidays that take turns (noel-fr, noel-provencal-fr): start from the first (else a random one)
+    await p.evaluate(() => { sfTest.TURN.at = "noel-fr"; });
     release(p, "france");
     await until(p, () => sfTest.CALENDARS.facts.has("france"));
     await p.clock.runFor(2500);
