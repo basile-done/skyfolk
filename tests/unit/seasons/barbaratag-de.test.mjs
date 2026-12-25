@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("barbaratag-de");
-const { BT_PAL, SKY_PAL, SCENES, SHOOTS, SNOW_ON, TWIG_FRAMES, TREE_FRAMES, BUNCH, HELD, TWIGS, TAG, FULL, STEPS, PANE, SKY, ART, F, FOLK, plan, skyOf, fallOf, twigFrame, treeFrame } = S.internals;
+const { BT_PAL, SKY_PAL, SCENES, SHOOTS, SNOW_ON, TWIG_FRAMES, TREE_FRAMES, BUNCH, HELD, TWIGS, TAG, TAGS, FULL, STEPS, PANE, SKY, ART, F, FOLK, plan, skyOf, fallOf, twigFrame, treeFrame } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["small", "dawn", "morning", "afternoon", "dusk", "night"];
 const ctx = (phase, o = {}) => ({ part: "day", family: "clear", condition: "sunny", band: "cold", dayIndex: 0, ...(phase === "small" ? { phase: "night", rising: true } : phase === "night" ? { phase, rising: false } : { phase }), ...o });
@@ -63,12 +63,13 @@ describe("Barbaratag: the plan", () => {
       for (let k = 0; k <= n; k++) assert.equal(plan(ctx(phase[scene]), { [mark]: k }).done, k === n, `${scene} ${k}`);
       assert.equal(plan(ctx(phase[scene])).done, false, scene);
     }
-    assert.deepEqual([STEPS.cut[1], STEPS.tag[1]], [3, 3], "a twig, a tag at a time");
+    assert.deepEqual([STEPS.cut[1], STEPS.tag[1]], [3, 2], "a twig, a tag at a time; two tags for three twigs");
   });
   test("from the afternoon the vase holds three twigs, without any earlier phase", () => {
     for (const p of ["afternoon", "dusk", "night"]) assert.equal(plan(ctx(p)).twigs, 3, p);
     assert.equal(plan(ctx("afternoon")).tags, 0);
-    assert.equal(plan(ctx("afternoon"), { hung: 3 }).tags, 3);
+    assert.equal(plan(ctx("afternoon"), { hung: 2 }).tags, 2);
+    for (const p of ["dusk", "night"]) assert.equal(plan(ctx(p)).tags, 2, p);
     assert.deepEqual([plan(ctx("dusk")).water, plan(ctx("dusk"), { watered: 1 }).water], [FULL - 1, FULL]);
     assert.deepEqual([0, 1, 2].map((filled) => plan(ctx("small"), { filled }).water), [0, 1, FULL]);
     assert.equal(plan(ctx("small")).twigs, 0);
@@ -95,6 +96,7 @@ describe("Barbaratag: the plan", () => {
 
 describe("Barbaratag: the twigs", () => {
   const BARK = ["H", "I", "i"], BUD = ["J", "j"], TREE = ["O", "X", "D", "i", "Y", "y"], RIM = 13;
+  const near = (cs, x, y, d = 1) => cs.some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) <= d);
   const cells = (rows) => rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === "." ? [] : [[x, y, ch]])));
   test("no blossom anywhere: bark, buds and ground are browns and dry greens", () => {
     for (const k of letters(TWIG_FRAMES)) assert.ok([...BARK, ...BUD].includes(k), `twig colour ${k}`);
@@ -128,6 +130,18 @@ describe("Barbaratag: the twigs", () => {
     }
     assert.ok(n > 5, "there are clouds");
   });
+  test("each twig branches: a fork that leaves its stem and parts from it", () => {
+    for (const t of TWIGS) {
+      const [j, , tip] = [t.fork[0], t.fork[1], t.fork.at(-1)], top = t.stem.at(-1);
+      const on = t.stem.slice(1).some(([x1, y1], k) => {
+        const [x0, y0] = t.stem[k];
+        return (x1 - x0) * (j[1] - y0) === (y1 - y0) * (j[0] - x0) && j[0] >= Math.min(x0, x1) && j[0] <= Math.max(x0, x1) && j[1] >= Math.min(y0, y1) && j[1] <= Math.max(y0, y1);
+      });
+      assert.ok(t.fork.length >= 3 && on, "the fork starts on the stem");
+      assert.ok(Math.abs(tip[0] - top[0]) >= 2, "its tip stands apart from the stem's");
+      assert.ok(j[1] - tip[1] >= 4, "a long arm");
+    }
+  });
   test("the three stems stand apart from the rim to the foot", () => {
     for (const lit of [0, 1]) for (let y = RIM + 1; y <= 18; y++) assert.match(TWIG_FRAMES[twigFrame(3, 0, lit)][y], /^\.+[HI]\.+[HI]\.+[HI]\.+$/, `row ${y}`);
   });
@@ -160,7 +174,9 @@ describe("Barbaratag: the twigs", () => {
     for (const p of PHASES) assert.equal(plan(ctx(p), { swelled: 2 }).bud, p === "night" ? 2 : 0, p);
     assert.equal(plan(ctx("night")).bud, 0);
   });
-  test("the name tags: brown upright labels with a hole, nothing written, below the wood on a string", () => {
+  test("the name tags: two larger brown upright labels with a hole, nothing written, on a string, clear of the wood, the vase and each other", () => {
+    assert.equal(TAGS, 2, "fewer tags than twigs");
+    assert.ok(TAG.length >= 7 && TAG[0].length >= 5, "larger than the first 4 x 5 label");
     assert.ok(TAG.length > TAG[0].length, "upright");
     assert.equal(TAG.join("").split("h").length, 2, "one hole");
     for (const k of letters(S.art.tags.frames)) assert.ok(["m", "P", "p", "h"].includes(k), k);
@@ -169,12 +185,27 @@ describe("Barbaratag: the twigs", () => {
       assert.ok(r > g && g > b && b < 110 && lum(BT_PAL[k]) < 0.45, `${k} ${BT_PAL[k]}: kraft paper, never white, pale or pink`);
     }
     const wood = TWIG_FRAMES[twigFrame(3, 0, 0)], tips = TWIGS.flatMap((t) => [t.stem.at(-1), t.fork.at(-1)]);
-    for (const [x, y, ch] of cells(S.art.tags.frames[3])) if (ch !== "m") {
+    for (const [x, y, ch] of cells(S.art.tags.frames[TAGS])) if (ch !== "m") {
       assert.equal(wood[y][x], ".", `a tag over a twig at ${x},${y}`);
       for (const [a, b] of tips) assert.ok(Math.max(Math.abs(a - x), Math.abs(b - y)) > 1, `a tag at the tip ${a},${b}`);
     }
-    assert.equal(new Set(TWIGS.map((t) => t.tag[1])).size, 3, "each at its own height");
-    for (const t of TWIGS) assert.ok(t.tag[1] - t.tie[0][1] >= 3, "on a string of three pixels or more");
+    const tagged = TWIGS.filter((t) => t.tag), wood3 = cells(wood), vase = cells(S.art.vase.frames[FULL]);
+    assert.equal(tagged.length, TAGS);
+    assert.equal(new Set(tagged.map((t) => t.tag[1])).size, TAGS, "each at its own height");
+    for (const t of tagged) {
+      assert.ok(t.tag[1] - t.tie[0][1] >= 3, "on a string of three pixels or more");
+      assert.equal(t.tie[0][0], t.tie.at(-1)[0], "the string hangs straight down");
+      assert.ok(near(wood3, t.tie[0][0], t.tie[0][1] - 1, 0), "from a pixel of its twig");
+    }
+    // a pixel of clear pane all round each label: none touches the wood, the vase or the other label
+    const labels = tagged.map((t) => cells(TAG).map(([x, y]) => [x + t.tag[0], y + t.tag[1]]));
+    labels.forEach((own, i) => {
+      for (const [x, y] of own) {
+        assert.ok(!near(wood3, x, y), `label ${i} touches a twig at ${x},${y}`);
+        assert.ok(!near(vase, x, y), `label ${i} touches the vase at ${x},${y}`);
+        for (const other of labels.filter((_, j) => j !== i)) assert.ok(!near(other, x, y, 2), `labels too close at ${x},${y}`);
+      }
+    });
   });
   test("cutting takes a twig off the tree", () => {
     for (let cut = 1; cut <= 3; cut++) assert.notDeepEqual(TREE_FRAMES[treeFrame(cut, false)], TREE_FRAMES[treeFrame(cut - 1, false)]);

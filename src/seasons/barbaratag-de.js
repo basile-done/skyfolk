@@ -1,4 +1,4 @@
-// barbaratag-de: Barbaratag, 4 December (one day): bare cherry twigs are cut in the cold garden and stood in a vase of water by a window; they get a name tag each, the vase is topped up at dusk, and at night one bud swells a little; no blossom (that is Christmas Eve, twenty days on)
+// barbaratag-de: Barbaratag, 4 December (one day): bare cherry twigs are cut in the cold garden and stood in a vase of water by a window; two of them get a name tag, the vase is topped up at dusk, and at night one bud swells a little; no blossom (that is Christmas Eve, twenty days on)
 //
 // One day, no lead-up and no afterglow. plan(ctx) picks the scene by the time
 // of day; each sequence brings the story one step on (what the date has seen,
@@ -7,15 +7,15 @@
 //                            the empty vase, in two trips with a small jug.
 //   cut    (dawn, morning)   three twigs, one a sequence: cut from the tree,
 //                            carried to the window, stood in the vase.
-//   tag    (afternoon)       a small tag, with nothing written on it, is hung
-//                            on each twig, one a sequence.
+//   tag    (afternoon)       a tag, with nothing written on it, is hung on
+//                            two of the twigs, one a sequence.
 //   water  (dusk)            the vase is topped up from the jug (the show's own).
 //   sill   (night)           somebody stands by the dark window; the bud at the
 //                            tip of one twig swells a little, in two steps.
 // Once a scene's steps are done, its later sequences are quiet ones, in turn:
 // the twigs are set straight, a look out at the weather, a stroll past.
-// The window is a white frame in a wooden one, over a sill with a clear glass
-// vase. It shows the real weather outside the glass (sky by time and family,
+// The window is one pane in a white frame and a wooden one, over a sill with
+// a clear glass vase. It shows the real weather outside the glass (sky by time and family,
 // falling rain or snow, snow on the outer ledge). One window and one tree at
 // any time: both move together to another card when theirs has left the screen.
 // The one at the tree wears the weather's look; at the window it is indoors.
@@ -42,18 +42,17 @@ const BT_PAL = {
 const rowsOf = (g) => g.map((r) => r.join(""));
 const drawAll = (g, pts, ch) => { for (let i = 1; i < pts.length; i++) line(g, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], ch); };
 
-// The window, 28 x 24: a thin wooden edge, a white frame with a cross of glazing bars, a wooden sill standing out under it. The panes are clear: the sky lies behind them.
-const WIN_W = 28, WIN_H = 24, PANE = { x: 2, y: 2, w: 24, h: 19 }, BAR = { x: 21, y: 5 };
+// The window, 32 x 24: a thin wooden edge, a white frame round one clear pane (no glazing bars: they would cross the twigs), a wooden sill standing out under it. The sky lies behind the pane.
+const WIN_W = 32, WIN_H = 24, PANE = { x: 2, y: 2, w: 28, h: 19 };
 function windowArt() {
   const g = grid(WIN_W, WIN_H), [, H, V] = pen(g), x1 = PANE.x + PANE.w - 1, y1 = PANE.y + PANE.h - 1;
   H(1, WIN_W - 2, 0, "G"); V(0, 1, y1, "G"); V(WIN_W - 1, 1, y1, "G");
   H(1, x1 + 1, 1, "n"); V(1, 1, y1, "n"); V(x1 + 1, 1, y1, "q");
-  V(BAR.x, PANE.y, y1, "n"); H(PANE.x, x1, BAR.y, "n");
   H(0, WIN_W - 1, 21, "S"); H(0, WIN_W - 1, 22, "S"); H(1, WIN_W - 2, 23, "F"); // the sill
   return rowsOf(g);
 }
 
-// The sky behind the panes, 24 x 19. Frames: by look (SKY) without and with snow lying on the outer ledge.
+// The sky behind the pane, 28 x 19. Frames: by look (SKY) without and with snow lying on the outer ledge.
 const SKY = ["dawn", "day", "dusk", "grey", "greyDark", "fog", "fogDark", "partly", "stars"];
 const SKY_PAL = {
   ...PAL,
@@ -65,19 +64,19 @@ function skyArt() {
   for (const snow of [0, 1]) for (const k of SKY) {
     const g = grid(PANE.w, PANE.h), [P, H] = pen(g);
     for (let y = 0; y < PANE.h; y++) H(0, PANE.w - 1, y, base[k]);
-    if (k === "partly") { H(21, 23, 4, "j"); H(20, 23, 5, "j"); H(0, 1, 14, "j"); H(0, 3, 15, "j"); } // clear of the twigs: white on the wood would look like blossom
-    if (k === "dusk") { H(0, PANE.w - 1, 16, "k"); H(0, PANE.w - 1, 17, "k"); H(0, PANE.w - 1, 18, "k"); }
-    if (k === "stars") { for (const [x, y] of [[21, 5], [22, 11], [20, 15], [21, 1], [1, 16]]) P(x, y, "m"); }
-    if (snow) { H(0, PANE.w - 1, PANE.h - 1, "j"); H(0, 3, PANE.h - 2, "j"); H(13, 21, PANE.h - 2, "j"); }
+    if (k === "partly") { H(25, 27, 4, "j"); H(24, 27, 5, "j"); H(0, 2, 17, "j"); H(0, 4, 18, "j"); } // clear of the twigs and the tags: white on the wood would look like blossom
+    if (k === "dusk") { H(0, PANE.w - 1, 16, "k"); H(0, PANE.w - 1, 17, "k"); H(0, PANE.w - 1, 18, "k"); } // the last light, below the tags
+    if (k === "stars") { for (const [x, y] of [[1, 5], [26, 7], [25, 0], [1, 17], [26, 17]]) P(x, y, "m"); }
+    if (snow) { H(0, PANE.w - 1, PANE.h - 1, "j"); H(0, 4, PANE.h - 2, "j"); H(15, 25, PANE.h - 2, "j"); }
     out.push(rowsOf(g));
   }
   return out;
 }
 const skyFrame = (look, snow) => SKY.indexOf(look) + (snow ? SKY.length : 0);
-// Rain streaks or flakes, 24 x 38: two halves alike, so sliding it down by one half loops without a jump.
+// Rain streaks or flakes, 28 x 38: two halves alike, so sliding it down by one half loops without a jump.
 function fallArt(kind) {
   const g = grid(PANE.w, PANE.h * 2), [P] = pen(g);
-  const at = kind === "snow" ? [[2, 1], [8, 5], [15, 2], [20, 7], [5, 11], [12, 13], [18, 12]] : [[2, 1], [7, 6], [12, 2], [17, 9], [21, 3], [4, 11], [14, 12]];
+  const at = kind === "snow" ? [[2, 1], [9, 5], [17, 2], [23, 7], [6, 11], [14, 13], [21, 12], [26, 3]] : [[2, 1], [8, 6], [14, 2], [19, 9], [24, 3], [5, 11], [16, 12], [26, 13]];
   for (const half of [0, PANE.h]) for (const [x, y] of at) {
     if (kind === "snow") P(x, y + half, "j");
     else { P(x, y + half, "r"); P(x, y + half + 1, "r"); if (kind === "slant") P(x - 1, y + half + 2, "r"); else P(x, y + half + 2, "r"); }
@@ -86,29 +85,32 @@ function fallArt(kind) {
 }
 const FALL_PAL = { ...PAL, j: "#ffffff", r: "#4f7fb0" };
 
-// The glass vase on the sill, tall and narrow (drawn on the window's own grid): the stems are seen in the water. Frames: empty, half full, a finger down, full; then the same at night.
+// The glass vase on the sill, in the middle of the window, tall and narrow (drawn on the window's own grid): the stems are seen in the water. Frames: empty, half full, a finger down, full; then the same at night.
 const LEVEL = [0, 17, 16, 14], FULL = 3; // the waterline's row
+const VASE = { x0: 11, x1: 19, mid: 15 }; // its two walls, and the column of its middle
 function vaseArt(water, lit) {
-  const g = grid(WIN_W, WIN_H), [P, H, V] = pen(g), glass = lit ? "e" : "E";
-  if (!lit) for (let y = 13; y <= 20; y++) H(8, 14, y, "A");
+  const g = grid(WIN_W, WIN_H), [P, H, V] = pen(g), glass = lit ? "e" : "E", { x0, x1 } = VASE;
+  if (!lit) for (let y = 13; y <= 20; y++) H(x0 + 1, x1 - 1, y, "A");
   if (water) {
-    for (let y = LEVEL[water]; y <= 20; y++) H(8, 14, y, lit ? "t" : "T");
-    H(8, 14, LEVEL[water], lit ? "Q" : "E");
+    for (let y = LEVEL[water]; y <= 20; y++) H(x0 + 1, x1 - 1, y, lit ? "t" : "T");
+    H(x0 + 1, x1 - 1, LEVEL[water], lit ? "Q" : "E");
   }
-  V(7, 13, 21, glass); V(15, 13, 21, glass); H(8, 14, 21, glass); P(6, 12, glass); P(16, 12, glass);
+  V(x0, 13, 21, glass); V(x1, 13, 21, glass); H(x0 + 1, x1 - 1, 21, glass); P(x0 - 1, 12, glass); P(x1 + 1, 12, glass);
   return rowsOf(g);
 }
 const VASE_FRAMES = [0, 1].flatMap((lit) => LEVEL.map((_, w) => vaseArt(w, lit)));
 const vaseFrame = (water, lit) => water + (lit ? LEVEL.length : 0);
 
-// The twigs: three long slim ones, apart from each other from the foot in the water to the tip. Each has one short fork and a few buds of the bark's own brown, and is cut at a slant (a pale foot).
+// The twigs: three slim ones, apart from each other from the foot in the water to the tip, each clearly branched: the two outer ones fork outwards half-way up, the middle one near its top. A few buds of the bark's own brown; each is cut at a slant (a pale foot).
+// The outer two carry a name tag each (tag: its top-left corner), hung from the outer fork on a string straight down (tie), out in the open pane beside the vase, one a row lower than the other.
 const TWIGS = [
-  { stem: [[9, 19], [9, 13], [6, 9], [4, 5], [3, 2]], fork: [[5, 7], [6, 5]], buds: [[6, 10]], tag: [2, 12], tie: [[4, 7], [4, 8], [3, 9], [3, 11]] },
-  { stem: [[11, 19], [11, 9], [10, 6], [10, 2]], fork: [[10, 5], [13, 2]], buds: [[9, 8], [11, 4]], tag: [12, 6], tie: [[13, 3], [13, 5]] },
-  { stem: [[13, 19], [13, 13], [16, 10], [18, 7], [19, 2]], fork: [[18, 6], [20, 4]], buds: [[17, 10], [18, 3]], tag: [18, 11], tie: [[19, 7], [19, 10]] },
+  { stem: [[13, 19], [13, 14], [10, 11], [10, 2]], fork: [[10, 11], [6, 7], [4, 4]], buds: [[11, 6]], tag: [4, 11], tie: [[6, 8], [6, 10]] },
+  { stem: [[15, 19], [15, 2]], fork: [[15, 7], [17, 5], [17, 3]], buds: [[14, 10]] },
+  { stem: [[17, 19], [17, 14], [20, 11], [20, 3]], fork: [[20, 10], [24, 6], [26, 3]], buds: [[21, 4]], tag: [22, 10], tie: [[24, 7], [24, 9]] },
 ];
+const TAGS = TWIGS.filter((t) => t.tag).length; // tags hung, at most
 // The bud at the tip of the left twig, at night: swelling, then swollen.
-const SWOLLEN = [[[3, 2, "J"], [3, 3, "j"]], [[3, 2, "J"], [2, 2, "j"], [3, 3, "J"], [2, 3, "J"], [3, 4, "j"]]];
+const SWOLLEN = [[[10, 2, "J"], [10, 3, "j"]], [[10, 2, "J"], [9, 2, "j"], [10, 3, "J"], [9, 3, "J"], [10, 4, "j"]]];
 function twigArt(n, bud, lit) {
   const g = grid(WIN_W, WIN_H), [P] = pen(g), bark = lit ? "I" : "H";
   for (const t of TWIGS.slice(0, n)) {
@@ -124,11 +126,11 @@ function twigArt(n, bud, lit) {
 const TWIG_FRAMES = [];
 for (const lit of [0, 1]) for (const bud of [0, 1, 2]) for (let n = 0; n <= 3; n++) TWIG_FRAMES.push(twigArt(n, bud, lit));
 const twigFrame = (n, bud, lit) => n + 4 * bud + 12 * (lit ? 1 : 0);
-// The name tags, one per twig: a luggage label of brown kraft paper, square at the foot, its top corner clipped, with a hole, hanging clear below the wood on its string, each at its own height; nothing is written on them.
-const TAG = [".PP.", "PhPp", "PPPp", "PPPp", "pppp"];
+// The name tags: a luggage label of brown kraft paper, 5 x 7, its top corners clipped, with a hole, hanging clear of the wood on its string, each at its own height; nothing is written on them.
+const TAG = [".PPP.", "PPhPp", "PPPPp", "PPPPp", "PPPPp", "PPPPp", "ppppp"];
 function tagArt(n) {
   const g = grid(WIN_W, WIN_H);
-  for (const { tag: [x, y], tie } of TWIGS.slice(0, n)) {
+  for (const { tag: [x, y], tie } of TWIGS.filter((t) => t.tag).slice(0, n)) {
     drawAll(g, tie, "m");
     TAG.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") px(g, x + i, y + j, ch); }));
   }
@@ -202,8 +204,8 @@ const BUNCH = [1, 2, 3].map((n) => {
   [[[3, 3], [1, 5]], [[6, 3]], [[7, 7]]].slice(0, n).forEach((l) => l.forEach(([x, y]) => px(g, x, y, "D")));
   return rowsOf(g);
 });
-// The vase carried (no cards), cut out of the window's: with water only, or with its three bare twigs.
-const HELD = [0, 3].map((n) => stamp(stamp(blank(WIN_W, WIN_H), VASE_FRAMES[vaseFrame(FULL, 0)]), TWIG_FRAMES[twigFrame(n, 0, 1)]).slice(2, 22).map((r) => r.slice(2, 21)));
+// The vase carried (no cards), cut out of the window's: with water only, or with its three bare twigs (no tags).
+const HELD = [0, 3].map((n) => stamp(stamp(blank(WIN_W, WIN_H), VASE_FRAMES[vaseFrame(FULL, 0)]), TWIG_FRAMES[twigFrame(n, 0, 1)]).slice(2, 22).map((r) => r.slice(5, 26)));
 // A water jug, 9 x 8, its handle on the left: upright, and tipped to pour.
 const JUG = [
   ["...uUUUUU", ".UUuUUUU.", "U...uUUU.", "U...uUUU.", ".UUuUUUU.", "...uUUUU.", "...uUUUU.", "...UUUUU."],
@@ -220,7 +222,7 @@ const ART = {
   flakes: { frames: [fallArt("snow")], pal: FALL_PAL, ring: false },
   vase: { frames: VASE_FRAMES, pal: BT_PAL, ring: false },
   twigs: { frames: TWIG_FRAMES, pal: BT_PAL, ring: false },
-  tags: { frames: [0, 1, 2, 3].map(tagArt), pal: BT_PAL, ring: false },
+  tags: { frames: Array.from({ length: TAGS + 1 }, (_, n) => tagArt(n)), pal: BT_PAL, ring: false },
   tree: { frames: TREE_FRAMES, pal: BT_PAL, ring: false },
   folk: nk(FOLK),
   folkSnow: { frames: snowTop(FOLK, { rel: true }), pal: BT_PAL, ring: false },
@@ -247,7 +249,7 @@ function skyOf(ctx) {
 const DARK_SKY = ["dusk", "stars", "greyDark", "fogDark"]; // the wood in the lighter brown before them
 const fallOf = (ctx) => (ctx.family === "snow" ? "flakes" : ctx.family === "rain" || ctx.family === "storm" ? (windOf(ctx) >= 2 ? "slant" : "rain") : null);
 // The steps of a scene the date has seen (a number each), and how many there are.
-const STEPS = { ready: ["filled", 2], cut: ["placed", 3], tag: ["hung", 3], water: ["watered", 1], sill: ["swelled", 2] };
+const STEPS = { ready: ["filled", 2], cut: ["placed", 3], tag: ["hung", TAGS], water: ["watered", 1], sill: ["swelled", 2] };
 // seen: those marks, and cut: twigs off the tree (placed: of those, stood in the vase)
 // → what stands there as the sequence opens; hand: a cut twig still to be placed; done: only quiet sequences are left.
 function plan(ctx, seen = {}) {
@@ -256,8 +258,8 @@ function plan(ctx, seen = {}) {
     ready: { twigs: 0, tags: 0, water: [0, 1, FULL][seen.filled || 0] },
     cut: { twigs: placed, tags: 0, water: FULL },
     tag: { twigs: 3, tags: seen.hung || 0, water: FULL },
-    water: { twigs: 3, tags: 3, water: seen.watered ? FULL : 2 },
-    sill: { twigs: 3, tags: 3, water: FULL },
+    water: { twigs: 3, tags: TAGS, water: seen.watered ? FULL : 2 },
+    sill: { twigs: 3, tags: TAGS, water: FULL },
   }[scene];
   return {
     scene, ...v, bud: scene === "sill" ? seen.swelled || 0 : 0, done: (seen[mark] || 0) >= steps,
@@ -461,7 +463,7 @@ async function pour(C, a, run, st, G, levels, mark) {
 const QUIET = [
   async (X) => {
     const { C, a, G, L, speed, st } = X;
-    await $(walkOn(C, L, a, G.at(6, REACH.up), speed));
+    await $(walkOn(C, L, a, G.at(10, REACH.up), speed));
     C.pose(a, F.up, G.dir);
     await $(C.wait(700));
     straighten(X.run, st);
@@ -500,7 +502,7 @@ const SCENE = {
   async ready(X) {
     const { C, a, st, G, D, L, speed, run } = X, n = D.st.filled || 0;
     hold(a, "jug", 0);
-    await $(walkOn(C, L, a, G.at(11, REACH.spout), speed));
+    await $(walkOn(C, L, a, G.at(VASE.mid, REACH.spout), speed));
     await pour(C, a, run, st, G, n ? [2, FULL] : [1], () => diaryMark(D, "filled", n + 1));
     await stepBack(X);
   },
@@ -519,7 +521,7 @@ const SCENE = {
       hold(a, "bunch", 0);
       C.pose(a, F.carry, -G.dir); await $(C.wait(900));
     }
-    await $(C.walk(a, L, G.at(8 + 2 * n, REACH.up), speed));
+    await $(C.walk(a, L, G.at(TWIGS[n].stem[0][0], REACH.up), speed));
     LOOKS.inside(a.el); // at the window: indoors
     C.pose(a, F.up, G.dir);
     hold(a, "bunch", 0, "up"); await $(C.wait(900));
@@ -530,9 +532,9 @@ const SCENE = {
     LOOKS.inside(a.el, false);
   },
   async tag(X) {
-    const { C, a, st, G, D, L, speed, run } = X, n = D.st.hung || 0, last = n === 2;
-    // the last twig hangs over the far side: there the person goes round
-    const x = last ? G.at(20, REACH.up, -1) : G.at([4, 13][n], REACH.up), d = last ? -G.dir : G.dir;
+    const { C, a, st, G, D, L, speed, run } = X, n = D.st.hung || 0, last = n === TAGS - 1;
+    // the tag's middle column; the last one hangs over the far side: there the person goes round
+    const col = TWIGS.filter((t) => t.tag)[n].tag[0] + 2, x = last ? G.at(col, REACH.up, -1) : G.at(col, REACH.up), d = last ? -G.dir : G.dir;
     hold(a, "tag", 0);
     await $(walkOn(C, L, a, x, speed));
     C.pose(a, F.up, d);
@@ -548,7 +550,7 @@ const SCENE = {
   async water(X) {
     const { C, a, st, G, D, L, speed, run } = X;
     hold(a, "jug", 0);
-    await $(walkOn(C, L, a, G.at(11, REACH.spout), speed));
+    await $(walkOn(C, L, a, G.at(VASE.mid, REACH.spout), speed));
     await pour(C, a, run, st, G, [FULL], () => diaryMark(D, "watered", 1));
     await stepBack(X);
   },
@@ -630,5 +632,5 @@ defineSeason({
     actor: { name: "the one with the twigs", select: '[data-sf-actor="gardener"]' },
     decor: { name: "the window", id: "barbara-window", min: 1 },
   },
-  internals: { BT_PAL, SKY, SCENES, STEPS, FULL, PANE, SKY_PAL, SHOOTS, TWIGS, SWOLLEN, SNOW_ON, VASE_FRAMES, TWIG_FRAMES, TREE_FRAMES, BUNCH, HELD, TAG, FOLK, F, ART, sprites, plan, skyOf, fallOf, vaseFrame, twigFrame, treeFrame },
+  internals: { BT_PAL, SKY, SCENES, STEPS, FULL, PANE, TAGS, VASE, SKY_PAL, SHOOTS, TWIGS, SWOLLEN, SNOW_ON, VASE_FRAMES, TWIG_FRAMES, TREE_FRAMES, BUNCH, HELD, TAG, FOLK, F, ART, sprites, plan, skyOf, fallOf, vaseFrame, twigFrame, treeFrame },
 });

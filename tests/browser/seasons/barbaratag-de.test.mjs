@@ -114,20 +114,20 @@ describe("barbaratag-de", () => {
     await heart(p);
   }, { mode: "window", viewport: PHONE, cfg: cfg("sunny", "morning"), timeout: 180000 });
 
-  h.test("the afternoon: the heart on the page, then a tag on each twig", async (p) => {
+  h.test("the afternoon: the heart on the page, then a tag on two of the twigs", async (p) => {
     await install(p);
     await win(p, { twigs: 3, tags: 0 }, 20000);
     await heart(p);
-    await win(p, { tags: 3 });
+    await win(p, { tags: 2 });
     const seen = await log(p);
     oneThing(seen);
-    assert.deepEqual(seen.map((s) => s.tags).filter((n, i, l) => n !== l[i - 1]), [0, 1, 2, 3], "one by one");
+    assert.deepEqual(seen.map((s) => s.tags).filter((n, i, l) => n !== l[i - 1]), [0, 1, 2], "one by one");
     for (const [i, s] of seen.entries()) if (i && s.tags > seen[i - 1].tags) assert.deepEqual(seen[i - 1].hands, [["tag", 0]], "it was in the hand before");
     // the steps are done: the next sequences are quiet, the same person comes back and nothing is undone
     await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="gardener"]'), null, 30000);
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="gardener"]'), null, 30000);
     await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="gardener"]'), null, 40000);
-    assert.deepEqual((await log(p)).slice(seen.length).filter((s) => s.tags !== 3 || s.hands.length), []);
+    assert.deepEqual((await log(p)).slice(seen.length).filter((s) => s.tags !== 2 || s.hands.length), []);
   }, { mode: "window", cfg: cfg("cloudy", "afternoon"), timeout: 180000 });
 
   h.test("the night at 390 px: the dark window, the heart, one bud swells", async (p) => {
@@ -135,7 +135,7 @@ describe("barbaratag-de", () => {
     await win(p, { twigs: 3, bud: 0, sky: "stars" }, 20000);
     await heart(p);
     await win(p, { bud: 1 });
-    await win(p, { bud: 2, twigs: 3, tags: 3 });
+    await win(p, { bud: 2, twigs: 3, tags: 2 });
   }, { mode: "window", viewport: PHONE, cfg: cfg("clear-night", "night"), timeout: 180000 });
 
   // The water rises only while a tipped jug is held over the vase; the jug goes away in the hands.
@@ -149,7 +149,7 @@ describe("barbaratag-de", () => {
   const jugUp = (p) => until(p, () => __hands().some(([k, f]) => k === "jug" && f === 0), null, 10000);
   h.test("dusk: the vase is topped up from a jug, before a dark window", async (p) => {
     await install(p);
-    await win(p, { water: 2, twigs: 3, tags: 3, sky: "greyDark" }, 20000);
+    await win(p, { water: 2, twigs: 3, tags: 2, sky: "greyDark" }, 20000);
     await win(p, { water: 3 });
     await jugUp(p);
     poured(await log(p));
