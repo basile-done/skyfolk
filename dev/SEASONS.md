@@ -384,7 +384,6 @@ DATE.orthodoxEaster(-7)          // Palm Sunday;  DATE.orthodoxEaster(49): Pente
 DATE.westernEaster(-2)           // Good Friday (Western)
 DATE.nthWeekday(5, 0, 1)         // the 1st Sunday (0) of May; n = -1: the last one
 DATE.nthWeekday(5, 0, 1, 1, 7)   // the same, a week later when it is Orthodox Easter Sunday
-DATE.nthWeekday(4, 5, -1, 1, [-2, -7])   // the last Friday of April, a week earlier when it is Orthodox Easter - 2 (Good Friday)
 DATE.weekdayOnOrAfter(11, 27, 0) // the first Sunday on or after 27 Nov: the first Sunday of Advent
 DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the Saturday before it)
 DATE.weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]) // the first Saturday on or after 17 Apr, 7 days earlier when

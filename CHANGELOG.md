@@ -39,9 +39,6 @@ Eighteen more shows for the United States calendar (#86):
   neighbours) and the **Mid-Autumn Festival** (Chinese and Vietnamese
   American communities; the 15th day of the 8th lunar month: lanterns at
   dusk, a mooncake cut under the moon).
-- **Arbor Day gives way to Greek Easter's Good Friday:** when the last
-  Friday of April is Orthodox Good Friday (2027, 2030), Arbor Day plays a
-  week earlier.
 - **Date rules may declare the years they cover:** Diwali's date rule
   (`DATE.diwali`) covers the years of its table, 1990 to 2100, and the
   show checks are made over those years.
