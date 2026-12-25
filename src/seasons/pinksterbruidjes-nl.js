@@ -984,7 +984,7 @@ defineSeason({
   id: "pinksterbruidjes-nl",
   name: "Pinksterbruidjes",
   since: "0.3.4",
-  aka: ["Pinksterbruid", "Pinksterkroon"],
+  // no other names (aka): the research gives none
   cultures: ["netherlands"],
   date: DATE.westernEaster(49),
   region: ["Overijssel"],

@@ -34,10 +34,10 @@ describe("Pinksterbruidjes on the calendar", () => {
     assert.equal(at("2027-05-17"), null);
     assert.equal(at("2027-05-16", { seasons: { ...only(ID).seasons, [ID]: false } }), null);
   });
-  test("a regional Dutch show of Overijssel with its other names", () => {
+  test("a regional Dutch show of Overijssel, with no other names (the research gives none)", () => {
     assert.deepEqual([...S.cultures], ["netherlands"]);
     assert.deepEqual([...S.region], ["Overijssel"]);
-    assert.deepEqual([...S.aka], ["Pinksterbruid", "Pinksterkroon"]);
+    assert.equal(S.aka, undefined);
   });
 });
 
