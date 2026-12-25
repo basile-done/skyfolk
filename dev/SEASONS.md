@@ -323,6 +323,12 @@ condition holds; nothing is remembered.
    Then shoot the whole file in one command,
    `node tools/shoot.mjs --links=<id> /tmp/shots/<id> --phone=<n,n,n>`, and
    after a fix only the lines it touched, with `--only=<n,n,…>` (same section).
+   Your design note holds one checkable line for each line of this file:
+   who is on screen, wearing what, holding what, where they stand, and how
+   they leave, so a reviewer has something exact to compare the screen with
+   (the maintainer, 25 December 2026, for shows built from then on; not for
+   shows already built: `docs/DECISIONS.md`, "One checkable line for each
+   review link in the design note").
 9. Commit the five files only, one commit per show:
    `Add the <Public name> show (<Calendar>)` (an entry:
    `Add the <Public name> entry (<Calendar>)`). Report (see the end).
