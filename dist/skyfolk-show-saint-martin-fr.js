@@ -21,8 +21,9 @@ const { $, DATE, DECOR, KF, LOOKS, PAL, WILD, blank, bob, cardSpots, castPass, d
 //                 each phase. Dusk and night: one finished lantern glows on a
 //                 windowsill and the child comes to look.
 //   day  (10 Nov) Small hours: before the evening walk, one lantern on a
-//                 windowsill, softly lit and steady, and the cat. Dawn, morning, afternoon: the carved lanterns stand in
-//                 a row and children come to look. Dusk and night: a line of
+//                 windowsill, softly lit and steady, and the cat. Dawn,
+//                 morning, afternoon: the carved lanterns stand in a row
+//                 and children come to look. Dusk and night: a line of
 //                 children holds up glowing lanterns and searches: the first
 //                 goes up to the dune, the others look about. The donkey's
 //                 ears come up over the crest and it walks out from behind;
