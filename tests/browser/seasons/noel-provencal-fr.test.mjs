@@ -203,7 +203,9 @@ describe(ID, () => {
 
   // What the home's things hide on the demo dashboard: words and icons, px².
   for (const vw of [1280, 390]) for (const [name, c] of [["a lead day", cfg("lead:6", "cloudy", "morning")], ["the 25th", cfg("day:1", "cloudy", "morning")]]) h.test(`${name} on the demo at ${vw} px: the home's things leave the labels readable`, async (p) => {
-    await until(p, () => T.decor("crib").length === 1 && T.decor("window").length === 1, null, 15000);
+    // a lead day: the window with the wheat; the 25th: the table (the window, only the view by then, only where it hides no words)
+    const lead = name === "a lead day";
+    await until(p, (lead) => T.decor("crib").length === 1 && T.decor(lead ? "window" : "table").length === 1, lead, 15000);
     const hid = await p.evaluate(() => {
       const texts = [], walk = (n) => { for (const k of n.childNodes) { if (k.nodeType === 3 && k.data.trim()) { const g = document.createRange(); g.selectNodeContents(k); texts.push([k.data.trim(), ...g.getClientRects()]); } else if (k.nodeType === 1 && !/^(style|script)$/i.test(k.tagName) && !/^skyfolk-/.test(k.id)) { if (k.shadowRoot) walk(k.shadowRoot); walk(k); } } };
       walk(document.body);
