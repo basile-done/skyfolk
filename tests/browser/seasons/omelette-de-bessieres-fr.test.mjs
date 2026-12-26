@@ -192,6 +192,21 @@ describe("L'omelette géante de Bessières", () => {
     assert.deepEqual(await p.evaluate(() => __twice), [], "the pan or the table shown twice");
   }, { mode: "window", cfg: cfg({ phase: "morning", rising: true }), viewport: { width: 1280, height: 230 }, timeout: 150000 });
 
+  for (const [when, phase, rising, frame] of [["small hours: the crate", "night", true, 6], ["dawn: the bowls", "dawn", true, 3], ["dusk: the stacked crates", "dusk", false, 5]]) h.test(`${when} on the table: the new table fades in over the old one`, async (p) => {
+    await install(p);
+    const r = await p.evaluate((frame) => new Promise((done) => {
+      const t0 = performance.now(); let n = 0, two = 0;
+      const look = () => {
+        const d = __ob().table;
+        if (d && d.data.table === frame) { n++; if (T.decor("eggtable").some((b) => b.querySelectorAll("[data-table]").length === 2)) two++; }
+        if (n >= 10 || performance.now() - t0 > 60000) return done({ n, two });
+        requestAnimationFrame(look);
+      };
+      look();
+    }), frame);
+    assert.ok(r.n >= 10 && r.two >= 6, JSON.stringify(r));
+  }, { mode: "window", cfg: cfg({ phase, rising, ...(phase === "night" ? { condition: "clear-night" } : {}) }), timeout: 120000 });
+
   h.test("a guest holds the free plate in sight for at least 2.5 s", async (p) => {
     await install(p);
     await p.evaluate(() => {

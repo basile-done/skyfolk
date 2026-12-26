@@ -367,7 +367,7 @@ function setTable(X, o) {
   const d = run.ob.table;
   if (propLive(d)) for (const [k, v] of Object.entries(o)) setDecor(d, k, v);
 }
-// Plates set on the table, or back to the one left (frame), on a card or
+// Plates, crates or bowls set on the table, or back to one plate (frame), on a card or
 // along the edge: the new table fades in over the old one, then the old one
 // fades out under it, so the table itself never fades.
 function layPlates(X, frame) {
@@ -579,7 +579,7 @@ const SCENES = {
       if (first) {
         shed(X, v);
         diaryMark(D, "crate");
-        setTable(X, { table: 6 });
+        layPlates(X, 6);
       }
       await wait(X, 2200);
       C.pose(v, F.stand, FACE.R);
@@ -601,7 +601,7 @@ const SCENES = {
       await $(C.hold([[L, F.out, FACE.L], [R, F.out, FACE.R]], 1500, 400));
       for (const a of [L, R]) shed(X, a);
       diaryMark(D, "bowls");
-      setTable(X, { table: 3 });
+      layPlates(X, 3);
     }
     takePole(X, cook);
     await stirring(X, [[cook, "A"]], 5000);
@@ -710,7 +710,7 @@ const SCENES = {
       if (first) {
         shed(X, L);
         diaryMark(X.D, "stacked");
-        setTable(X, { table: 5 });
+        layPlates(X, 5);
       }
       await wait(X, 600);
       const g = person(X, "child");
