@@ -199,6 +199,19 @@ describe("sprite data", () => {
     }
     assert.ok(I.ART.ribbonsHang.frames[0].join("").includes("r") && I.ART.ribbonsHang.frames[0].join("").includes("y") && I.ART.ribbonsHang.frames[0].join("").includes("u"), "tricolour ribbon tails");
   });
+  test("the piper's note keeps clear pixels between its flag and its head under the outline", () => {
+    const n = I.ART.note.frames[0], W = n[0].length + 2, H = n.length + 2;
+    const at = (x, y) => y > 0 && y < H - 1 && x > 0 && x < W - 1 && n[y - 1][x - 1] !== ".";
+    const inked = (x, y) => [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => at(x + dx, y + dy)));
+    // the right half, from below the flag's top to above the head's foot
+    const open = [];
+    for (let y = 2; y < H - 3; y++) if ([W - 4, W - 3].every((x) => !inked(x, y))) open.push(y);
+    assert.ok(n.length >= 9 && open.length >= 1, `clear rows ${open}`);
+  });
+  test("the bow is bent: the head at least 3 art pixels lower than standing", () => {
+    const top = (f) => f.findIndex((r) => /[^.]/.test(r));
+    assert.ok(top(I.JUNE[9]) - top(I.JUNE[0]) >= 3);
+  });
   test("overlays sit on the horse's outlined grid (24 × 24, six frames, no outline of their own)", () => {
     for (const k of ["cloak", "ribbonsHang", "ribbonsStream", "ribbonsWet", "leader", "pipe", ...I.GROUPS.map((g) => `snow_${g}`)]) {
       assert.equal(I.ART[k].ring, false, k);

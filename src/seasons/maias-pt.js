@@ -406,7 +406,7 @@ async function outOf(X, k, kind, f, d, y) {
 // L: the leg it stands on, to walk up to the door first.
 async function into(X, m, k, L) {
   const { C, st } = X, b = doorBox(st, k);
-  if (L && b) await $(C.walk(m.a, L, onLeg(L, doorX(b))));
+  if (L && b) await $(C.walk(m.a, stretchLeg(L, doorX(b), doorX(b)), onLeg(L, doorX(b))));
   setDoor(st, k, 1);
   await $(throughDoor(C, m.a, m.a.x, false, { step: 0, ms: 400 }));
   setDoor(st, k, 0);
@@ -429,6 +429,80 @@ async function tie(X, m, k) {
   return $(C.hold([[m.a, GF.hips]], cold ? 900 : 500));
 }
 
+// A stop's places on its leg. The walked part of a card is short (110 px on a
+// phone), so the leg is first made to reach them. back: no room behind for the
+// others, so all stand past the door, one beyond the other, and turn to it.
+const APART = 24;
+function placesFor(L, s, n) {
+  const d = legDir(L), door = doorX(s.b);
+  if (s.spots) {
+    const want = s.spots(s.b, d), lo = Math.min(...want), hi = Math.max(...want);
+    stretchLeg(L, d > 0 ? lo : hi, d > 0 ? hi : lo);
+    let at = want.map((v) => onLeg(L, v));
+    // no room on the card: the whole group moves to the side that has it
+    if (at.some((v, i) => at.some((w, k) => k < i && Math.abs(v - w) < APART))) {
+      const min = Math.min(L.c.l + 26, L.c.r - 26), shift = lo < min ? min - lo : Math.min(0, L.c.r - 26 - hi);
+      stretchLeg(L, d > 0 ? lo + shift : hi + shift, d > 0 ? hi + shift : lo + shift);
+      at = want.map((v) => onLeg(L, v + shift));
+    }
+    return { x: onLeg(L, s.x ? s.x(s.b, d) : door - d * 20), spots: at };
+  }
+  const want = s.x ? s.x(s.b, d) : door - d * 20;
+  // a stop for one of them (who): that one comes right to it, not a place behind
+  if (s.who || s.aside) {
+    stretchLeg(L, want, want);
+    const x = onLeg(L, want);
+    if (!s.aside) return { x, spots: Array(n).fill(x) };
+    // room to step aside: onwards, or back the way it came at the card's edge
+    stretchLeg(L, want + d * s.aside, want + d * s.aside);
+    let aside = onLeg(L, want + d * s.aside);
+    if ((aside - x) * d < s.aside - 4) {
+      stretchLeg(L, want - d * s.aside, want - d * s.aside);
+      aside = onLeg(L, want - d * s.aside);
+    }
+    return { x, aside };
+  }
+  stretchLeg(L, want - d * 30 * (n - 1), want);
+  const x = onLeg(L, want);
+  if (!s.x && (x - L.x0) * d < 30 * (n - 1)) {
+    const far = Array.from({ length: n }, (_, i) => door + d * (20 + 30 * i));
+    stretchLeg(L, far[0], far[n - 1]);
+    return { x: onLeg(L, far[0]), spots: far.map((v) => onLeg(L, v)), back: true };
+  }
+  return { x };
+}
+// Along direction d: the last of xs, and the first; and where a placed stop takes them.
+const lastOf = (d, xs) => d * Math.max(...xs.map((v) => v * d));
+const firstOf = (d, xs) => d * Math.min(...xs.map((v) => v * d));
+const reach = (q) => [q.x, q.aside == null ? q.x : q.aside, ...(q.spots || []).map((v) => v.x)];
+// A leg whose stops lie well back from where the leg before it ends is walked
+// the other way, from there: the hop goes on and they turn after it.
+function turnLeg(legs, k, stops, gs, n) {
+  const L = legs[k - 1], N = legs[k];
+  if (!L || !stops.length || legDir(L) !== legDir(N)) return;
+  const d = legDir(L), end = lastOf(d, [L.x0 + d * 40, ...gs.filter((q) => q.leg === k - 1).flatMap(reach)]);
+  const starts = stops.flatMap((s) => s.spots ? s.spots(s.b, d) : [(s.x ? s.x(s.b, d) : doorX(s.b) - d * 20) - (s.who || s.aside ? 0 : d * 30 * (n - 1))]);
+  if ((firstOf(d, starts) - end) * d >= -40) return;
+  N.x0 = Math.min(N.c.r - 26, Math.max(N.c.l + 26, end));
+  N.x1 = N.x0 - d * 40;
+}
+// No hop between cards goes backwards where it need not: a leg ends no further
+// on than its stops ask, and the next starts as far on as its own stops allow.
+function hopsOn(legs, gs, n) {
+  legs.forEach((N, k) => {
+    const L = legs[k - 1];
+    if (!L) return;
+    const d = legDir(L), behind = () => (N.x0 - L.x1) * d < 0;
+    if (legDir(N) !== d || !behind()) return;
+    const on = (g) => gs.filter((q) => q.leg === g);
+    const end = lastOf(d, [N.x0, L.x0 + d * 40, ...on(k - 1).flatMap(reach)]);
+    if ((L.x1 - end) * d > 0) L.x1 = end;
+    if (!behind()) return;
+    // (without spots the others trail 30 px each behind the leader)
+    const x = onLeg(N, firstOf(d, [L.x1, ...on(k).flatMap((q) => (q.spots ? q.spots.map((v) => v.x) : [q.x - d * 30 * (n - 1)]))]));
+    if ((x - N.x0) * d > 0 && (N.x1 - x) * d > 0) N.x0 = x;
+  });
+}
 // One pass over the route with stops at doors. stops: [{ b (a box), x(b, d),
 // act(g), end(m, s), who(m), spots(b, d), chosen() }]; o: max (stops kept, at
 // random), side(…) more for the scene to do meanwhile. No route: a stroll.
@@ -441,19 +515,29 @@ async function walk(X, specs, stops, o = {}) {
     X.C = C;
     X.legs = legs;
     const M = (X.M = specs.map((s) => member(X, C, s)));
-    let gs = [];
-    for (const s of stops) {
-      const g = s.b ? legOnCard(legs, s.b.card.el) : -1;
-      if (g < 0) { if (s.miss) s.miss(); continue; }
+    // the stops to keep are chosen first: a leg is only made longer for one of them
+    let keep = stops.filter((s) => {
+      const on = !!s.b && legOnCard(legs, s.b.card.el) >= 0;
+      if (!on && s.miss) s.miss();
+      return on;
+    });
+    if (o.max != null && keep.length > o.max) keep = keep.sort(() => Math.random() - 0.5).slice(0, o.max);
+    const gs = [], place = (s, g) => {
       const L = legs[g], d = legDir(L), geo = { L, d, g, b: s.b };
-      let x = onLeg(L, s.x ? s.x(s.b, d) : doorX(s.b) - d * 20);
-      // no room behind for the others: the leader stands past the door and turns back to it
-      if (!s.x && !s.spots && g === 0 && (x - L.x0) * d < 30 * (specs.length - 1)) { x = onLeg(L, doorX(s.b) + d * 20); geo.back = true; }
-      gs.push({ leg: g, x, who: s.who, s,
-        spots: s.spots && s.spots(s.b, d).map((v) => ({ leg: g, x: onLeg(L, v) })),
-        action: () => { if (geo.back) C.pose(M[0].a, standOf(M[0]), -d); return safe(s.act(geo)); }, end: s.end && ((m) => s.end === true || safe(s.end(m, geo))) });
-    }
-    if (o.max != null && gs.length > o.max) gs = gs.sort(() => Math.random() - 0.5).slice(0, o.max);
+      const at = placesFor(L, s, specs.length);
+      geo.back = at.back;
+      geo.aside = at.aside;
+      return { leg: g, x: at.x, aside: at.aside, who: s.who, s,
+        spots: at.spots && at.spots.map((v) => ({ leg: g, x: v })),
+        action: () => { if (geo.back) M.forEach((m) => C.pose(m.a, standOf(m), -d)); return safe(s.act(geo)); }, end: s.end && ((m) => s.end === true || safe(s.end(m, geo))) };
+    };
+    // leg by leg: where one ends decides which way the next is walked
+    legs.forEach((L, g) => {
+      const here = keep.filter((s) => legOnCard(legs, s.b.card.el) === g);
+      turnLeg(legs, g, here, gs, specs.length);
+      here.forEach((s) => gs.push(place(s, g)));
+    });
+    hopsOn(legs, gs, specs.length);
     gs.forEach((q) => q.s.chosen && q.s.chosen());
     const side2 = o.side ? safe(o.side(M)) : null;
     const ok = await groupPass(C, legs, M, { stops: gs, gap: 30, stand: standOf, side, slip: look.slip && { who: (m) => m === M[0], frame: 5 } });
@@ -600,13 +684,17 @@ SC.check = (X) => {
 SC.steal = (X) => {
   const { st, S } = X, b0 = doorBox(st, 0);
   if (!b0 || st.crown !== "up") return SC.check(X);
-  return walk(X, [{ kind: "boy", tip: 1, speed: 40 }], [{ b: b0, x: (b) => doorX(b), act: async (geo) => {
+  return walk(X, [{ kind: "boy", tip: 1, speed: 40 }], [{ b: b0, x: (b) => doorX(b), aside: 32, act: async (geo) => {
     const { C } = X, boy = X.M[0], a = boy.a;
     for (let i = 0; i < 2; i++) { await $(C.jump(a, a.x, a.y, 12, BF.reach, 500)); C.pose(a, BF.stand); swingCrown(st); await $(C.wait(700)); }
     const run2 = () => { a.carry = 0; a.speed *= 1.6; };
     if (X.r < 2 / 3) {
-      const g = await outOf(X, 0, "girl", GF.hips, -geo.d, geo.L.y);
-      await $(C.hold([[a, BF.stand, geo.d]], 500));
+      // he steps aside first, so she does not come out on top of him
+      await $(C.walk(a, geo.L, geo.aside));
+      const to = Math.sign(geo.aside - doorX(doorBox(st, 0) || b0)) || geo.d;
+      C.pose(a, BF.stand, -to);
+      const g = await outOf(X, 0, "girl", GF.hips, to, geo.L.y);
+      await $(C.hold([[a, BF.stand, -to]], 500));
       run2();
       if (!g) return true;
       X.bg.push(safe((async () => { await $(C.wait(500)); await $(C.hold([[g.a, GF.reach]], 500)); await into(X, g, 0); })()));
@@ -639,7 +727,7 @@ SC.last = (X) => {
     const [g, boy] = X.M;
     await tie(X, g, t);
     unload(boy);
-    await $(X.C.walk(boy.a, geo.L, onLeg(geo.L, doorX(bt))));
+    await $(X.C.walk(boy.a, stretchLeg(geo.L, doorX(bt), doorX(bt)), onLeg(geo.L, doorX(bt))));
     await $(X.C.hold([[boy.a, BF.yawn]], 800));
     await into(X, boy, t);
     return true;
@@ -665,7 +753,8 @@ SC.wake = (X) => {
     await $(C.hold([[g.a, GF.point]], 700));
     C.pose(g.a, GF.stand);
     setDoor(st, t, 0);
-    X.bg.push(walkOff(C, X.legs, { a: boy.a, g: geo.g }));
+    // behind the donkey, once it has gone on: he sets off 36 px from it
+    X.bg.push(C.wait(dk ? 1000 : 0).then((ok) => ok && walkOff(C, X.legs, { a: boy.a, g: geo.g })));
     return $(C.wait(400));
   } }] : []);
 };
@@ -687,7 +776,7 @@ const bowlFull = (st) => { if (st.bowl) { st.bowl = 0; redrawDoor(st, 0); } };
 SC.first = (X) => {
   const { st } = X, b0 = doorBox(st, 0), specs = [{ kind: "girl" }, { kind: "boy" }, ...(DONKEY.on ? [{ kind: "donkey" }] : [])];
   bowlFull(st);
-  return walk(X, specs, b0 && st.bowl != null ? [{ b: b0, spots: (b, d) => { const c = bowlPt(b).x; return [c - 16, c + 18, c - 16 - d * 50]; }, act: async () => {
+  return walk(X, specs, b0 && st.bowl != null ? [{ b: b0, spots: (b, d) => { const c = bowlPt(b).x; const kids = [c - 16, c + 18]; return [...kids, (d > 0 ? kids[0] : kids[1]) - d * 50]; }, act: async () => {
     const { C } = X, [g, boy, dk] = X.M;
     C.pose(g.a, X.P.sit ? GF.sit : GF.stand, 1);
     C.pose(boy.a, X.P.sit ? BF.sit : BF.stand, -1);
@@ -815,6 +904,7 @@ defineSeason({
   id: "maias-pt",
   name: "As Maias",
   since: "0.2.8",
+  version: 2,
   cultures: ["portugal"],
   date: DATE.fixed(5, 1),
   region: "nationwide",
