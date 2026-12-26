@@ -289,7 +289,10 @@ function swingHtml(S, d, w, h, open = 1) {
 const bothHtml = (S, d, w, h, open) => swingHtml(S, d, w, h, open) + yardHtml(S, d, w, h, open, SHARED);
 function swingMove(run, el, d) {
   const rigEl = el.querySelector("[data-rig]");
-  if (rigEl && d.state === "use") run.fx(rigEl, [{ transform: `rotate(${-d.deg}deg)` }, { transform: `rotate(${d.deg}deg)` }], { duration: 1300, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
+  if (!rigEl || d.state !== "use") return;
+  const a = run.fx(rigEl, [{ transform: `rotate(${-d.deg}deg)` }, { transform: `rotate(${d.deg}deg)` }], { duration: 1300, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
+  // by the page's clock, so that a box drawn anew (the gate opens beside it) swings on from where it was
+  if (a) a.currentTime = (document.timeline.currentTime || 0) % 2600;
 }
 
 // ---- what stands, on cards or along the bottom edge

@@ -261,6 +261,27 @@ describe("Bele poklade", () => {
     await until(p, () => __kids().filter((k) => k.querySelector('[data-look="umbrella"]')).length === 3, null, 30000);
   }, opts(cfg("afternoon", { condition: "rainy" })));
 
+  h.test("a phone in the afternoon: the swing in the yard's box swings on while the gate opens and shuts", async (p) => {
+    const r = await p.evaluate(() => new Promise((done) => {
+      const t0 = performance.now(), out = { turns: 0, jump: 0, seen: 0 };
+      let gate = null, was = null;
+      const look = () => {
+        const box = T.decor("bele-poklade-yard")[0], rig = box && box.querySelector('[data-rig="use"]'), now = performance.now();
+        if (rig) {
+          const m = new DOMMatrix(getComputedStyle(rig).transform), deg = Math.atan2(m.b, m.a) * 180 / Math.PI;
+          const g = box.querySelector("[data-gate]").innerHTML;
+          // at its fastest it turns some 40 degrees a second
+          if (was) { out.jump = Math.max(out.jump, Math.abs(deg - was.deg) - (now - was.t) * 0.06); if (was.rig !== rig || g !== gate) out.turns++; }
+          out.seen++; was = { deg, t: now, rig }; gate = g;
+        }
+        if ((out.turns >= 2 && now - t0 > 14000) || now - t0 > 45000) return done(out);
+        requestAnimationFrame(look);
+      };
+      look();
+    }));
+    assert.ok(r.seen > 100 && r.turns >= 2 && r.jump < 4, JSON.stringify(r));
+  }, opts(cfg("afternoon"), { ...phone, init: () => { Math.random = () => 0.5; } })); // the draw that puts both in one box
+
   h.test("a phone at dusk: the swing stands apart from the yard's fence and gate", async (p) => {
     // the demo's phone layout leaves the swing no card of its own: it shares the yard's
     await install(p);
