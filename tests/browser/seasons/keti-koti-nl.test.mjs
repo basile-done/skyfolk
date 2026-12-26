@@ -88,6 +88,20 @@ describe("Keti Koti", () => {
     assert.equal(await p.evaluate(() => T.decor("plinth").length), 0);
   }, { ...opt(`${ID}:day`), query: { tiles: "0", stack: "0" } });
 
+  for (const [id, part, wx] of [["home", "lead", { phase: "afternoon" }], ["plinth", "day", {}]]) h.test(`no cards: the ${id} fades in and out on the bottom edge`, async (p) => {
+    const f = await p.evaluate((id) => new Promise((done) => {
+      const film = [], t0 = performance.now();
+      const look = () => {
+        const a = document.querySelector(`#skyfolk-show [data-sf-actor="${id}"]`);
+        if (a) film.push(+getComputedStyle(a).opacity);
+        if ((!a && film.length) || performance.now() - t0 > 60000) return done({ gone: !a, n: film.length, first: film[0], last: film.at(-1), most: Math.max(...film) });
+        requestAnimationFrame(look);
+      };
+      look();
+    }), id);
+    assert.ok(f.gone && f.most > 0.95 && f.first < 0.6 && f.last < 0.6, JSON.stringify(f));
+  }, { ...opt(`${ID}:${part}`, wx), query: { tiles: "0", stack: "0" } });
+
   h.test("no cards, 30 June: the home on the bottom edge keeps its garland and pot", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="home"] [data-look="garland"]') && document.querySelector('#skyfolk-show [data-sf-actor="home"] [data-look="pot"]'), null, 30000);
   }, { ...opt(`${ID}:lead`), query: { tiles: "0", stack: "0" } });

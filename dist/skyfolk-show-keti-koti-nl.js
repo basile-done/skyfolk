@@ -278,6 +278,7 @@ function pickOne(cards, set, avoid, w) {
   const wide = keepChoice(cards, set, 1, (c) => c.width >= w && !avoid.has(c.el));
   return wide.length ? wide : keepChoice(cards, set, 1, (c) => c.width >= 160);
 }
+const HOB = '<div data-k="hob" style="position:absolute;left:48px;top:40px;width:36px;height:4px;background:#5b6068"></div>'; // under the pot
 function decorate(run, S, K) {
   // only what stands already is redrawn: a box just made is left to fade in
   const old = [K.home, K.plinth, K.table].filter(propLive);
@@ -292,7 +293,7 @@ function decorate(run, S, K) {
       box.el.dataset.pot = V.pot;
       box.el.innerHTML = frameHtml(S.wall, WINDOWS.indexOf(V.window), 0, 0)
         + frameHtml(S.garland, V.garland, 2, 2, { attrs: 'data-k="garland"' })
-        + (V.pot === "cooking" || V.pot === "lid" ? `<div style="position:absolute;left:48px;top:40px;width:36px;height:4px;background:#5b6068"></div>` : "")
+        + (V.pot === "cooking" || V.pot === "lid" ? HOB : "")
         + frameHtml(S.pot, V.pot === "lid" ? 1 : V.pot === "cooking" ? 0 : 3, 52, V.pot === "empty" ? 22 : 18, { attrs: 'data-k="pot"' })
         + (V.pot === "lid" && K.ctx.part === "lead" ? [0, 6].map((y) => frameHtml(S.bowl, 1, 38, 30 - y)).join("") : "")
         + (V.basket ? frameHtml(S.basket, 0, 56, 46, { attrs: 'data-k="basket"' }) : "")
@@ -352,6 +353,7 @@ async function stage(run, S, K, which, script) {
       B = { x: x - p.w / 2, w: p.w };
       if (which === "home") {
         wearFrame(p.el, S.garland, 2, 2, "garland", V.garland);
+        if (V.pot === "cooking" || V.pot === "lid") p.el.fl.insertAdjacentHTML("beforeend", HOB);
         wearFrame(p.el, S.pot, 52, V.pot === "empty" ? 22 : 18, "pot", V.pot === "lid" ? 1 : V.pot === "cooking" ? 0 : 3);
       }
       if (which === "table") {
@@ -360,6 +362,7 @@ async function stage(run, S, K, which, script) {
         for (const lx of [-1, 78]) wearFrame(p.el, S.lamp, lx, 2 - S.lamp.h, "lamp", V.lamp ? 0 : 1);
       }
       K.prop = p;
+      fadeThing(C, p.el, 0, 1);
     }
     const slots = slotsFor({ l, r }, B, 6, others);
     let used = 0;
@@ -377,8 +380,11 @@ async function stage(run, S, K, which, script) {
         else { C.place(a, s.x, y, s.d); C.pose(a, F.STAND, s.d); await $(C.move(a.el, [{ ...C.at(a, s.x, y), opacity: 0 }, { ...C.at(a, s.x, y), opacity: 1 }], 600)); }
         return a;
       },
-      // every figure hops out where it stands: nobody walks past anyone
-      leave: () => Promise.all(C.actors.filter((a) => a !== K.prop && a.el.isConnected).map((a) => fadeUp(C, a))),
+      // every figure hops out where it stands: nobody walks past anyone; then the thing itself, without cards
+      leave: async () => {
+        await Promise.all(C.actors.filter((a) => a !== K.prop && a.el.isConnected).map((a) => fadeUp(C, a)));
+        if (K.prop) await fadeThing(C, K.prop.el, 1, 0);
+      },
     };
     await script(G);
   });
