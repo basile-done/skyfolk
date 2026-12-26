@@ -148,6 +148,60 @@ describe("Rusalii", () => {
     assert.deepEqual(await p.evaluate(() => __big), []);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "lightning-rainy", phase: "afternoon" }), timeout: 90000 });
 
+  // Every 100 ms until the second sequence after this call has ended (one
+  // pass from each side): each dancer that can be seen with his feet on a card
+  // top (its index), and the frame he shows.
+  const watch = (p, passes) => p.evaluate(async (passes) => {
+    const out = [], t0 = performance.now();
+    while (performance.now() - t0 < 80000) {
+      const step = (sfTest.SHOW.run.ru || {}).step || 0;
+      if (step > passes) break;
+      const cards = T.cards(), on = (r) => cards.findIndex((c) => r.b >= c.t - 4 && r.b <= c.t + 6 && r.x >= c.l && r.x <= c.r);
+      const men = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.5).map((a) => {
+        const r = T.rect(a), img = a.querySelector("img.st"), frame = Math.round(-new DOMMatrix(getComputedStyle(img).transform).m41 / img.parentNode.offsetWidth);
+        return { kind: a.dataset.sfActor, card: on(r), l: r.l, r: r.l + r.w, frame };
+      }).filter((m) => m.card >= 0 && m.frame !== 4); // frame 4: in the air
+      const f = T.decor("fiddler")[0];
+      let fiddler = -1;
+      if (f) { const b = __rect(f); fiddler = cards.findIndex((c) => b.bottom >= c.t && b.bottom <= c.t + 8 && b.left >= c.l - 1 && b.right <= c.r + 1); }
+      const sprigs = T.decor("leaves").flatMap((d) => [...d.querySelectorAll("img")]).map((i) => __rect(i)).map((b) => ({ l: b.left, r: b.right, card: cards.findIndex((c) => Math.abs(b.top - c.t) < 40 && b.right > c.l && b.left < c.r) }));
+      out.push({ t: Math.round(performance.now() - t0), step, fiddler, men, sprigs });
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return out;
+  }, passes);
+  const phone = (pv, wx) => ({ mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(pv, wx), timeout: 120000 });
+  // the route's first card is chance: the same choices every run
+  const chance = (seed) => ({ init: (x) => { let a = x; Math.random = () => (a = (a * 48271) % 2147483647) / 2147483647; }, initArg: seed });
+
+  for (const v of [11, 4242]) {
+    h.test(`Monday, on a phone: nobody of the troupe stands on the fiddler's card, walking either way (seed ${v})`, async (p) => {
+      await until(p, () => T.decor("fiddler").length === 1, null, 15000);
+      const all = await watch(p, 2);
+      assert.ok(all.some((s) => s.fiddler >= 0 && s.men.length >= 2), "the troupe and the fiddler were seen");
+      const bad = all.filter((s) => s.men.some((m) => m.card === s.fiddler)).map((s) => `${s.t} ${s.men.filter((m) => m.card === s.fiddler).map((m) => m.kind)}`);
+      assert.deepEqual(bad.slice(0, 5), [], `${bad.length} samples on the fiddler's card`);
+    }, { ...phone(`${ID}:day:1`), ...chance(v) });
+
+    h.test(`Friday, on a phone: the dancer lands and stretches beside the leaves at the card's end (seed ${v})`, async (p) => {
+      await until(p, () => T.decor("leaves").length >= 1, null, 15000);
+      const all = await watch(p, 2);
+      const stretch = all.filter((s) => s.men.some((m) => m.frame === 6));
+      assert.ok(stretch.length >= 6, `${stretch.length} samples of the stretch`);
+      const bad = all.filter((s) => s.men.some((m) => s.sprigs.some((g) => g.card === m.card && Math.min(g.r, m.r) - Math.max(g.l, m.l) > 2)));
+      assert.deepEqual(bad.slice(0, 3), [], `${bad.length} samples in the leaves`);
+    }, { ...phone(`${ID}:lead`), ...chance(v) });
+  }
+
+  h.test("storm, on a phone: twice in a pass everybody on a card is crouched at one moment, the bearer too", async (p) => {
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="flag-bearer"]'), null, 20000);
+    const all = await watch(p, 1);
+    const duck = { calusar: 8, "flag-bearer": 9 };
+    const down = all.filter((s) => s.men.length >= 4 && s.men.some((m) => m.kind === "flag-bearer") && s.men.every((m) => m.frame === duck[m.kind]));
+    const moments = down.filter((s, i) => !i || s.t - down[i - 1].t > 1000);
+    assert.equal(moments.length, 2, `the whole troupe down at ${down.map((s) => s.t).join(" ")}`);
+  }, phone(`${ID}:day`, { condition: "lightning", phase: "afternoon" }));
+
   h.test("night: a lantern on the flag pole, a warm glow around the dancers and the fiddler", async (p) => {
     await onCard(p, "flag-bearer", 20000);
     const r = await p.evaluate(() => ({

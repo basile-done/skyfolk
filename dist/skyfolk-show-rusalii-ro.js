@@ -123,7 +123,7 @@ function calusar(rib) {
 // Which frames make each pose, per kind of character: [first, n] is a cycle.
 const POSES = {
   calusar: { walk: [0, 4], stroll: [9, 4], jump: 4, leap: 4, tap: 5, stretch: 6, mop: 7, duck: 8 },
-  bearer: { walk: [0, 4], stroll: [5, 4], jump: 4, leap: 4 },
+  bearer: { walk: [0, 4], stroll: [5, 4], jump: 4, leap: 4, duck: 9 },
   mut: { walk: [0, 4], stroll: [0, 4], jump: 4, leap: 4, tumble: 5, duck: 6 },
 };
 
@@ -144,15 +144,20 @@ const flagTop = (c) => [...BUNDLE, ...CLOTH[c], ...(c === "wet" ? WET_TAIL : [PO
 const FLAG_TOP_H = 14;
 // The bearer: a dancer holding the pole, the flag above his head. Frames:
 // 0–3 the dance step (the cloth flutters with it), 4 a leap (left arm up),
-// 5–8 the plain walk.
+// 5–8 the plain walk, 9 ducking.
 function bearer(rib) {
   const H = HEADS[rib], cl = rib === "stream" ? ["sa", "sb"] : rib === "wet" ? ["wet", "wet"] : ["a", "b"];
   const man = (b, legs, head = H) => pad16(put([...head, ...BODY[b], ...LEGS[legs]], col(13, 0, 16), "b"));
+  // the duck: down on his heels, the left hand on his hat, the pole upright in
+  // the right hand
+  const low = put(put(H, [[3, 1]], "s", true), [[2, 2]], "n", true);
+  const crouched = put(put(put([...Array(4).fill(B14), ...low, BODY.up[0], BODY.up[1], BODY.up[2], BODY.up[5], ...LEGS.crouch], col(13, 0, 18), "b"), [[11, 13]], "n", true), [[12, 13]], "s", true);
   const full = (cloth, b, legs, up, head) => { const f = [...flagTop(cloth), ...man(b, legs, head)]; return up ? hop(f) : ground(f); };
   return [
     full(cl[0], "pole", "stand"), full(cl[1], "pole", "kneeR", true), full(cl[0], "pole", "stand"), full(cl[1], "pole", "kneeL", true),
     full(cl[0], "poleUp", "click", true, armsUp(H, true, false)),
     full(cl[0], "pole", "stand"), full(cl[1], "pole", "kneeR"), full(cl[0], "pole", "stand"), full(cl[1], "pole", "kneeL"),
+    ground([...flagTop(cl[0]), ...pad16(crouched)]),
   ];
 }
 // The planted flag (a decoration): the same top on a pole in a little mound.
@@ -334,6 +339,110 @@ function buildPath(legs, o) {
 }
 // The segment a character is in at time t of its own path.
 const segAt = (segs, t) => segs.find((s) => t >= s.t0 && t < s.t1) || null;
+// The route of a pass: clear of the cards that hold the fiddler, the planted
+// flag or the resting dancer (held: their elements), and far enough from the
+// card ends (pad) that nobody lands or stands in the leaves at the corners.
+// Where the cards do not allow both, the leaves give way first; where there is
+// no other route at all, the held cards are used too.
+const END_PAD = 24;
+function troupeLegs(cards, held, pad, vw, vh, side, rnd = Math.random) {
+  for (const set of [cards.filter((c) => !held.has(c.el)), cards]) {
+    for (const p of [pad, END_PAD]) {
+      const legs = route(p > END_PAD ? set.filter((c) => c.width >= 2 * p + 40) : set, p, vw, vh, side, rnd);
+      if (legs) return legs;
+    }
+  }
+  return null;
+}
+// ---- ducking in a storm (pure). The troupe stops where it is and crouches;
+// whoever is in the air does so as soon as he lands.
+const ON_CARD = ["walk", "stretch", "mop", "tumble"], DUCK_MS = 650, DUCK_WAIT = 1400;
+// When local time t of a path next has its character on a card: t itself, or
+// the landing; null when he is not to come down again.
+function footing(path, t) {
+  const s = path.segs.find((g) => t < g.t1 && ON_CARD.includes(g.pose));
+  return s ? Math.max(t, s.t0) : null;
+}
+function spotAt(path, t) {
+  const j = Math.max(1, path.pts.findIndex((p) => p.t >= t)), a = path.pts[j - 1], b = path.pts[j];
+  const u = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+}
+// The best moment in [from, to] to duck, for a crew of { path, delay }: the
+// most members walking on a card at once; then nobody crouching into the next
+// one; then the shortest wait for those in the air. → { t, D } (D: how long
+// each stops, so that all are down together for DUCK_MS), or null.
+function duckMoment(crew, from, to) {
+  let best = null;
+  for (let t = from; t <= to; t += 50) {
+    const down = [];
+    let walking = 0, ok = true;
+    for (const m of crew) {
+      const local = t - m.delay;
+      if (local < 0) continue; // not here yet
+      const at = footing(m.path, local);
+      if (at === null) continue; // on his way out
+      const wait = at - local;
+      if (wait > DUCK_WAIT) { ok = false; break; }
+      if (!wait) walking++;
+      down.push({ wait, ...spotAt(m.path, at) });
+    }
+    if (!ok || !down.length) continue;
+    const waits = down.map((d) => d.wait), spread = Math.max(...waits) - Math.min(...waits);
+    const crowd = down.filter((a, i) => down.some((b, k) => k > i && Math.abs(a.y - b.y) < 8 && Math.abs(a.x - b.x) < 28)).length;
+    const score = down.length * 1e7 + walking * 1e6 - crowd * 1e5 - spread;
+    if (!best || score > best.score) best = { score, t, D: DUCK_MS + spread };
+  }
+  return best && { t: best.t, D: best.D };
+}
+// path with a stop of D ms in the pose "duck" at its time at (on a card):
+// everything after comes D later.
+function duckPath(path, at, D) {
+  const j = path.pts.findIndex((p) => p.t > at), here = { t: at, ...spotAt(path, at) }, ease = path.pts[j - 1].easing;
+  const late = (p) => ({ ...p, t: p.t + D });
+  const pts = [...path.pts.slice(0, j), { ...here, easing: "linear" }, { ...here, t: at + D, easing: ease }, ...path.pts.slice(j).map(late)];
+  const segs = [];
+  for (const s of path.segs) {
+    if (s.t1 <= at) segs.push(s);
+    else if (s.t0 > at) segs.push({ ...s, t0: s.t0 + D, t1: s.t1 + D });
+    else {
+      if (at - s.t0 > 1) segs.push({ ...s, t1: at });
+      segs.push({ pose: "duck", t0: at, t1: at + D, dir: s.dir });
+      if (s.t1 - at > 1) segs.push({ ...s, t0: at + D, t1: s.t1 + D });
+    }
+  }
+  return { pts, segs, lands: path.lands.map((l) => (l.t > at ? late(l) : l)), T: path.T + D };
+}
+// The ducks of a pass (n of them, apart from each other): each member's path
+// and delay changed in place, everyone by the same D, so the line keeps its
+// spacing.
+function duckAll(crew, n) {
+  let from = 2000;
+  for (let k = 0; k < n; k++) {
+    const end = Math.max(...crew.map((m) => m.delay + m.path.T)) - 1500;
+    const to = from + Math.max(0, end - from) / (n - k);
+    const d = duckMoment(crew, from, to) || duckMoment(crew, from, end);
+    if (!d) return;
+    for (const m of crew) {
+      const local = d.t - m.delay;
+      if (local < 0) { m.delay += d.D; continue; }
+      const at = footing(m.path, local);
+      if (at !== null) m.path = duckPath(m.path, at, d.D);
+    }
+    from = d.t + d.D + 1200;
+  }
+}
+// When the sticks are tapped: the moment in [from, to] at which the most
+// dancers are walking with the time for a tap still ahead of them (the walks
+// are short between the leaves of a narrow card), or null.
+function tapMoment(crew, from, to) {
+  let best = null, most = 0;
+  for (let t = from; t <= to; t += 50) {
+    const n = crew.filter((m) => { const s = m.kind === "calusar" && segAt(m.path.segs, t - m.delay); return s && s.pose === "walk" && s.t1 - (t - m.delay) >= 300; }).length;
+    if (n > most) { most = n; best = t; }
+  }
+  return best;
+}
 // The poses whose bells jingle (sparkles at the ankles): stepping, the leap,
 // and the stretch on landing (in fog the bells show before the dancer does).
 const BELL_POSES = ["walk", "leap", "stretch"];
@@ -473,7 +582,7 @@ const ACTORS = { calusar: { name: "calusar" }, bearer: { name: "flag-bearer" }, 
 // their steps in time with each other. A card pass on castPass: a scroll,
 // resize or dialog (run.halt) ends it at once with a hop-out; without two
 // usable cards they stroll along the bottom edge of the screen instead.
-async function troupe(run, S, ctx, plan, side) {
+async function troupe(run, S, ctx, plan, side, held) {
   const vw = innerWidth, vh = innerHeight, rib = ribbons(ctx), snow = ctx.family === "snow", night = ctx.phase === "night", fog = ctx.family === "fog", wet = windOf(ctx) === 0;
   const SPR = { calusar: S[rib === "stream" ? "calusarWind" : rib === "wet" ? "calusarWet" : "calusar"], bearer: S[rib === "stream" ? "bearerWind" : rib === "wet" ? "bearerWet" : "bearer"], mut: S.mut };
   const epoch = performance.now();
@@ -495,7 +604,8 @@ async function troupe(run, S, ctx, plan, side) {
   const at = (m, x, y) => `translate(${Math.round(x - m.sp.w / 2)}px,${Math.round(y - m.sp.h + 2)}px)`;
   let live = true;
   const later = (ms, fn) => run.later(Math.max(0, ms), () => { if (live && !run.halted && !run.dead) fn(); });
-  const legs0 = route(DECOR.forPass(run.owner), 24, vw, vh, side);
+  // a sprig sits at each card end: half a dancer past it
+  const legs0 = troupeLegs(DECOR.forPass(run.owner), held, S.leaves0.w + S.calusar.w / 2, vw, vh, side);
   const legs = legs0 && legs0.slice(0, Math.max(2, plan.legs));
   const anims = [];
   // a halt: everyone hops out at once in the jump pose (those still to come stay hidden)
@@ -523,14 +633,19 @@ async function troupe(run, S, ctx, plan, side) {
       if (legs) {
         const o = { side, vw, speed: plan.speed, leaps: plan.leaps, lift: plan.lift, stretch: plan.stretch, mop: plan.mop };
         const main = buildPath(legs, o), clumsy = buildPath(legs, { ...o, clumsy: true });
+        for (const m of members) m.path = m.kind === "mut" ? clumsy : main;
+        duckAll(members, plan.ducks); // storm (nothing of our own flashes: the card's sky draws it)
         total = 0;
         for (const m of members) {
-          const path = m.kind === "mut" ? clumsy : main;
-          m.path = path;
+          const path = m.path;
           total = Math.max(total, m.delay + path.T);
           const kf = path.pts.map((p) => ({ transform: at(m, p.x, p.y), offset: Math.min(1, p.t / path.T), easing: p.easing }));
           m.el.style.transform = kf[0].transform;
-          anims.push(run.fx(m.el, kf, { duration: path.T, delay: m.delay, fill: "both" }));
+          const move = run.fx(m.el, kf, { duration: path.T, delay: m.delay, fill: "both" });
+          anims.push(move);
+          // the keep-clear net fades a drop-in in, but not on a route that
+          // ends low on the screen: he must not stay hidden then
+          if (!move.effect.getKeyframes().some((k) => "opacity" in k)) anims.push(run.fx(m.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: m.delay, fill: "both" }));
           if (fog) { // unseen through the drop-in, then the bells alone for a moment, then he comes out of the mist
             const hide = m.delay + path.lands[0].t + 1200;
             run.fx(m.el.sq, [{ opacity: 0 }, { opacity: 0, offset: hide / (hide + 3000) }, { opacity: 1 }], { duration: hide + 3000, fill: "both" });
@@ -547,15 +662,11 @@ async function troupe(run, S, ctx, plan, side) {
           for (const l of path.lands) later(m.delay + l.t, () => land(m, l));
         }
         // stick taps, all together (each where he is), while walking
-        if (plan.taps) for (let tt = 2000; tt < total - 600; tt += 2300) {
+        if (plan.taps) for (let from = 2000; from < total - 600; from += 2300) {
+          const tt = tapMoment(members, from, Math.min(from + 1500, total - 600));
+          if (tt === null) continue;
           later(tt, () => { for (const m of members) if (m.kind === "calusar") briefly(m, tt - m.delay, "tap", 280, true); });
           later(tt + 380, () => { for (const m of members) if (m.kind === "mut") briefly(m, tt + 380 - m.delay, "leap", 260); }); // late, and a hop
-        }
-        // storm: now and then everyone ducks together (nothing of our own
-        // flashes: the card's sky draws the storm)
-        for (let k = 0; k < plan.ducks; k++) {
-          const tt = 2500 + Math.random() * Math.max(1000, total - 5000);
-          later(tt, () => { for (const m of members) if (m.kind !== "bearer") briefly(m, tt - m.delay, "duck", 650); });
         }
         bells(members, () => live);
       } else {
@@ -580,7 +691,7 @@ async function troupe(run, S, ctx, plan, side) {
     anims.forEach((a) => a.cancel());
   }
 
-  // a short pose while walking (tap, duck, the Mut's hop), then back to the step
+  // a short pose while walking (tap, the Mut's hop), then back to the step
   function briefly(m, local, p, ms, star) {
     const s = segAt(m.path.segs, local);
     const dur = s ? Math.min(ms, s.t1 - local - 60) : 0; // shortened near the end of the walk
@@ -632,7 +743,7 @@ async function play(run, ctx) {
     await DECOR.retire(st.flag);
     st.flagGone = true;
   }
-  if (await run.settle(1500)) await troupe(run, S, ctx, plan, side);
+  if (await run.settle(1500)) await troupe(run, S, ctx, plan, side, taken());
   await run.sleep(ctx.part === "day" ? 1200 + Math.random() * 800 : 1800);
 }
 
@@ -640,6 +751,7 @@ defineSeason({
   id: "rusalii-ro",
   name: "Rusalii",
   since: "0.1.0",
+  version: 2,
   aka: ["Cincizecimea"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
@@ -661,6 +773,7 @@ defineSeason({
   internals: {
     RU_PAL, HEADS, BODY, LEGS, CAL, BEAR, MUT, PLANTED, FLAG_FRAMES, FIDDLER, RESTER, RESTER_SEAT, LEAVES, POSES, ART, sprites,
     ribbons, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, BELL_POSES, FLAG_TOP_H,
+    troupeLegs, duckMoment, duckPath, duckAll, tapMoment,
   },
 });
 } // end of the show's own code
