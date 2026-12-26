@@ -259,9 +259,13 @@ function holdParasol(run, S, a, V, ctx) {
   const p = wearFrame(a.el, S.parasol, 12, -22, "parasol", a.indoor ? 0 : V.parasol);
   const quiet = a.indoor || ctx.phase === "dawn" || ctx.phase === "morning";
   if (!quiet && windOf(ctx) > 1) sway(p, windOf(ctx), { origin: "44% 100%", k: 0.6 });
+  return p;
 }
 // What a figure holds, at its hands (css px on the actor, facing right).
 const HOLD = { wreath: { man: [12, 14] }, bowl: { auntie: [20, 22], neighbour: [20, 22], man: [14, 18], child: [10, 14] } };
+const holdWreath = (S, a) => wearFrame(a.el, S.wreath, HOLD.wreath.man[0], HOLD.wreath.man[1], "wreath");
+// how close to the plinth's edge he stands to lay it (his body meets it)
+const NEAR = 12;
 const holdBowl = (S, a, name) => wearFrame(a.el, S.bowl, HOLD.bowl[name][0], HOLD.bowl[name][1], "bowl");
 const unpin = (a, look) => a.el.querySelectorAll(`[data-look="${look}"]`).forEach((e) => e.remove());
 
@@ -275,6 +279,8 @@ function pickOne(cards, set, avoid, w) {
   return wide.length ? wide : keepChoice(cards, set, 1, (c) => c.width >= 160);
 }
 function decorate(run, S, K) {
+  // only what stands already is redrawn: a box just made is left to fade in
+  const old = [K.home, K.plinth, K.table].filter(propLive);
   const now = () => stateOf(K.ctx, K.D.st);
   if (isHome(K.ctx) && !propLive(K.home)) K.home = run.decorate({
     id: "home", zone: "top-left", w: S.wall.w, h: S.wall.h, inset: 8, sink: 2,
@@ -292,6 +298,9 @@ function decorate(run, S, K) {
         + (V.basket ? frameHtml(S.basket, 0, 56, 46, { attrs: 'data-k="basket"' }) : "")
         + (K.ctx.part === "day" ? frameHtml(S.cloth, 0, 22, 34, { attrs: 'data-k="cloth"' }) + frameHtml(S.leaning, 0, 86, 34, { attrs: 'data-k="leaning"' }) : "")
         + (V.lamp ? steadyGlowHtml(36, 82, 34) : "") + frameHtml(S.lamp, lamp, 78, 26, { attrs: 'data-k="lamp"' });
+      // the folded parasol leans at the end of the home where she comes to stand
+      const s = K.ctx.part === "day" && box.card && slotsFor(box.card, box, 1)[0];
+      if (s && s.x < box.x) Object.assign(box.el.querySelector('[data-k="leaning"]').style, { left: "2px", transform: "scaleX(-1)" });
     },
     grow: fadeIn, leave: fadeOut,
   });
@@ -319,7 +328,7 @@ function decorate(run, S, K) {
     },
     grow: fadeIn, leave: fadeOut,
   });
-  [K.home, K.plinth, K.table].forEach(redraw);
+  old.forEach(redraw);
 }
 
 // ---- a scene beside one decoration (on its card, or without cards along the
@@ -355,13 +364,15 @@ async function stage(run, S, K, which, script) {
     const slots = slotsFor({ l, r }, B, 6, others);
     let used = 0;
     const G = {
-      C, B, y, l, r, card, box: card ? box : null,
-      // a figure drops in on the next free slot; null when the card has no room
+      C, B, y, l, r, card, leg: card ? legs[0] : null, box: card ? box : null,
+      // a figure drops in on the next free slot; null when the card has no
+      // room. o.hold(a): what it brings, in its hands before it is seen
       async join(name, o = {}) {
         const s = slots[used];
         if (!s) return null;
         used++;
         const a = member(run, S, C, ctx, name, o);
+        if (o.hold) o.hold(a);
         if (card) await $(C.drop(a, legs[0], s.x, s.d));
         else { C.place(a, s.x, y, s.d); C.pose(a, F.STAND, s.d); await $(C.move(a.el, [{ ...C.at(a, s.x, y), opacity: 0 }, { ...C.at(a, s.x, y), opacity: 1 }], 600)); }
         return a;
@@ -383,6 +394,9 @@ function steamUp(run, G, K, which, n) {
   const y0 = which === "table" ? (G.box ? G.box.h - S.table.h : 0) + 2 - S.pot.h : 18, x = which === "table" ? 44 : 66;
   for (let i = 0; i < n; i++) rise(run, parent, S.steam, x + (i - (n - 1) / 2) * 5, y0 + 5, { delay: i * 350, up: 16, ms: 1600, dx: (i - (n - 1) / 2) * 2 });
 }
+// A thing in a hand that comes or goes where its holder stands: it fades.
+const FADE = 400;
+const fadeThing = (C, el, from, to) => C.move(el, [{ opacity: from }, { opacity: to }], FADE);
 const fadeUp = (C, a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y - 14), opacity: 0 }], 600);
 // Notes from a singer: each starts above the figure's head and its parasol
 // or umbrella, where it stands at that moment, and rises from there; under
@@ -422,13 +436,14 @@ function lengthen(legs) {
 
 const SCENES = {
   paper: (run, S, K) => stage(run, S, K, "home", async (G) => {
-    const C = G.C, a = await G.join("auntie", { indoor: true });
+    let strip;
+    const C = G.C, a = await G.join("auntie", { indoor: true, hold: (w) => { strip = wearFrame(w.el, S.paper, 20, 24, "paper"); } });
     if (!a) return;
-    const strip = wearFrame(a.el, S.paper, 20, 24, "paper");
     for (let i = 0; i < 4; i++) { setFrame(strip, S.paper, i); C.pose(a, i % 2 ? F.BOW : F.REACH); await $(C.wait(1400)); }
     if (cell(K.ctx) === 1) {
-      const m = await G.join("man", { indoor: true });
-      if (m) { wearFrame(m.el, S.basket, 14, 20, "basket"); await $(C.wait(1500)); unpin(m, "basket"); C.pose(m, F.BOW); await $(C.wait(900)); C.pose(m, F.STAND); }
+      let basket;
+      const m = await G.join("man", { indoor: true, hold: (w) => { basket = wearFrame(w.el, S.basket, 14, 20, "basket"); } });
+      if (m) { await $(C.wait(1500)); C.pose(m, F.BOW); await $(fadeThing(C, basket, 1, 0)); unpin(m, "basket"); await $(C.wait(500)); C.pose(m, F.STAND); }
     }
     C.pose(a, F.STAND);
     await $(C.wait(2500));
@@ -449,7 +464,7 @@ const SCENES = {
     await G.leave();
   }),
   pot: (run, S, K) => stage(run, S, K, "home", async (G) => {
-    const C = G.C, a = await G.join("auntie", { indoor: true }), c = await G.join("child", { indoor: true });
+    const C = G.C, a = await G.join("auntie", { indoor: true }), c = await G.join("child", { indoor: true, hold: (k) => holdBowl(S, k, "child") });
     const m = cell(K.ctx) === 4 ? await G.join("man", { indoor: true }) : null;
     const p = potAt(G), V = stateOf(K.ctx, K.D.st);
     for (let i = 0; i < 3 && a; i++) {
@@ -459,7 +474,13 @@ const SCENES = {
       C.pose(a, F.STAND);
       await $(C.wait(700));
     }
-    if (c) { C.pose(c, F.REACH); await toss(G, S.bowl, handOf(c, "child"), a ? handOf(a, "auntie") : p); C.pose(c, F.STAND); }
+    if (c) {
+      C.pose(c, F.REACH);
+      unpin(c, "bowl");
+      await toss(G, S.bowl, handOf(c, "child"), a ? handOf(a, "auntie") : p);
+      if (a) holdBowl(S, a, "auntie");
+      C.pose(c, F.STAND);
+    }
     if (m) { C.pose(m, F.REACH); await $(C.wait(1200)); C.pose(m, F.STAND); }
     await $(C.wait(2000));
     await G.leave();
@@ -480,18 +501,25 @@ const SCENES = {
     if (!a) return;
     for (let i = 0; i < 4; i++) { C.pose(a, i % 2 ? F.BOW : F.REACH); await $(C.wait(1300)); }
     C.pose(a, F.STAND);
+    // she takes it up to try it, and leans it back: one fades as the other comes
     const leaning = G.box && G.box.el.querySelector('[data-k="leaning"]');
-    if (leaning) leaning.style.visibility = "hidden";
-    holdParasol(run, S, a, stateOf(K.ctx), K.ctx);
+    const swap = async (out, into) => {
+      C.pose(a, F.REACH);
+      await $(Promise.all([out && fadeThing(C, out, 1, 0), into && fadeThing(C, into, 0, 1)]));
+    };
+    const open = holdParasol(run, S, a, stateOf(K.ctx), K.ctx);
+    await swap(leaning, open);
+    C.pose(a, F.STAND);
     await $(C.wait(4000));
+    await swap(open, leaning);
     unpin(a, "parasol");
-    if (leaning) leaning.style.visibility = "";
+    C.pose(a, F.STAND);
     await $(C.wait(1500));
     await G.leave();
   }),
   gather: (run, S, K) => stage(run, S, K, "plinth", async (G) => {
-    const C = G.C, m = await G.join("man");
-    if (m) wearFrame(m.el, S.wreath, HOLD.wreath.man[0], HOLD.wreath.man[1], "wreath");
+    const C = G.C;
+    await G.join("man", { hold: (m) => holdWreath(S, m) });
     await $(C.wait(500));
     await G.join("auntie");
     await $(C.wait(500));
@@ -500,16 +528,18 @@ const SCENES = {
     await G.leave();
   }),
   wreath: (run, S, K) => stage(run, S, K, "plinth", async (G) => {
-    const C = G.C, laid = !!K.D.st.laid, m = await G.join("man");
-    if (m && !laid) wearFrame(m.el, S.wreath, HOLD.wreath.man[0], HOLD.wreath.man[1], "wreath");
+    const C = G.C, laid = !!K.D.st.laid, m = await G.join("man", laid ? {} : { hold: (w) => holdWreath(S, w) });
     const a = await G.join("auntie"), n = await G.join("neighbour"), c = await G.join("child");
     if (m && !laid) {
       await $(C.wait(600));
+      // he carries it up to the plinth and sets it down: it never leaves him
+      // before it is over the stone
+      await $(C.walk(m, G.leg, m.d > 0 ? G.B.x - NEAR : G.B.x + G.B.w + NEAR, 16));
       poseAll(G, [m, a], F.REACH);
       await $(C.wait(900));
       unpin(m, "wreath");
-      const to = { x: G.B.x + G.B.w / 2, y: G.y - 4 };
-      await toss(G, S.wreath, { x: m.x + m.d * 14, y: m.y - 8 }, to, { lift: 10, ms: 1800 });
+      const from = { x: m.x + m.d * (HOLD.wreath.man[0] + S.wreath.w / 2 - m.w / 2), y: m.y + 2 - m.h + HOLD.wreath.man[1] + S.wreath.h };
+      await $(C.toss(S.wreath, 0, from, { x: G.B.x + G.B.w / 2, y: G.y - 4 }, 4, 900, { attrs: 'data-look="wreath-set"' }));
       diaryMark(K.D, "laid");
       if (G.box) redraw(K.plinth);
       else C.pose(K.prop, 1 + (K.ctx.family === "snow" ? 2 : 0));
@@ -556,9 +586,11 @@ const SCENES = {
       if (!K.D.st.strung) {
         unpin(c, "necklace");
         const string = wearFrame(c.el, S.beads, 8, 18, "beads");
+        await $(fadeThing(C, string, 0, 1));
         for (let i = 0; i < 5; i++) { setFrame(string, S.beads, i); C.pose(c, F.REACH); await $(C.wait(800)); }
+        const worn = wearFrame(c.el, S.necklace, 6, 16, "necklace");
+        await $(Promise.all([fadeThing(C, string, 1, 0), fadeThing(C, worn, 0, 1)]));
         unpin(c, "beads");
-        wearFrame(c.el, S.necklace, 6, 16, "necklace");
         diaryMark(K.D, "strung");
         C.pose(c, F.STAND);
       }
@@ -599,14 +631,14 @@ function supper(run, S, K, late) {
   return stage(run, S, K, "table", async (G) => {
     const C = G.C, names = late ? ["auntie", "man", "child"] : ["auntie", "man", "child", "neighbour"], list = [];
     for (const name of names) {
-      const a = await G.join(name);
-      if (a) { holdBowl(S, a, name); list.push(a); }
+      const a = await G.join(name, { hold: (f) => holdBowl(S, f, name) });
+      if (a) list.push(a);
       await $(C.wait(300));
     }
     if (late) {
       await $(C.wait(1500));
-      const n = await G.join("neighbour");
-      if (n) { holdBowl(S, n, "neighbour"); list.push(n); }
+      const n = await G.join("neighbour", { hold: (f) => holdBowl(S, f, "neighbour") });
+      if (n) list.push(n);
     }
     for (let i = 0; i < 3; i++) {
       list.forEach((a, j) => { C.pose(a, (i + j) % 2 ? F.REACH : F.STAND); if (a.sp === S.auntie || a.sp === S.neighbour) bob(run, a, [0, -2, 0], 900); });
@@ -635,6 +667,7 @@ defineSeason({
   id: "keti-koti-nl",
   name: "Keti Koti",
   since: "0.3.4",
+  version: 2,
   aka: ["Ketikoti", "Dag der Vrijheden"],
   cultures: ["netherlands"],
   date: DATE.fixed(7, 1),

@@ -3,7 +3,7 @@
 // no cards. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -91,4 +91,92 @@ describe("Keti Koti", () => {
   h.test("no cards, 30 June: the home on the bottom edge keeps its garland and pot", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="home"] [data-look="garland"]') && document.querySelector('#skyfolk-show [data-sf-actor="home"] [data-look="pot"]'), null, 30000);
   }, { ...opt(`${ID}:lead`), query: { tiles: "0", stack: "0" } });
+});
+
+// On the demo dashboard at phone width, where the cards are narrow.
+const phone = (pv, wx) => ({ ...opt(pv, wx), query: { demo: "home" }, viewport: PHONE });
+// What a figure holds, read the first moment it is on the stage.
+const atFirstSight = (p, name, look) => until(p, ([n, l]) => {
+  const a = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
+  if (!a) return false;
+  const e = a.querySelector(`[data-look="${l}"]`);
+  return { held: !!e, opacity: e ? +getComputedStyle(e).opacity : null };
+}, [name, look], 60000).then((x) => x.jsonValue());
+
+describe("Keti Koti: what is carried, taken up and put down", () => {
+  for (const wx of [{ condition: "rainy" }, { condition: "sunny" }, { condition: "snowy", temperature: -3 }]) {
+    h.test(`1 July, ${wx.condition}: the wreath is in the man's hands or on the plinth, never loose in the air`, async (p) => {
+      const r = await p.evaluate(() => new Promise((done) => {
+        const box = (e) => e.getBoundingClientRect();
+        const meet = (a, b) => a.left <= b.right && b.left <= a.right && a.top < b.bottom && b.top < a.bottom;
+        // what is drawn, not the pictures' boxes: the man's body, the stone
+        const inner = (e, side) => { const r = box(e); return { left: r.left + side, right: r.right - side, top: r.top, bottom: r.bottom }; };
+        let src = null, seen = 0, loose = 0;
+        const t0 = performance.now();
+        const look = () => {
+          const man = document.querySelector('#skyfolk-show [data-sf-actor="man"]'), plinth = T.decor("plinth")[0];
+          const held = man && man.querySelector('[data-look="wreath"]');
+          if (held) src = held.querySelector("img").src;
+          if (src && man && plinth) {
+            for (const img of document.querySelectorAll("#skyfolk-show img")) {
+              if (img.src !== src) continue;
+              const w = box(img.parentElement);
+              seen++;
+              if (!meet(w, inner(man.querySelector(".fr"), 8)) && !meet(w, inner(plinth, 8))) loose++;
+            }
+            if (plinth.dataset.wreath === "1") return done({ seen, loose, laid: true });
+          }
+          if (performance.now() - t0 > 60000) return done({ seen, loose, laid: false });
+          requestAnimationFrame(look);
+        };
+        look();
+      }));
+      assert.ok(r.laid && r.seen > 20 && !r.loose, JSON.stringify(r));
+    }, phone(`${ID}:day`, wx));
+  }
+
+  for (const [when, pv, wx, ids] of [["the eve", `${ID}:lead`, { phase: "afternoon" }, ["home"]], ["the afternoon", `${ID}:day`, { phase: "afternoon", temperature: 31 }, ["table"]], ["the morning", `${ID}:day`, {}, ["plinth"]], ["dusk in fog", `${ID}:day`, { phase: "dusk", condition: "fog" }, ["table"]]]) {
+    h.test(`${when}: the ${ids} fades in`, async (p) => {
+      for (const id of ids) {
+        const fading = await until(p, (id) => {
+          const d = T.decor(id)[0];
+          return d && { on: d.getAnimations().some((a) => a.playState === "running" && a.effect.getKeyframes().some((k) => k.opacity !== undefined)) };
+        }, id, 30000).then((x) => x.jsonValue());
+        assert.ok(fading.on, id);
+      }
+    }, phone(pv, wx));
+  }
+
+  for (const [when, pv, wx, list] of [
+    ["dusk", `${ID}:day`, { phase: "dusk", condition: "fog" }, [["auntie", "bowl"], ["man", "bowl"], ["child", "bowl"], ["neighbour", "bowl"]]],
+    ["the evening", `${ID}:day`, { phase: "night", condition: "clear-night", rising: false }, [["auntie", "bowl"], ["neighbour", "bowl"]]],
+    ["dawn", `${ID}:day`, { phase: "dawn" }, [["man", "wreath"]]],
+    ["the morning", `${ID}:day`, {}, [["man", "wreath"]]],
+    ["30 June, small hours", `${ID}:lead`, { phase: "night", condition: "clear-night", rising: true }, [["auntie", "paper"]]],
+    ["30 June, dawn", `${ID}:lead`, { phase: "dawn" }, [["man", "basket"]]],
+    ["30 June, afternoon", `${ID}:lead`, { phase: "afternoon" }, [["child", "bowl"]]],
+  ]) {
+    h.test(`${when}: a figure arrives with its thing in its hands`, async (p) => {
+      for (const [name, look] of list) assert.ok((await atFirstSight(p, name, look)).held, `${name}: ${look}`);
+    }, phone(pv, wx));
+  }
+
+  // the folded parasol lies at whichever end of the home she comes to: both
+  // ways, on the phone and on a wide screen
+  for (const [where, o] of [["a phone", phone], ["a wide screen", opt]]) {
+    h.test(`1 July, small hours, ${where}: the parasol is taken up beside her and leant back, fading`, async (p) => {
+      const sample = () => until(p, () => {
+        const a = document.querySelector('#skyfolk-show [data-sf-actor="auntie"]'), open = a && a.querySelector('[data-look="parasol"]');
+        const lean = T.decor("home")[0] && T.decor("home")[0].querySelector('[data-k="leaning"]');
+        if (!open || !lean) return false;
+        const mid = (e) => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
+        const v = [+getComputedStyle(open).opacity, +getComputedStyle(lean).opacity];
+        return v.every((x) => x > 0.05 && x < 0.95) && { apart: Math.abs(mid(open) - mid(lean)) };
+      }, null, 40000).then((x) => x.jsonValue());
+      const up = await sample();
+      assert.ok(up.apart < 60, JSON.stringify(up));
+      await until(p, () => +getComputedStyle(document.querySelector('#skyfolk-show [data-sf-actor="auntie"] [data-look="parasol"]') || document.body).opacity > 0.99, null, 20000);
+      await sample();
+    }, o(`${ID}:day`, { phase: "night", condition: "clear-night", rising: true }));
+  }
 });
