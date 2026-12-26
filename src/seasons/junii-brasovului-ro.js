@@ -173,13 +173,18 @@ const mount = (group, coat) => [0, 1, 2, 3, 4, 5].map((f) => stamp(coated(horseR
 // 1 head down (grazing, drinking), 2 dozing (head low, a hind hoof tipped),
 // 3 under a blanket.
 const horseAlone = (coat) => [0, 1, 2, 3, 4, 5].map((f) => coated(horseRows(f), coat, null));
-function horseIdle(coat) {
-  const base = H_BODY.concat(H_LEGS.stand);
+// (bare: the bridle before its tassel is tied.)
+const H_BARE = fr(H_BODY, { 9: H_BODY[9].replace("r", "X"), 10: H_BODY[10].replace("r", ".") });
+function horseIdle(coat, bare) {
+  const base = (bare ? H_BARE : H_BODY).concat(H_LEGS.stand);
   const crop = (rows) => coated(rows, coat, null).slice(6);
   const doze = dots(headMoved(base, 3), [[7, 21, "."], [7, 20, "H"]]);
   const rug = dots(headMoved(base, 1), [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].flatMap((x) => [[x, 10, x % 3 ? "f" : "t"], [x, 11, "f"], [x, 12, "f"], [x, 13, x % 2 ? "f" : "t"]]));
   return [crop(headMoved(base, 1)), crop(headMoved(base, 4)), crop(doze), crop(rug)];
 }
+// The tassel alone, on the standing horse's outlined grid (24 × 18), to be
+// tied on a bare bridle.
+const TASSEL = horseIdle("bay").map((f) => outlined(f.map((r) => r.replace(/[^r]/g, "."))));
 // Overlays on the outlined horse grid (24 × 24, ring: false), each frame
 // following the rider: the cloak, the Tineri's ribbons, the leader's sash
 // and mace, the piper's pipe.
@@ -235,7 +240,8 @@ const JUNE = [
   dots([...J_HEAD, ...fr(J_BODY, { 2: "..n.pppn......", 3: "..s.pmpn......" }), ...J_LEGS.stand], [[10, 2, "s"], [10, 3, "n"], [10, 4, "n"], [10, 5, "n"], [10, 6, "n"], [9, 7, "n"], [8, 8, "."]]),
   armsUp([...J_HEAD, ...J_NOARMS, ...J_BODY.slice(4), ...J_LEGS.stand]),
   [...J_HEAD, "...npppn......", "..nnpmpnn.....", "..n.pppnnn....", "..s.pmpn..s...", ...J_BODY.slice(4), ...J_LEGS.stand],
-  stamp(blank(14, 20), [...J_HEAD, ...J_NOARMS, ...J_BODY.slice(4), ...J_LEGS.stand].slice(0, 9), 1, 1).map((r, y) => (y >= 10 ? [...J_HEAD, ...J_BODY, ...J_LEGS.stand][y] : r)),
+  // the bow: bent forward, the head low and in front, the hat's brim foremost
+  [...blank(14, 5), "..........kk..", "....nnnn.kkkk.", "...nppppnkkkkk", "...npmpmn.sskk", "...nnppnnnsa..", "...nnnnn.n....", "...nnnnn.s....", "...nnnn.......", "...nnnn.......", ...J_LEGS.stand],
 ];
 // The tossed young man in the air (14 × 14): 0 tucked, 1 spread, 2 clapping
 // above his head.
@@ -323,7 +329,8 @@ const GATE = [
 const CHURCH = churchRows(19, 37, { nave: 7, slit: true });
 const LANTERN = ["..k..", ".kkk.", "kLLLk", "kLyLk", "kLLLk", ".kkk.", "..k.."];
 const BUCKET = ["l....l", ".llll.", "bvvvvb", "bbbbbb", "blbblb", ".bbbb."];
-const NOTE = ["..kk.", "..k.k", "..k..", "kkk..", "kk..."];
+// (the flag ends well above the head: the outline must not close the gap)
+const NOTE = ["..kkk..", "..k..kk", "..k...k", "..k....", "..k....", "..k....", ".kk....", "kkk....", "kk....."];
 
 const ART = {
   june: { frames: JUNE, pal: JB_PAL },
@@ -352,7 +359,9 @@ for (const g of GROUPS) {
   ART[`snow_${g}`] = { frames: snowTop(mount(g, "bay"), { maxRow: 10 }), ring: false, pal: JB_PAL };
   ART[`banner_${g}`] = { frames: bannerOf(g), pal: JB_PAL };
 }
+ART.tassel = { frames: TASSEL, ring: false, pal: JB_PAL };
 for (const c of COAT_IDS) {
+  ART[`bare_${c}`] = { frames: horseIdle(c, true), pal: JB_PAL };
   ART[`horse_${c}`] = { frames: horseAlone(c), pal: JB_PAL };
   ART[`idle_${c}`] = { frames: horseIdle(c), pal: JB_PAL };
 }
@@ -455,6 +464,7 @@ function standDecor(run, id, w, h, o) {
     data: { cards: new Set(), ...o.data },
     pick: o.pick || ((cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= (o.minW || w + 60) && (!o.ok || o.ok(c)))),
     draw: o.draw,
+    ...(o.follow ? { follow: o.follow } : {}),
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" }),
     ...(o.keep ? { keep: o.keep } : {}),
   });
@@ -464,6 +474,7 @@ function bannerDecor(run, S, group, o = {}) {
   return standDecor(run, "banner", sp.w, sp.h, {
     at: o.at || 0.8, sink: 2, ...o,
     draw: (box) => {
+      if (box.data.hidden) { box.el.innerHTML = ""; return; } // not yet planted
       const f = bannerFrame(box.ctx || {});
       box.el.innerHTML = frameHtml(sp, Array.isArray(f) ? 0 : f, 0, 0);
       if (Array.isArray(f)) cycleTiles(box.el, sp, 0, 2, 900);
@@ -536,6 +547,23 @@ function sceneCard(run, d, need, o = {}) {
   const gate = o.st && o.st.gate && !o.st.gate.dead ? cardOf(o.st.gate) : null;
   return pickCard(cards, need, { room: o.room, avoid: [...(o.avoid || []), gate].filter(Boolean), own: ownCard(run) });
 }
+// Saturday's banner, beside the rocks: on their left, or on their right where
+// the card cannot hold it there. Not seen until it is planted (data.hidden).
+function rocksBanner(run, st, S) {
+  const re = cardOf(st.rocks), card = DECOR.forPass(run.owner).find((c) => c.el === re);
+  if (!card) return bannerDecor(run, S, "tineri", { at: 0.08, minW: 120, data: { hidden: true } });
+  const bw = S.banner_tineri.w, half = (S.rocks.w + S.bucket.w + 4) / 2 + 4 + bw / 2;
+  const left = 0.3 - half / card.width, fits = card.width * left - bw / 2 >= 8;
+  return bannerDecor(run, S, "tineri", { at: fits ? left : 0.3 + half / card.width, follow: st.rocks, pick: onCardEl(re), data: { hidden: true } });
+}
+// Plant it: it stands there from now on.
+function showBanner(d) {
+  if (!d || d.dead || !d.data.hidden) return;
+  d.data.hidden = false;
+  DECOR.redraw(d);
+  const b = firstBox(d);
+  if (b) b.el.animate([{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], { duration: 400, easing: "ease-in" });
+}
 const centreOf = (d, c) => { const b = firstBox(d); return b && c && b.card.el === c.el ? b.x + b.w / 2 : null; };
 
 // ---- people and horses
@@ -543,7 +571,8 @@ const centreOf = (d, c) => { const b = firstBox(d); return b && c && b.card.el =
 // in a frost, a lantern by the blanket at dusk and night (o.lantern).
 function juneDress(run, S, look, o = {}) {
   return (el) => {
-    if (o.carry) wearFrame(el, S.blanket, -12, 6, "blanket", 2);
+    if (o.carry) wearFrame(el, S.blanket, ROLL.x, ROLL.y, "blanket", 2);
+    if (o.mace) wearMace(S, el, o.mace);
     if (o.broom) run.loop(wearFrame(el, S.broom, 18, 16, "broom", 0).querySelector("img"), S.broom.w, 600, 2);
     if (o.lantern) { run.wear(el, S.lantern, o.lantern > 0 ? 24 : -6, 20, "lantern"); run.glow(el, 60, o.lantern > 0 ? 30 : 0, 26); }
     LOOKS.dress(run, el, look, { strips: { snow: S.juneSnow }, glow: o.lantern ? 0 : 70, mouth: [5, 10] });
@@ -608,19 +637,47 @@ const bob = (C, a, up = 3, ms = 260) => C.move(a.el, [C.at(a, a.x, a.y), C.at(a,
 const fadeOut = (C, a, ms = 300) => { a.gone = true; const tr = a.el.style.transform; return C.move(a.el, [{ transform: tr, opacity: +a.el.style.opacity || 1 }, { transform: tr, opacity: 0 }], ms); };
 const fadeIn = (C, a, ms = 200) => { a.gone = false; const tr = a.el.style.transform; return C.move(a.el, [{ transform: tr, opacity: 0 }, { transform: tr, opacity: 1 }], ms); };
 
+// Where the mace's foot is from a young man's feet (px, forward and up): in
+// his raised hand, in his lowered hand, stuck in his belt behind him.
+const GRIP = { up: [7, -30], down: [5, -15], belt: [-9, -6] };
+// Pinned on him (data-look="mace"): it goes wherever he goes.
+function wearMace(S, el, how) {
+  const w = el.querySelector('[data-look="mace"]') || wearFrame(el, S.mace, 0, 0, "mace");
+  w.dataset.grip = how;
+  w.style.left = `${S.june.w / 2 + GRIP[how][0] - S.mace.w / 2}px`;
+  w.style.top = `${S.june.h + GRIP[how][1] - S.mace.h}px`;
+}
+// The mace as an actor of its own, taken from where it is pinned on him in
+// the same moment (nothing to be seen changes).
+function takeMace(C, S, a) {
+  const w = a.el.querySelector('[data-look="mace"]'), [dx, dy] = GRIP[w ? w.dataset.grip : "up"];
+  const mc = C.actor(S.mace, "mace");
+  C.place(mc, a.x + a.d * dx, a.y + dy, 1);
+  mc.el.fr.style.transformOrigin = "50% 50%";
+  if (w) w.remove();
+  return mc;
+}
+function moveMace(C, mc, a, how, ms = 160) {
+  const x0 = mc.x, y0 = mc.y;
+  mc.x = a.x + a.d * GRIP[how][0];
+  mc.y = a.y + GRIP[how][1];
+  return C.move(mc.el, [C.at(mc, x0, y0), C.at(mc, mc.x, mc.y)], ms);
+}
+
 // The mace thrown straight up and caught (T: throwPlan). It turns in the air
 // (an inner layer, so the core declares its reach); its rise is kept under
-// the weather strip, and capped by the room above the card.
+// the weather strip, and capped by the room above the card. It is in his hand
+// before, between and after: pinned on him, he keeps it and takes it with him.
+// o.mc: the mace already out; o.keep: left out, raised (to be handed on).
 async function throwMace(run, C, S, ctx, a, T, o = {}) {
   if (!T.throws.length) return true;
-  const mc = C.actor(S.mace, "mace");
-  mc.el.style.opacity = "0";
-  mc.el.fr.style.transformOrigin = "50% 50%";
-  for (const t of T.throws) {
-    const hx = a.x + a.d * 10, hy = a.y - 22;
-    C.place(mc, hx, hy, 1);
+  const mc = o.mc || takeMace(C, S, a);
+  const warm = ctx.band === "warm" || ctx.band === "hot";
+  for (const [i, t] of T.throws.entries()) {
+    const last = i === T.throws.length - 1;
     C.pose(a, FR.throw);
-    if (!(await fadeIn(C, mc, 120))) return false;
+    if (!(await moveMace(C, mc, a, "up"))) return false;
+    const hx = mc.x, hy = mc.y;
     const h = Math.max(8, Math.min(o.low ? 30 : t.h, hy - mc.h - (Math.max(0, KEEP.y) + 6)));
     const up = 300 + h * 6, down = 240 + h * 5, dx = T.dx;
     run.fx(mc.el.fr, [{ transform: "rotate(0deg)" }, { transform: `rotate(${t.turns * 360 * a.d}deg)` }], { duration: up + down, easing: "linear" });
@@ -634,63 +691,85 @@ async function throwMace(run, C, S, ctx, a, T, o = {}) {
       // it slips past his hands and lands by his boots: he picks it up and bows
       if (!(await C.lob(mc, hx + dx + (Math.sign(dx) || a.d) * 6, a.y, h, { up, down: down + 120, at: hx + dx / 2, top }))) return false;
       puff(run, hx + dx + a.d * 6, a.y, { n: 4, spread: 12, colour: ctx.family === "snow" ? "#ffffff" : "#c9b08a" });
-      if (!(await C.hold([[a, FR.low]], 600))) return false;
-      fadeOut(C, mc, 150);
+      if (!(await C.hold([[a, FR.low]], 400))) return false;
+      if (!(await moveMace(C, mc, a, "down", 300))) return false;
       if (!(await C.hold([[a, FR.bow]], 600))) return false;
     } else {
       if (!(await C.lob(mc, hx + dx, hy, h, { up, down, at: hx + dx / 2, top }))) return false;
       run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.08,.9)", offset: 0.4 }, { transform: "scale(1,1)" }], { duration: 220, easing: "ease-out" });
       if (!(await C.wait(260))) return false;
-      fadeOut(C, mc, 150);
     }
+    if (last && o.keep) return true;
+    if (last && warm && !t.drop && !(await C.hold([[a, FR.throw]], 500))) return false; // the hat pushed back
     C.pose(a, FR.stand);
-    if (!(await C.wait(380))) return false;
+    if (!(await moveMace(C, mc, a, "down"))) return false;
+    if (!last && !(await C.wait(380))) return false;
   }
-  if (ctx.band === "warm" || ctx.band === "hot") return C.hold([[a, FR.throw]], 500); // the hat pushed back
-  return true;
+  wearMace(S, a.el, "down");
+  mc.el.remove();
+  return C.wait(380);
 }
 
 // ---- Friday: the blanket toss
 // The toss's blank spot above its card (blankFirst): the three and the
 // blanket, the one in the air rising up to 90 px over it.
 const TOSS_SPOT = { w: 160, up: 90 };
+// Where the rolled blanket is pinned on its carrier (the roll at his hands,
+// his face free).
+const ROLL = { x: -12, y: 14 };
 async function toss(run, st, S, ctx, side) {
   const P = tossPlan(ctx), look = LOOKS.of(ctx), T = throwPlan(ctx);
   const cards = DECOR.forPass(run.owner).filter((c) => c.width >= 200 && c.top < innerHeight * 0.85 && c.el !== ownCard(run));
   const roomy = cards.filter((c) => c.room >= 110), pool = roomy.length ? roomy : cards;
   const c = DECOR.forPass(run.owner).length >= 2 ? blankFirst(pool.slice().sort((a, b) => b.width - a.width), TOSS_SPOT)[0] || null : null;
   const lantern = P.lanterns ? 1 : 0;
+  // some Fridays the mace goes up after the toss: then he brings it along
+  const coda = P.coda && (FORCE.coda != null ? FORCE.coda : Math.random() < 0.5);
   const list = [
     { key: "left", sp: S.june, name: "june", x: -40, d: 1, walk: true, delay: 0, stand: FR.low, dress: juneDress(run, S, look, { carry: true, lantern: lantern && -1 }) },
-    { key: "right", sp: S.june, name: "june", x: 40, d: -1, walk: true, delay: 700, stand: FR.low, dress: juneDress(run, S, look, { lantern }) },
-    { key: "mid", sp: S.june, name: "june", x: side * -70, d: side, walk: true, delay: 1400, dress: juneDress(run, S, look) },
+    { key: "right", sp: S.june, name: "june", x: 40, d: -1, walk: true, delay: 1400, stand: FR.low, dress: juneDress(run, S, look, { lantern, mace: coda && "belt" }) },
+    { key: "mid", sp: S.june, name: "june", x: 0, d: side, walk: true, delay: 700, dress: juneDress(run, S, look) },
   ];
-  if (side > 0) { list[0].delay = 700; list[1].delay = 0; } // the farther one first
+  // the farther holder first, the man to be tossed to the middle, then the
+  // nearer holder: nobody has to get past anybody standing
+  if (side > 0) { list[0].delay = 1400; list[1].delay = 0; }
   return scene(run, ctx, c, side, list, async (C, A, g) => {
     const L = A.left, R = A.right, M = A.mid, bl = C.actor(S.blanket, "blanket"), air = C.actor(S.juneAir, "june-air");
     bl.el.style.opacity = air.el.style.opacity = "0";
     const roll = L.el.querySelector('[data-look="blanket"]');
+    const bx = (L.x + R.x) / 2, low = g.y - 6, high = g.y - 24; // the blanket's foot with the hands low, raised
+    const slide = (a, x, y, ms, easing = "ease-in-out") => {
+      const from = C.at(a, a.x, a.y);
+      a.x = x;
+      a.y = y;
+      return C.move(a.el, [from, C.at(a, x, y)], ms, easing);
+    };
+    const toFront = (a) => a.el.parentNode.appendChild(a.el);
+    // the roll leaves his hands, goes to the middle and is opened out
+    C.place(bl, L.x, g.y - 14, L.d);
+    C.pose(bl, 2);
+    bl.el.style.opacity = "1";
     if (roll) roll.style.opacity = "0";
-    const bx = (L.x + R.x) / 2, by = g.y - 6, clear = (x) => Math.min(g.hi, Math.max(g.lo, x));
-    C.place(bl, bx, by, 1);
+    if (!(await slide(bl, bx, low, 450))) return false;
     C.pose(bl, 0);
-    if (!(await fadeIn(C, bl, 250))) return false;
-    // he hops in
-    if (!(await C.walk(M, null, clear(bx - side * 64)))) return false;
-    if (!(await C.jump(M, bx, by - 6, 18, FR.jump, 520))) return false;
+    if (!(await C.wait(250))) return false;
+    // he hops up into it
+    if (!(await C.jump(M, bx, low - 6, 18, FR.jump, 520))) return false;
     M.el.style.opacity = "0";
-    C.place(air, bx, by - 2, side);
+    C.place(air, bx, low - 2, side);
     C.pose(air, 0);
     air.el.style.opacity = "1";
-    const room = Math.max(8, by - 2 - air.h - (Math.max(0, KEEP.y) + 6));
+    const room = Math.max(8, high - 2 - air.h - (Math.max(0, KEEP.y) + 6));
     for (let i = 0; i < P.heights.length; i++) {
-      const h = Math.min(room, P.heights[i]), y0 = by - 2;
+      const h = Math.min(room, P.heights[i]), y0 = high - 2;
       C.pose(bl, 1);
       C.pose(L, FR.high);
       C.pose(R, FR.high);
       C.pose(air, 1);
-      if (ctx.family === "snow") puff(run, bx, by - 4, { n: 6, spread: 40 });
-      if (!(await C.move(air.el, [C.at(air, bx, y0), C.at(air, bx, y0 - h)], 260 + h * 6, "ease-out"))) return false;
+      if (ctx.family === "snow") puff(run, bx, low - 4, { n: 6, spread: 40 });
+      // up with their arms, and off from there
+      if (!(await Promise.all([slide(bl, bx, high, 120), slide(air, bx, y0, 120)])).every(Boolean)) return false;
+      if (!(await slide(air, bx, y0 - h, 260 + h * 6, "ease-out"))) return false;
       for (let k = 0; k < P.claps[i]; k++) {
         C.pose(air, 2);
         puff(run, air.x, y0 - h - air.h + 4, { n: 3, spread: 10, colour: "#ffffff", ms: 300 });
@@ -699,44 +778,52 @@ async function toss(run, st, S, ctx, side) {
         if (!(await C.wait(90))) return false;
       }
       C.pose(air, 0);
-      if (!(await C.move(air.el, [C.at(air, bx, y0 - h), C.at(air, bx, y0)], 220 + h * 5, "ease-in"))) return false;
+      if (!(await slide(air, bx, y0, 220 + h * 5, "ease-in"))) return false;
       C.pose(bl, 0);
       C.pose(L, FR.low);
       C.pose(R, FR.low);
+      if (!(await Promise.all([slide(bl, bx, low, 120), slide(air, bx, low - 2, 120)])).every(Boolean)) return false;
       run.fx(bl.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.04,1.5)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 320, easing: "ease-out" });
-      if (ctx.family === "rain" || ctx.family === "storm") puff(run, bx, by, { n: 6, spread: 34, colour: "#a8d4ff" });
+      if (ctx.family === "rain" || ctx.family === "storm") puff(run, bx, low, { n: 6, spread: 34, colour: "#a8d4ff" });
       if (P.stamp && !(await Promise.all([bob(C, L), bob(C, R)])).every(Boolean)) return false;
       if (!(await C.wait(420))) return false;
     }
-    // he climbs out and bows
+    // he climbs out, in front of the blanket, and bows
     air.el.style.opacity = "0";
-    C.place(M, clear(bx + side * 64), g.y, -side);
+    C.place(M, bx, low - 2, -side);
+    toFront(M);
     M.el.style.opacity = "1";
+    if (!(await C.jump(M, bx, g.y, 26, FR.jump, 560))) return false;
+    C.pose(M, FR.stand, -side);
     if (P.cover) {
       // a storm: the blanket over all three heads, and they run off
-      C.place(M, bx, g.y, side);
+      C.pose(M, FR.stand, side);
       C.pose(bl, 1);
-      if (!(await C.move(bl.el, [C.at(bl, bx, by), C.at(bl, bx, g.y - 40)], 300, "ease-out"))) return false;
+      toFront(bl);
       C.pose(L, FR.high);
       C.pose(R, FR.high);
       C.pose(M, FR.high);
+      if (!(await slide(bl, bx, g.y - 30, 300, "ease-out"))) return false;
       if (!(await C.wait(700))) return false;
       // the blanket goes off over their heads as they run (fading as it goes)
       bl.gone = true;
-      C.move(bl.el, [{ ...C.at(bl, bx, g.y - 40), opacity: 1 }, { ...C.at(bl, bx + side * 90, g.y - 40), opacity: 0 }], 1400, "ease-in");
+      C.move(bl.el, [{ ...C.at(bl, bx, g.y - 30), opacity: 1 }, { ...C.at(bl, bx + side * 90, g.y - 30), opacity: 0 }], 1400, "ease-in");
       return true;
     }
     if (!(await C.hold([[M, FR.bow]], 700))) return false;
     if (P.fan && !(await C.hold([[M, [FR.throw, FR.stand]]], 1600, 260))) return false;
-    // the blanket rolled up and back on his shoulder
-    C.pose(bl, 2);
-    if (!(await C.wait(500))) return false;
-    await fadeOut(C, bl, 200);
+    // the blanket rolled up and into the carrier's hands
+    toFront(bl);
+    C.pose(bl, 2, L.d);
+    C.pose(M, FR.stand);
+    if (!(await C.wait(400))) return false;
+    if (!(await slide(bl, L.x, g.y - 14, 500))) return false;
     if (roll) roll.style.opacity = "1";
+    bl.el.style.opacity = "0";
+    bl.gone = true;
     C.pose(L, FR.stand);
     C.pose(R, FR.stand);
-    C.pose(M, FR.stand);
-    if (P.coda && (FORCE.coda != null ? FORCE.coda : Math.random() < 0.5)) return throwMace(run, C, S, ctx, R, { ...T, throws: T.throws.slice(0, 1) });
+    if (coda) return throwMace(run, C, S, ctx, R, { ...T, throws: T.throws.slice(0, 1) });
     return C.wait(400);
   });
 }
@@ -752,11 +839,33 @@ async function sweep(run, S, ctx, side) {
   return p;
 }
 // The cloth spread on the table (in rain it stays folded under the boards);
-// at dusk, or by chance, the banner planted by the rocks.
-function clothScene(run, st, S, ctx, side, D) {
+// at dusk, or by chance, the banner planted by the rocks: he walks there with
+// it (from another card: he comes to the rocks' card for it).
+async function clothScene(run, st, S, ctx, side, D) {
   const look = LOOKS.of(ctx), c = sceneCard(run, st.table, 120);
   const cx = centreOf(st.table, c);
-  return scene(run, ctx, c, side, [{ key: "j", sp: S.june, name: "june", x: -side * 30, d: side, walk: true, dress: juneDress(run, S, look) }], async (C, A) => {
+  const plant = (D.plant || (D.plant == null && (FORCE.plant != null ? FORCE.plant : Math.random() < 0.5))) && !st.planted && DECOR.forPass(run.owner).length >= 2;
+  let banner = null, spot = null;
+  // where he stands to plant it: beside it, on the side away from the rocks
+  const place = () => {
+    st.planted = true;
+    banner = rocksBanner(run, st, S);
+    const b = firstBox(banner), r = firstBox(st.rocks);
+    if (!b) return;
+    const x = r && r.card.el === b.card.el && b.x > r.x ? b.x + b.w + 14 : b.x - 14;
+    const at = Math.min(b.card.r - PAD, Math.max(b.card.l + PAD, x));
+    spot = { card: b.card, x: at, d: Math.sign(b.x + b.w / 2 - at) || 1 };
+  };
+  const set = async (C, j) => {
+    C.pose(j, FR.low, spot.d);
+    if (!(await C.wait(350))) return false;
+    showBanner(banner);
+    if (!(await C.wait(600))) return false;
+    C.pose(j, FR.stand, spot.d);
+    return C.wait(900);
+  };
+  let later = false;
+  const ok = await scene(run, ctx, c, side, [{ key: "j", sp: S.june, name: "june", x: -side * 30, d: side, walk: true, dress: juneDress(run, S, look) }], async (C, A) => {
     const j = A.j;
     if (!(await C.hold([[j, FR.low]], 600))) return false;
     if (D.cloth && st.table && !st.table.dead && st.table.data.stage === 0) {
@@ -767,17 +876,26 @@ function clothScene(run, st, S, ctx, side, D) {
       if (b) b.el.animate([{ transform: "scaleX(.6)", opacity: 0.6 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
       if (!(await C.wait(700))) return false;
     } else if (!(await C.hold([[j, FR.low]], 900))) return false;
-    if ((D.plant || (D.plant == null && (FORCE.plant != null ? FORCE.plant : Math.random() < 0.5))) && !st.planted && DECOR.forPass(run.owner).length >= 2) {
-      st.planted = true;
-      const re = cardOf(st.rocks);
-      bannerDecor(run, S, "tineri", { at: 0.08, minW: 120, pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (k) => k.el === (re || k.el)) });
-      C.pose(j, FR.stand);
-      if (!(await C.walk(j, null, j.x - side * 10))) return false;
-      C.pose(j, FR.stand, side);
-      return C.wait(900);
-    }
-    return true;
+    if (!plant) return true;
+    place();
+    if (!spot || !c || spot.card.el !== c.el) { later = true; return true; }
+    if (!(await C.walk(j, null, spot.x))) return false;
+    return set(C, j);
   }, { cx: cx != null ? cx : undefined });
+  if (later && spot && (await run.settle(1500))) {
+    await scene(run, ctx, spot.card, side, [{ key: "j", sp: S.june, name: "june", x: 0, d: spot.d, walk: true, dress: juneDress(run, S, look) }], (C, A) => set(C, A.j), { cx: spot.x });
+  }
+  showBanner(banner); // cut short: it stands there all the same
+  return ok;
+}
+// He reaches to the bridle and ties the red tassel on: there from then on.
+async function tieTassel(C, S, j, h) {
+  C.pose(j, FR.low);
+  if (!(await C.wait(350))) return false;
+  C.wear(h, S.tassel, "tassel").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+  if (!(await C.wait(500))) return false;
+  C.pose(j, FR.stand);
+  return true;
 }
 // A horse stands on a card; he walks up, brushes it (dust flies), ties the red
 // tassel and it nods. At night it dozes and he leaves it be.
@@ -786,8 +904,8 @@ function groomScene(run, st, S, ctx, side) {
   const c = sceneCard(run, null, 160, { avoid });
   const night = ctx.phase === "night", f0 = idleFrame(ctx, night ? IDLE.doze : IDLE.stand);
   return scene(run, ctx, c, side, [
-    { key: "h", sp: S[`idle_${coat}`], name: "horse", x: side * 20, d: -side, stand: f0, idle: true, dress: horseDress(run, ctx, [20, 8]) },
-    { key: "j", sp: S.june, name: "june", x: -side * 30, d: side, walk: true, delay: 300, dress: juneDress(run, S, look) },
+    { key: "h", sp: S[`${night ? "idle" : "bare"}_${coat}`], name: "horse", x: side * 20, d: -side, stand: f0, idle: true, dress: horseDress(run, ctx, [20, 8]) },
+    { key: "j", sp: S.june, name: "june", x: -side * 10, d: side, walk: true, delay: 300, dress: juneDress(run, S, look) },
   ], async (C, A) => {
     const h = A.h, j = A.j;
     if (night) return C.hold([[j, FR.stand]], 1400);
@@ -798,9 +916,7 @@ function groomScene(run, st, S, ctx, side) {
       C.pose(j, FR.stand);
       if (!(await C.wait(260))) return false;
     }
-    C.pose(j, FR.high);
-    if (!(await C.wait(600))) return false;
-    C.pose(j, FR.stand);
+    if (!(await tieTassel(C, S, j, h))) return false;
     if (!(await C.hold([[h, f0 === IDLE.rug ? IDLE.rug : [IDLE.graze, IDLE.stand]]], 900, 300))) return false;
     if (ctx.band === "hot") return C.hold([[h, IDLE.graze]], 800);
     return C.wait(400);
@@ -898,11 +1014,11 @@ async function ride(run, S, ctx, group, o) {
 function saddleBeat(run, st, S, ctx, side) {
   const look = LOOKS.of(ctx), c1 = coatOf(), c2 = coatOf(), c = sceneCard(run, st.rocks, 220, { st });
   return scene(run, ctx, c, side, [
-    { key: "h", sp: S[`idle_${c1}`], name: "horse", x: side * 60, d: -side, stand: idleFrame(ctx, IDLE.stand), idle: true, dress: horseDress(run, ctx, [20, 8]) },
-    { key: "j", sp: S.june, name: "june", x: side * 14, d: side, walk: true, dress: juneDress(run, S, look) },
+    { key: "h", sp: S[`bare_${c1}`], name: "horse", x: side * 60, d: -side, stand: idleFrame(ctx, IDLE.stand), idle: true, dress: horseDress(run, ctx, [20, 8]) },
+    { key: "j", sp: S.june, name: "june", x: side * 30, d: side, walk: true, dress: juneDress(run, S, look) },
     { key: "l", sp: S[`horse_${c2}`], name: "horse", x: -side * 30, d: side, walk: true, delay: 520, cycle: 640, stand: 0, dress: horseDress(run, ctx, [20, 20]) },
   ], async (C, A) => {
-    if (!(await C.hold([[A.j, FR.high]], 700))) return false;
+    if (!(await tieTassel(C, S, A.j, A.h))) return false;
     C.pose(A.j, FR.stand, -side);
     if (!(await C.hold([[A.l, [1, 0]], [A.h, [IDLE.graze, A.h.m.stand]]], 900, 300))) return false;
     return C.wait(300);
@@ -917,7 +1033,7 @@ function horaBeat(run, st, S, ctx, side) {
   let n = innerWidth >= 700 ? 4 : 3;
   while (n > 2 && fit(n) === null) n--;
   const list = Array.from({ length: n }, (_, i) => ({ key: `d${i}`, sp: S.dancer, name: "dancer", x: (i - (n - 1) / 2) * gap, d: 1, delay: i * 120, dress: (el) => LOOKS.dress(run, el, look, { glow: 60 }) }));
-  list.push({ key: "j", sp: S.june, name: "june", x: ((n - 1) / 2) * gap + 40, d: -1, delay: 400, dress: juneDress(run, S, look) });
+  list.push({ key: "j", sp: S.june, name: "june", x: ((n - 1) / 2) * gap + 40, d: -1, delay: 400, dress: juneDress(run, S, look, { mace: "down" }) });
   return scene(run, ctx, c, side, list, async (C, A) => {
     const D = list.slice(0, n).map((m) => A[m.key]), steps = ctx.band === "hot" ? 4 : ctx.band === "warm" ? 9 : 10;
     for (let k = 0; k < steps; k++) {
@@ -945,20 +1061,28 @@ function besideRocks(st, c, left, right, strict) {
 function feastBeat(run, st, S, ctx, side) {
   const look = LOOKS.of(ctx), c = sceneCard(run, st.table, 200, { room: 90, st }), cx = centreOf(st.table, c), coat = coatOf();
   const list = [
-    { key: "a", sp: S.june, name: "june", x: -44, d: 1, delay: 0, dress: juneDress(run, S, look) },
+    { key: "a", sp: S.june, name: "june", x: -44, d: 1, delay: 0, dress: juneDress(run, S, look, { mace: "down" }) },
     { key: "b", sp: S.june, name: "june", x: 44, d: -1, delay: 200, dress: juneDress(run, S, look) },
   ];
   if (c && c.width >= 320 && horseClear(st, c, cx, -side * 110)) list.push({ key: "h", sp: S[`idle_${coat}`], name: "horse", x: -side * 110, d: side, stand: idleFrame(ctx, IDLE.graze), idle: true, delay: 300, dress: horseDress(run, ctx, [20, 8]) });
   return scene(run, ctx, c, side, list, async (C, A) => {
     const T = throwPlan(ctx);
-    if (!(await throwMace(run, C, S, ctx, A.a, { ...T, throws: T.throws.slice(0, 1) }))) return false;
-    // handed over the table: an arc from one to the other
-    const mc = C.actor(S.mace, "mace"), y = A.a.y - 22;
-    C.place(mc, A.a.x + 10, y, 1);
-    const arc = arcFrames({ x: A.a.x + 10, y }, { x: A.b.x - 10, y }, 14, (x, yy) => C.at(mc, x, yy), 6);
-    if (!(await C.move(mc.el, arc, 700, "ease-in-out"))) return false;
-    mc.el.remove();
-    return throwMace(run, C, S, ctx, A.b, { ...T, throws: [{ h: 30, turns: 1.5, drop: false }] }, { low: true, both: true });
+    if (!T.throws.length) return true;
+    const mc = takeMace(C, S, A.a);
+    if (!(await throwMace(run, C, S, ctx, A.a, { ...T, throws: T.throws.slice(0, 1) }, { mc, keep: true }))) return false;
+    // handed over the table: an arc from his raised hand to the other's
+    C.pose(A.a, FR.throw);
+    C.pose(A.b, FR.throw);
+    if (!(await moveMace(C, mc, A.a, "up"))) return false;
+    const from = { x: mc.x, y: mc.y }, to = { x: A.b.x + A.b.d * GRIP.up[0], y: A.b.y + GRIP.up[1] };
+    const arc = arcFrames(from, to, 14, (x, y) => C.at(mc, x, y), 6);
+    mc.x = to.x;
+    mc.y = to.y;
+    const sent = C.move(mc.el, arc, 700, "ease-in-out");
+    if (!(await C.wait(300))) return false;
+    C.pose(A.a, FR.stand);
+    if (!(await sent)) return false;
+    return throwMace(run, C, S, ctx, A.b, { ...T, throws: [{ h: 30, turns: 1.5, drop: false }] }, { mc, low: true, both: true });
   }, { cx: cx != null ? cx : undefined });
 }
 // Does a horse at dx from the scene's centre (as scene() clamps it) stay 40 px
@@ -977,13 +1101,26 @@ function restBeat(run, st, S, ctx, side) {
   return scene(run, ctx, c, side, [
     { key: "h1", sp: S[`idle_${coatOf()}`], name: "horse", x: -30, d: 1, stand: f, idle: true, dress: horseDress(run, ctx, [20, 8]) },
     { key: "h2", sp: S[`idle_${coatOf()}`], name: "horse", x: 30, d: -1, stand: f, idle: true, delay: 250, dress: horseDress(run, ctx, [20, 8]) },
-    { key: "j", sp: S.june, name: "june", x: side * 80, d: -side, walk: true, dress: juneDress(run, S, look) },
+    { key: "j", sp: S.june, name: "june", x: side * 80, d: -side, walk: true, dress: juneDress(run, S, look, { mace: "down" }) },
   ], async (C, A) => {
     const T = throwPlan(ctx);
     if (!(await throwMace(run, C, S, ctx, A.j, { ...T, throws: T.throws.slice(0, 1) }, { low: true }))) return false;
+    if (T.throws.length) wearMace(S, A.j.el, "up"); // the hat tipped, the mace still in that hand
     if (!(await C.hold([[A.j, FR.throw]], 900))) return false;
+    if (T.throws.length) wearMace(S, A.j.el, "down");
     return C.hold([[A.j, FR.stand]], 1600);
   }, { cx: besideRocks(st, c, 30 + S.idle_bay.w / 2, Math.max(30 + S.idle_bay.w / 2, 80 + S.june.w / 2)) });
+}
+// The shelter's horse: at 84 px from the table's middle, on the scene's side
+// or the other, where (as scene() clamps it) it stays 40 px clear of both men
+// (±men) and its half width clear of the rocks; null: no room for it.
+function shelterHorse(st, c, cx, side, men, rocks) { // rocks: how wide they are drawn
+  const lo = c.l + PAD, hi = c.r - PAD, at = (x) => Math.min(hi, Math.max(lo, x));
+  const mid = Math.min(hi - 20, Math.max(lo + 20, cx != null ? cx : (c.l + c.r) / 2)), r = firstBox(st.rocks);
+  return [side * 84, -side * 84].find((dx) => {
+    const h = at(mid + dx);
+    return [-men, men].every((x) => Math.abs(h - at(mid + x)) >= 40) && !(r && r.card.el === c.el && h > r.x - 24 && h < r.x + rocks + 24);
+  }) ?? null;
 }
 // shelter (storm, exceptional weather): two young men stand by the covered
 // table, a horse under its blanket; nothing is held up.
@@ -993,7 +1130,8 @@ function shelterBeat(run, st, S, ctx, side) {
     { key: "a", sp: S.june, name: "june", x: -(S.table.w / 2 + 8), d: 1, dress: juneDress(run, S, look) }, // at the table's ends, under the canvas
     { key: "b", sp: S.june, name: "june", x: S.table.w / 2 + 8, d: -1, delay: 200, dress: juneDress(run, S, look) },
   ];
-  if (!c || c.width >= 300) list.push({ key: "h", sp: S[`idle_${coatOf()}`], name: "horse", x: side * 84, d: -side, stand: IDLE.rug, idle: true, delay: 300 });
+  const dx = !c ? side * 84 : c.width >= 300 ? shelterHorse(st, c, cx, side, S.table.w / 2 + 8, decorPlan(ctx).bucket ? S.rocks.w + 4 + S.bucket.w : S.rocks.w) : null;
+  if (dx != null) list.push({ key: "h", sp: S[`idle_${coatOf()}`], name: "horse", x: dx, d: -Math.sign(dx), stand: IDLE.rug, idle: true, delay: 300 });
   return scene(run, ctx, c, side, list, (C, A) => C.hold([[A.a, FR.stand], [A.b, FR.stand]], 4200), { cx: cx != null ? cx : undefined });
 }
 // dawn, before the ride: the group gathers under the church tower, the
@@ -1056,6 +1194,7 @@ defineSeason({
   id: "junii-brasovului-ro",
   name: "Junii Brașovului",
   since: "0.2.2",
+  version: 2,
   cultures: ["romania"],
   date: DATE.orthodoxEaster(7), // Duminica Tomii, the first Sunday after Orthodox Easter
   region: "Transilvania", // the region's Romanian name, as the other shows name theirs
