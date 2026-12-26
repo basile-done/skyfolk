@@ -3,7 +3,7 @@
 // cards; one row of cards.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -62,6 +62,44 @@ describe("Kwanzaa", () => {
     await until(p, () => !!document.querySelector('[data-extra="drum"]'), null, 10000);
     await until(p, () => !!document.querySelector('[data-sf-actor="mother"] [data-look="paper"]'), null, 30000);
   }, { mode: "window", cfg: cfg(5, EVE), timeout: 120000 });
+
+  h.test("31 December, a phone: the father's hand is on the drum in every drum beat, walking in either way", async (p) => {
+    await install(p);
+    // by how much the father's box overlaps the drum's while he is at it: his
+    // hand out (reach or the drumming frame), his hands empty, the drum there
+    await p.evaluate(() => {
+      window.__beat = () => {
+        const a = __seen("father")[0], d = document.querySelector('[data-extra="drum"]');
+        const img = a && a.querySelector("img");
+        if (!img || !d || __flames().length !== 6) return null;
+        const f = Math.round(-new DOMMatrixReadOnly(img.style.transform).m41 / a.offsetWidth);
+        if (f !== 6 && f !== 9) return null;
+        const r = a.getBoundingClientRect(), q = d.getBoundingClientRect();
+        return Math.min(r.right, q.right) - Math.max(r.left, q.left);
+      };
+    });
+    // the first sequence and the next: the sides the family comes from differ
+    for (const pass of [1, 2]) {
+      await until(p, () => __beat() !== null, null, 90000);
+      const over = await p.evaluate(() => __beat());
+      assert.ok(over >= 4, `sequence ${pass}: overlap ${over}`);
+      if (pass === 1) await until(p, () => __seen("father").length === 0, null, 60000);
+    }
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(5, EVE), timeout: 240000 });
+
+  h.test("31 December, a phone: the sheet with the poem fades into the mother's hands", async (p) => {
+    await p.evaluate(() => {
+      new MutationObserver((_, o) => {
+        const el = document.querySelector('[data-look="paper"]');
+        if (!el) return;
+        o.disconnect();
+        requestAnimationFrame(() => { window.__first = +getComputedStyle(el).opacity; window.__paper = el; });
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    });
+    await until(p, () => window.__first !== undefined, null, 90000);
+    assert.ok((await p.evaluate(() => window.__first)) < 0.5);
+    await until(p, () => +getComputedStyle(__paper).opacity === 1, null, 1000);
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(5, EVE), timeout: 150000 });
 
   h.test("1 January, the morning: both parcels leave the table and the children hold toys", async (p) => {
     await install(p);

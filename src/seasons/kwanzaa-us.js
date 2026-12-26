@@ -38,7 +38,8 @@ const KW_PAL = {
 };
 
 // Grown-ups 12 x 18, facing right: H hair, S skin, E eye, C top, L trousers,
-// F shoes. Frames: walk 0-3, jump 4, stand 5, reach 6, sit 7, cheer 8.
+// F shoes. Frames: walk 0-3, jump 4, stand 5, reach 6, sit 7, cheer 8,
+// drum 9 (a hand up and out, on the drum's skin).
 const AD_TOP = [
   "....HHHH....", "...HHHHHH...", "...HHSSSSS..", "...HSSSESS..", "...HHSSSS...", ".....SS.....", "...CCCCCC...",
   "..CCCCCCCC..", "..CCCCCCCC..", "..SCCCCCCS..", "...CCCCCC...", "...CCCCCC...", "...LLLLLL...",
@@ -62,6 +63,7 @@ const adult = (top) => [
   [...fr(top, { 7: "..CCCCCCCCSS", 9: "..SCCCCCC..." }), ...AD_LEGS[5]],
   [...AD_SIT.slice(0, 4), ...top.slice(0, 9), ...AD_SIT.slice(13)],
   [...fr(top, { 4: ".S.HHSSSS.S.", 5: ".C...SS...C.", 6: ".CCCCCCCCCC.", 9: "...CCCCCC..." }), ...AD_LEGS[5]],
+  [...fr(top, { 5: ".....SS...SS", 6: "...CCCCCCCC.", 9: "..SCCCCCC..." }), ...AD_LEGS[5]],
 ];
 const ADULT = adult(AD_TOP);
 // The grandmother: grey hair in a bun, a long skirt over the legs.
@@ -87,6 +89,9 @@ const KID = kid(KID_TOP);
 // a girl's two puffs of hair
 const GIRL_KID = kid(fr(KID_TOP, { 0: "..HH..HH..", 1: "..HHHHHH.." }));
 const F = { jump: 4, stand: 5, reach: 6, sit: 7, cheer: 8 };
+// the grown-ups' drumming frame, and how much nearer than the others the
+// drummer stands to the drum, so that the hand lands on it
+const DRUMMING = 9, DRUM_REACH = 14;
 // each one's body and colours (H hair, S skin, E eyes, C top, L legs, F shoes)
 const FAMILY = [
   { name: "mother", body: ADULT, look: { H: "3", S: "1", E: "5", C: "8", L: "u", F: "a" } },
@@ -361,9 +366,11 @@ async function arrive(X) {
 }
 // where the hands are (viewport px), and a picture held in them
 const handOf = (a, d = a.d) => ({ x: a.x + d * (a.w / 2 - 3), y: a.y - a.h + 2 + Math.round(a.h * 0.55) });
-const hold = (a, sp, f = 0, look = "prop") => wearFrame(a.el, sp, a.w - 4 - Math.round(sp.w / 2), Math.round(a.h * 0.55 - sp.h / 2), look, f);
+const inHands = (a, sp, f = 0, look = "prop") => wearFrame(a.el, sp, a.w - 4 - Math.round(sp.w / 2), Math.round(a.h * 0.55 - sp.h / 2), look, f);
+// a thing taken up fades in (inHands alone: it lands there from the air)
+const hold = (run, a, sp, f, look) => run.fx(inHands(a, sp, f, look), [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-in" });
 const letGo = (a, look = "prop") => a && a.el.querySelectorAll(`[data-look="${look}"]`).forEach((n) => n.remove());
-const putAway = (run, a, look) => a && a.el.querySelectorAll(`[data-look="${look}"]`).forEach((n) => fadeGone(run, n, 500));
+const putAway = (run, a, look = "prop") => a && a.el.querySelectorAll(`[data-look="${look}"]`).forEach((n) => fadeGone(run, n, 500));
 const tableBox = (X) => (X.fixed ? X.fixed : hostsOf(X)[0]).getBoundingClientRect();
 const onTable = (X, x, y) => { const r = tableBox(X); return { x: r.left + x, y: r.top + y }; };
 const NOD = { duration: 500, iterations: 2 }; // two nods (the toolkit's nod)
@@ -434,7 +441,7 @@ async function talk(X) {
 async function drumBeat(X) {
   const { C, M, run, ctx } = X, dad = M.father, hot = ctx.band === "warm" || ctx.band === "hot", dancer = M[X.cast[0]] && M[X.cast[4]] ? M[X.cast[4]] : M[X.cast[0]];
   for (let i = 0; i < 20; i++) {
-    if (dad) C.pose(dad, i % 2 ? F.reach : F.stand);
+    if (dad) C.pose(dad, i % 2 ? (X.spot.father.side > 0 ? DRUMMING : F.reach) : F.stand);
     if (dancer && i % 2 === 0) C.pose(dancer, i % 4 ? F.cheer : F.stand, i % 8 < 4 ? 1 : -1);
     if (!hot && i % 4 === 0) for (const x of [19, 69]) { const p = onTable(X, x, 28); puff(run, p.x, p.y, { n: 2, spread: 8, colour: "#f2efe8", ms: 900 }); } // the dishes steam
     if (!(await C.wait(320))) return false;
@@ -446,7 +453,7 @@ async function drumBeat(X) {
 async function poemBeat(X) {
   const { C, M, S } = X, a = M.mother || M[X.cast[0]];
   C.pose(a, F.reach);
-  hold(a, S.paper, 0, "paper");
+  hold(X.run, a, S.paper, 0, "paper");
   for (let i = 0; i < 4; i++) { nod(X.run, a, NOD); if (!(await C.wait(1100))) return false; }
   putAway(X.run, a, "paper");
   if (!(await C.wait(500))) return false;
@@ -468,7 +475,7 @@ async function bring(X, name, sp, key, to) {
   const { C, M, D } = X, a = M[name];
   if (!a) return true;
   C.pose(a, F.reach);
-  hold(a, sp);
+  hold(X.run, a, sp);
   if (!(await C.wait(900))) return false;
   const held = handOf(a);
   letGo(a);
@@ -485,9 +492,9 @@ async function giveOne(X, n, name) {
   if (grown) C.pose(grown, F.reach, Math.sign(a.x - grown.x) || grown.d);
   const from = onTable(X, PARCEL_AT[n].x + S.parcel.w / 2, PARCEL_AT[n].y + S.parcel.h / 2);
   takeParcel(X, n);
-  const take = () => hold(a, S.parcel, n);
+  const take = () => inHands(a, S.parcel, n);
   if (grown) {
-    if (!landed(await pass(X, S.parcel, n, from, handOf(grown)), () => hold(grown, S.parcel, n))) return false;
+    if (!landed(await pass(X, S.parcel, n, from, handOf(grown)), () => inHands(grown, S.parcel, n))) return false;
     if (!(await C.wait(600))) return false;
     const held = handOf(grown);
     letGo(grown);
@@ -496,9 +503,9 @@ async function giveOne(X, n, name) {
   } else if (!landed(await pass(X, S.parcel, n, from, handOf(a)), take)) return false;
   diaryMark(D, "given", 2 - n);
   if (!(await C.wait(900))) return false;
-  letGo(a);
+  putAway(X.run, a); // the parcel goes as the toy comes
   C.pose(a, F.cheer);
-  if (!a.el.querySelector('[data-look="toy"]')) hold(a, S.toy, 0, "toy");
+  if (!a.el.querySelector('[data-look="toy"]')) hold(X.run, a, S.toy, 0, "toy");
   return C.wait(1500);
 }
 async function showToys(X) {
@@ -507,7 +514,7 @@ async function showToys(X) {
   for (const n of ["girl", "boy"]) {
     const a = M[n];
     if (!a) continue;
-    if (!a.el.querySelector('[data-look="toy"]')) hold(a, X.S.toy, 0, "toy");
+    if (!a.el.querySelector('[data-look="toy"]')) hold(X.run, a, X.S.toy, 0, "toy");
     C.pose(a, F.reach, g ? Math.sign(g.x - a.x) || a.d : a.d);
     if (g) nod(X.run, g, NOD);
     if (!(await C.wait(2200))) return false;
@@ -542,7 +549,7 @@ const SCENES = {
     const { C, M, S, D } = X, dad = M.father;
     if (dad && !D.st.drum) {
       C.pose(dad, F.reach);
-      hold(dad, S.drum, 0, "drum");
+      hold(X.run, dad, S.drum, 0, "drum");
       if (!(await C.wait(1200))) return;
       const held = handOf(dad);
       letGo(dad, "drum");
@@ -556,7 +563,7 @@ const SCENES = {
       for (const a of Object.values(M)) nod(X.run, a, NOD);
       return void (await C.wait(4000));
     }
-    for (const a of bearers) { C.pose(a, F.reach); hold(a, S.bowl); }
+    for (const a of bearers) { C.pose(a, F.reach); hold(X.run, a, S.bowl); }
     if (!(await C.wait(1200))) return;
     const to = (j) => onTable(X, BOWL_AT[j].x + S.bowl.w / 2, BOWL_AT[j].y + S.bowl.h / 2);
     const moved = await Promise.all(bearers.map((a, j) => { const held = handOf(a); letGo(a); return pass(X, S.bowl, 0, held, to(bearers.length > 1 ? j : +(a.x > to(0).x + 25))); }));
@@ -569,7 +576,7 @@ const SCENES = {
   },
   async light(X) {
     const toy = X.P.toys && X.M[X.cast[3]];
-    if (toy) hold(toy, X.S.toy, 0, "toy");
+    if (toy) hold(X.run, toy, X.S.toy, 0, "toy");
     if (!(await lightUp(X, X.cast[0]))) return;
     await talk(X);
   },
@@ -589,7 +596,7 @@ const SCENES = {
     if (!P.parcels) return void (await showToys(X));
     const kids = ["girl", "boy"].filter((n) => M[n]), to = (n) => M[kids[(1 - n) % kids.length]];
     // whoever already had a parcel holds the toy from the start
-    for (let n = P.parcels; n < 2 && kids.length; n++) hold(to(n), X.S.toy, 0, "toy");
+    for (let n = P.parcels; n < 2 && kids.length; n++) hold(X.run, to(n), X.S.toy, 0, "toy");
     for (let n = P.parcels - 1; n >= 0; n--) {
       if (!(await giveOne(X, n, kids[(1 - n) % kids.length]))) return;
     }
@@ -627,6 +634,8 @@ async function show(run, ctx) {
   // the child who lights stands on the side the scene comes from; on 31
   // December the father stands by the drum, the child across from him
   const spot = places(X.cast.map((name) => ({ name, w: S[name].w })), block, X.card, side, P.day === 5 ? { father: 1, [X.cast[0] === "father" ? "mother" : X.cast[0]]: -1 } : {});
+  // the drummer at the drum's side stands close enough to play it
+  if (P.scene === "feast" && spot.father && spot.father.side > 0) spot.father.x -= DRUM_REACH;
   X.spot = spot;
   try {
     await castPass(run, { side, legs: X.L ? [X.L] : null, stand: F.stand, jump: F.jump, speed: WALK }, async (C) => {
@@ -647,6 +656,7 @@ defineSeason({
   id: "kwanzaa-us",
   name: "Kwanzaa",
   since: "0.3.4",
+  version: 2,
   cultures: ["usa"],
   region: "African American communities",
   date: DATE.fixed(12, 26, 1, 1),
