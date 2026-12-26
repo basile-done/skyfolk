@@ -5,7 +5,7 @@
 // and the release of painted art. The importer is replaced (LOADER.importer), so nothing is
 // fetched: a season known only from its facts stands in for a show whose
 // file is not loaded yet.
-import { test, describe, beforeEach, afterEach } from "node:test";
+import { test, describe, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "./env.mjs";
 import { seasonFiles, namesUsed, coreNames } from "../../dev/build.mjs";
@@ -418,6 +418,66 @@ describe("the scheduler while a show file loads", () => {
     assert.equal(warns.length, 0);
     assert.equal(await LOADER.load(ID, Date.now() + 864e5 * 2), false);
     assert.equal(calls.length, 1);
+  });
+});
+// A show whose own code throws while it plays: off for the page, like a file
+// that is broken, instead of started again after every pause.
+describe("a show that crashes while it plays", () => {
+  const all = () => Object.fromEntries(SEASONS.map((s) => [s.id, s.id === ID]));
+  const live = T.SkyfolkCard._live;
+  let o, plays, act;
+  beforeEach(async () => {
+    plays = 0;
+    act = () => { throw new Error("boom"); };
+    fakeImport(good({ play: async (run) => { plays++; return act(run); } }));
+    await LOADER.load(ID);
+    o = { _config: { seasonal: true, breaks: false, seasons: all() }, _date: () => new Date(2026, 8, 9, 12) };
+    live.add(o);
+  });
+  afterEach(() => { live.delete(o); T.SHOW.stop(); });
+
+  test("ten minutes of looks: played once, one console line with the show and the reason, the looks as far apart as with nothing due", async () => {
+    mock.timers.enable({ apis: ["Date", "setTimeout"], now: NOON(2026, 9, 9) });
+    try {
+      T.SHOW.arm();
+      const looks = [];
+      const play = T.SHOW.play;
+      T.SHOW.play = function (...a) { looks.push(Date.now()); return play.apply(this, a); };
+      try {
+        for (let t = 0; t < 600; t++) {
+          mock.timers.tick(1000);
+          for (let i = 0; i < 12; i++) await Promise.resolve();
+        }
+      } finally { T.SHOW.play = play; }
+      assert.equal(plays, 1, "played once");
+      assert.ok(looks.length <= 5, `${looks.length} looks`);
+      assert.ok(T.SHOW.timer, "the schedule goes on");
+      assert.equal(warns.length, 1, warns.join("\n"));
+      assert.match(warns[0], /zz-loader.*boom/);
+    } finally { T.SHOW.stop(); mock.timers.reset(); }
+  });
+  test("it stays off for the page, also when asked for by name, and its file is not asked for again", async () => {
+    await T.SHOW.play();
+    assert.equal(LOADER.st(ID).off, "broken");
+    assert.equal(LOADER.ready(zz()), false);
+    assert.equal(await T.SHOW.play(ID, o), false);
+    assert.equal(await LOADER.load(ID, Date.now() + 864e5 * 3), false);
+    assert.equal(plays, 1);
+    assert.equal(calls.length, 1);
+    assert.equal(warns.length, 1);
+  });
+  test("an error after the window was stopped (a hidden tab), after its card left the page (a view change) or a scene's own stop (STOP) is no crash", async () => {
+    act = (run) => { run.kill(); throw new Error("the stage is gone"); };
+    await T.SHOW.play();
+    assert.equal(LOADER.st(ID).off, null);
+    act = () => { throw T.TOOLKIT.STOP; };
+    await T.SHOW.play();
+    assert.equal(LOADER.st(ID).off, null);
+    act = () => { live.delete(o); throw new Error("measured a card that left the page"); };
+    await T.SHOW.play();
+    assert.equal(LOADER.st(ID).off, null, "the card left the page");
+    assert.equal(plays, 3);
+    assert.equal(warns.length, 0);
   });
 });
 void DAY;

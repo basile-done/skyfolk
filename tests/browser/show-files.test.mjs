@@ -11,7 +11,8 @@
 //     midnight is preloaded;
 //   - a missing file: the sky stays, one console line, a retry later with
 //     sf_retry=1; a file of another version: refused, one console line,
-//     never requested again;
+//     never requested again; a show that crashes while it plays: stopped,
+//     one console line, not started again, the sky stays;
 //   - nothing with reduced motion or seasonal: false;
 //   - a forced show (sf_preview, playSeasonal(id)) and the live self-test
 //     load the show they name;
@@ -261,6 +262,23 @@ describe("show files: failures keep the sky", () => {
     assert.equal(cardLines(p).length, 1);
     assert.equal(await skyStays(p), true);
   }, base({ clock: "2026-12-25T12:00:00", cfg: only("craciun-ro"), query: { src: "/__oldver/skyfolk.js?v=test" } }));
+
+  h.test("a show that crashes while it plays: played once in ten minutes, one console line, the sky stays", async (p) => {
+    await p.evaluate(async () => {
+      await sfTest.LOADER.load("craciun-ro");
+      window.__plays = 0;
+      sfTest.season("craciun-ro").play = async () => { window.__plays++; throw new Error("boom"); };
+    });
+    for (let i = 0; i < 4; i++) await p.clock.runFor(2.5 * MIN);
+    assert.equal(await p.evaluate(() => window.__plays), 1, "played once");
+    assert.equal(await run(p), null, "no show");
+    assert.equal(await p.evaluate(() => !!T.stage()), false, "nothing left on the page");
+    assert.equal(await skyStays(p), true);
+    const lines = cardLines(p);
+    assert.equal(lines.length, 1, `one console line: ${JSON.stringify(p.cons)}`);
+    assert.match(lines[0].text, /craciun-ro.*boom/);
+    assert.deepEqual(otherErrors(p), []);
+  }, base({ clock: "2026-12-25T12:00:00", cfg: only("craciun-ro") }));
 });
 
 describe("show files: nothing requested", () => {

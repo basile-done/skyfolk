@@ -38,7 +38,7 @@ describe("christmas-us", () => {
     await seen(p, actor("parent"));
     await seen(p, actor("kid"));
     assert.ok(await p.evaluate(([a, b]) => !!document.querySelector(a + ' img[data-look="tin"]') && !!document.querySelector(b + ' img[data-look="bowl"]'), [actor("parent"), actor("kid")]));
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.daysToDay]; }), ["lead", 2]);
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.daysToDay]; }), ["lead", 1]);
     assert.equal(await p.evaluate(() => T.decor("stockings").length), 0, "no stockings yet");
   }, { mode: "window", cfg: cfg("lead", "sunny", "afternoon"), timeout: 60000 });
 
@@ -58,7 +58,7 @@ describe("christmas-us", () => {
     assert.ok((await stops(p)).every((f) => f <= 1), "hung, not filled");
     await apart(p);
     assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="santa"]')), false, "no Santa by day");
-  }, { mode: "window", cfg: cfg("lead:1", "cloudy", "morning"), timeout: 90000 });
+  }, { mode: "window", cfg: cfg("day", "cloudy", "morning"), timeout: 90000 });
 
   h.test("24 Dec at night: Santa walks the roofs and fills the stockings, the plate is eaten, the sleigh crosses fixed to the screen", async (p) => {
     await until(p, () => T.decor("stockings").length >= 1, null, 15000);
@@ -69,7 +69,7 @@ describe("christmas-us", () => {
     assert.equal(await p.evaluate((s) => document.querySelector(s).hasAttribute("data-sf-fixed"), actor("sleigh")), true);
     assert.ok((await under(p)).length >= 5, "the presents by the tree once he has gone");
     await apart(p);
-  }, { mode: "window", cfg: cfg("lead:1", "clear-night", "night", { rising: false }), timeout: 120000 });
+  }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 120000 });
 
   h.test("24 Dec at night, a scroll hops Santa out before he has been round: no eaten plate, no presents, no sleigh", async (p) => {
     await until(p, (s) => { const a = document.querySelector(s); return a && +getComputedStyle(a).opacity > 0.9 && __rect(a).top > 60; }, actor("santa"), 60000);
@@ -88,7 +88,7 @@ describe("christmas-us", () => {
     }, actor("santa"));
     assert.ok(r.presents <= 1, `only the plate by the tree (${r.presents})`);
     assert.equal(r.sleigh, false, "no sleigh");
-  }, { mode: "window", cfg: cfg("lead:1", "clear-night", "night", { rising: false }), timeout: 120000 });
+  }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 120000 });
 
   h.test("the 25th: full stockings, the tricycle, the wagon and boxes by the tree; a child takes a toy over the cards", async (p) => {
     await until(p, () => T.decor("tree-under").length === 1 && T.decor("stockings").length >= 1, null, 15000);
@@ -97,10 +97,10 @@ describe("christmas-us", () => {
     await seen(p, actor("kid"));
     assert.equal((await under(p)).length, 4, "the toy taken from the tree");
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.phase]; }), ["day", "morning"]);
-  }, { mode: "window", cfg: cfg("day", "snowy", "morning"), timeout: 60000 });
+  }, { mode: "window", cfg: cfg("day:1", "snowy", "morning"), timeout: 60000 });
 
   h.test("on its real dates (24 Dec 2026 is the Eve)", async (p) => {
     await until(p, () => T.stage(), null, 10000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex, c.daysToDay]; }), [ID, "lead", 1, 1]);
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex, c.daysToDay]; }), [ID, "day", 0, 0]);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2026-12-24" } } });
 });

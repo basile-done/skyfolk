@@ -679,6 +679,7 @@ describe("the changes", () => {
     assert.equal(e.play_minutes, 99, "the card's limit");
     assert.deepEqual(e.bands, { ...T.SF.BANDS_DEFAULT, cold: 5 });
     assert.deepEqual(P.alsoYaml(CASES[15]), ["preview", "seasonal_preview"]);
+    assert.deepEqual(P.alsoYaml({ puddles: false }), ["puddles"], "no control: listed when set");
     assert.deepEqual(P.alsoYaml(CASES[14]), [], "keys of other tools are kept silently");
   });
 });

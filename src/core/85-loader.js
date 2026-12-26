@@ -20,8 +20,8 @@
 // tried again at later looks, with growing gaps and a slightly different
 // address each time (a browser keeps a failed import); after a few failures,
 // not again until the next day or a reload. A file that is not valid code
-// or throws while it loads is caught like any show error: that show stays off for the page's
-// life. Every show file states the exact version it was built with; the core
+// or throws while it loads is caught: that show stays off for the page's
+// life, and so does one that throws while it plays (LOADER.crashed). Every show file states the exact version it was built with; the core
 // refuses another version (one console line), plays no show from it and
 // keeps the sky. A show's painted sprites are released when it stops being
 // the current one.
@@ -88,6 +88,13 @@ const LOADER = {
     this.told.add(key);
     console.warn(`${NAMES.log}: ${text}`);
   },
+  // A show's own code threw while it played (SHOW.play): off for the page's
+  // life (an entry and its show alike: one code), said once with the reason.
+  crashed(s, e) {
+    const id = s.show || s.id;
+    this.st(id).off = "broken";
+    this.once(`crashed ${id}`, `the show ${id} stopped with an error (${(e && e.message) || e}); it stays off until the page is reloaded, the sky and the other shows go on`);
+  },
   // Waiting for a retry (true), or may this file be asked for now?
   waiting(st, now) {
     if (st.fails > this.RETRY.length) {
@@ -103,7 +110,7 @@ const LOADER = {
     return Promise.resolve()
       .then(() => this.importer(url(st.tries++)))
       .then((m) => m, (e) => {
-        if (e instanceof SyntaxError) { st.off = "broken"; return null; } // fetched but not valid code: like a show that throws
+        if (e instanceof SyntaxError) { st.off = "broken"; return null; } // fetched but not valid code
         st.fails++;
         st.day = DAY.of(new Date(now));
         st.next = now + (this.RETRY[st.fails - 1] || 0);
@@ -154,7 +161,7 @@ const LOADER = {
       m.default(Object.assign({}, kit(), ...fams.map((f) => this.helpers.get(f)), { defineSeason: (spec) => { if (!spec || spec.id !== s.id) throw new Error(`${file} defines ${spec && spec.id}`); return defineSeason(spec); } }));
       if (!s.loaded) throw new Error(`${file} defined no show`);
     } catch (e) {
-      st.off = "broken"; // like any show error: silent, and off for this page
+      st.off = "broken"; // silent, and off for this page
       ART_MADE.length = 0; // art its file made before it threw is no other show's
       return false;
     }

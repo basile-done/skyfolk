@@ -79,8 +79,9 @@ const SHOW = {
   // lets it play, and the phase of the day (a show plays each phase its own
   // way: Christmas Eve's Santa from dusk). "" when nothing is due. The raw
   // weather is not in it: a change of weather that leaves the same show due
-  // changes nothing.
-  due(o, b = seasonFor(o)) {
+  // changes nothing. Among shows that take turns, one that is off for the
+  // page's life (it crashed, its file is broken) is passed over.
+  due(o, b = seasonFor(o, undefined, (s) => !LOADER.st(s.show || s.id).off)) {
     if (!b) return "";
     const ctx = seasonCtx(o);
     return [b.id, b.part, b.dayIndex, phaseOk(b, ctx) ? "on" : "off", ctx.phase].join("|");
@@ -167,7 +168,11 @@ const SHOW = {
       do await pick.season.play(run, run.ctx());
       while (!run.dead && Date.now() < end && (await run.sleep(2000 + Math.random() * 1000)) && Date.now() < end && (forced || this.still(run)));
     } catch (e) {
-      // a show must never break the dashboard
+      // A show must never break the dashboard, nor be started again and
+      // again: off until a reload. Not an error once the window was stopped or
+      // its card left the page (there is nothing left to measure), nor a
+      // scene's own stop.
+      if (!run.dead && SkyfolkCard._live.has(owner) && e !== STOP) LOADER.crashed(pick.season, e);
     }
     if (!run.dead) await run.finish();
     run.kill();

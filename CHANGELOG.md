@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- A show that crashes while it plays is stopped until the page is reloaded,
+  with one line in the browser's console. Before, it was started again about
+  every 2 seconds, unless breaks were on. The sky and the other shows go on.
+- **Christmas** (United States): 24 December is now a main day, so the
+  stockings and Santa on Christmas Eve take turns with the Bonfires on the
+  Levee and Farolitos for those who follow the whole calendar, and the baking
+  on the 23rd with the bonfires' preparations. Before, those shows always hid
+  it. With another calendar beside it, Christmas Eve now goes before that
+  calendar's lead-up of the day (Crăciun's, Kerst's or the British
+  Christmas's), as every main day does.
+- **Eid al-Fitr** has its dates (2026 to 2046) also in a browser without the
+  Islamic calendar.
+- The editor lists `puddles` under "Also set in YAML" when it is set.
+- README: the file sizes, the options without a control in the editor, and
+  what the live self-test does on the page.
+
 ## 0.3.4
 
 Eighteen more shows for the United States calendar (#86):

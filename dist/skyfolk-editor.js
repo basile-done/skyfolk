@@ -341,7 +341,7 @@ const skyTr = (key, vars = {}, noSky = false) => tr(noSky && TEXT[`${key}NoSky`]
 const KEY_ORDER = ["type", "entity", "sun", "sky", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
 // Skyfolk's own options without a control ("Also set in YAML"); other keys
 // (Home Assistant's, other tools' such as card_mod) are kept silently.
-const UNCONTROLLED = ["preview", "seasonal_preview"];
+const UNCONTROLLED = ["puddles", "preview", "seasonal_preview"];
 // Options no longer read (docs/DECISIONS.md, "Schedule"): dropped on Save.
 const DROPPED = ["seasonal_run", "seasonal_pause"];
 // The sliders: [lowest, highest, step], the card's own ranges: the sky's

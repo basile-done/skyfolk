@@ -360,8 +360,8 @@ shows the editor and the preview side by side, and otherwise on the
 dashboard once you close the dialog (not on a device that asks for
 reduced motion). The editor only hands its own card's settings to Home
 Assistant's dialog; Home Assistant saves them when you select Save. The editor writes only what
-differs from the defaults; options it has no control for (`bands`,
-`preview`) are kept and listed under "Advanced".
+differs from the defaults; options it has no control for (`puddles`,
+`preview`, `seasonal_preview`) are kept and listed under "Advanced".
 
 **Which calendar a new card follows.** It follows the calendar of your home
 (the country set in Home Assistant's **Settings → System → General**) when
@@ -602,7 +602,7 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `st-lucia-day-us` | St. Lucia Day (Swedish American communities): in the dark morning a girl with a crown of candles walks in with her attendants and star boys and sings, then saffron buns go round | 13 Dec |
 | `farolitos-us` | Farolitos (New Mexico): paper bags with sand and a candle set along the card tops, lit one by one at dusk, glowing at night beside a small wood fire while walkers stroll past with bowls of stew | 24 Dec |
 | `bonfires-on-the-levee-us` | Bonfires on the Levee (Louisiana): tall cones of logs topped off on the 23rd, lawn chairs set out, and in the evening of the 24th the cones lit one by one, burning with a steady glow | 23–24 Dec (day 24 Dec) |
-| `christmas-us` | Christmas: baking, house lights on at dusk, stockings by the fireplace, cookies and milk for Santa, presents by the tree in the morning | 23–25 Dec (day 25 Dec) |
+| `christmas-us` | Christmas: baking, house lights on at dusk, stockings by the fireplace, cookies and milk for Santa, presents by the tree in the morning | 23–25 Dec (days 24–25 Dec) |
 | `kwanzaa-us` | Kwanzaa (African American communities): a table of mat, corn, fruit, cup and seven candles, one more lit each evening, a feast on the 31st, the children's gifts on the 1st | 26 Dec – 1 Jan |
 | `new-year-us` | New Year: a crowd in winter coats watches the ball slide down its pole, paper hats, horns, confetti and fireworks at midnight | 31 Dec – 1 Jan |
 
@@ -825,6 +825,8 @@ show's file.
 
 - **Reduced motion:** when the device asks for reduced motion, no show plays,
   no snow caps or puddles are drawn, and no show file or history is fetched.
+  Only a preview you ask for yourself plays: the editor's ▶, or an address
+  with `force`.
 - **Taps pass through:** the sky and the shows never take pointer events.
 - **Hidden tab:** a hidden tab or leaving the view stops everything and
   removes the overlays; the normal theme comes back on other pages.
@@ -854,7 +856,7 @@ http://homeassistant.local/<dashboard>/<view>#sf_preview=easter-us:day:1,sunny,m
 ```
 
 The tokens are comma-separated: a show and beat (`<id>`, `<id>:lead`,
-`<id>:day`, `<id>:after`, plus a day index such as `christmas-us:lead:1`), a
+`<id>:day`, `<id>:after`, plus a day index such as `christmas-us:day:1`), a
 weather state, a time of day, a temperature band, a temperature, a date
 (`YYYY-MM-DD`), and `force` to play even when the device asks for reduced
 motion. `#sf_preview=off` or a reload without it returns to normal; nothing
@@ -865,21 +867,22 @@ is stored.
 address (`?sf_selftest=force` under reduced motion; add `&sf_season=<id>` for
 one show). It checks the installed card on your real dashboard (the sky is
 visible, the show plays on the cards, scrolling and dialogs behave, nothing
-is left behind) and shows a PASS / FAIL / SKIP panel. It is read-only: it
-clicks nothing and calls no Home Assistant API. Details in
+is left behind) and shows a PASS / FAIL / SKIP panel. It changes nothing: it
+clicks nothing and calls no Home Assistant API; it scrolls the page and opens
+and closes one dialog, the weather entity's. Details in
 [tests/README.md](tests/README.md).
 
 ## Known limits
 
 - **The visual editor is in English** (dates follow your language). On a
   phone, where the edit dialog has one column, it previews a show on the
-  dashboard after the dialog closes. `bands` has no control; set it in YAML.
-- **File size:** the card, `skyfolk.js`, is about 360 KB (about 118 KB
+  dashboard after the dialog closes. `puddles` has no control; set it in YAML.
+- **File size:** the card, `skyfolk.js`, is about 400 KB (about 135 KB
   gzipped; the budget is 900 KB). Each show file is 6–85 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
-  3800 KB (about 1290 KB gzipped). The 17 helper files are 1–41 KB each,
+  9700 KB (about 3360 KB gzipped). The 17 helper files are 1–41 KB each,
   about 190 KB together, each fetched once with the first show that needs it. The live self-test is a separate 46 KB file, loaded only on
-  demand, and the visual editor a separate 141 KB file, loaded only when
+  demand, and the visual editor a separate 154 KB file, loaded only when
   somebody opens the card's editor.
 - **Snow means "snowing now":** only the weather entity's current state is
   read, so snow lying on the ground without falling snow is not known.

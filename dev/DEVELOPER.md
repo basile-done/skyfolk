@@ -398,7 +398,10 @@ preview:                      # force any subset of the inputs
   matching files, and the sky is kept.
 - **Broken files:** a file that is not valid code (a `SyntaxError` from the
   import), throws while it runs, or defines another show or none is off for
-  the page's life, silently, like any show error.
+  the page's life, silently.
+- **A show that throws while it plays** is off for the page's life too
+  (`LOADER.crashed`), with one console line. An error after its window was
+  stopped or its card left the page, or a scene's own stop, does not count.
 - **The toolkit:** the default function gets `kit()` (the core names the
   shows and helper files of this build use, written by the build), the
   names of the helper families the file names, and a `defineSeason` that
@@ -410,6 +413,7 @@ Console lines (`console.warn`, once each per page; the dev build's prefix is
 ```
 skyfolk: could not load skyfolk-show-craciun-ro.js (next to the card); that show is skipped and tried again later
 skyfolk: skyfolk-show-craciun-ro.js is from version 0.1.0, this card is 0.1.2: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)
+skyfolk: the show craciun-ro stopped with an error (x is not a function); it stays off until the page is reloaded, the sky and the other shows go on
 ```
 
 Test hook: `__test.LOADER`, `__test.showUrl`, `__test.helperUrl`,
