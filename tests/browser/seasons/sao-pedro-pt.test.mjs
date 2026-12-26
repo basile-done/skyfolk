@@ -101,6 +101,92 @@ describe("São Pedro", () => {
     assert.ok(seen.still <= 500, `never stands still beside the embers (${seen.still} ms)`);
   }, { mode: "window", cfg: cfg(`${ID}:day`, night()), timeout: 90000 });
 
+  // What a figure holds is never there, or gone, from one moment to the next:
+  // for each figure, its opacity (times the figure's) at every frame it holds
+  // one, from the first; the picture may move to the hand of another frame.
+  const held = (p, look, ms) => p.evaluate(async ([look, ms]) => {
+    const seen = new Map(), t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      await new Promise((r) => requestAnimationFrame(r));
+      for (const el of document.querySelectorAll(`#skyfolk-show [data-look="${look}"]`)) {
+        const a = el.closest("[data-sf-actor]");
+        if (!a) continue;
+        const o = +getComputedStyle(el).opacity * +getComputedStyle(a).opacity, s = seen.get(a) || seen.set(a, { who: a.dataset.sfActor, first: o }).get(a);
+        s.last = o;
+      }
+      for (const [a, s] of seen) s.gone = !a.querySelector(`[data-look="${look}"]`);
+      if ([...seen.values()].some((s) => s.gone)) break;
+    }
+    return [...seen.values()];
+  }, [look, ms]);
+
+  h.test("small hours at a phone's width: the coil comes down with her and fades from her hands", async (p) => {
+    const [coil] = await held(p, "rolo", 40000);
+    assert.ok(coil, "a coil in her hands");
+    assert.ok(coil.first < 0.5, `fades in with her (${coil.first})`);
+    assert.ok(coil.gone && coil.last < 0.5, `fades out before it is gone (${coil.last})`);
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(`${ID}:day`, night({ rising: true })), timeout: 90000 });
+
+  h.test("dusk at a phone's width: the sardine fades in at the grill's side, then she turns to the guest", async (p) => {
+    await install(p);
+    const turned = p.evaluate(async () => {
+      for (const t0 = performance.now(); performance.now() - t0 < 40000; await new Promise((r) => requestAnimationFrame(r))) {
+        const s = document.querySelector('#skyfolk-show [data-sf-actor="server"]'), g = document.querySelector("[data-grill]");
+        if (!s || !g || !s.querySelector('[data-look="sardinha"]')) continue;
+        const x = (el) => { const r = el.getBoundingClientRect(); return (r.left + r.right) / 2; };
+        return (/scaleX\(-1\)/.test(s.querySelector(".fl").style.transform) ? -1 : 1) === Math.sign(x(g) - x(s));
+      }
+      return null;
+    });
+    const seen = await held(p, "sardinha", 40000);
+    const first = seen.find((s) => s.who === "server");
+    assert.ok(first && first.first < 0.5, `the server's sardine fades in (${first && first.first})`);
+    assert.equal(await turned, true, "she faces the grill when it first shows");
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "dusk" }), timeout: 90000 });
+
+  for (const [name, look, pv, wx] of [
+    ["the afternoon of the 28th: the grill carried out", "grelha", `${ID}:day`, { condition: "sunny", phase: "afternoon" }],
+    ["the morning of the 29th: the broom", "vassoura", `${ID}:day:1`, { condition: "sunny", phase: "morning" }],
+  ]) h.test(`at a phone's width, ${name} fades in with her`, async (p) => {
+    const [thing] = await held(p, look, 15000);
+    assert.ok(thing && thing.first < 0.5, `fades in (${thing && thing.first})`);
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(pv, wx), timeout: 90000 });
+
+  // the hand of the arm held forward is at (29, 21) on the neighbour's box;
+  // the grill's rim is 10 to 12 px down its own, 4 to 28 px along
+  h.test("at a phone's width: the grill's rim is in her hand, and it fades as it is set down", async (p) => {
+    const at = p.evaluate(async () => {
+      for (const t0 = performance.now(); performance.now() - t0 < 30000; await new Promise((r) => requestAnimationFrame(r))) {
+        const g = document.querySelector('#skyfolk-show [data-look="grelha"]'), a = g && g.closest("[data-sf-actor]");
+        // walking: the grill held out in front
+        if (a && a.getAnimations({ subtree: true }).some((n) => n.effect.target.matches("img.st"))) return { x: 29 - parseFloat(g.style.left), y: 21 - parseFloat(g.style.top) };
+      }
+      return null;
+    });
+    const [grill] = await held(p, "grelha", 40000), hand = await at;
+    assert.ok(hand && hand.x >= 4 && hand.x <= 28 && hand.y >= 10 && hand.y <= 12, `the hand on the rim (${JSON.stringify(hand)})`);
+    assert.ok(grill && grill.gone && grill.last < 0.5, `fades out before it is gone (${grill && grill.last})`);
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("at a phone's width: she leaves with the broom", async (p) => {
+    const end = await p.evaluate(async () => {
+      let her = null, last = null;
+      for (const t0 = performance.now(); performance.now() - t0 < 80000; await new Promise((r) => requestAnimationFrame(r))) {
+        const b = document.querySelector('#skyfolk-show [data-look="vassoura"]');
+        her = her || (b && b.closest("[data-sf-actor]"));
+        if (!her) continue;
+        if (!her.isConnected) return last;
+        const r = her.getBoundingClientRect(), o = +getComputedStyle(her).opacity;
+        const inside = r.right > 2 && r.left < innerWidth - 2 && r.bottom > 2 && r.top < innerHeight - 2;
+        // gone from her hand while she can still be seen: a cut
+        if (!her.querySelector('[data-look="vassoura"]') && inside && o > 0.5) return { cut: true };
+        last = { inside, o };
+      }
+      return null;
+    });
+    assert.ok(end && !end.cut && (!end.inside || end.o < 0.5), `the broom goes with her (${JSON.stringify(end)})`);
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(`${ID}:day:1`, { condition: "sunny", phase: "morning" }), timeout: 120000 });
+
   h.test("the night in rain: umbrellas for the crowd, none for the dancers, an awning", async (p) => {
     await install(p);
     await until(p, () => __has("[data-awning]"), null, 20000);

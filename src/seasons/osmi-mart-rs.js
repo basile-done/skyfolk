@@ -202,28 +202,40 @@ const homeSide = (c, P) => (landAt(c, P) - P.edge) * P.open >= 40;
 
 // ---- the stall on its card
 const BOX_W = 120, BOX_H = 60, SELLER_X = 88, STALL_X = 36;
+// Where the seller's picture starts in the box: bent over the stems she has
+// stepped in to the buckets.
+const sellerAt = (d) => (d.open > 0 ? SELLER_X : 0) - (d.pose === F.bend ? d.open * 18 : 0);
+const STEP_MS = 250; // her step in to the buckets, or back
 // The box's picture from its data: the stall, and the seller on the open side.
 function boxHtml(S, d) {
-  const open = d.open, sx = open > 0 ? SELLER_X : 0, tx = open > 0 ? 0 : STALL_X;
+  const open = d.open, tx = open > 0 ? 0 : STALL_X;
   let h = d.lamp ? steadyGlowHtml(54, tx + 42, 22, { opacity: 0.75 }) : "";
   h += frameHtml(S.stall, stallFrame(d.level, d.v, false), tx, BOX_H - S.stall.h, { attrs: `data-level="${d.level}" data-stall` });
   // the lamp itself under the awning, its light in front of the flowers
   if (d.lamp) h += steadyGlowHtml(30, tx + 42, 18, { opacity: 0.6 }) + frameHtml(S.lamp, 0, tx + 35, 9, { attrs: "data-lamp" });
   if (d.seller) {
     // she faces the open side; bent over the stems she turns to the stall
-    // and steps in to the buckets
-    const bend = d.pose === F.bend, flip = bend ? open > 0 : open < 0, x = sx - (bend ? open * 18 : 0), y = BOX_H - S.seller.h;
+    // and steps in to the buckets (draw moves her there)
+    const bend = d.pose === F.bend, flip = bend ? open > 0 : open < 0, x = sellerAt(d), y = BOX_H - S.seller.h;
     h += frameHtml(d.v === 1 ? S.sellerWet : S.seller, d.pose, x, y, { flip, attrs: "data-seller" });
     if (d.v === 2) h += frameHtml(S.sellerSnow, d.pose, x, y, { flip, attrs: "data-snow" });
     // under her umbrella (kept up through a hand-over) no dark glasses
     if (d.hot && d.v !== 1) h += frameHtml(S.sellerShades, d.pose, x, y, { flip, attrs: "data-shades" });
     // the shaft in front of her face, down to her hand
     if (d.v === 1) h += frameHtml(S.shade, 0, flip ? x - 12 : x + 6, y - 14, { attrs: "data-umbrella" });
+    // the bunch she has taken up, held where a buyer holds one
+    if (d.bunch != null) h += frameHtml(S.bouquet, d.bunch, flip ? x + S.seller.w - BUNCH[0] - S.bouquet.w : x + BUNCH[0], y + BUNCH[1], { flip, attrs: "data-bunch" });
   }
   return h;
 }
 function draw(run, S, el, d) {
   el.innerHTML = boxHtml(S, d);
+  // her step, with all she wears and holds: she slides, never jumps
+  const was = d.at, now = d.seller ? sellerAt(d) : null;
+  d.at = now;
+  if (was != null && now != null && was !== now) {
+    for (const e of el.querySelectorAll("[data-seller], [data-snow], [data-shades], [data-umbrella], [data-bunch]")) run.fx(e, [{ translate: `${was - now}px` }, { translate: "0px" }], { duration: STEP_MS, easing: "ease-in-out" });
+  }
   // the awning's edge flaps in the wind
   const img = el.querySelector("[data-stall] img");
   if (d.wind >= 2 && d.level > 0 && img) {
@@ -280,7 +292,7 @@ function stallOn(run, S, ctx, p) {
   let d = propLive(V.stall);
   if (d && !cards.some((c) => c.el === V.el)) { DECOR.retire(d); V.stall = d = null; return null; }
   if (d) {
-    restock(run, S, d, { ...data, seller: !V.gone, pose: F.stand });
+    restock(run, S, d, { ...data, seller: !V.gone, pose: F.stand, bunch: null });
     return d;
   }
   const pick = stallCard(cards);
@@ -289,7 +301,7 @@ function stallOn(run, S, ctx, p) {
   d = V.stall = run.decorate({
     id: "stall", zone: "top-left", w: BOX_W, h: BOX_H, inset: 8, sink: 2, slide: pick.slide,
     pick: onCardEl(pick.card.el), grow: fadeIn, leave: fadeOut,
-    data: { ...data, seller: !V.gone, pose: F.stand, open: 1 },
+    data: { ...data, seller: !V.gone, pose: F.stand, bunch: null, open: 1 },
     draw: (box) => {
       box.data.open = places(box.card, box).open;
       draw(run, S, box.el, box.data);
@@ -310,7 +322,7 @@ function stallStage(run, S, ctx, p) {
     run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
     run.atEnd(() => (el.isConnected ? run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished : true));
   }
-  const data = { ...stallData(ctx, p), seller: !V.gone, pose: F.stand, open: 1 };
+  const data = { ...stallData(ctx, p), seller: !V.gone, pose: F.stand, bunch: null, open: 1 };
   if (V.still.data.look == null) { Object.assign(V.still.data, data); draw(run, S, V.still.el, V.still.data); }
   else restock(run, S, V.still, data);
   return V.still;
@@ -385,13 +397,25 @@ async function goHome(X, C, a) {
   }
   return away(C, a, P.open);
 }
-// The seller's bunch goes over to a buyer standing at the stall.
+// A bucket comes into the hands, or leaves them, in a fade.
+const pailFade = (run, a, from, to, ms) => run.fx(a.held, [{ opacity: from }, { opacity: to }], { duration: ms, fill: "forwards" });
+// The seller bends to the flowers, comes up with the bunch and passes it over
+// to a buyer standing at the stall.
 async function serve(X, C, a, f) {
-  const { P, L, S } = X;
+  const { run, P, L, S, d } = X;
+  const drawn = () => (d === X.V.still ? d.el : firstBox(d)?.el)?.querySelector("[data-bunch]");
   face(C, a, -P.open, F.offer);
-  set(X, { pose: F.offer });
+  set(X, { pose: F.bend });
+  await $(C.wait(600));
+  set(X, { pose: F.cradle, bunch: f });
+  const held = drawn();
+  if (held) run.fx(held, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
   await $(C.wait(500));
-  await $(C.toss(S.bouquet, f, { x: P.seller + P.open * 12, y: L.y - 6 }, { x: a.x - P.open * 8, y: L.y - 4 }, 12, 800));
+  // it leaves her from where it is drawn
+  const r = drawn()?.getBoundingClientRect(), o = run.stage.getBoundingClientRect();
+  const from = r ? { x: r.left + r.width / 2 - o.left, y: r.bottom - o.top } : { x: P.seller + P.open * 8, y: L.y - 6 };
+  set(X, { pose: F.offer, bunch: null });
+  await $(C.toss(S.bouquet, f, from, { x: a.x - P.open * 8, y: L.y - 4 }, 12, 800));
   pinBunch(X, a, f);
   face(C, a, -P.open, F.cradle);
   set(X, { pose: F.stand });
@@ -436,15 +460,20 @@ async function fetch1(X, C, to) {
   set(X, { seller: false });
   const out1 = P.seller + P.open * Math.max(60, Math.min(160, (P.far - P.seller) * P.open));
   await go(C, a, L, L.c ? (P.open > 0 ? Math.min(out1, P.far) : Math.max(out1, P.far)) : out1);
+  face(C, a, P.open, F.bend);
   hold(a, S.pail, PAIL_AT);
+  pailFade(X.run, a, 0, 1, 300);
   await $(C.wait(500));
   await go(C, a, L, P.seller);
   face(C, a, -P.open, F.bend);
   await $(C.wait(900));
-  letGo(a);
+  // the bucket goes from her hands as the fuller stall comes
   restock(X.run, S, X.d, { level: to }, 500);
+  pailFade(X.run, a, 1, 0, 500);
   diaryMark(D, "level", to);
-  await $(C.wait(700));
+  await $(C.wait(500));
+  letGo(a);
+  await $(C.wait(200));
   set(X, { seller: true });
   a.el.remove();
   return true;
@@ -497,10 +526,13 @@ const SCENES = {
       const a = person(X, C, "seller");
       C.place(a, X.P.seller, X.L.y, X.P.open);
       face(C, a, X.P.open);
-      hold(a, X.S.pail, PAIL_AT);
       set(X, { seller: false });
       V.gone = true;
       diaryMark(X.D, "gone");
+      face(C, a, -X.P.open, F.bend);
+      hold(a, X.S.pail, PAIL_AT);
+      pailFade(X.run, a, 0, 1, 300);
+      await $(C.wait(700));
       if (X.L.c) { await go(C, a, X.L, X.P.far); return away(C, a, X.P.open); }
       return go(C, a, X.L, C.vw + a.w);
     };
@@ -645,7 +677,7 @@ async function play(run, ctx) {
   // the main sequence stays first until it has played to its end
   const seq = V.n[p.scene] || 0, main = !seq;
   const X = { run, ctx, S, look, V, D, d, P, L, ...ways, winLeg, seq };
-  await castPass(run, { side: -P.open, legs: c0 ? [L] : null, stand: F.stand, halt: () => set(X, { seller: !V.gone, pose: F.stand }) }, async (C) => {
+  await castPass(run, { side: -P.open, legs: c0 ? [L] : null, stand: F.stand, halt: () => set(X, { seller: !V.gone, pose: F.stand, bunch: null }) }, async (C) => {
     const beat = SCENES[p.scene](X, C, main);
     await Promise.all([beat, p.level && p.scene !== "setup" ? extras(X, C) : true]);
     V.n[p.scene] = seq + 1;
@@ -657,6 +689,7 @@ defineSeason({
   id: "osmi-mart-rs",
   name: "Osmi mart",
   since: "0.3.4",
+  version: 2,
   aka: ["Dan žena"],
   cultures: ["serbia"],
   date: DATE.fixed(3, 8),

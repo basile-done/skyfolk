@@ -182,6 +182,108 @@ describe("the troupe's path", () => {
   });
 });
 
+describe("room on the cards, and ducking", () => {
+  const cards = [0, 1, 2, 3].map((i) => ({ el: { i }, left: 20, width: 360, l: 20, r: 380, top: 150 + 130 * i, room: 200 }));
+  test("the route keeps off the cards the fiddler, the flag and the resting dancer hold, and clear of the leaves at the ends, from either side", () => {
+    for (const side of [1, -1]) for (const r of [0, 0.4, 0.99]) {
+      const held = new Set([cards[1].el]), legs = I.troupeLegs(cards, held, 46, 390, 844, side, () => r);
+      assert.ok(legs.length >= 2);
+      for (const g of legs) {
+        assert.ok(!held.has(g.c.el), "not the fiddler's card");
+        for (const x of [g.x0, g.x1]) assert.ok(x >= g.c.l + 46 && x <= g.c.r - 46, `beside the leaves (${x})`);
+      }
+    }
+  });
+  test("narrow cards: the leaves give way before the held cards; no other route: the held cards after all", () => {
+    const narrow = cards.map((c, i) => (i > 1 ? { ...c, width: 120, r: 140 } : { ...c }));
+    const a = I.troupeLegs(narrow, new Set([narrow[0].el]), 46, 390, 844, 1, () => 0);
+    assert.ok(a && a.every((g) => g.c.el !== narrow[0].el));
+    const b = I.troupeLegs(cards.slice(0, 2), new Set([cards[0].el]), 46, 390, 844, 1, () => 0);
+    assert.ok(b && b.some((g) => g.c.el === cards[0].el));
+  });
+  // a path that walks, is in the air from 3000 to 3600, and walks on
+  const path = () => ({
+    pts: [{ t: 0, x: 0, y: 300 }, { t: 3000, x: 180, y: 300 }, { t: 3600, x: 210, y: 300 }, { t: 9000, x: 540, y: 300 }],
+    segs: [{ pose: "walk", t0: 0, t1: 3000, dir: 1 }, { pose: "leap", t0: 3000, t1: 3600, dir: 1 }, { pose: "walk", t0: 3600, t1: 9000, dir: 1 }],
+    lands: [{ t: 3600, x: 210, y: 300 }], T: 9000,
+  });
+  test("the sticks are tapped at a moment when dancers are walking; none, no tap", () => {
+    const crew = [0, 700].map((delay) => ({ kind: "calusar", delay, path: path() }));
+    const t = I.tapMoment(crew, 2900, 4400);
+    for (const m of crew) assert.equal(I.segAt(m.path.segs, t - m.delay).pose, "walk");
+    assert.equal(I.tapMoment(crew, 9700, 9900), null);
+  });
+  test("the duck comes at the moment with the most walkers", () => {
+    const crew = [0, 700, 1400].map((delay) => ({ delay, path: path() }));
+    const { t, D } = I.duckMoment(crew, 3000, 6000);
+    for (const m of crew) assert.equal(I.segAt(m.path.segs, t - m.delay).pose, "walk", `all three walking at ${t}`);
+    assert.equal(D, 650);
+  });
+  test("everybody is crouched at one moment, also who was in the air; the spacing of the line stays", () => {
+    const crew = [0, 700, 1400].map((delay) => ({ delay, path: path() }));
+    // a window where the first is in the air: he ducks when he lands
+    const d = I.duckMoment(crew, 3100, 3100);
+    const m0 = I.duckPath(crew[0].path, 3600, d.D);
+    assert.equal(I.segAt(m0.segs, 3600 + 10).pose, "duck");
+    assert.equal(m0.T, 9000 + d.D);
+    assert.equal(m0.lands[0].t, 3600, "he lands first");
+    I.duckAll(crew, 1);
+    const all = crew.map((m) => { const s = m.path.segs.find((g) => g.pose === "duck"); return [m.delay + s.t0, m.delay + s.t1]; });
+    assert.ok(Math.min(...all.map((a) => a[1])) - Math.max(...all.map((a) => a[0])) >= 600, `down together: ${JSON.stringify(all)}`);
+    const ends = crew.map((m) => m.delay + m.path.T);
+    assert.deepEqual([ends[1] - ends[0], ends[2] - ends[1]], [700, 700]);
+  });
+});
+
+describe("nobody inside another (a phone's cards, both ways)", () => {
+  const cards = [[199, 174], [8, 238], [8, 558], [8, 750]].map(([l, top]) => ({ el: { top }, l, left: l, r: 382, width: 382 - l, top, room: 200 }));
+  const ON_GROUND = ["walk", "duck", "stretch", "mop", "tumble"];
+  const spot = (p, t) => {
+    const j = Math.max(1, p.pts.findIndex((q) => q.t >= t)), a = p.pts[j - 1], b = p.pts[j], u = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+    return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+  };
+  // the longest time two on a card stand in each other, one of them in pose
+  const longest = (crew, pose) => {
+    const run = {}, end = Math.max(...crew.map((m) => m.delay + m.path.T));
+    let most = 0;
+    for (let t = 0; t < end; t += 50) {
+      const up = crew.map((m) => { const s = I.segAt(m.path.segs, t - m.delay); return s && ON_GROUND.includes(s.pose) ? { ...spot(m.path, t - m.delay), hit: s.pose === pose } : null; });
+      up.forEach((a, i) => up.forEach((b, k) => {
+        if (k <= i) return;
+        const in_ = a && b && (a.hit || b.hit) && Math.abs(a.y - b.y) < 8 && Math.abs(a.x - b.x) < 24;
+        run[`${i}-${k}`] = in_ ? (run[`${i}-${k}`] || 0) + 50 : 0;
+        most = Math.max(most, run[`${i}-${k}`]);
+      }));
+    }
+    return most;
+  };
+  const passes = (family, band, pose, check) => {
+    for (let seed = 1; seed <= 60; seed++) {
+      let a = seed * 7919;
+      const rnd = () => (a = (a * 48271) % 2147483647) / 2147483647;
+      for (const side of [1, -1]) for (const dayIndex of [0, 1]) {
+        const plan = I.troupePlan({ part: "day", dayIndex, family, band }), legs = I.troupeLegs(cards, new Set(), 46, 390, 844, side, rnd).slice(0, Math.max(2, plan.legs));
+        const o = { side, vw: 390, speed: plan.speed, leaps: plan.leaps, lift: plan.lift, stretch: plan.stretch, mop: plan.mop };
+        const crew = plan.members.map((kind, i) => ({ kind, delay: i * plan.gap, path: I.buildPath(legs, { ...o, clumsy: kind === "mut" }) }));
+        I.duckAll(crew, plan.ducks);
+        check(crew, plan);
+        const most = longest(crew, pose);
+        assert.ok(most < 300, `seed ${seed}, side ${side}, day ${dayIndex}: ${most} ms inside another`);
+      }
+    }
+  };
+  test("a storm: two ducks in a pass, and nobody crouches inside another", () => {
+    passes("storm", "mild", "duck", (crew) => assert.ok(crew.some((m) => m.path.segs.filter((s) => s.pose === "duck").length === 2)));
+  });
+  test("heat: nobody mops his brow inside another, on every day with a troupe or a pair", () => {
+    passes("clear", "hot", "mop", (crew) => assert.ok(crew.every((m) => m.path.segs.some((s) => s.pose === "mop") || m.kind === "mut")));
+    for (const [part, dayIndex, step] of [["lead", 1, 0], ["lead", 1, 1], ["after", 0, 0]]) {
+      const p = I.troupePlan({ part, dayIndex, family: "clear", band: "hot" }, step);
+      assert.ok(p.gap >= p.mop + 800, `${part} ${dayIndex}: the next one comes when the spot is free`);
+    }
+  });
+});
+
 describe("sprite data", () => {
   const size = (frames) => [frames[0][0].length, frames[0].length];
   const pix = (f, x, y) => (f[y] || "")[x];
@@ -218,11 +320,14 @@ describe("sprite data", () => {
   test("the bearer carries the flag above his head: garlic, wormwood and a red thread at the top, the cloth beside the pole", () => {
     for (const k of ["hang", "stream", "wet"]) {
       assert.deepEqual(size(I.BEAR[k]), [16, 34], k);
-      assert.equal(I.BEAR[k].length, 9);
+      assert.equal(I.BEAR[k].length, 10);
     }
     const f = I.BEAR.hang[0], top = f.slice(1, 5).join("");
     assert.ok(top.includes("x") && top.includes("n") && top.includes("r"), "wormwood, garlic, the red thread");
     for (let y = 4; y < 30; y++) assert.ok(["b", "s"].includes(f[y][14]) || f[y][14] === "r", `the pole at row ${y}`);
+    const duck = I.BEAR.hang[I.POSES.bearer.duck];
+    for (let y = 4; y < 30; y++) assert.ok(["b", "s"].includes(duck[y][14]) || duck[y][14] === "r", `ducking, the pole at row ${y}`);
+    assert.ok(duck.slice(15, 19).every((r) => !/[^.bneyxr]/.test(r)), "crouched: no head where he stood");
     assert.notDeepEqual(I.BEAR.hang[0].slice(0, 15), I.BEAR.hang[1].slice(1, 16), "the cloth flutters with the steps");
   });
   test("the planted flag: five cloth frames, the pole down to a mound", () => {

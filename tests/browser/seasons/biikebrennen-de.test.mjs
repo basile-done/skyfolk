@@ -105,7 +105,57 @@ const windows = (p, n) => p.evaluate(async (n) => {
   return out;
 }, n);
 
+// Every frame: each load in a builder's hands until it is taken out of them,
+// with its opacity, how far it has moved on and the pile's frame.
+const loads = (p, n) => p.evaluate((n) => new Promise((done) => {
+  const seen = new Map(), out = [], start = performance.now();
+  const tick = () => {
+    for (const img of document.querySelectorAll('#skyfolk-show [data-sf-actor="builder"] img:is([data-look="brush"], [data-look="fir"])')) {
+      if (!seen.has(img)) seen.set(img, { actor: img.closest("[data-sf-actor]"), look: img.dataset.look, frames: [] });
+    }
+    for (const [img, r] of seen) {
+      if (img.isConnected) {
+        const a = img.getBoundingClientRect(), b = r.actor.getBoundingClientRect(), fire = __fireRect();
+        const toPile = fire ? Math.sign(fire.left + fire.width / 2 - (b.left + b.width / 2)) : 0;
+        r.frames.push({ op: +getComputedStyle(img).opacity, x: a.left - b.left, toPile, pile: __box() ? __fire() : __frame([...(__pileEl()?.querySelectorAll("img.st") || [])].pop()) });
+      } else if (r.actor.isConnected) { out.push({ look: r.look, frames: r.frames }); seen.delete(img); }
+      else seen.delete(img);
+    }
+    if (out.length >= n || performance.now() - start > 80000) done(out); else requestAnimationFrame(tick);
+  };
+  tick();
+}), n);
+const putDownSeen = (r) => {
+  const mid = r.frames.filter((f) => f.op > 0.1 && f.op < 0.9), ops = r.frames.map((f) => +f.op.toFixed(2));
+  assert.ok(mid.length, `${r.look} is cut from whole to gone: ${ops.slice(-12)}`);
+  assert.ok(ops.at(-1) < 0.1, `${r.look} is faded out before it is taken away: ${ops.slice(-12)}`);
+  const last = r.frames.at(-1);
+  assert.ok((last.x - r.frames[0].x) * last.toPile >= 5, `${r.look} moves towards the pile: ${r.frames[0].x} to ${last.x}, pile ${last.toPile}`);
+  return { mid, side: last.toPile };
+};
+
 describe("biikebrennen-de", () => {
+  // With cards, the room beside the pile decides where the builder stands; on
+  // the bare bottom edge the side alternates from one visit to the next.
+  for (const [where, query, bare] of [["390 px", { demo: "home" }, false], ["390 px, no cards", { tiles: "0", stack: "0" }, true]]) {
+    h.test(`${where}, lead dawn: the brushwood fades into the pile, as the pile grows`, async (p) => {
+      await install(p);
+      const r = await loads(p, 2);
+      assert.equal(r.length, 2, "two visits with a bundle");
+      const [first, next] = r.map(putDownSeen);
+      if (bare) assert.equal(first.side, -next.side, "one visit from each side");
+      assert.ok(first.mid.some((f) => f.pile === 1), "the half pile comes in while the bundle goes");
+      assert.equal(r[0].frames[0].pile + 0, 0, "the pile is low when the builder brings the bundle");
+    }, { mode: "window", query, viewport: PHONE, cfg: cfg("lead", "sunny", "dawn", { rising: true }), timeout: 150000 });
+  }
+
+  h.test("390 px, lead morning: the dry fir and the brushwood are both put down where that can be seen", async (p) => {
+    await install(p);
+    const r = await loads(p, 2);
+    assert.deepEqual(r.map((l) => l.look).sort(), ["brush", "fir"]);
+    r.forEach(putDownSeen);
+  }, { mode: "window", query: { demo: "home" }, viewport: PHONE, cfg: cfg("lead", "partlycloudy", "morning", { rising: true }), timeout: 120000 });
+
   h.test("lead morning: two visible builders and the half-height pile", async (p) => {
     await install(p); await until(p, () => __box() && __seen("builder").length === 2 && __seen("builder").every((a) => +getComputedStyle(a).opacity > 0.99), null, 40000);
     assert.equal(await p.evaluate(() => __fire()), 1);

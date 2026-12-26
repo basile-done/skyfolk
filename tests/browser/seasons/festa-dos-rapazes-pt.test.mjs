@@ -242,4 +242,63 @@ describe("Festa dos Rapazes", () => {
     await until(p, () => __seen("gaiteiro").length === 1, null, 30000);
     assert.deepEqual((await seen).faults, []);
   }, { mode: "window", viewport: PHONE, cfg: cfg({ phase: "morning" }), timeout: 90000 });
+
+  const HOME = { mode: "window", viewport: PHONE, query: { demo: "home" } };
+  for (const [when, condition] of [["a clear evening", "clear-night"], ["a storm in the evening", "lightning-rainy"]]) {
+    h.test(`a 390 px phone, ${when}: the group round the embers stands on no card's name or value`, async (p) => {
+      await install(p);
+      const neighbours = condition === "clear-night" ? 2 : 0;
+      await until(p, (n) => __seen("gaiteiro").length === 1 && __seen("careto").length > 0 && __seen("vizinho").length === n, neighbours, 40000);
+      await p.waitForTimeout(900);
+      const hid = await p.evaluate(() => {
+        const texts = [], walk = (n) => { for (const k of n.childNodes) { if (k.nodeType === 3 && k.data.trim()) { const g = document.createRange(); g.selectNodeContents(k); for (const r of g.getClientRects()) if (r.width > 1) texts.push([k.data.trim(), r]); } else if (k.nodeType === 1 && !/^(style|script)$/i.test(k.tagName) && !/^skyfolk-/.test(k.id)) { if (k.shadowRoot) walk(k.shadowRoot); walk(k); } } };
+        walk(document.body);
+        const floor = __rect(document.querySelector('[data-sf-decor="lume"] .db')).bottom, out = [];
+        const standing = ["careto", "vara", "gaiteiro", "vizinho"].flatMap((n) => __seen(n).map((a) => [n, __rect(a)])).filter(([, r]) => Math.abs(r.bottom - floor) < 8);
+        for (const [n, q] of standing) for (const [t, r] of texts) if (Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top)) out.push(`${n} on ${t}`);
+        return { standing: standing.length, texts: texts.length, out };
+      });
+      assert.ok(hid.standing >= neighbours + 2 && hid.texts > 5, JSON.stringify(hid));
+      assert.deepEqual(hid.out, []);
+    }, { ...HOME, cfg: cfg({ phase: "night", rising: false, condition }), timeout: 90000 });
+  }
+
+  h.test("a 390 px phone, small hours: each mask is seen in the hand, then before the chin, then on the face", async (p) => {
+    await install(p);
+    await until(p, () => __seen("careto").length === 2, null, 40000);
+    const looks = await p.evaluate(async () => {
+      const lads = __seen("careto"), seen = lads.map(() => []), t0 = performance.now();
+      while (performance.now() - t0 < 20000 && !__seen("gaiteiro").length) {
+        lads.forEach((a, i) => { const src = a.querySelector("img.st").src; if (seen[i].at(-1) !== src) seen[i].push(src); });
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return seen.map((list) => ({ steps: list.length, different: new Set(list).size }));
+    });
+    assert.deepEqual(looks, [{ steps: 3, different: 3 }, { steps: 3, different: 3 }]);
+  }, { ...HOME, cfg: cfg({ phase: "night", rising: true, condition: "clear-night" }), timeout: 90000 });
+
+  h.test("a 390 px phone, morning: the door opens and shuts by a short fade, every house steady", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("portas").length > 0, null, 20000);
+    const fades = await p.evaluate(async () => {
+      const seen = { open: 0, shut: 0, pale: 0 }, t0 = performance.now();
+      while (performance.now() - t0 < 45000 && !(seen.open > 2 && seen.shut > 2)) {
+        await new Promise((r) => requestAnimationFrame(r));
+        // two pictures of one house on the same spot: the old one on top, fading away
+        const boxes = [...document.querySelectorAll('[data-sf-decor="portas"] .db')], frames = __houseFrames();
+        const spot = (b) => `${b.style.left} ${b.style.top}`, full = new Set(boxes.filter((b) => +getComputedStyle(b).opacity === 1).map(spot));
+        if (seen.open + seen.shut && boxes.some((b) => !full.has(spot(b)))) seen.pale++;
+        boxes.forEach((b, i) => boxes.slice(i + 1).forEach((n, j) => {
+          const o = +getComputedStyle(n).opacity, now = frames[i], was = frames[i + 1 + j];
+          if (b.style.left === n.style.left && b.style.top === n.style.top && o > 0 && o < 1) {
+            if (was < 5 && now >= 5) seen.open++;
+            if (was >= 5 && now < 5) seen.shut++;
+          }
+        }));
+      }
+      return seen;
+    });
+    assert.ok(fades.open > 2 && fades.shut > 2, JSON.stringify(fades));
+    assert.equal(fades.pale, 0, "a house see-through while a door moves");
+  }, { ...HOME, cfg: cfg({ phase: "morning" }), timeout: 90000 });
 });

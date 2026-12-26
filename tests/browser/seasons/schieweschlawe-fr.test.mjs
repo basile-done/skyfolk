@@ -146,6 +146,64 @@ describe("schieweschlawe-fr", () => {
     assert.deepEqual([...new Set((await log(p)).near)], []);
   }, { cfg: cfg("night", "clear-night", { rising: true }) });
 
+  // A rod changes or leaves the hand where that can be seen: frame by frame,
+  // at phone width and on a wide screen.
+  for (const [name, viewport, query] of [["phone", PHONE, { demo: "home" }], ["1280", undefined, { demo: "home" }], ["no cards, the disc flying to the right", PHONE, { tiles: "0", stack: "0" }]]) {
+    h.test(`the evening, ${name}: while a disc flies the glowing disc at the fire turns to wood by a fade`, async (p) => {
+      await p.evaluate(() => {
+        const log = (window.__rod = { cuts: 0, mid: 0, done: 0 });
+        let held = null, was = null;
+        const op = (el) => +getComputedStyle(el).opacity;
+        const tick = () => {
+          const fig = document.querySelector('[data-sf-actor="heater"]'), flying = !!document.querySelector('[data-sw="disc"]');
+          const rods = fig ? [...fig.querySelectorAll('img[data-look="rod"]')] : [], hot = rods.find((i) => i.dataset.sw === "hot");
+          // gone from a figure that is still there: the other rod was full already, a frame before
+          if (flying && held && !held.isConnected && fig && !(was >= 0.9)) log.cuts++;
+          held = hot || null;
+          const cold = rods.find((i) => i !== hot);
+          was = cold ? op(cold) : 0;
+          if (flying && hot && cold && was > 0.05 && was < 0.95) log.mid++;
+          if (flying && !hot && cold && was > 0.99) log.done = 1;
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      await until(p, () => !!__rod.done || __rod.cuts > 0, null, 60000);
+      const l = await p.evaluate(() => __rod);
+      assert.equal(l.cuts, 0, "the glowing disc is never taken away at once");
+      assert.ok(l.mid > 5, `steps in between (${l.mid})`);
+    }, { mode: "window", viewport, cfg: cfg("night", "clear-night", { rising: false }), query, timeout: 90000 });
+
+    h.test(`the small hours, ${name}: the rod fades from the hand while the leaning one comes, never no rod`, async (p) => {
+      await p.evaluate(() => {
+        const log = (window.__lean = { cut: 0, least: 1, mid: 0, done: 0 });
+        let held = null, last = 0, up = false;
+        const seen = (el) => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
+        const tick = () => {
+          const fig = document.querySelector('[data-sf-actor="watcher"]');
+          held = held || (fig && fig.querySelector('img[data-look="rod"]'));
+          if (held) {
+            const lean = [...T.deepAll((n) => n.dataset && n.dataset.sw === "rod")];
+            const l = lean.length ? Math.max(...lean.map(seen)) : 0, o = held.isConnected ? seen(held) : 0;
+            if (!held.isConnected && last > 0.25 && !log.done) log.cut++;
+            if (o > 0.05 && o < 0.95) log.mid++;
+            last = o;
+            up = up || o > 0.99; // counted once the villager has come, rod and all
+            if (up) log.least = Math.min(log.least, Math.max(o, l));
+            if (l > 0.99) log.done = 1;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      await until(p, () => !!__lean.done, null, 60000);
+      const l = await p.evaluate(() => __lean);
+      assert.equal(l.cut, 0, "the held rod is never taken away at once");
+      assert.ok(l.mid > 5, `it fades (${l.mid})`);
+      assert.ok(l.least > 0.2, `a rod to see at every moment (${l.least})`);
+    }, { mode: "window", viewport, cfg: cfg("night", "clear-night", { rising: true }), query, timeout: 90000 });
+  }
+
   h.test("phone width, cards with open sky: the clearing and one disc", async (p) => {
     await install(p);
     await until(p, () => __fire() && __seen("thrower").length, null, 40000);

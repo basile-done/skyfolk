@@ -423,14 +423,14 @@ async function still(run) {
 async function bun(run, ctx, p) {
   const d = run.gb.table, quiet = p.scene === "quiet", S = sprites();
   setThing(d, { own: null, toaster: 0, plain: quiet });
-  const fadeHalves = (C, from, to) => { const e = firstBox(d).el.querySelector('[data-gb="halves"]'); return e ? C.move(e, [{ opacity: from }, { opacity: to }], 600) : C.wait(600); };
+  const fadePiece = (C, name, from, to, ms) => { const e = firstBox(d).el.querySelector(`[data-gb="${name}"]`); return e ? C.move(e, [{ opacity: from }, { opacity: to }], ms) : C.wait(ms); };
   await atChair(run, ctx, async (C, a) => {
     if (!(await C.wait(900))) return false;
     C.pose(a, A_OUT);
     if (!(await C.wait(500))) return false;
     setThing(d, { own: "bun" });
     C.pose(a, A_SIT);
-    if (!(await C.wait(quiet ? 2400 : 1400))) return false;
+    if (!(await fadePiece(C, "bun", 0, 1, 400)) || !(await C.wait(quiet ? 2000 : 1000))) return false;
     C.pose(a, A_OUT);
     if (!(await C.wait(600))) return false;
     setThing(d, { own: "open" });
@@ -439,13 +439,13 @@ async function bun(run, ctx, p) {
     C.pose(a, A_SIT);
     if (!(await C.wait(quiet ? 1800 : 1200))) return false;
     if (!quiet) {
-      if (!(await fadeHalves(C, 1, 0))) return false;
+      if (!(await fadePiece(C, "halves", 1, 0, 600))) return false;
       setThing(d, { own: null, toaster: 1 });
       if (!(await C.wait(2800))) return false;
       setThing(d, { toaster: 2 });
       if (!(await C.wait(900))) return false;
       setThing(d, { toaster: 0, own: "buttered" });
-      if (!(await fadeHalves(C, 0, 1))) return false;
+      if (!(await fadePiece(C, "halves", 0, 1, 600))) return false;
       if (!(await C.wait(1400))) return false;
     }
     for (let k = 0; k < 2; k++) {
@@ -454,7 +454,9 @@ async function bun(run, ctx, p) {
       setThing(d, { own: k ? null : "half" });
       C.pose(a, A_EAT);
       const bite = wearFrame(a.el, S.bite, 18, a.h - 24, "bite", quiet ? 1 : 0);
-      if (!(await C.wait(quiet ? 2000 : 1300))) return false;
+      if (!(await C.wait(quiet ? 1700 : 1000))) return false;
+      // eaten: the last of the half fades at the mouth
+      if (!(await C.move(bite, [{ opacity: 1 }, { opacity: 0 }], 300))) return false;
       bite.remove();
       C.pose(a, A_SIT);
       if (!(await C.wait(quiet ? 1200 : 700))) return false;
@@ -491,10 +493,13 @@ async function wrap(run, ctx) {
     const held = wearFrame(a.el, S.eggs, 22, 6, "egg", RAW);
     setThing(d, { raw: rawLeft(bowl() + 1) });
     if (!(await C.wait(1200))) return false;
-    setFrame(held, S.eggs, WRAPPED);
-    if (!(await C.wait(1400))) return false;
-    if (!(await C.move(held, [{ opacity: 1 }, { opacity: 0 }], 400))) return false;
+    // the onion skins come up over the raw egg
+    const wrapped = wearFrame(a.el, S.eggs, 22, 6, "egg", WRAPPED);
+    if (!(await C.move(wrapped, [{ opacity: 0 }, { opacity: 1 }], 600))) return false;
     held.remove();
+    if (!(await C.wait(800))) return false;
+    if (!(await C.move(wrapped, [{ opacity: 1 }, { opacity: 0 }], 400))) return false;
+    wrapped.remove();
     if (!(await dip(C, WRAPPED, true))) return false;
     setThing(d, { pot: true });
     C.pose(a, A_SIT);
@@ -533,7 +538,8 @@ async function give(run, ctx) {
     let e = egg(foil, hand().x, hand().y);
     const clean = () => e && e.remove();
     try {
-      if (!(await C.wait(900))) return;
+      // it comes up softly in the grown-up's hand
+      if (!(await C.move(e, [{ opacity: 0 }, { opacity: 1 }], 400)) || !(await C.wait(500))) return;
       e.remove();
       C.pose(k, HOLD, -s);
       const to = { x: k.x - s * 20, y: k.y - 4 };
@@ -552,11 +558,12 @@ async function give(run, ctx) {
       e.remove();
       e = egg(BITTEN_AT, k.x - s * 20, k.y - 6);
       C.pose(k, EAT, -s);
-      for (const [f, ms] of [[BITTEN_AT, 1500], [HALF_EATEN_AT, 1100], [SCRAP_AT, 900]]) {
+      for (const [f, ms] of [[BITTEN_AT, 1500], [HALF_EATEN_AT, 1100], [SCRAP_AT, 600]]) {
         setFrame(e, S.choc, f);
         if (f === SCRAP_AT) e.style.transform = `translate(${s * 4}px,-6px)`;
         if (!(await C.wait(ms))) return;
       }
+      if (!(await C.move(e, [{ opacity: 1 }, { opacity: 0 }], 300))) return;
       e.remove();
       C.pose(k, STAND, -s);
       if (!(await C.jump(k, k.x, k.y, 10, JUMP, 500))) return;
@@ -692,7 +699,7 @@ async function roll(run, ctx) {
 // The picked eggs in a child's hands, one in each: hand 0 in front, 1 behind.
 const HAND_AT = [[16, 12], [-8, 14]];
 const pickedEggs = (run) => LEFT_EGGS.filter((_, i) => (run.gb.D.st.picked || 0) & (1 << i));
-const holdEggs = (k, eggs, from = 0) => eggs.forEach((e, i) => wearFrame(k.el, sprites().rolls, ...HAND_AT[(from + i) % 2], "egg", e.f));
+const holdEggs = (k, eggs, from = 0) => eggs.map((e, i) => wearFrame(k.el, sprites().rolls, ...HAND_AT[(from + i) % 2], "egg", e.f));
 // Easter Monday evening: a child comes to the foot of the hill and picks the two eggs out of the grass.
 async function gather(run, ctx) {
   const d = run.gb.hill, S = sprites();
@@ -712,10 +719,12 @@ async function gather(run, ctx) {
       setThing(d, { left: h.data.left.filter((q) => q.x !== e.x) });
       diaryMark(run.gb.D, "picked", (run.gb.D.st.picked || 0) | (1 << LEFT_EGGS.findIndex((q) => q.x === e.x)));
       diaryMark(run.gb.D, "picker", who);
-      holdEggs(k, [e], inHand.length);
-      inHand.push(e);
+      const [taken] = holdEggs(k, [e], inHand.length);
+      // the second goes to the hand behind, away from where it lay: it comes up softly there
+      const behind = inHand.push(e) > 1;
       C.pose(k, STAND, -1);
-      if (!(await C.wait(700))) return;
+      if (behind && !(await C.move(taken, [{ opacity: 0 }, { opacity: 1 }], 300))) return;
+      if (!(await C.wait(behind ? 400 : 700))) return;
     }
     if (!(await C.wait(1200))) return;
     await C.exit(k, 1);
@@ -762,6 +771,7 @@ defineSeason({
   id: "easter-gb",
   name: "Easter (United Kingdom)",
   since: "0.3.4",
+  version: 2,
   cultures: ["uk"],
   date: DATE.westernEaster(0, 2),
   region: "nationwide",

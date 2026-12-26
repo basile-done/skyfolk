@@ -39,13 +39,13 @@ describe("the story", () => {
     assert.deepEqual(P.map((p) => p.fire), ["laid", "embers", "embers", "embers", "dying", "ash"]);
     assert.deepEqual(P.map((p) => p.fill), [0, 0, 0, 3, 0, 0]);
     assert.deepEqual(P.map((p) => p.heap), [0, 0, 0, 3, 3, 3]);
-    assert.deepEqual(P.map((p) => p.table), [1, 2, 3, 4, 7, 5]);
+    assert.deepEqual(P.map((p) => p.table), [1, 2, 3, 9, 7, 5]);
   });
   test("what was seen stays", () => {
     assert.equal(I.plan(ctx(0), { crate: true }).table, 6);
     assert.equal(I.plan(ctx(4), { stacked: true }).table, 5);
     assert.equal(I.plan(ctx(1), { bowls: true }).table, 3);
-    assert.equal(I.plan(ctx(2), { served: true }).table, 8, "a later morning opens with the plates still on the table");
+    assert.equal(I.plan(ctx(2), { served: true }).table, 10, "a later morning opens with the plates still on the table");
     assert.deepEqual([I.plan(ctx(2), { poured: true, heap: 2 }).fill, I.plan(ctx(2), { poured: true, heap: 2 }).heap], [2, 2]);
     assert.equal(I.plan(ctx(2), { poured: true, level: 1 }).fill, 3);
     assert.equal(I.plan(ctx(3), { level: 3 }).fill, 5);
@@ -94,8 +94,17 @@ describe("the sprites", () => {
   });
   test("a later morning's table keeps the bowl the eggs go into, beside the plates", () => {
     const bowl = (f) => I.TABLE[f].slice(2, 5).map((r) => r.slice(9, 17)).join("/");
-    assert.equal(bowl(8), bowl(3));
-    assert.match(I.TABLE[8].join(""), /N/, "plates of omelette");
+    for (const f of [8, 10]) {
+      assert.equal(bowl(f), bowl(3));
+      assert.match(I.TABLE[f].join(""), /N/, "plates of omelette");
+    }
+  });
+  test("the table a tray fills: one plate with room for more, then three", () => {
+    const yolk = (f) => (I.TABLE[f] ? I.TABLE[f].join("").split("Y").length - 1 : -1);
+    const omelette = (f) => I.TABLE[f].join("").split("N").length - 1;
+    assert.equal(I.plan(ctx(3)).table, 9);
+    assert.equal(omelette(4), 3 * omelette(9));
+    assert.ok(yolk(4) > yolk(9) && omelette(8) > omelette(10));
   });
   test("the steam: upright, leaning and blown flat, thin and thick, each a different picture, all of it pale", () => {
     assert.equal(I.STEAM.length, 6);

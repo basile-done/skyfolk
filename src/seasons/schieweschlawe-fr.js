@@ -463,12 +463,13 @@ function hold(X, a, kind) {
   dropRods(a);
   return wearRod(X, a, kind);
 }
-// The disc on the rod takes its glow: the glowing rod (the same picture at
-// the same place) comes up over the cold one, which goes only then.
+// The disc on the rod takes its glow, or is cold wood again: the other rod
+// (the same outline at the same place) comes up over the one in the hand,
+// which goes only then.
 const HEAT = 2400;
-function heat(X, a) {
-  const old = [...a.el.querySelectorAll('img[data-look="rod"]')], img = wearRod(X, a, "hot");
-  img.dataset.sw = "hot";
+function heat(X, a, kind = "hot") {
+  const old = [...a.el.querySelectorAll('img[data-look="rod"]')], img = wearRod(X, a, kind);
+  if (kind === "hot") img.dataset.sw = "hot";
   img.style.opacity = "0";
   const gone = () => old.forEach((o) => o.remove());
   return X.run.fx(img, [{ opacity: 0 }, { opacity: 1 }], { duration: HEAT, easing: "ease-in-out", fill: "forwards" }).finished.then(() => { gone(); return true; }, () => { gone(); return false; });
@@ -519,10 +520,12 @@ async function waiting(X) {
   await $(C.wait(900));
   if (!D.st.rod) {
     await $(C.hold([[a, REACH, v]], 900));
-    propDrop(a, "rod");
+    putAway(X, a);
     diaryMark(D, "rod");
     if (X.box) fireData(X, X.W.fire, { rod: true });
     else layFixed(X);
+    // the hand stays at the stone while its rod fades into the leaning one
+    await $(C.hold([[a, REACH, v]], 1200));
   }
   await $(C.hold([[a, LOOK, v]], 2600));
   await $(C.hold([[a, SIT, v]], 6000));
@@ -569,7 +572,7 @@ async function throwing(X) {
     await $(C.wait(1200));
     putAway(X, t);
     C.pose(t, LOOK, v);
-    if (evening) { C.pose(h, REACH, v); hold(X, h, "cold"); }
+    if (evening) { C.pose(h, REACH, v); heat(X, h, "cold"); }
     C.pose(k, REACH, v);
     await gone;
     await $(C.wait(600));
@@ -618,6 +621,7 @@ defineSeason({
   name: "Le Schieweschlawe",
   aka: ["Schiewackefier", "Schieweschlauje", "Schiebeschlàga"],
   since: "0.3.4",
+  version: 2,
   cultures: ["france"],
   region: "Alsace",
   date: DATE.westernEaster(-42),

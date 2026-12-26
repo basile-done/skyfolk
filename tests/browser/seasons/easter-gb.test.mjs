@@ -11,7 +11,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -22,6 +22,8 @@ const FRIDAY = `lead:${LEAD - 2}`, SATURDAY = `lead:${LEAD - 1}`;
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
 const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, breaks: true, play_minutes: 3, preview: { condition, phase, ...o } });
 const run = (part, condition, phase, o = {}) => ({ mode: "window", cfg: cfg(part, condition, phase, o), timeout: 90000 });
+// The demo dashboard at phone width: its cards are as narrow as a real one's.
+const onPhone = (...a) => ({ ...run(...a), query: { demo: "home" }, viewport: PHONE });
 
 // Samples the stage and the decorations every 40 ms until `done` says so or
 // ms pass; → the samples, each { t, grownup, kids, eggs, gb: {name: [rect+data]} }.
@@ -34,6 +36,7 @@ const watch = (p, ms, done = "() => false") => p.evaluate(async ([ms, done]) => 
     for (const n of ["grownup", "child", "egg"]) for (const e of document.querySelectorAll(`#skyfolk-show [data-sf-actor="${n}"]`)) s[n].push({ ...rect(e), looks: [...e.querySelectorAll("[data-look]")].map((q) => q.dataset.look), glow: !!e.querySelector(".glow"), mouth: e.querySelector('[data-look="bite"]') && rect(e.querySelector('[data-look="bite"]')) });
     for (const e of document.querySelectorAll("[data-gb]")) (s.gb[e.dataset.gb] ||= []).push({ ...rect(e), data: { ...e.dataset }, f: e.querySelector("img") ? frame(e) : 0 });
     s.held = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"] [data-look="egg"]')].map(rect);
+    s.hand = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="grownup"] [data-look="egg"]')].map((e) => ({ ...rect(e), f: frame(e) }));
     s.stray = [...document.querySelectorAll("#skyfolk-show img")].filter((e) => !e.closest("[data-sf-actor]") && !e.closest("[data-gb]")).length;
     s.air = document.querySelectorAll("#skyfolk-show [data-gb]").length;
     for (const e of document.querySelectorAll("#skyfolk-show .pt")) s.particles.push(getComputedStyle(e).backgroundColor);
@@ -280,4 +283,41 @@ describe("easter-gb: Easter Monday", () => {
     assert.ok(later.at(-1).child[0].y < later.at(-1).gb.slope[0].y - 16, "up on the crest");
     assert.ok(later.every((s) => !s.gb.resting), "no egg back in the grass");
   }, run("day:1", "clear-night", "night", { rising: false }));
+});
+
+// A thing in a hand does not cut in or out: its opacity in each sample.
+const rises = (ops) => ops[0] < 0.5 && Math.max(...ops) > 0.99;
+const sinks = (ops) => ops.at(-1) < 0.5;
+describe("easter-gb: nothing in a hand cuts in or out", () => {
+  h.test("on Easter Sunday the foil egg comes up softly in the grown-up's hand, and the last piece fades at the child's mouth", async (p) => {
+    const log = await watch(p, 45000, `(o) => o.some((s) => s.gb.gift) && o.slice(-6).every((s) => !s.gb.gift)`);
+    const gifts = log.filter((s) => s.gb.gift).map((s) => s.gb.gift[0]);
+    assert.ok(rises(gifts.slice(0, 15).map((e) => e.op)), `comes up: ${gifts.slice(0, 15).map((e) => e.op.toFixed(2))}`);
+    assert.equal(gifts.at(-1).f, 11, "the last piece");
+    assert.ok(sinks(gifts.map((e) => e.op)), `fades: ${gifts.slice(-10).map((e) => e.op.toFixed(2))}`);
+  }, onPhone("day:0", "clear-night", "night", { rising: false }));
+
+  if (LEAD >= 1) h.test("on the Saturday the onion skins come up over the raw egg", async (p) => {
+    const log = await watch(p, 45000, `(o) => o.some((s) => s.gb.dipped)`);
+    const coming = log.filter((s) => s.hand.length === 2 && s.hand[1].f === 1);
+    assert.ok(coming.some((s) => s.hand[1].op > 0.1 && s.hand[1].op < 0.9), `half there: ${coming.map((s) => s.hand[1].op.toFixed(2))}`);
+    assert.ok(coming.every((s) => s.hand[0].f === 0 && s.hand[0].op === 1), "over the raw one");
+    const last = log.findLast((s) => s.hand.length).hand;
+    assert.ok(last.length === 1 && last[0].f === 1, "the wrapped one stays and goes to the pot");
+  }, onPhone(SATURDAY, "sunny", "afternoon"));
+
+  if (LEAD >= 2) h.test("on Good Friday the bun comes softly to the plate, and each eaten half fades at the mouth", async (p) => {
+    const log = await watch(p, 45000, `(o) => { const b = (s) => s.grownup.some((g) => g.looks.includes("bite")); return o.filter((s, i) => i && b(o[i - 1]) && !b(s)).length === 2; }`);
+    const bun = log.filter((s) => s.gb.bun).map((s) => s.gb.bun[0].op);
+    assert.ok(rises(bun), `comes up: ${bun.slice(0, 12)}`);
+    const eaten = log.filter((s, i) => i && biting(log[i - 1]) && !biting(s)).length, last = log.filter((s, i) => biting(s) && log[i + 1] && !biting(log[i + 1])).map((s) => s.grownup[0].mouth.op);
+    assert.equal(eaten, 2);
+    assert.ok(last.every((op) => op < 0.5), `both fade: ${last}`);
+  }, onPhone(FRIDAY, "cloudy", "afternoon"));
+
+  h.test("on Monday evening the second egg, taken into the hand behind, comes up softly there", async (p) => {
+    const log = await watch(p, 45000, `(o) => o[o.length - 1].held.length === 2 && o.filter((s) => s.held.length === 2).length > 20`);
+    const behind = log.filter((s) => s.held.length === 2).map((s) => s.held[1].op);
+    assert.ok(rises(behind), `comes up: ${behind.slice(0, 12)}`);
+  }, onPhone("day:1", "clear-night", "night", { rising: false }));
 });

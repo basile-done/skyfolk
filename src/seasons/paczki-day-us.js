@@ -274,6 +274,32 @@ function cardFor(run) {
   if (c) run.pzEl = c.el;
   return c;
 }
+// The decoration redrawn after its data changed from `was`. What that lights
+// (the bakery window, a glow) comes up softly, never in one cut: the window
+// over a copy of itself still dark, so that nobody and no wall turns
+// see-through on the way. A glow that goes out fades away the same.
+const LIGHT_UP = 1200;
+function redrawLit(run, S, d, was) {
+  const glows = new Map([...d.boxes].map(([c, b]) => { const el = b.el.querySelector("[data-glow]"); return [c, el && { el, at: [...b.el.children].indexOf(el) }]; }));
+  DECOR.redraw(d);
+  if (DECOR.state !== "shown") return;
+  const up = (el) => run.fx(el, [{ opacity: 0, offset: 0 }], { duration: LIGHT_UP, easing: "ease-in-out" });
+  for (const [c, b] of d.boxes) {
+    const old = glows.get(c), win = b.el.querySelector("[data-bakery]"), glow = b.el.querySelector("[data-glow]");
+    if (win && d.data.lit && !was.lit) {
+      const dark = frameEl(S.bakery, d.data.wx.snow ? 3 : 0, parseFloat(win.style.left), parseFloat(win.style.top), { attrs: "data-dark" });
+      const gone = () => dark.remove();
+      win.before(dark);
+      up(win).finished.then(gone, gone);
+    }
+    if (glow && !old) up(glow);
+    if (old && !glow) {
+      const out = () => old.el.remove();
+      b.el.insertBefore(old.el, b.el.children[old.at] || null);
+      run.fx(old.el, [{ opacity: 0 }], { duration: LIGHT_UP, easing: "ease-in-out", fill: "forwards" }).finished.then(out, out);
+    }
+  }
+}
 // The decoration as the plan has it: made, or kept up to date. When the story
 // moves from the street to the table (between two sequences) the old set
 // leaves first: two at once push each other along the card.
@@ -303,7 +329,11 @@ async function sceneryOn(run, S, P, st) {
     });
     return run.pz;
   }
-  if (JSON.stringify(data) !== JSON.stringify(d.data)) { Object.assign(d.data, data); DECOR.redraw(d); }
+  if (JSON.stringify(data) !== JSON.stringify(d.data)) {
+    const was = { ...d.data };
+    Object.assign(d.data, data);
+    redrawLit(run, S, d, was);
+  }
   return d;
 }
 const figures = (d) => { const b = firstBox(d); return b ? [...b.el.querySelectorAll("[data-pz]")].sort((a, z) => a.dataset.pz - z.dataset.pz) : []; };
@@ -411,9 +441,9 @@ async function walkBy(run, ctx, S, P) {
 const PLAY = {
   // the small hours: two at the dark door; the window lights; one more comes
   early: async (X) => {
-    const { d, D } = X;
+    const { d, D, run, S } = X;
     await wait(X, 2600);
-    if (!d.data.lit) { diaryMark(D, "lit"); d.data.lit = true; DECOR.redraw(d); }
+    if (!d.data.lit) { diaryMark(D, "lit"); d.data.lit = true; redrawLit(run, S, d, { lit: false }); }
     await wait(X, 3000);
     if (!D.st.early && d.data.line.length < Math.min(3, d.data.full)) { diaryMark(D, "early"); join(X.run, d); }
     return wait(X, 9000);
@@ -559,6 +589,7 @@ defineSeason({
   cultures: ["usa"],
   region: "Polish American communities, Midwest",
   since: "0.3.4",
+  version: 2,
   play,
   art: ART,
   selftest: {

@@ -18,6 +18,12 @@ const riderless = (p) => p.route("**/skyfolk-show-sint-piter-nl.js*", async (rou
   assert.equal(js.split("const PITER = true;").length, 2, "the constant, once");
   await route.fulfill({ response: r, body: js.replace("const PITER = true;", "const PITER = false;") });
 });
+// the farewell's end of the card left to the sequence's turn (by itself the end with less drawn on it): the first from the left, the next from the right
+const bothSides = (p) => p.route("**/skyfolk-show-sint-piter-nl.js*", async (route) => {
+  const r = await route.fetch(), js = await r.text();
+  assert.equal(js.split("quaySide(card, P.scene, side)").length, 2, "the call, once");
+  await route.fulfill({ response: r, body: js.replace("quaySide(card, P.scene, side)", "side") });
+});
 const cfg = (part, wx) => ({ ...ON, seasonal_preview: `${ID}:${part}`, preview: { date: "2026-06-01", temperature: 6, ...wx } });
 const install = (p) => p.evaluate(() => {
   const I = sfTest.season("sint-piter-nl").internals;
@@ -230,6 +236,60 @@ describe("Sint Piter", () => {
     assert.ok(!seen[seen.length - 1].horse, "the horse has gone by then");
     assert.ok(Math.max(...seen.map((v) => v.share)) <= 14, `the horse overlaps one of the crowd by ${Math.max(...seen.map((v) => v.share))} px`);
   }, { mode: "window", cfg: cfg("day", { condition: "partlycloudy", phase: "dusk" }), timeout: 90000, ...opts });
+
+  // two farewells: the first comes in from the left, the next from the right
+  for (const [name, opts, wx, sheet] of [["a full-width phone card", { viewport: PHONE, query: { demo: "home" } }, "partlycloudy", "rope"], ["half-width phone cards in rain", { viewport: PHONE, query: { stack: "0" } }, "rainy", "rope2"]]) h.test(`the farewell on ${name}, two visits: the children turn for home each in its own place`, async (p) => {
+    await install(p);
+    const turns = await p.evaluate((sheet) => {
+      // each child's coat (and sleeve) on screen, and the umbrellas, as drawn now
+      const look = () => {
+        const a = __seen("kids")[0];
+        if (!a) return null;
+        const r = __rect(a), fl = a.querySelector(".fl"), left = fl.style.transform.includes("-1"), W = a.offsetWidth, H = a.offsetHeight;
+        const c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d");
+        for (const img of a.querySelectorAll("img.st")) {
+          if (!img.complete || getComputedStyle(img).visibility === "hidden") continue;
+          const k = img.naturalHeight / H; // the sheet's own px for one on screen
+          g.imageSmoothingEnabled = false;
+          g.drawImage(img, __frameOf(img) * W * k, 0, W * k, H * k, 0, 0, W, H);
+        }
+        const d = g.getImageData(0, 0, W, H).data, coats = {};
+        for (const [name, rgb] of [["R", [194, 80, 58]], ["G", [78, 138, 74]], ["Y", [227, 178, 60]]]) {
+          const xs = [];
+          // under the hats (kidB's is red), above the rope
+          for (let y = 16; y < 20; y++) for (let x = 0; x < W; x++) if (rgb.every((v, k) => Math.abs(d[(y * W + x) * 4 + k] - v) < 3)) xs.push(left ? W - 1 - x : x);
+          if (xs.length) coats[name] = r.left + xs.reduce((m, n) => m + n) / xs.length;
+        }
+        const umbrellas = [...a.querySelectorAll('img[data-look="umbrella"]')].map(__rect).sort((m, n) => m.left - n.left).map((u) => Math.round(u.top - r.top));
+        return { left, coats, umbrellas, back: a.querySelector("img.st").getAttribute("src") === sfTest.season("sint-piter-nl").internals.sprites()[`${sheet}Back`]?.url, front: a.querySelector("img.st").getAttribute("src") === __url(sheet) };
+      };
+      const out = [];
+      let last = null, came = null, el = null;
+      return new Promise((res) => {
+        const end = performance.now() + 110000, tick = () => {
+          const a = __seen("kids")[0], v = look();
+          if (v) {
+            if (a !== el) { el = a; came = v.left; last = null; }
+            // the turn for home: the first moment it faces the other way
+            if (last && last.left === came && v.left !== came) out.push({ was: last, is: v });
+            last = v;
+          }
+          if (out.length < 2 && performance.now() < end) requestAnimationFrame(tick); else res(out);
+        };
+        tick();
+      });
+    }, sheet);
+    assert.equal(turns.length, 2, "two farewells");
+    assert.deepEqual(turns.map((t) => t.was.left), [false, true], "one from each side");
+    for (const { was, is } of turns) {
+      const order = (v) => Object.keys(v.coats).sort((a, b) => v.coats[a] - v.coats[b]);
+      assert.equal(order(was).length, sheet === "rope" ? 3 : 2);
+      assert.deepEqual(order(is), order(was), "the same order from left to right");
+      for (const k of order(was)) assert.ok(Math.abs(is.coats[k] - was.coats[k]) <= 12, `${k} jumps ${Math.round(is.coats[k] - was.coats[k])} px`);
+      assert.deepEqual(is.umbrellas, was.umbrellas, "the umbrellas at their heights");
+      assert.ok(was.front && is.back, "the leaving sheet as it faces back");
+    }
+  }, { mode: "window", onPage: bothSides, cfg: cfg("day", { condition: wx, phase: "dusk" }), timeout: 150000, ...opts });
 
   // the constant that takes him out (PITER = false), played
   h.test("PITER = false, the farewell: a villager leads the riderless horse, nobody is seen on the boat, the village waves", async (p) => {

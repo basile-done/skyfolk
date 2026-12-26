@@ -127,9 +127,22 @@ describe("Festa dos Rapazes sprites", () => {
   const size = (f) => `${f[0].length}x${f.length}`;
   test("every sheet's frames are one size, and each figure has the frames it is posed in", () => {
     for (const [name, a] of Object.entries(I.ART)) assert.equal(new Set(a.frames.map(size)).size, 1, name);
-    for (const sheet of ["", "Wet", "Blow"]) for (const name of ["careto0", "careto1", "bare", "vara0", "vara3"]) assert.ok(I.ART[name + sheet].frames.length > I.FR_F.up, name + sheet);
+    for (const sheet of ["", "Wet", "Blow"]) for (const name of ["careto0", "careto1", "bare0", "bare1", "lift0", "lift1", "vara0", "vara3"]) assert.ok(I.ART[name + sheet].frames.length > I.FR_F.up, name + sheet);
     assert.ok(I.ART.piper.frames.length > I.FR_F.play);
     assert.equal(I.ART.nbW.frames.length, 2);
+  });
+  test("putting the mask on: a sheet with it on the way up, and the rags stay the lad's own", () => {
+    // the rags: everything left of the head and near arm, and the legs
+    const rags = (f) => f.map((row, y) => (y >= 17 ? row : row.slice(0, 8))).join("|");
+    for (const sheet of ["", "Wet", "Blow"]) for (const v of [0, 1]) {
+      const [bare, lift, on] = ["bare", "lift", "careto"].map((n) => I.ART[`${n}${v}${sheet}`]?.frames[I.FR_F.stand]);
+      assert.ok(bare && lift && on, `${v} ${sheet}`);
+      assert.equal(rags(bare), rags(on), `bare ${v} ${sheet}`);
+      assert.equal(rags(lift), rags(on), `lift ${v} ${sheet}`);
+      assert.notEqual(lift.join(""), bare.join(""));
+      assert.notEqual(lift.join(""), on.join(""));
+    }
+    assert.notEqual(rags(I.ART.bare0.frames[I.FR_F.stand]), rags(I.ART.bare1.frames[I.FR_F.stand]));
   });
   test("the rag suit is many colours, and the pole gains a gift at each stage", () => {
     const used = new Set(I.ART.careto0.frames[I.FR_F.stand].join(""));

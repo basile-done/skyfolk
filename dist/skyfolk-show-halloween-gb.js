@@ -5,7 +5,7 @@ export const id = "halloween-gb";
 export const helpers = ["diary","doors","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, PAL, PARTS, STOP, WILD, actorAt, blankFirst, bob, castPass, cell, defineSeason, diaryMark, diaryOf, doorStop, evening, fadeIn, firstBox, fr, frameHtml, grid, lazyArt, line, nod, onActor, out, pen, propDrop, puff, px, rise, routeStepOut, snowTop, steadyGlowHtml, upperCards, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, PARTS, STOP, WILD, actorAt, blankFirst, bob, boxesOf, castPass, cell, defineSeason, diaryMark, diaryOf, doorStop, evening, fadeIn, firstBox, fr, frameHtml, grid, lazyArt, line, nod, onActor, out, pen, propDrop, puff, px, rise, routeStepOut, snowTop, steadyGlowHtml, upperCards, wearFrame, windOf } = K;
 { // the show's own code
 // halloween-gb: Halloween in Scotland, 31 Oct only (small hours and dawn: a grown-up with apples by a whole turnip; morning: the turnip is hollowed and scones are hung; afternoon: the face is cut, a child dooks for an apple and two bite at treacle scones; dusk and evening: three guisers do a turn at a door and only then are given something)
 //
@@ -294,6 +294,31 @@ function stationHtml(kind, v, s, snow, ctx) {
   if (v.knife) html += frameHtml(S.knife, 0, knifeAt(s, nx, S.neep.w, S.knife.w), h - S.knife.h, { attrs: "data-knife", flip: s > 0 });
   return html;
 }
+// The new picture of a station comes up over the old one in el, which stays
+// solid under it (cross-fading the two whole would let the house show what is
+// behind it for a moment). Only a whole turnip also fades out: its stalk goes.
+// The redraw that follows takes both away. → Promise, once it is up.
+function comeUp(run, el, html, ms, whole) {
+  const o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
+  if (whole) for (const old of el.querySelectorAll(":scope > [data-neep]")) run.fx(old, [{ opacity: 1 }, { opacity: 0 }], o);
+  const top = document.createElement("div");
+  top.style.cssText = "position:absolute;inset:0";
+  top.innerHTML = html;
+  el.appendChild(top);
+  return run.fx(top, [{ opacity: 0 }, { opacity: 1 }], o).finished;
+}
+const htmlOn = (k, box, data) => stationHtml(k, data, sideOf(box.x, box.w, box.card.l, box.card.r), !!box.ctx && box.ctx.family === "snow", box.ctx);
+// A decoration's data to o by comeUp, in every box, then redrawn. → false
+// once it or the run is gone.
+async function softly(run, d, o, ms) {
+  if (d.dead) return false;
+  const data = { ...d.data, ...o }, whole = d.data.neep === 0 && data.neep > 0;
+  const up = boxesOf(d).map((box) => comeUp(run, box.el, htmlOn(d.data.kind, box, data), ms, whole));
+  await Promise.all(up).catch(() => {});
+  Object.assign(d.data, o);
+  if (!d.dead) DECOR.redraw(d);
+  return !d.dead && !run.dead;
+}
 const valuesOf = (p, door) => ({ apples: p.apples, scone: p.scone, neep: p.neep, lit: p.lit, door, knife: p.ci === 2 || p.ci === 3 });
 const cardsFor = (run) => upperCards(DECOR.forDecor(run.owner), narrowest("basin"), 0.85).filter((c) => c.room >= BOX.door.h);
 // The cards of the standing stations: the doorstep keeps the widest it needs.
@@ -311,8 +336,9 @@ function putUp(run, k, card, v) {
   const hg = run.hg;
   let d = hg.d[k];
   if (d && !d.dead && d.data.el === card.el) {
-    Object.assign(d.data, v);
-    DECOR.redraw(d);
+    // a new hour may hollow or light the turnip or tie the scones on: softly
+    if (["neep", "apples", "scone"].some((key) => d.data[key] !== v[key])) softly(run, d, v, 600);
+    else { Object.assign(d.data, v); DECOR.redraw(d); }
     return d;
   }
   if (d && !d.dead) DECOR.retire(d);
@@ -320,18 +346,16 @@ function putUp(run, k, card, v) {
     id: IDS[k], zone: "top-left", w: BOX[k].w, h: BOX[k].h, inset: 6, sink: 2,
     // on a card with room for the figures on either side the core may slide it; on a narrower one it keeps its end
     slide: card.width >= BOX[k].w + 2 * NEED[k] + 12,
-    data: { el: card.el, ...v },
+    data: { el: card.el, kind: k, ...v },
     pick: (cards, dd) => cards.filter((c) => c.el === dd.data.el),
-    draw: (box) => {
-      const c = box.card, s = sideOf(box.x, box.w, c.l, c.r);
-      box.el.innerHTML = stationHtml(k, box.data, s, !!box.ctx && box.ctx.family === "snow", box.ctx);
-    },
+    draw: (box) => { box.el.innerHTML = htmlOn(k, box, box.data); },
     grow: (box) => fadeIn(box, 600),
   });
   return (hg.d[k] = d);
 }
 // A station's handle for a scene: where it is, the side its figures stand on,
-// the leg they walk, and set(data) to change what it shows.
+// the leg they walk, set(data) to change what it shows at once (a thing a hand,
+// a door or a landing apple moves) and fade(key, value, ms) for the rest.
 function handleOn(run, k, d) {
   const box = d && firstBox(d);
   if (!box) return null;
@@ -339,6 +363,7 @@ function handleOn(run, k, d) {
   return {
     k, x: box.x, w: box.w, s, y, l: c.l, r: c.r, leg: { c, x0: c.l + 14, x1: c.r - 14, y },
     set: (o) => { if (!d.dead) { Object.assign(d.data, o); DECOR.redraw(d); } },
+    fade: (key, value, ms) => softly(run, d, { [key]: value }, ms),
   };
 }
 // The same on the screen's bottom edge (no card wide enough).
@@ -352,7 +377,13 @@ function onStage(run, k, v, ctx) {
   draw();
   run.stage.appendChild(el);
   run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
-  return { k, x, w, s: 1, y, l: 0, r: innerWidth, leg: { c: null, x0: 0, x1: innerWidth, y }, el, set: (o) => { Object.assign(data, o); draw(); } };
+  const fade = async (key, value, ms) => {
+    await comeUp(run, el, stationHtml(k, { ...data, [key]: value }, 1, ctx.family === "snow", ctx), ms).catch(() => {});
+    data[key] = value;
+    draw();
+    return !run.dead;
+  };
+  return { k, x, w, s: 1, y, l: 0, r: innerWidth, leg: { c: null, x0: 0, x1: innerWidth, y }, el, set: (o) => { Object.assign(data, o); draw(); }, fade };
 }
 
 // ---- the figures
@@ -438,7 +469,7 @@ async function carve(X, W) {
   await comeIn(C, a, ax, W.y, -W.s);
   await comeIn(C, k, kx, W.y, -W.s);
   for (let i = 0; i < 3; i++) await cut(X, W, a);
-  if (X.P.ci === 3 && X.P.neep < 2) { W.set({ neep: 2 }); mark(X, "carved"); }
+  if (X.P.ci === 3 && X.P.neep < 2) { mark(X, "carved"); await $(W.fade("neep", 2, 600)); }
   nod(X.run, k);
   await $(C.wait(2200));
   await Promise.all([vanish(C, a), vanish(C, k)]);
@@ -449,7 +480,7 @@ async function hang(X, W) {
   await comeIn(C, a, x, W.y, -W.s);
   C.pose(a, FR.out, -W.s);
   await $(C.wait(1800));
-  if (X.P.scone < 1) { W.set({ scone: 1 }); mark(X, "hung"); }
+  if (X.P.scone < 1) { mark(X, "hung"); await $(W.fade("scone", 1, 600)); }
   await $(C.wait(1200));
   C.pose(a, FR.stand, -W.s);
   await $(C.wait(2500));
@@ -522,6 +553,12 @@ async function perform(X, G, d, turn, rest = FR.stand) {
   }
   G.forEach((a) => C.pose(a, rest, d));
 }
+// What is caught stays at the child's hand, where it landed, and then fades.
+const GIFT_AT = [22, 24]; // the gift's bottom centre on the child
+function take(run, a, sp, f) {
+  const el = wearFrame(a.el, sp, GIFT_AT[0] - sp.w / 2, GIFT_AT[1] - sp.h, "gift", f), gone = () => el.remove();
+  run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { delay: 500, duration: 400, fill: "forwards" }).finished.then(gone, gone);
+}
 async function guising(X, W) {
   const { C, S, run, P, D } = X, s = W.s, d = -s;
   const G = CAST.map(({ name }, i) => figure(X, name, name, X.look, i ? 0 : 60));
@@ -558,8 +595,10 @@ async function guising(X, W) {
     },
     gifts: 3, gap: 150,
     give: async () => {
-      const i = given++, hx = W.x + (s > 0 ? 40 : W.w - 40);
-      return C.toss(gifts[i][0], gifts[i][1], { x: hx, y: W.y - 18 }, onActor(G[i], [22, 24]), 28, 600, { attrs: "data-gift" });
+      const i = given++, hx = W.x + (s > 0 ? 40 : W.w - 40), [sp, f] = gifts[i];
+      if (!(await C.toss(sp, f, { x: hx, y: W.y - 18 }, onActor(G[i], GIFT_AT), 28, 600, { attrs: "data-gift" }))) return false;
+      take(run, G[i], sp, f);
+      return true;
     },
     after: async () => { G.forEach((a) => C.pose(a, FR.turnA, d)); await $(C.wait(900)); return true; },
     close: 800, rest: P.ajar ? 1 : 0,
@@ -621,6 +660,7 @@ defineSeason({
   id: "halloween-gb",
   name: "Halloween (United Kingdom)",
   since: "0.3.4",
+  version: 2,
   cultures: ["uk"],
   date: DATE.fixed(10, 31),
   region: "Scotland",

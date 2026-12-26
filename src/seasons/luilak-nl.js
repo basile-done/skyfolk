@@ -364,6 +364,8 @@ function kidActor(C, X, kind) {
   const { run, S, look } = X, K = KIDS[kind];
   return C.actor(S[kind], K.name, { dress: (el) => LOOKS.dress(run, el, look, { umbrella: K.umbrella, strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, glow: 64, mouth: K.mouth }) });
 }
+// px from the house's middle: the nearest a child stops, and where the knocker reaches the shutter from (the window stays clear)
+const BESIDE = 30, KNOCK = 24;
 // One visit: the children walk a route (to the house's card when there is
 // one, else over the cards, else along the bottom edge), stop once and play
 // o.action(C, M, s), then walk on and off.
@@ -379,14 +381,20 @@ function visit(X, o) {
     if (r && L) {
       // the house's middle read again when the stop's beat starts (the core may slide it once late content renders)
       cx = () => { const b = firstBox(h) || hb; return b.x + b.w / 2; };
-      s = lineAt(L, r.k, cx(), 6, M.length, 24);
+      s = lineAt(L, r.k, cx(), BESIDE, M.length, 24);
+      // no room before the house: the line goes past it and its first child stands furthest, so the knocker goes last
+      if (o.knock && Math.abs(s.spots[0].x - cx()) > Math.abs(s.spots[M.length - 1].x - cx())) M.reverse();
     }
     else if (L) { const j = L.reduce((b, g, i) => (Math.abs(g.x1 - g.x0) > Math.abs(L[b].x1 - L[b].x0) ? i : b), 0); s = { leg: j, x: (L[j].x0 + L[j].x1) / 2 }; }
     else s = { leg: 0, x: innerWidth / 2 };
+    // the last card is walked to its far end (the route cuts a leg short: on a phone the exit would leap the house); after the stops are placed, so they stay put
+    const g = L && L[L.length - 1];
+    if (g && g.c) stretchLeg(g, g.x0, legDir(g) > 0 ? g.c.r : g.c.l);
     // once the stop's beat is over the window shuts while they walk off (X.shut, set by play), not after
     s.action = () => { if (cx) s.cx = cx(); return safe(() => o.action(C, M, s, L)).then((r) => { if (X.shut) X.shut(); return r; }); };
-    const slip = P.slip && { frame: FR.slip, min: 100, who: (m) => m === M[0], fx: (m) => strikeMarks(X, m.a, m.kind, 3, 140) };
-    return groupPass(C, L, M, { side, formation: "line", beat: "all", gap: 20, stops: [s], stand, slip, edge: 20, wait: 9000 });
+    // the last child slips, and slides only a little: nobody comes up behind it and it does not lurch into the one ahead
+    const slip = P.slip && { frame: FR.slip, min: 60, by: 10, who: (m) => m === M[M.length - 1], fx: (m) => strikeMarks(X, m.a, m.kind, 3, 140) };
+    return groupPass(C, L, M, { side, formation: "line", beat: "all", gap: 20, stops: [s], stand, slip, edge: 20, wait: 20000 }); // longer than any action (knock runs past 12 s)
   });
 }
 const faceTo = (C, M, cx, f = FR.stand) => M.forEach((m) => C.pose(m.a, f, cx == null ? m.a.d : Math.sign(cx - m.a.x) || m.a.d));
@@ -443,7 +451,8 @@ const PLAY = {
   async knock(X) {
     const { run, P } = X, h = X.house;
     return visit(X, {
-      kids: P.kids, h,
+      // the knocker goes first in line, so it reaches the shutter without walking through the others
+      kids: [P.knocker, ...P.kids.filter((k) => k !== P.knocker)], h, knock: true,
       action: async (C, M, s, L) => {
         faceTo(C, M, s.cx);
         await $(C.wait(400));
@@ -454,9 +463,8 @@ const PLAY = {
         }
         const kn = M.find((m) => m.kind === P.knocker);
         if (kn && standing(h) && L && s.cx != null) {
-          const L0 = L[s.leg], x = onLeg(L0, s.cx - legDir(L0) * 4);
+          const L0 = L[s.leg], d = Math.sign(s.cx - kn.a.x) || legDir(L0), x = onLeg(L0, s.cx - d * KNOCK);
           if (Math.abs(x - kn.a.x) > 2) await $(C.walk(kn.a, L0, x));
-          const d = legDir(L0);
           C.pose(kn.a, FR.stand, d);
           const [fx, fy] = [29, (KIDS[kn.kind].small ? 2 : 0) * 2 + 13];
           for (let i = 0; i < 3; i++) run.later(180 + 360 * i, () => mark(X, kn.a.el, X.tikSp, atA(kn.a, fx), fy, i % 2, { up: 10, ms: 500, cls: "lk-tik" }));
@@ -465,6 +473,7 @@ const PLAY = {
         }
         if (standing(h)) { h.hush = true; shake(run, h); run.later(400, () => shake(run, h)); }
         await burst(X, C, M, 4);
+        faceTo(C, M, s.cx);
         if (standing(h)) { setHouse(run, h, { lit: 1 }); await $(C.wait(500)); await answer(X, C, h, P.answer); }
         await cheer(C, M);
       },
@@ -526,6 +535,7 @@ const PLAY = {
       kids: ["pan", "lids"], h,
       action: async (C, M) => {
         await burst(X, C, M, 1);
+        M.forEach((m) => C.pose(m.a, FR.stand));
         if (!standing(h)) return true;
         setHouse(run, h, { state: HS.ajar });
         await $(C.wait(700));
@@ -543,6 +553,7 @@ const PLAY = {
       action: async (C, M, s) => {
         faceTo(C, M, s.cx);
         await burst(X, C, M);
+        faceTo(C, M, s.cx);
         if (standing(h)) setHouse(run, h, { lit: 1 });
         return $(C.wait(900));
       },
@@ -611,6 +622,7 @@ defineSeason({
   id: "luilak-nl",
   name: "Luilak",
   since: "0.3.1",
+  version: 2,
   cultures: ["netherlands"],
   date: DATE.westernEaster(48),
   region: "Noord-Holland",

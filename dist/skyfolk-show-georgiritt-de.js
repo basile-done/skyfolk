@@ -5,7 +5,7 @@ export const id = "georgiritt-de";
 export const helpers = ["church","diary","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, blankCost, blankFirst, bob, breath, breather, byTop, cardLeg, castPass, cell, churchRows, defineSeason, diaryMark, diaryOf, dots, evening, fadeIn, firstBox, follow, fr, frameEl, frameHtml, grid, hl, lampsLit, lazyArt, line, out, propLive, propSet, puff, px, roofSnow, shadesOn, sharedArt, shown, snowTop, spotNeed, stamp, steadyGlowHtml, westernEaster } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, blankCost, blankFirst, bob, breath, breather, byTop, cardLeg, castPass, cell, churchRows, defineSeason, diaryMark, diaryOf, dots, evening, fadeFrame, fadeIn, firstBox, follow, fr, frameEl, frameHtml, grid, hl, lampsLit, lazyArt, line, out, propLive, propSet, puff, px, roofSnow, shadesOn, sharedArt, shown, snowTop, spotNeed, stamp, steadyGlowHtml, westernEaster } = K;
 { // the show's own code
 // georgiritt-de: the Georgiritt of Traunstein (Easter Monday, no lead-up or afterglow; in the morning a man leads a horse with a flower-decked mane, riders, and a team with a plain wagon climb the hill path past the small church, a priest standing still at its door; in the afternoon six dancers come as a chain of swords held point to hilt, close into a ring, turn, open and close again; before dawn a horse dozes, its mane loose; at dawn manes and tails are plaited and get their flowers; at dusk and night the horses are led home)
 //
@@ -644,8 +644,9 @@ async function process(X, C, list, c, d, hb) {
     const sp = S[key.startsWith("led") || key.startsWith("rider") || key === "team" ? `${key}${P.blanket ? 1 : 0}` : key];
     const a = C.actor(sp, name, { n: 4, cycle: 620, dress: (el) => dressRig(X, el, name, d) });
     a.el.style.opacity = "0";
-    return { a, w, off: at[i] };
+    return { a, name, w, off: at[i] };
   });
+  const team = M.find((m) => m.name === "team");
   const el = c ? c.l : -100, er = c ? c.r : innerWidth + 100, top = c ? c.top : innerHeight - 2;
   const [l, r] = walkway(el, er, hb ? hb.x : null), hx = hb ? hb.x : 0, onHill = (x) => !!hb && x > hx && x < hx + HILL.w * 2;
   // the ground under a picture w px wide: the lower of its two ends, so that
@@ -657,9 +658,12 @@ async function process(X, C, list, c, d, hb) {
   const vis = (x, w) => Math.max(0, Math.min(1, (x - l - w * 0.3) / inL, (r - x - w * 0.3) / inR));
   const { X1, xs, ts } = journey(l, r, hb ? hx : null, d, at[at.length - 1], P), n = xs.length;
   const T = ts[n - 1];
-  const moves = M.map(({ a, w, off }) => {
+  const moves = M.map(({ a, name, w, off }) => {
+    // the wagon is never more solid than the team that draws it, except where
+    // the way ends off the screen: there it rolls out of sight after the team
+    const solid = (cx) => (name === "wagon" && r <= innerWidth ? Math.min(vis(cx, w), vis(cx + d * (off - team.off), team.w)) : vis(cx, w));
     C.pose(a, -1, d);
-    const kf = xs.map((x, i) => { const cx = x - d * off; return { ...C.at(a, cx, ground(cx, w)), opacity: Math.round(vis(cx, w) * 100) / 100, offset: ts[i] / T }; });
+    const kf = xs.map((x, i) => { const cx = x - d * off; return { ...C.at(a, cx, ground(cx, w)), opacity: Math.round(solid(cx) * 100) / 100, offset: ts[i] / T }; });
     a.x = X1 - d * off;
     return C.move(a.el, kf, T * 1000);
   });
@@ -793,8 +797,15 @@ async function play(run, ctx) {
     const doze = P.scene === "doze";
     if (!doze) for (const [k, v] of Object.entries(dawnStart(D.st))) diaryMark(D, k, v);
     const data = { deck: doze ? 0 : D.st.deck, pair: doze ? 0 : D.st.pair, cover: P.cover, doze };
-    if (!propLive(W.stand, true)) W.stand = standDecor(run, X);
-    propSet(run, W.stand, data);
+    const laid = propLive(W.stand, true);
+    if (!laid) W.stand = standDecor(run, X);
+    // the next pair takes the place of the one standing there by a
+    // cross-fade, not in a cut
+    if (laid && laid.data.pair !== data.pair) {
+      const { pair, ...rest } = data;
+      Object.assign(laid.data, rest);
+      fadeFrame(run, laid, pair, 1200, "pair");
+    } else propSet(run, W.stand, data);
   }
   if (P.scene === "dance") {
     if (W.wet !== P.arcade || !propLive(W.square, true)) { W.square = squareDecor(run, X, P.arcade); W.wet = P.arcade; }
@@ -811,7 +822,7 @@ defineSeason({
   name: "Georgiritt",
   aka: ["Traunsteiner Georgiritt"],
   since: "0.3.4",
-  version: 2,
+  version: 3,
   cultures: ["germany"],
   region: ["Bavaria"],
   date: DATE.westernEaster(1), // Easter Monday
