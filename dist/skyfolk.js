@@ -913,6 +913,15 @@ const UMBRELLA = [
   "......uuuuu......", "....uuvvvvvuu....", "..uuvvvvvvvvvuu..", ".uvvvvvvvvvvvvvu.", "uuuuuuuuuuuuuuuuu",
   "u.u.u.u.k.u.u.u.u", ...Array(11).fill("........k........"),
 ];
+// The same umbrella folding shut on its shaft: half open, drawn in, furled
+// (LOOKS.inside, as its holder steps indoors; backwards as they go out). A
+// show with an umbrella in its own colours gives its sprite a `fold` of these
+// frames in the same colours.
+const UMBRELLA_FOLD = [
+  [".......uuu.......", ".....uuvvvuu.....", "....uvvvvvvvu....", "...uvvvvvvvvvu...", "...uvvvvvvvvvu...", "...uvvvvvvvvvu...", "...uu.u.k.u.uu...", ...Array(10).fill("........k........")],
+  ["........u........", ".......uvu.......", "......uvvvu......", "......uvvvu......", ".....uvvvvvu.....", ".....uvvvvvu.....", ".....uvvvvvu.....", ".....uvuvuvu.....", ".....u..k..u.....", ...Array(8).fill("........k........")],
+  ["........k........", "........u........", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uuu.......", ...Array(7).fill("........k........")],
+];
 
 // Paint frames side by side into one image (once, on first use). ring adds
 // the 1-pixel transparent border and dark outline. pal: the palette.
@@ -965,6 +974,7 @@ const FIREFLY_LAMP = [
 ];
 const SHARED_ART = {
   umbrella: { frames: [UMBRELLA] },
+  umbrellaFold: { frames: UMBRELLA_FOLD },
   firefly: { frames: [FIREFLY], pal: FIREFLY_PAL }, // 14 × 8 px
   fireflyLamp: { frames: [FIREFLY_LAMP], ring: false, pal: FIREFLY_PAL },
 };
@@ -3017,6 +3027,7 @@ class ShowRun {
     const img = document.createElement("img");
     img.alt = "";
     img.dataset.look = look || "";
+    img.sfWorn = { run: this, sp, x, y }; // LOOKS.inside puts it away and takes it out where that can be seen
     img.src = sp.url;
     img.width = sp.w * sp.n;
     img.height = sp.h;
@@ -3349,6 +3360,26 @@ function sweat(run, x, y, o = {}) {
 // nothing for the weather (no umbrella, no snow on the head, no shades, no
 // hurry, no slip, no breath), the glow at night only (the room's lamp, not
 // the fog's), sweat in the hot band whatever falls outside.
+const UMB_FOLD_MS = 640, UMB_STEP = 0.22; // ms from open to put away; each frame's share of it
+// The umbrella w goes (on) or comes back: a picture of it folding, or opening,
+// at its place in the hand; w itself is seen again only once it is open.
+function umbrellaFolds(w, on) {
+  const { run, sp, x, y } = w.sfWorn, fold = sp.fold || sharedArt().umbrellaFold;
+  if (w.sfFold) w.sfFold.remove();
+  const box = (w.sfFold = frameEl(fold, 0, x, y)), direction = on ? "normal" : "reverse", o = { duration: UMB_FOLD_MS, direction, fill: "both" };
+  w.after(box);
+  const at = (f, offset) => ({ transform: `translateX(${-f * fold.w}px)`, offset, easing: "step-end" });
+  run.fx(box.querySelector("img"), [at(0, 0), at(1, UMB_STEP), at(2, 2 * UMB_STEP), at(2, 1)], o);
+  const down = [{ opacity: 1, transform: "translateY(0)", offset: 0 }, { opacity: 1, transform: "translateY(0)", offset: 3 * UMB_STEP }, { opacity: 0, transform: "translateY(8px)", offset: 1 }];
+  if (!on) run.fx(w, [{ opacity: 0 }, { opacity: 0 }], { duration: UMB_FOLD_MS });
+  const done = () => { box.remove(); if (w.sfFold === box) w.sfFold = null; };
+  run.fx(box, down, o).finished.then(done, done);
+}
+// Snow on the head and shades: a short fade.
+function wearFades(w, on) {
+  const seen = (opacity) => ({ opacity, visibility: "visible" });
+  w.sfWorn.run.fx(w, on ? [seen(1), seen(0)] : [seen(0), seen(1)], { duration: 300 });
+}
 const LOOKS = {
   of(ctx, o = {}) {
     const f = ctx.family, wet = f === "rain" || f === "storm";
@@ -3384,12 +3415,21 @@ const LOOKS = {
   // at the table, sets an egg on the shelf) steps in for the stop: inside(el)
   // puts what it wears for the weather away (the umbrella, snow on the head,
   // the shades) and stops its breath; inside(el, false) as it walks on takes
-  // them out again. Its glow and sweat stay as they were outside.
+  // them out again. Its glow and sweat stay as they were outside. Nothing
+  // pops: the umbrella folds shut in the hand and is put away, and comes out
+  // furled and opens again; snow and shades fade. The mark and the
+  // visibility change at once, so a scene reads the state it is in; what is
+  // seen of the change is drawn over it.
   WEATHER_WEAR: ["umbrella", "snow", "shades"],
   inside(el, on = true) {
     if (!el || !el.dataset) return;
     if (on) el.dataset.sfIndoor = ""; else delete el.dataset.sfIndoor;
-    for (const k of LOOKS.WEATHER_WEAR) for (const w of el.querySelectorAll(`[data-look="${k}"]`)) w.style.visibility = on ? "hidden" : "";
+    for (const k of LOOKS.WEATHER_WEAR) for (const w of el.querySelectorAll(`[data-look="${k}"]`)) {
+      const v = on ? "hidden" : "";
+      if (w.style.visibility === v) continue;
+      w.style.visibility = v;
+      if (w.sfWorn && shown(el)) (k === "umbrella" ? umbrellaFolds : wearFades)(w, on);
+    }
   },
   // beat() played with els stepped in (each inside, and out again after it;
   // not after a halt, false: they hop out as they were). The stops of
@@ -4125,7 +4165,7 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, settleIn, SETTLE_IN, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, settleIn, SETTLE_IN, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, UMBRELLA_FOLD, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
 
 // ==== core/75-settings.js ====
 // ---------------------------------------------------------------- settings
