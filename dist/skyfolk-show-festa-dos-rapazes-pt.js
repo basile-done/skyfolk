@@ -1,6 +1,6 @@
-// Skyfolk 0.3.3, show file "festa-dos-rapazes-pt": built from src/seasons/festa-dos-rapazes-pt.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.4, show file "festa-dos-rapazes-pt": built from src/seasons/festa-dos-rapazes-pt.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.3";
+export const version = "0.3.4";
 export const id = "festa-dos-rapazes-pt";
 export const helpers = ["diary","props"];
 export default function (K) {

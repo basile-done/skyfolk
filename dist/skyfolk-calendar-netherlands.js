@@ -1,6 +1,6 @@
-// Skyfolk 0.3.3, calendar file "netherlands": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.
+// Skyfolk 0.3.4, calendar file "netherlands": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when a card follows this calendar, or names a show it does not know yet, and when the visual editor opens (docs/DECISIONS.md, "Show files").
-export const version = "0.3.3";
+export const version = "0.3.4";
 export const calendar = "netherlands";
 export default [
   {"id":"bevrijdingsdag-nl","name":"Bevrijdingsdag","date":["fixed",5,5,5,5],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
