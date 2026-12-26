@@ -39,6 +39,7 @@ const install = (p, r, donkey = true) => p.evaluate(([r, donkey]) => {
   window.__doorF = (b) => __frame([...b.querySelectorAll("img")].find((i) => i.getAttribute("src") === __url("door")));
   window.__shut = () => __doors().length > 0 && __doors().every((b) => __doorF(b) % 3 === 0);
 }, [r, donkey]);
+const SEEDS = [1, 3];
 const STAND_INS = { sections: "4", tiles: "2", stack: "0" };
 const ctxOf = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part]; });
 const watch = (p, ms, fn) => p.evaluate(async ([ms, src]) => {
@@ -259,6 +260,74 @@ describe("As Maias", () => {
     const off = await p.evaluate(() => Math.abs(__at("boy").x - __mid(__doors()[0])));
     assert.ok(off <= 6, `${off} px`);
   }, phone(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: false }));
+
+  // The second round of the same fault: who stands where around a stop, and the hops between cards.
+  const slow = (pv, wx, extra) => ({ ...phone(pv, wx), timeout: 150000, ...extra });
+
+  h.test("390 px, the eve's evening, he hops in vain: she does not come out on top of him", async (p) => {
+    await install(p, 0);
+    await where(p);
+    await until(p, () => __at("girl") && __at("boy"), null, 90000);
+    const r = await p.evaluate(() => [__at("girl"), __at("boy")]);
+    assert.ok(Math.abs(r[0].x - r[1].x) >= 24, JSON.stringify(r));
+  }, slow(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: false }));
+
+  h.test("390 px, the chestnuts at dawn, walking left: the donkey stands clear of both children", async (p) => {
+    await install(p);
+    await where(p);
+    // the second sequence of the dawn enters from the right
+    await until(p, () => { const i = __door0() && __door0().querySelector(".ma-b img"); return i && __frame(i) >= 1 && __at("donkey") && __at("boy") && __at("girl"); }, null, 120000);
+    const r = await p.evaluate(() => [__at("girl"), __at("boy"), __at("donkey")]);
+    assert.ok(Math.abs(r[2].x - r[0].x) >= 44 && Math.abs(r[2].x - r[1].x) >= 44, JSON.stringify(r));
+  }, slow(`${ID}:day`, { condition: "sunny", phase: "dawn", rising: true }));
+
+  h.test("390 px, a storm: the boy ties his sprig from beside its door, as she does", async (p) => {
+    await install(p);
+    await where(p);
+    await until(p, () => { const a = __seen("boy")[0]; return a && __st().loose2 != null && __frame(a.querySelector("img.st")) === sfTest.season("maias-pt").internals.BF.reach; }, null, 90000);
+    const off = await p.evaluate(() => {
+      const boy = __at("boy"), loose = __doors().filter((b) => { const s = b.querySelector(".ma-s"); return s && s.style.transform; });
+      loose.sort((a, b) => Math.abs(__rect(a).bottom - boy.y) - Math.abs(__rect(b).bottom - boy.y));
+      return Math.round(boy.x - __mid(loose[0]));
+    });
+    // 21 px left of the middle, 14 px towards where he came from
+    assert.ok(Math.abs(off + 21) <= 18, `${off} px`);
+  }, slow(`${ID}:day`, { condition: "lightning-rainy", phase: "afternoon" }));
+
+  // Every hop of the leader between cards: where it took off, where it landed, and the way it walked before and after.
+  const hops = (p, name, ms) => p.evaluate(([name, ms]) => new Promise((res) => {
+    const log = [], end = performance.now() + ms;
+    const tick = () => {
+      const a = __seen(name)[0];
+      if (a) { const r = __rect(a); log.push({ t: performance.now(), x: r.left + r.width / 2, y: r.bottom }); }
+      if (performance.now() < end) return requestAnimationFrame(tick);
+      // the stretches with level feet, 200 ms or longer: what lies between two of them is a hop
+      const level = [];
+      for (let i = 0, k; i < log.length; i = k) {
+        for (k = i + 1; k < log.length && Math.abs(log[k].y - log[i].y) < 1; k++);
+        if (log[k - 1].t - log[i].t >= 200) level.push(log.slice(i, k));
+      }
+      // the way first walked (more than 6 px) from the first of the samples
+      const way = (xs) => { const q = xs.find((v) => Math.abs(v.x - xs[0].x) > 6); return q ? Math.sign(q.x - xs[0].x) : 0; };
+      const out = [];
+      for (let i = 1; i < level.length; i++) {
+        const before = level[i - 1], after = level[i], from = before[before.length - 1], to = after[0], d = -way([...before].reverse());
+        const e = way(after);
+        // turning round after a hop is no step back: 0
+        if (to.t - from.t < 2500 && d && e) out.push(d === e ? Math.round((to.x - from.x) * d) : 0);
+      }
+      res(out);
+    };
+    tick();
+  }), [name, ms]);
+  // the page's chance fixed, so the same route is walked each time
+  const seeded = (seed) => { let a = seed; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  for (const seed of SEEDS) h.test(`390 px, the round: no hop between cards goes far backwards (route ${seed})`, async (p) => {
+    await install(p, 0.9);
+    const r = await hops(p, "maio", 45000);
+    assert.ok(r.length >= 1, "no hop seen");
+    assert.ok(r.every((x) => x >= -40), `hops, px forward: ${r}`);
+  }, slow(`${ID}:day`, { condition: "sunny", phase: "morning", rising: true }, { init: seeded, initArg: seed }));
 
   h.test("no cards: they stroll along the bottom of the screen; no doors", async (p) => {
     await install(p);
