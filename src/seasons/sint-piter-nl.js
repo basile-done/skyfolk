@@ -181,9 +181,13 @@ const CHILD_ARM = Object.fromEntries(Object.entries(KIDS).map(([k, v]) => [k, sl
 // Small children holding on to one long rope, which sags between their hands:
 // three (44 × 16), or two (27 × 16) where the card is narrow. 0-3 walk, 4 jump, 5 slip, 6 stand, 7-8 waving.
 const ROPE_KIDS = ["kidA", "kidB", "kidC"];
-function onRope(f, n, step) {
+// The core turns an actor by mirroring its whole picture, which would change the
+// children's places on the rope. So they have a second sheet for the way home
+// (back), with them in the opposite order: mirrored, it shows each where it stood.
+const ropeKids = (n, back) => Array.from({ length: n }, (_, j) => (back ? n - 1 - j : j));
+function onRope(f, n, step, back) {
   const w = (n - 1) * step + 14;
-  const frames = ROPE_KIDS.slice(0, n).map((k, i) => CHILD[k][f < 4 ? (f + (i % 2) * 2) % 4 : f === 4 ? 4 : f === 7 && i !== 1 ? KF.wave : f === 8 && i === 1 ? KF.wave : 6]);
+  const frames = ropeKids(n, back).map((i) => CHILD[ROPE_KIDS[i]][f < 4 ? (f + (i % 2) * 2) % 4 : f === 4 ? 4 : f === 7 && i !== 1 ? KF.wave : f === 8 && i === 1 ? KF.wave : 6]);
   let g = blank(w, 16);
   frames.forEach((fr1, i) => { g = stamp(g, fr1, i * step, 0); });
   // the rope passes in front of them, through their hands, a pixel lower between
@@ -192,10 +196,11 @@ function onRope(f, n, step) {
 }
 const NINE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const ROPE = NINE.map((f) => onRope(f, 3, 15)), ROPE2 = NINE.map((f) => onRope(f, 2, 13));
+const ROPE_BACK = NINE.map((f) => onRope(f, 3, 15, true)), ROPE2_BACK = NINE.map((f) => onRope(f, 2, 13, true));
 const RF = { stand: 6, waveA: 7, waveB: 8 };
 // an umbrella for each child on the rope: its arm, and [x, y] of the umbrella
-const ropeArm = (sheet, n, step) => sheet.map((f) => { let g = blank(f[0].length, 16); for (let i = 0; i < n; i++) g = stamp(g, CHILD_ARM[ROPE_KIDS[i]][0], i * step, i % 2 ? -2 : 0); return g; });
-const ropeUmbrellas = (n, step) => Array.from({ length: n }, (_, i) => [2 + i * step * 2, i % 2 ? -18 : -14]);
+const ropeArm = (sheet, n, step, back) => sheet.map((f) => ropeKids(n, back).reduce((g, i, j) => stamp(g, CHILD_ARM[ROPE_KIDS[i]][0], j * step, i % 2 ? -2 : 0), blank(f[0].length, 16)));
+const ropeUmbrellas = (n, step, back) => ropeKids(n, back).map((i, j) => [2 + j * step * 2, i % 2 ? -18 : -14]);
 
 // A villager, 14 × 22: 0-3 walk, 4 jump, 5 slip, 6 stand, 7-8 wave.
 function adult(k, o = {}) {
@@ -376,7 +381,8 @@ const over = (frames) => art(frames, { ring: false });
 const faceShades = (frames, at) => over(shadesOn(frames, (f, i) => at(f, i)));
 // snow on him and on the boat, with a shade under it (white on a white cloak); the hand and the staff stay bare
 const drift = (frames, o) => over(snowTop(frames, { rel: true, ...o }).map((f) => f.map((r, y) => [...r].map((ch, x) => (ch === "." && y && f[y - 1][x] === "n" ? "l" : ch)).join(""))));
-const ropeArt = (name, sheet, n, step) => ({
+const ropeArt = (name, sheet, back, n, step) => ({
+  [`${name}Back`]: art(back), [`${name}BackArm`]: art(ropeArm(back, n, step, true)),
   [name]: art(sheet), [`${name}Snow`]: over(snowTop(sheet, { rel: true, maxRow: 2, skip: "D" })), [`${name}Arm`]: art(ropeArm(sheet, n, step)),
   [`${name}Shades`]: over(shadesOn(sheet, () => null).map((f) => { const g = f.map((r) => [...r]); for (let i = 0; i < n; i++) for (let dx = 0; dx < 5; dx++) g[4][6 + i * step + dx] = "k"; return out(g); })),
 });
@@ -387,7 +393,7 @@ const ART = {
   ...Object.fromEntries(Object.entries(CHILD).flatMap(([k, f]) => [
     [k, art(f)], [`${k}Snow`, over(snowTop(f, { rel: true, maxRow: 2, skip: "rF" }))], [`${k}Shades`, faceShades(f, (fr1, i) => (i === KF.bend ? [5, 5, 9] : [3, 5, 9]))], [`${k}Arm`, art(CHILD_ARM[k])],
   ])),
-  ...ropeArt("rope", ROPE, 3, 15), ...ropeArt("rope2", ROPE2, 2, 13),
+  ...ropeArt("rope", ROPE, ROPE_BACK, 3, 15), ...ropeArt("rope2", ROPE2, ROPE2_BACK, 2, 13),
   ...Object.fromEntries(Object.entries(VILLAGER).flatMap(([k, f]) => [
     [k, art(f)], [`${k}Snow`, over(snowTop(f, { rel: true, maxRow: 2 }))], [`${k}Shades`, faceShades(f, () => [4, 6, 10])], [`${k}Arm`, art(VILLAGER_ARM[k])],
   ])),
@@ -529,6 +535,18 @@ function walker(X, kind, name = kind, speed = 46, o = {}) {
   });
 }
 const HORSE_ACTOR = { name: "horse" }; // data-sf-actor: the live self-test looks for it
+// The children on the rope turn for home: the body, the arms and the umbrellas
+// change to the other order in the same moment as the picture is mirrored, so
+// that each child turns where it stands. Snow and shades sit the same on each.
+function turnRope(X, a, kind) {
+  const { C, S, s } = X, three = kind === "rope";
+  C.swap(a, S[`${kind}Back`]);
+  const arm = a.el.querySelector('[data-look="arm"]');
+  if (arm) arm.src = S[`${kind}BackArm`].url;
+  const places = ropeUmbrellas(three ? 3 : 2, three ? 15 : 13, true);
+  a.el.querySelectorAll('img[data-look="umbrella"]').forEach((img, j) => { img.style.top = `${places[j][1]}px`; });
+  C.pose(a, RF.stand, -s);
+}
 // The black horse, and on it Sint Piter (rides, PITER): the blanket in rain, snow
 // on its back, its breath in the cold. It never carries an umbrella.
 function mount(X, rides = PITER) {
@@ -836,7 +854,11 @@ const PLAY = {
       C.hold(all, 8000, 450),
     ]));
     const leave = [...crowd].reverse();
-    return $(Promise.all([...leave.map((c, i) => later(X, i * 500, () => routeStepOut(X, c.a, -s, 30)))]));
+    const home = (c) => {
+      if (c.kind.startsWith("rope")) turnRope(X, c.a, c.kind);
+      return routeStepOut(X, c.a, -s, 30);
+    };
+    return $(Promise.all(leave.map((c, i) => later(X, i * 500, () => home(c)))));
   }),
   // night: a child sets a boot out with spice nuts and goes in; a plain sack
   // stands by the door; the child comes out and finds it (nobody is seen)
@@ -937,6 +959,7 @@ defineSeason({
   name: "Sint Piter",
   aka: ["Sint Piterfeest", "Sint-Piter"],
   since: "0.3.4",
+  version: 2,
   cultures: ["netherlands"],
   date: DATE.fixed(2, 21),
   region: "Friesland",
@@ -950,7 +973,7 @@ defineSeason({
     decor: { name: "the water at the quay", id: "sp-water", min: 1 },
   },
   internals: {
-    ART, sprites, PITER, HORSE, RIDER, RIDER_WIND, BLANKET, PITER_ON_FOOT, HF, MF, CHILD, KF, ROPE, ROPE2, RF, VILLAGER, AF, BOAT, BOAT_S, BOATS, BF, quayPlan, quaySpan, quayCost, quaySide, rideGroup, schoolWay, RIDE_IN, HORSE_W, HELD_Y, WATER, QUAY, DUCK,
+    ART, sprites, PITER, HORSE, RIDER, RIDER_WIND, BLANKET, PITER_ON_FOOT, HF, MF, CHILD, KF, ROPE, ROPE2, ROPE_BACK, ROPE2_BACK, RF, VILLAGER, AF, BOAT, BOAT_S, BOATS, BF, quayPlan, quaySpan, quayCost, quaySide, rideGroup, schoolWay, RIDE_IN, HORSE_W, HELD_Y, WATER, QUAY, DUCK,
     SHOP, SCHOOL, STABLE, DOOR, BALLOONS, SCENES, DAY_OF, LEAD_OF, NEED, PLAY, plan,
   },
 });

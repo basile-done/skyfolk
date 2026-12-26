@@ -196,6 +196,27 @@ describe("the pictures", () => {
       for (let i = 1; i < n; i++) assert.ok(f[11].slice(hands[i - 1] + 1, hands[i]).includes("DDD"), "it sags between them: no pole");
     }
   });
+  test("turning for home the children keep their places: the other sheet, mirrored, has the coats, hats, arms and walk as before", () => {
+    const flip = (f) => f.map((r) => [...r].reverse().join(""));
+    // the coats from left to right with their middle columns, in row y
+    const coats = (f, y) => ["R", "G", "Y"].flatMap((c) => {
+      const xs = [...f[y]].flatMap((ch, x) => (ch === c ? [x] : []));
+      return xs.length ? [[c, xs.reduce((a, b) => a + b) / xs.length]] : [];
+    }).sort((a, b) => a[1] - b[1]);
+    for (const name of ["rope", "rope2"]) {
+      const front = I.ART[name].frames, back = I.ART[`${name}Back`].frames;
+      assert.equal(back.length, front.length);
+      for (const [a, b] of [[front, back], [I.ART[`${name}Arm`].frames, I.ART[`${name}BackArm`].frames]]) a.forEach((f, i) => {
+        const g = flip(b[i]);
+        assert.deepEqual([g.length, g[0].length], [f.length, f[0].length], `${name} ${i}`);
+        for (let y = 7; y <= 9; y++) {
+          const was = coats(f, y), is = coats(g, y);
+          assert.deepEqual(is.map((c) => c[0]), was.map((c) => c[0]), `${name} ${i}, row ${y}`);
+          was.forEach(([c, x], n) => assert.ok(Math.abs(is[n][1] - x) <= 3, `${name} ${i}, row ${y}: ${c} moves from ${x} to ${is[n][1]}`));
+        }
+      });
+    }
+  });
   test("no mayor's chain and no flag: no gold on a villager's coat, nothing of either among the pictures", () => {
     for (const [k, sheet] of Object.entries(I.VILLAGER)) for (const f of sheet) assert.doesNotMatch(chars(f.slice(8, 16)), /[FYyf]/, k);
     assert.doesNotMatch(Object.keys(I.ART).join(" "), /flag|mayor|chain|pennant/i);
