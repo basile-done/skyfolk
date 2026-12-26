@@ -7,7 +7,7 @@
 // teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -36,6 +36,29 @@ const install = (p) => p.evaluate(() => {
     return n;
   };
 });
+
+// Every frame from now on: the fold's parts (how opaque, where).
+const record = (p) => p.evaluate(() => {
+  window.__log = [];
+  const tick = () => {
+    const b = T.decor("stana")[0], o = {};
+    for (const c of ["bc", "hn", "cr", "s0", "sd", "dg"]) {
+      const el = b && b.querySelector(`.${c}`);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      o[c] = { op: +getComputedStyle(el).opacity, x: el.style.left, l: r.left, r: r.right };
+    }
+    window.__log.push(o);
+    requestAnimationFrame(tick);
+  };
+  tick();
+});
+// Cuts of one part in the log: it moved or left while it could still be seen.
+const cuts = (p, name) => p.evaluate((c) => window.__log.reduce((n, o, k, log) => {
+  const a = k && log[k - 1][c], b = o[c];
+  return n + (a && a.op > 0.2 && (!b || b.x !== a.x) ? 1 : 0);
+}, 0), name);
+const phone = (part, wx) => ({ mode: "window", cfg: cfg(`${ID}:${part}`, wx), query: { demo: "home" }, viewport: PHONE, timeout: 150000 });
 
 describe("Sâmbra oilor", () => {
   h.test("lead-up day 1: the fold on a card; the shepherd walks with sheep behind him; the rail fills the fence in", async (p) => {
@@ -164,6 +187,103 @@ describe("Sâmbra oilor", () => {
     await until(p, () => __seen("baci").length === 1, null, 20000);
     await until(p, () => __seen("ewe").length >= 1, null, 15000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "dawn" }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
+
+  h.test("phone, the change of sequence in snow: the measuring group fades out, the meal fades in; no cut", async (p) => {
+    await until(p, () => T.decor("stana").length === 1, null, 15000);
+    await record(p);
+    await until(p, () => T.decor("stana")[0].querySelector(".sd"), null, 90000);
+    await p.waitForTimeout(800);
+    for (const c of ["bc", "sd", "dg"]) assert.equal(await cuts(p, c), 0, c);
+  }, phone("day", { condition: "snowy", phase: "morning", temperature: -2 }));
+
+  h.test("phone, the fold going up: the shepherd goes from the rail to the pails without a cut", async (p) => {
+    await until(p, () => T.decor("stana").length === 1, null, 15000);
+    await record(p);
+    await until(p, () => new Set(window.__log.filter((o) => o.bc && o.bc.op > 0.9).map((o) => o.bc.x)).size >= 2, null, 70000);
+    assert.equal(await cuts(p, "bc"), 0);
+  }, phone("lead", SUNNY));
+
+  h.test("phone, dawn: the horn comes and goes with the shepherd", async (p) => {
+    await until(p, () => T.decor("stana").length === 1, null, 15000);
+    await record(p);
+    await until(p, () => window.__log.some((o) => o.hn) && !window.__log.at(-1).hn, null, 30000);
+    const r = await p.evaluate(() => {
+      const both = window.__log.filter((o) => o.hn);
+      return { apart: Math.max(...both.map((o) => o.hn.op - (o.bc ? o.bc.op : 0))), full: Math.max(...both.map((o) => o.hn.op)), last: both.at(-1).hn.op };
+    });
+    assert.ok(r.apart <= 0.1, `the horn ${r.apart} more than the shepherd`);
+    assert.ok(r.full > 0.9 && r.last < 0.3, `full ${r.full}, gone at ${r.last}`);
+  }, phone("day", { condition: "sunny", phase: "dawn", temperature: 10 }));
+
+  h.test("phone, night: the sheep fade in; the stick stays at his hand and fades; milked ewes stand clear of him; at the quiet meal he is off the towel", async (p) => {
+    await until(p, () => T.decor("stana").length === 1, null, 15000);
+    await record(p);
+    const wrong = []; // every fault of the sequence, told together
+    const check = (ok, what) => { if (!ok) wrong.push(what); };
+    await until(p, () => window.__log.some((o) => o.s0), null, 40000);
+    await p.waitForTimeout(100);
+    check(await p.evaluate(() => window.__log.find((o) => o.s0).s0.op) < 0.5, "the waiting sheep pop in");
+    await until(p, () => window.__log.some((o) => o.cr) && !window.__log.at(-1).cr, null, 40000);
+    const stick = await p.evaluate(() => {
+      const log = window.__log, a = log.findIndex((o) => o.cr), z = log.findLastIndex((o) => o.cr);
+      const run = log.slice(a, z + 1);
+      return { gaps: run.filter((o) => !o.cr).length, first: run[0].cr.op, last: run.at(-1).cr.op,
+        off: Math.max(...run.map((o) => Math.max(o.bc.l - o.cr.r, o.cr.l - o.bc.r))) };
+    });
+    check(stick.gaps === 0, "more than one stick");
+    check(stick.first < 0.5 && stick.last < 0.3, `the stick in at ${stick.first}, out at ${stick.last}`);
+    check(stick.off <= 0, `the stick ${stick.off} px from him`);
+    const clear = await p.evaluate(() => {
+      const b = T.decor("stana")[0], bc = b.querySelector(".bc").getBoundingClientRect();
+      // the sheep but the lamb, after the milking
+      return [...b.querySelectorAll('[class^="s"]:not(.sd)')].filter((e) => e.offsetWidth > 25).map((e) => e.getBoundingClientRect().left - bc.right);
+    });
+    check(clear.length >= 2 && clear.every((d) => d >= -1), `milked ewes not right of him: ${clear}`);
+    await until(p, () => T.decor("stana")[0].querySelector(".sd"), null, 40000);
+    await p.waitForTimeout(1500);
+    const meal = await p.evaluate(() => {
+      const b = T.decor("stana")[0], r = (c) => b.querySelector(c).getBoundingClientRect();
+      return { bc: r(".bc"), sd: r(".sd") };
+    });
+    check(meal.bc.left >= meal.sd.right - 1 || meal.bc.right <= meal.sd.left + 1, `the shepherd ${meal.bc.left}..${meal.bc.right} on the towel ${meal.sd.left}..${meal.sd.right}`);
+    assert.deepEqual(wrong, []);
+  }, phone("day", { condition: "clear-night", phase: "night" }));
+
+  h.test("phone, the meal under the lean-to in rain: the shepherd stands off the towel", async (p) => {
+    await until(p, () => T.decor("stana")[0] && T.decor("stana")[0].querySelector(".sd"), null, 30000);
+    await p.waitForTimeout(1500);
+    const d = await p.evaluate(() => {
+      const b = T.decor("stana")[0], r = (c) => b.querySelector(c).getBoundingClientRect();
+      return Math.min(r(".bc").right, r(".sd").right) - Math.max(r(".bc").left, r(".sd").left);
+    });
+    assert.ok(d <= 1, `${d} px on the towel`);
+  }, phone("day", { condition: "rainy", phase: "dusk" }));
+
+  h.test("phone, on the mountain at dusk: the lamb gets to another tuft; the horn and the dog fade", async (p) => {
+    await until(p, () => T.decor("pasune").length >= 2, null, 15000);
+    await p.evaluate(() => {
+      window.__lamb = [];
+      window.__top = [];
+      const tick = () => {
+        const all = T.decor("pasune");
+        const lb = all.map((b) => b.querySelector('[class^="lb"]')).find(Boolean);
+        if (lb) window.__lamb.push(lb.getBoundingClientRect().left);
+        const top = all.find((b) => b.querySelector(".bc")), o = {};
+        for (const c of ["hn", "dg"]) { const el = top && top.querySelector(`.${c}`); if (el) o[c] = +getComputedStyle(el).opacity; }
+        window.__top.push(o);
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    await until(p, () => window.__lamb.length && Math.abs(window.__lamb.at(-1) - window.__lamb[0]) > 40, null, 9000);
+    await until(p, () => window.__top.some((o) => "dg" in o) && !("dg" in window.__top.at(-1)), null, 30000);
+    const r = await p.evaluate(() => {
+      const of = (c) => window.__top.filter((o) => c in o).map((o) => o[c]);
+      return { horn: [of("hn")[0], of("hn").at(-1)], dog: of("dg").at(-1) };
+    });
+    assert.ok(r.horn[0] < 0.5 && r.horn[1] < 0.3, `the horn ${r.horn}`);
+    assert.ok(r.dog < 0.3, `the dog ${r.dog}`);
+  }, phone("after:1", { condition: "sunny", phase: "dusk", temperature: 10 }));
 
   h.test("on its real dates (this show alone): 5 May 2028 is the first lead-up day", async (p) => {
     await until(p, () => T.stage(), null, 10000);
