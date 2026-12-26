@@ -171,7 +171,64 @@ describe("Luilak", () => {
       return Math.min(...["pan", "lids"].map((n) => Math.abs(mid(document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`)) - mid(document.querySelector('[data-sf-decor="luilak-huis"] img').parentElement))));
     });
     assert.ok(near >= 20, `${Math.round(near)} px from the window's middle`);
+    const frames = await p.evaluate(() => ["pan", "lids"].map((n) => __frameOf(document.querySelector(`#skyfolk-show [data-sf-actor="${n}"] img`))));
+    assert.deepEqual(frames, [6, 6], "nobody left in the middle of a strike");
   }, { ...PHONE_HOME, cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 90000 });
+
+  h.test("a phone on the ice: one child slips on the way in, and nobody walks into it", async (p) => {
+    await install(p);
+    await p.evaluate(() => { sfTest.season("luilak-nl").internals.FORCE.step = 0; });
+    for (let visit = 0; visit < 2; visit++) {
+      if (visit) await nextVisit(p);
+      await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="pan"]'), null, 40000);
+      const r = await p.evaluate(async () => {
+        const el = (n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
+        let slipped = false, near = Infinity;
+        for (let t = 0; t < 5000; t += 40) {
+          const a = el("pan"), b = el("lids");
+          if (a && b) {
+            if ([a, b].some((e) => __frameOf(e.querySelector("img")) === 5)) slipped = true;
+            const q = __rect(a), w = __rect(b);
+            if (slipped && Math.abs(q.bottom - w.bottom) < 10) near = Math.min(near, Math.abs(q.left - w.left));
+          }
+          await __sleep(40);
+        }
+        return { slipped, near };
+      });
+      assert.ok(r.slipped, `visit ${visit + 1}: a slip on the way in`);
+      assert.ok(r.near >= 16, `visit ${visit + 1}: ${Math.round(r.near)} px between the two`);
+    }
+  }, { ...PHONE_HOME, cfg: cfg({ condition: "sunny", phase: "dawn", rising: true, temperature: -4 }), timeout: 150000 });
+
+  h.test("a wide screen, the knock: nobody walks through another, coming or going, walking right and left", async (p) => {
+    await install(p);
+    await p.evaluate(() => { sfTest.season("luilak-nl").internals.FORCE.step = 0; });
+    for (let visit = 0; visit < 2; visit++) {
+      if (visit) await nextVisit(p);
+      await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="pan"]'), null, 40000);
+      const bad = await p.evaluate(async () => {
+        const was = {}, out = [];
+        for (const t0 = performance.now(); performance.now() - t0 < 40000; await __sleep(50)) {
+          const at = ["pan", "lids", "horn"].map((n) => {
+            const a = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
+            if (!a || +getComputedStyle(a).opacity < 0.9) return null;
+            const r = __rect(a);
+            return { n, x: r.left + r.width / 2, y: r.bottom };
+          });
+          if (!at.some(Boolean) && Object.keys(was).length) break;
+          for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+            const a = at[i], b = at[j], k = `${i}${j}`;
+            if (!a || !b || Math.abs(a.y - b.y) > 6) continue; // hopping
+            const side = Math.sign(a.x - b.x);
+            if (was[k] && side && side !== was[k] && out.length < 4) out.push(`${a.n} through ${b.n} at ${Math.round(performance.now() - t0)} ms`);
+            if (side) was[k] = side;
+          }
+        }
+        return out;
+      });
+      assert.deepEqual(bad, [], `visit ${visit + 1}`);
+    }
+  }, { mode: "window", query: { demo: "home" }, cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 180000 });
 
   h.test("no cards: the children on the bottom edge, the din still drawn", async (p) => {
     await install(p);
