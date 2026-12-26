@@ -104,6 +104,37 @@ dashboard); use `--look=plain` for a clean view of a sprite.
 
 <!-- /builder -->
 
+## Reviewing a show from pictures
+
+For someone (or a program that reads pictures) who judges a show without
+running it. Two commands per show, into a folder outside the repository (the
+git-ignored `show-review/` is the one place inside it that they accept):
+
+```sh
+node tools/shoot.mjs --links=a-festa-pt ../reviews --dense=30   # the pictures
+node tools/review-prompt.mjs a-festa-pt ../reviews              # the questions
+```
+
+`--dense=<seconds>` plays each review link on the phone-sized demo (390 × 844
+at pixel ratio 2) and writes 4 pictures a second to
+`<folder>/<id>/stills/<nn>/t12.25.png`, cropped to where the show plays, with
+the time written above. A picture equal to the one before it is left out. The
+`info.json` beside them holds the link, the crop, the show's version, the card's
+version and a hash of the show's sources; a link photographed already from the
+same sources is skipped, so a run that stopped goes on where it was. A link
+takes its seconds plus a few more and about 13 MB; `--only=<n,n,…>` and
+`--jobs=<n>` work as above.
+
+`review-prompt.mjs` writes `<folder>/<id>/prompt-<nn>.txt` for each
+photographed link: `tools/review-rules.md` (the question, the rules every show
+keeps, how shows normally look) with the link's label and the show's scenario
+filled in. The scenario is `<folder>/<id>/scenario.md`, the design notes the
+show was built from; when there is none, the script puts together what the
+repository says of the show (`scenario-thin.md`). `--folder=<path>` is where
+the reviewer finds the pictures, when that is not where they are. The answer
+ends with one `FINDING | …` line per fault. They are findings, not facts: check
+each one in the code and on screen.
+
 ## README screenshots
 
 `tools/readme-shots.mjs` takes the candidates for the README images on the
@@ -166,15 +197,16 @@ The same tokens work on a real dashboard: open it with
 
 ## Privacy check
 
-Every push goes through it, test branches included. Install the pre-push hook
-once after cloning:
+Every push goes through it, test branches included. Install the hooks once
+after cloning (the pre-commit hook, which raises a changed show's own version,
+comes with them: `dev/SEASONS.md`, "version"):
 
 ```sh
-npm run hooks           # copies tools/pre-push to .git/hooks/pre-push
+npm run hooks           # copies tools/pre-push and tools/pre-commit to .git/hooks/
 ```
 
-Run `npm run hooks` again whenever `tools/pre-push` changes: the installed
-copy does not update itself.
+Run `npm run hooks` again whenever one of the two changes: the installed
+copies do not update themselves.
 
 <!-- builder: privacy -->
 
@@ -239,6 +271,7 @@ Known and deliberate:
 <!-- /builder -->
 
 - The only e-mail addresses allowed besides the noreply ones are at `example.com`, `example.org` and `example.net`, and image names such as `icon@2x.png`; any other domain blocks, whatever it looks like (CSS `@media` and `@import` rules have no address before them, so they never match).
+- Local host names block, with one exception: `http://homeassistant.local/`, the address Home Assistant's own documentation gives everyone. Any other name ending in `.local`, `.lan`, `.home` or `.internal` blocks.
 - `SF_PRIVACY_ALLOW_BINARY` is split at blanks, so a binary whose path holds a blank cannot be approved: rename it.
 - A hit prints at most the first 200 characters of its line, and only the first 1000 bytes of a line are kept while checking: on a very long line (a minified file) the hit may be further along than what is printed.
 - Exit status: 1 means the check ran and found something; 2 means it could not run (a bad range, an unreadable file or blob, counts that do not agree, an invalid word list). The hook blocks on both, and says "could not run (exit 2)" for the second.

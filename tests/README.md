@@ -333,7 +333,7 @@ git push origin HEAD:test/<name>     # keeps the work on GitHub (starts no run)
 ```
 
 Every push, a `test/<name>` branch included, first passes the pre-push hook
-(`npm run hooks` once after cloning, and again when `tools/pre-push` changes):
+(`npm run hooks` once after cloning, and again when `tools/pre-push` or `tools/pre-commit` changes):
 the privacy check of `tools/README.md`, which blocks the push on any hit
 (what it reads, from the pushed files to the e-mails, which must be GitHub
 noreply addresses: `dev/DEVELOPER.md`, "Tests").
@@ -539,11 +539,11 @@ hash form; Home Assistant sometimes rewrites the query.
 1. Pick the season and beat (`<id>`, `<id>:lead|day|after`, plus a day index)
    and, if you like, the weather, the time of day and a temperature.
 2. Open, for example:
-   - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=craciun-ro:day` (Santa, live weather)
-   - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=paste-ro:day:1,snowy,night,-5`
-   - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=sf-andrei-ro:lead:1,dusk,force`
+   - `http://homeassistant.local/<dashboard>/<view>#sf_preview=craciun-ro:day` (Santa, live weather)
+   - `http://homeassistant.local/<dashboard>/<view>#sf_preview=paste-ro:day:1,snowy,night,-5`
+   - `http://homeassistant.local/<dashboard>/<view>#sf_preview=sf-andrei-ro:lead:1,dusk,force`
      (`force`: plays even with animations switched off on the device, for example a desktop with animations turned off)
-   - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=night,rising,clear-night` (the small hours; `rising:0` is the evening)
+   - `http://homeassistant.local/<dashboard>/<view>#sf_preview=night,rising,clear-night` (the small hours; `rising:0` is the evening)
 3. The strip shows `PREVIEW` and the spec, so you know what is forced. The
    show starts ~2 s after the card appears and repeats every few minutes.
    Switching views keeps the preview; open `#sf_preview=off` or reload the
@@ -572,7 +572,7 @@ Start it in one of two ways:
 
 - **URL flag** (phone, tablet, desktop; no console needed): open the dashboard
   with `?sf_selftest=1` at the end of the address, e.g.
-  `http://<your-home-assistant>/<dashboard>/<view>?sf_selftest=1`. With
+  `http://homeassistant.local/<dashboard>/<view>?sf_selftest=1`. With
   `?sf_selftest=force` it also runs the show checks on a device set to reduce
   motion (for this run only). Add `&sf_season=<id>` to test one season
   (`&sf_season=snowman`, `&sf_season=craciun-ro:lead`); without it the season

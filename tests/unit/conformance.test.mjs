@@ -167,8 +167,9 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     if (s.kind === "date") assert.ok(Array.isArray(s.region) && s.region.length, `a region for the editor's tags: region: "nationwide", or the regions where it is kept`);
     else assert.equal(s.region, undefined, "an everyday show has no region");
     assert.match(String(s.since), /^\d+\.\d+\.\d+$/, "since: the release the show first shipped in");
+    if (s.version !== undefined) assert.ok(Number.isInteger(s.version) && s.version >= 1, "version: the show's own, a whole number (no line: 1)");
     if (s.aka !== undefined) assert.ok(Array.isArray(s.aka) && s.aka.length >= 1 && s.aka.length <= 6 && s.aka.every((a) => typeof a === "string" && a.length >= 2 && a.length <= 40 && a !== s.name), "aka: 1 to 6 other names in the holiday's own language");
-    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "since", "aka", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded", ...(s.show ? ["show", "variant"] : [])]);
+    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "since", "version", "aka", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded", ...(s.show ? ["show", "variant"] : [])]);
     for (const k of Object.keys(s)) assert.ok(known.has(k), `unknown field "${k}" (typo?)`);
   });
 

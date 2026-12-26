@@ -222,8 +222,9 @@ line_rules() {
   # network: private IPv4 ranges, MAC addresses, local host names
   G '\b(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}\b|([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b'
   # (a host label is at most 63 characters: the bound keeps -o linear on a
-  # long run of letters, such as inline base64 data)
-  EX=':localhost\.[a-z]+(:[0-9]+)?/$' Gi -o '[a-z0-9-]{1,63}\.(local|lan|home|internal)(:[0-9]+)?/'
+  # long run of letters, such as inline base64 data; the one local name let
+  # through is the address Home Assistant's own documentation gives everyone)
+  EX=':localhost\.[a-z]+(:[0-9]+)?/$|:homeassistant\.local/$' Gi -o '[a-z0-9-]{1,63}\.(local|lan|home|internal)(:[0-9]+)?/'
   # e-mail addresses, any case (GitHub noreply addresses and the
   # documentation domains are fine; the address itself is judged, not its
   # line)

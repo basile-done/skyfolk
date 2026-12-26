@@ -686,6 +686,18 @@ test("exemptions are judged per address, any case; only the documentation exampl
   }
 });
 
+test("local host names: only the address Home Assistant's documentation gives passes", { skip }, () => {
+  const r = repo();
+  assert.equal(r.push(branch(r, r.commit("a.txt", "http://homeassistant.local/lovelace/0#sf_preview=off\n"))).status, 0);
+  // joined here, so that this file passes the check itself
+  for (const [name, tld] of [["nas", "local"], ["my-homeassistant", "local"], ["homeassistant2", "local"], ["homeassistant", "lan"]]) {
+    const r2 = repo(), line = `http://homeassistant.local/ and http://${[name, tld].join(".")}/x`;
+    const p = r2.push(branch(r2, r2.commit("a.txt", `${line}\n`)));
+    blocked(p);
+    assert.match(p.out, /added in [0-9a-f]{10} a\.txt: /, line);
+  }
+});
+
 test("a result that cannot be written blocks (exit 2)", { skip }, () => {
   const r = repo({
     check: (t) => {
