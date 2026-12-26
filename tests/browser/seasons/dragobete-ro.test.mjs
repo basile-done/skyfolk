@@ -7,7 +7,7 @@
 // the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -101,6 +101,81 @@ describe("dragobete-ro", () => {
     assert.ok(await p.evaluate(() => T.decor("snowdrops").length >= 4));
     await until(p, (s) => document.querySelector(s), actor("couple"), 30000);
   }, { mode: "window", cfg: cfg("after:1", "partlycloudy", "morning", 12), timeout: 90000 });
+
+  // On a phone: the demo dashboard, its cards in one column.
+  const phone = (c, more = {}) => ({ mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: c, ...more });
+
+  for (const day of [0, 1]) h.test(`phone, lead-up day ${day + 1}: two birds on two different cards, notes, and one hop closer down the column`, async (p) => {
+    await until(p, () => T.decor("tits").length === 2 && T.decor("tits").every((b) => b.querySelector(".bird")), null, 8000);
+    const gap = () => p.evaluate(() => { const b = T.decor("tits").map((x) => x.querySelector(".bird")).filter(Boolean).map((e) => __rect(e)); return b.length === 2 ? Math.abs(b[0].top - b[1].top) : 0; });
+    const g0 = await gap();
+    assert.ok(g0 > 40, `on two cards (${Math.round(g0)} px apart)`);
+    await until(p, () => !!document.querySelector('#skyfolk-decor [data-sf-decor="tits"] .db > div:not(.bird)'), null, 15000);
+    await until(p, (g) => { const b = T.decor("tits").map((x) => x.querySelector(".bird")).filter(Boolean).map((e) => __rect(e)); return b.length === 2 && Math.abs(b[0].top - b[1].top) < g - 20; }, g0, 25000);
+  }, phone(cfg(`lead:${day}`, "sunny", "morning"), { timeout: 90000 }));
+
+  // Which way he walks follows the end of the card the open snowdrop is at: both ways here.
+  for (const [way, end] of [["right", 1], ["left", -1]]) h.test(`phone, lead-up: walking ${way}, the lad picks a snowdrop on his first walk and holds the posy`, async (p) => {
+    await until(p, () => T.decor("snowdrops").length >= 3, null, 15000);
+    // As the day starts, the open cluster is at the left end. For the walk to
+    // the left, only the clusters in the right half of their cards are open.
+    if (end < 0) await p.evaluate((open) => {
+      const d = sfTest.DECOR.list.find((x) => x.id === "snowdrops" && !x.dead);
+      for (const s of d.data.spots) s.frame = s.cx > s.box.parentNode.getBoundingClientRect().left + s.box.parentNode.offsetWidth / 2 ? open : 0;
+      sfTest.DECOR.redraw(d);
+    }, 3);
+    await until(p, (s) => document.querySelector(s), actor("lad"), 30000);
+    await p.waitForFunction(([f, sel]) => T.decor("snowdrops").some((b) => (0, eval)(f)(b.querySelector(".fl")) === 6) && [...document.querySelectorAll(sel + ' img[data-look="posy"]')].some((i) => i.style.opacity === "1"), [FRAME, actor("lad")], { timeout: 10000, polling: 50 });
+    assert.equal(await p.evaluate((s) => !!document.querySelector(s + " [style*='scaleX(-1)']"), actor("lad")), end < 0, `he walks ${way}`);
+  }, phone(cfg("lead", "sunny", "morning"), { timeout: 60000 }));
+
+  // The first bird in flight: it starts at the nest with nothing in its beak, head first, and fades away from it.
+  const takeOff = async (p) => {
+    await until(p, () => !!T.decor("nest")[0]?.querySelector(".fly"), null, 30000);
+    return p.evaluate(async () => {
+      const nest = T.decor("nest")[0], f = nest.querySelector(".fly"), at = () => __rect(f), n = __rect(nest.querySelector(".nst"));
+      const carries = f.children.length > 1, mirrored = f.innerHTML.includes("scaleX(-1)") || f.style.transform.includes("scaleX(-1)"), a = at();
+      await new Promise((r) => setTimeout(r, 900));
+      const b = at();
+      return { carries, mirrored, from: Math.hypot(a.left + a.width / 2 - n.left - n.width / 2, a.top - n.top), dx: b.left - a.left };
+    });
+  };
+  for (const [part, name] of [["day", "a twig"], ["after:1", "a grub"]]) h.test(`phone, ${part}: the mate flies off the nest before it comes back with ${name}`, async (p) => {
+    await until(p, () => T.decor("nest").length === 1, null, 15000);
+    const r = await takeOff(p);
+    assert.equal(r.carries, false, "the first flight is away, with nothing in the beak");
+    assert.ok(r.from < 60, `it starts at the nest (${Math.round(r.from)} px)`);
+    assert.ok(Math.abs(r.dx) > 40, "it flies away");
+    assert.equal(r.mirrored, r.dx < 0, "head first");
+    await until(p, () => !!T.decor("nest")[0]?.querySelector(".fly > div"), null, 15000); // back, carrying
+  }, phone(cfg(part, "sunny", "morning", 12), { timeout: 90000 }));
+
+  h.test("phone, the day: the waiting girl covers no text", async (p) => {
+    await until(p, () => !!T.decor("meeting")[0]?.querySelector(".maiden"), null, 15000);
+    await until(p, () => !T.decor("meeting")[0].querySelector(".maiden").getAnimations().length, null, 5000);
+    const under = await p.evaluate(() => {
+      const g = __rect(T.decor("meeting")[0].querySelector(".maiden")), range = document.createRange(), hit = [];
+      const walk = (n) => {
+        for (const k of n.childNodes) {
+          if (k.nodeType === 3 && k.data.trim()) {
+            range.selectNodeContents(k);
+            for (const r of range.getClientRects()) if (Math.min(r.right, g.right) - Math.max(r.left, g.left) > 1 && Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top) > 1) hit.push(k.data.trim());
+          } else if (k.nodeType === 1 && !/^(style|script)$/i.test(k.tagName) && !/^skyfolk-/.test(k.id)) { if (k.shadowRoot) walk(k.shadowRoot); walk(k); }
+        }
+      };
+      walk(document.body);
+      return hit;
+    });
+    assert.deepEqual(under, []);
+  }, phone(cfg("day", "sunny", "morning", 12), { timeout: 60000 }));
+
+  for (const [weather, temperature] of [["sunny", -8], ["rainy", 5]]) h.test(`phone, 26 Feb, ${weather} ${temperature}: side by side, both birds stand aside for the two eggs`, async (p) => {
+    // together in the nest while the eggs show (in frost: from the second time on)
+    await p.waitForFunction((f) => { const n = T.decor("nest")[0]; return !!n && sfTest.DECOR.list.some((d) => d.id === "nest" && !d.dead && d.data.mate === "in") && (0, eval)(f)(n.querySelector(".nst")) === 7; }, FRAME, { timeout: 60000, polling: 50 });
+    await new Promise((r) => setTimeout(r, 600));
+    const over = await p.evaluate(() => { const n = T.decor("nest")[0], a = __rect(n.querySelector(".cock")), b = __rect(n.querySelector(".hen")); return Math.min(a.right, b.right) - Math.max(a.left, b.left); });
+    assert.ok(over <= 4, `the two overlap by ${Math.round(over)} px`);
+  }, phone(cfg("after:1", weather, "morning", temperature), { timeout: 90000 }));
 
   h.test("on its real dates (23 Feb: the second lead-up day)", async (p) => {
     await until(p, () => T.stage(), null, 10000);

@@ -5,7 +5,7 @@ export const id = "dragobete-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, breath, breather, cardPass, cell, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, line, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, settleIn, sharedArt, shown, snowTop, snowdrops, stamp, sweat, upperCards, zoneBox } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, breath, breather, cardPass, cell, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, line, mirror, out, padTo, perches, platforms, puff, px, quietX, rise, route, setFrame, settleIn, sharedArt, shown, snowTop, snowdrops, stamp, sweat, upperCards, zoneBox } = K;
 { // the show's own code
 // dragobete-ro: Dragobete, 24 Feb (lead-up 22–23: two great tits call from card to card and hop closer while snowdrops sprout and a lad picks them; the day: the birds build a nest twig by twig, the lad gives the snowdrops to a girl and they walk the cards hand in hand, pairs of birds fly over; afterglow 25–26: the pair keeps the nest, food then eggs, among snowdrops and crocuses in bloom)
 //
@@ -246,13 +246,29 @@ function stars(run, box, n = 3) {
 
 // ---- the flowers: one cluster per chosen card (a decoration)
 const FRACS = [0.5, 0.42, 0.58, 0.46, 0.54, 0.5]; // mid-card: the birds keep to the ends
-function flowersFor(run, frames, avoid) {
+// In the lead-up the lad picks them, and his walk on his first card is short
+// (route(): 26 px in from an end, then 160 px at most, 110 on a phone). Each
+// cluster has the end he has to come from (1: left, -1: right); one too far
+// from it moves to where the walk passes it: on a card whose middle is out of
+// reach too, NEAR px from that end (still clear of the birds).
+const ENDS = [1, -1, 1, -1, -1, 1], NEAR = 95;
+const walkReach = () => 26 + Math.max(110, Math.min(160, innerWidth * 0.16));
+// The cluster's left in its box.
+function clusterLeft(box, s, w) {
+  const mid = Math.round(s.frac * Math.max(0, box.w - w));
+  if (!s.end) return mid;
+  const edge = (box.card.width - box.w) / 2, reach = walkReach(), from = edge + (s.end > 0 ? mid : box.w - w - mid) + w / 2;
+  if (from <= reach + 8) return mid;
+  const at = Math.round((box.card.width / 2 > reach + 8 ? NEAR : reach - 4) - edge - w / 2);
+  return s.end > 0 ? at : box.w - w - at;
+}
+function flowersFor(run, frames, avoid, picking) {
   const st = run.dg;
   if (st.flowers && !st.flowers.dead) return st.flowers;
   const cards = upperCards(DECOR.forDecor(run.owner)).filter((c) => !avoid.includes(c.el));
   if (!cards.length) return null;
   const S = sprites(), sp = S.flowers;
-  const list = cards.slice(0, frames.length).map((c, i) => ({ el: c.el, frac: FRACS[i % FRACS.length], frame: frames[i] }));
+  const list = cards.slice(0, frames.length).map((c, i) => ({ el: c.el, frac: FRACS[i % FRACS.length], frame: frames[i], end: picking ? ENDS[i % ENDS.length] : 0 }));
   return (st.flowers = run.decorate({
     id: "snowdrops", zone: "top", h: sp.h, inset: 6, sink: 3, data: { spots: list },
     pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
@@ -261,7 +277,7 @@ function flowersFor(run, frames, avoid) {
       box.el.style.overflow = "hidden";
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
-        const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
+        const left = clusterLeft(box, s, sp.w);
         box.el.insertAdjacentHTML("beforeend", frameHtml(k, s.frame, left, 0, { cls: "fl" }));
         s.cx = box.x + left + sp.w / 2;
         s.top = box.card.top;
@@ -293,10 +309,11 @@ const spotAt = (d, pos, reach = 12) => (d && !d.dead ? d.data.spots.find((s) => 
 // ---- the birds on separate cards (lead-up): a decoration with one box per card
 // The birds' perches: the upper cards in a band (the top-most row of
 // platforms, whose tops may differ a little), left to right, so "one card
-// closer" is closer on screen.
+// closer" is closer on screen. Cards in one column (a phone) have only one
+// card in that band: then all the upper cards, from top to bottom.
 function birdRow(cards) {
-  const U = upperCards(cards);
-  return U.length ? U.filter((c) => c.top <= U[0].top + 80).sort((a, b) => a.left - b.left) : U;
+  const U = upperCards(cards), row = U.length ? U.filter((c) => c.top <= U[0].top + 80) : U;
+  return row.length < 2 ? U : row.sort((a, b) => a.left - b.left);
 }
 const birdSp = (who) => sprites()[who];
 function birdFrame(data) { return data.sleep ? SLEEP : data.fluff ? FLUFF : SIT; }
@@ -448,13 +465,14 @@ function drawNest(run, box) {
   blownTwig(run, box);
 }
 const nestBox = (run) => firstBox(run.dg.nest);
-// The mate flies in to the rim from off the card (with a twig or a grub), or out again.
-async function flight(run, d, out, carry, side) {
+// The mate flies in to its place from off the card (with a twig or a grub), or
+// out again: to the rim, or `at` (its place in the nest, when huddled).
+async function flight(run, d, out, carry, side, at) {
   const box = firstBox(d), S = sprites(), k = S.cock;
   if (!box || DECOR.state !== "shown") return run.sleep(1500);
-  const P = nestSpots(box), [rx, ry] = P.rim, far = [rx + side * Math.max(160, innerWidth * 0.25), ry - 110];
+  const P = nestSpots(box), [rx, ry] = at || P.rim, far = [rx + side * Math.max(160, innerWidth * 0.25), ry - 110];
   const el = document.createElement("div");
-  el.innerHTML = frameHtml(k, FLAP, 0, 0, { cls: "fly", flip: side > 0 });
+  el.innerHTML = frameHtml(k, FLAP, 0, 0, { cls: "fly", flip: out ? side < 0 : side > 0 }); // head first
   const node = el.firstChild;
   node.dataset.sfActor = "cock"; // a figure passing, not the decoration standing (the checks of #81)
   node.style.left = `${rx}px`;
@@ -471,13 +489,40 @@ async function flight(run, d, out, carry, side) {
   node.remove();
   return ok;
 }
+// Where the mate is in the nest box now, when in it.
+function mateInNest(d) {
+  const box = firstBox(d);
+  if (!box || d.data.mate !== "in") return null;
+  const P = nestSpots(box);
+  return d.data.sitter ? P.pair : P.sit;
+}
+// The mate takes off from where it is and flies away (if it is there at all).
+async function flyOff(run, d, side) {
+  if (d.data.mate === "away") return true;
+  const at = mateInNest(d);
+  d.data.mate = "away";
+  DECOR.redraw(d);
+  return flight(run, d, true, null, side, at);
+}
+// The mate steps off the rim into the nest, beside the sitter.
+function settleMate(run, d) {
+  if (d.data.mate === "in") return;
+  const rim = d.data.mate === "rim";
+  d.data.mate = "in";
+  d.data.sitter = true;
+  DECOR.redraw(d);
+  const box = firstBox(d), cock = box && box.el.querySelector(".cock");
+  if (!rim || !cock) return;
+  const P = nestSpots(box);
+  run.fx(cock, [{ transform: `translate(${P.rim[0] - P.pair[0]}px,${P.rim[1] - P.pair[1]}px)` }, { transform: "translate(0,0)" }], { duration: 420, easing: "ease-in-out" });
+}
 // A twig delivered: the nest grows by one stage.
 async function bringTwig(run, d, side) {
   if (!d || d.dead || d.data.stage >= NEST_DONE) return true;
   const S = sprites();
-  d.data.mate = "away";
-  DECOR.redraw(d);
-  if (!(await flight(run, d, false, S.twig, side))) return false;
+  if (d.data.mate !== "away" && (!(await flyOff(run, d, side)) || !(await run.sleep(500)))) return false;
+  const box0 = firstBox(d), at = d.data.huddle && box0 ? nestSpots(box0).pair : null; // in the frost: straight in
+  if (!(await flight(run, d, false, S.twig, side, at))) return false;
   d.data.stage++;
   d.data.mate = d.data.huddle ? "in" : "rim"; // in the frost they huddle at once
   DECOR.redraw(d);
@@ -514,15 +559,14 @@ async function windTwig(run, d, side) {
   d.data.stage--;
   d.data.hearted = d.data.hearted && d.data.stage >= NEST_DONE;
   if (!(await run.sleep(600))) return false;
-  if (d.data.mate !== "away") { d.data.mate = "away"; DECOR.redraw(d); if (!(await flight(run, d, true, null, side))) return false; }
+  if (!(await flyOff(run, d, side))) return false;
   if (!(await run.sleep(500))) return false;
   return bringTwig(run, d, side);
 }
 // Food for the sitting bird: in, a peck, and away again (or stay and huddle when freezing).
 async function bringFood(run, d, side, huddle) {
   if (!d || d.dead) return true;
-  d.data.mate = "away";
-  DECOR.redraw(d);
+  if (d.data.mate !== "away" && (!(await flyOff(run, d, side)) || !(await run.sleep(500)))) return false;
   if (!(await flight(run, d, false, sprites().grub, side))) return false;
   d.data.mate = "rim";
   DECOR.redraw(d);
@@ -533,10 +577,8 @@ async function bringFood(run, d, side, huddle) {
     if (hen.isConnected) setFrame(hen, S.hen, birdFrame(d.data));
   }
   if (!(await run.sleep(1200))) return false;
-  if (huddle) { d.data.mate = "in"; DECOR.redraw(d); return run.sleep(2500); }
-  d.data.mate = "away";
-  DECOR.redraw(d);
-  return flight(run, d, true, null, side);
+  if (huddle) { settleMate(run, d); return run.sleep(2500); }
+  return flyOff(run, d, side);
 }
 // The mate's errand this sequence: a twig or food; in wind it fetches a
 // blown-off twig; in rain they sit it out together in the nest.
@@ -546,12 +588,17 @@ function tend(run, d, w, side, kind) {
   if (w.wind) return windTwig(run, d, side);
   return kind === "twig" ? bringTwig(run, d, side) : bringFood(run, d, side, w.huddle);
 }
-// The sitting bird stands up a moment: the eggs show.
+// The sitting bird stands up a moment: the eggs show. Beside its mate both
+// stand up and apart, so that neither covers the other (under a card they
+// move further aside than up: the card's edge is just above them).
 async function showEggs(run, d) {
   const box = firstBox(d), hen = box && box.el.querySelector(".hen");
   if (!hen) return run.sleep(500);
-  const up = "translate(-12px,-12px)";
-  run.fx(hen, [{ transform: "translate(0,0)" }, { transform: up, offset: 0.1 }, { transform: up, offset: 0.9 }, { transform: "translate(0,0)" }], { duration: 4400, easing: "ease-in-out" });
+  const cock = d.data.mate === "in" ? box.el.querySelector(".cock") : null;
+  const stand = (el, x, y) => { const up = `translate(${x}px,${y}px)`; run.fx(el, [{ transform: "translate(0,0)" }, { transform: up, offset: 0.1 }, { transform: up, offset: 0.9 }, { transform: "translate(0,0)" }], { duration: 4400, easing: "ease-in-out" }); };
+  const [x, y] = d.data.under && cock ? [18, -4] : [12, -12];
+  stand(hen, cock ? x : -x, y);
+  if (cock) stand(cock, -x, y);
   if (!(await run.sleep(400))) return false;
   d.data.reveal = true;
   const nst = box.el.querySelector(".nst");
@@ -576,8 +623,15 @@ function meetingFor(run, avoid) {
   });
 }
 // Where they stand in the meeting box (px): her, and him at the meeting point.
+// She waits 62 % along, or the nearest place from there where the two of them
+// cover least of what is drawn above the card (chosen once, kept in the data).
 function meetSpots(box) {
-  const S = sprites(), gx = Math.round(Math.min(box.w - S.maiden.w - 4, Math.max(S.suitor.w + 30, box.w * 0.62)));
+  const S = sprites(), D = box.data, lo = S.suitor.w + 30, hi = box.w - S.maiden.w - 4;
+  if (D.gx == null) {
+    const dx = 8 - S.suitor.w, x = box.x + Math.min(hi, Math.max(lo, box.w * 0.62)) + dx; // the two together: from him to her
+    D.gx = quietX(box.card, x, S.maiden.w - dx, S.suitor.h - 2, box.x + lo + dx, box.x + hi + dx, box.others).x - box.x - dx;
+  }
+  const gx = Math.round(Math.min(hi, Math.max(lo, D.gx)));
   return { gx, meet: gx - S.suitor.w + 8, start: 0 };
 }
 // In rain he carries the umbrella, and holds it over her once he is there.
@@ -660,8 +714,13 @@ function dressUp(run, el, look, sp, umbrella, snowSp, glow) {
 // The lad's pass in the lead-up: he picks every open snowdrop he walks over.
 function ladPass(run, ctx, side) {
   const S = sprites(), look = LOOKS.of(ctx), fl = run.dg.flowers, posies = [];
+  // He starts on a card whose open snowdrop his first walk passes, and comes
+  // from the other side when only that way has one.
+  const passes = (d) => (c) => !!fl && !fl.dead && fl.data.spots.some((s) => s.el === c.el && pickable(s.frame) && s.cx != null && Math.abs(s.cx - (d > 0 ? c.l : c.r)) <= walkReach() + 8);
+  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= S.lad.h - 2);
+  if (!cards.some(passes(side)) && cards.some(passes(-side))) side = -side;
   const p = cardPass(run, {
-    sprite: S.lad, name: "lad", side, look,
+    sprite: S.lad, name: "lad", side, look, start: passes(side),
     dress: (el) => {
       dressUp(run, el, look, S.lad, LAD_UMBRELLA, S.ladSnow, 100);
       for (const k of [S.posy1, S.posy2, S.posy3]) { const img = run.wear(el, k, LAD_POSY[0], LAD_POSY[1], "posy"); img.style.opacity = "0"; posies.push(img); }
@@ -724,7 +783,7 @@ async function dragobete(run, ctx) {
     // The lead-up: shoots on the cards, two birds calling from card to card,
     // one hop closer each time; the lad picks the first snowdrops.
     const birds = birdsFor(run, p);
-    const fl = flowersFor(run, p.flowers, []);
+    const fl = flowersFor(run, p.flowers, [], true);
     if (st.seq > 1) blossom(run, fl, 1 + Math.floor(Math.random() * 2));
     if (birds && !(await run.sleep(1200))) return;
     if (birds && p.sing) {
@@ -747,7 +806,7 @@ async function dragobete(run, ctx) {
       if (!(await run.sleep(600)) || !(await tend(run, nest, w, -side, "twig"))) return;
     } else {
       if (!(await tend(run, nest, w, side, "twig"))) return;
-      if (nest && nest.data.stage >= NEST_DONE && nest.data.mate !== "in") { nest.data.mate = "in"; nest.data.sitter = true; DECOR.redraw(nest); }
+      if (nest && nest.data.stage >= NEST_DONE) settleMate(run, nest);
       if (await run.settle(1500)) await couplePass(run, ctx, side);
     }
   } else if (p.scene === "brood") {
@@ -774,6 +833,7 @@ defineSeason({
   id: "dragobete-ro",
   name: "Dragobete",
   since: "0.1.0",
+  version: 2,
   cultures: ["romania"],
   date: DATE.fixed(2, 24),
   region: "nationwide",
