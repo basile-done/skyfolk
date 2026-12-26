@@ -381,6 +381,15 @@ function torchAt(m, kind) {
   p.style.left = `${TORCH_AT[kind][0]}px`; p.style.top = `${TORCH_AT[kind][1]}px`;
 }
 const reachTorch = (m, on) => torchAt(m, on ? "reach" : "stand");
+// A load goes onto the pile where that can be seen: held out in the reach it
+// fades and slides a few pixels on (+x is forward in the figure, whichever
+// way it faces), and only then is it taken out of the hands.
+const PUT_MS = 400;
+function fadeLoad(run, m) {
+  for (const img of (m.carry || []).map((k) => m.a.el.querySelector(`img[data-look="${k}"]`))) {
+    if (img) run.fx(img, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "8px 3px" }], { duration: PUT_MS, fill: "forwards" });
+  }
+}
 function dropCarried(m) {
   for (const k of m.carry || []) propDrop(m.a, k);
   m.a.carry = null;
@@ -586,8 +595,16 @@ async function quietAct(Y, M) {
   return $(Y.C.wait(200));
 }
 async function buildAct(Y, M) {
-  for (const m of M) { await hold(Y.C, m, REACH, 700, toward(Y, m)); dropCarried(m); Y.C.pose(m.a, STAND, toward(Y, m)); }
-  if (Y.p.beat === "brush" && (Y.D.st.build || 0) < 1) { diaryMark(Y.D, "build", 1); await setFire(Y, "half", 1000); }
+  let grown = null;
+  for (const m of M) {
+    await hold(Y.C, m, REACH, 700, toward(Y, m));
+    fadeLoad(Y.run, m);
+    // the pile grows as the brushwood goes into it
+    if (Y.p.beat === "brush" && (Y.D.st.build || 0) < 1) { diaryMark(Y.D, "build", 1); grown = setFire(Y, "half", 1000); }
+    await $(Y.C.wait(PUT_MS + 50));
+    dropCarried(m); Y.C.pose(m.a, STAND, toward(Y, m));
+  }
+  await grown;
   return quietAct(Y, M);
 }
 async function torchAct(Y, M) {
@@ -686,6 +703,7 @@ defineSeason({
   name: "Biikebrennen",
   aka: ["Biike"],
   since: "0.3.3",
+  version: 2,
   cultures: ["germany"],
   region: ["Schleswig-Holstein"],
   date: DATE.fixed(2, 21),
