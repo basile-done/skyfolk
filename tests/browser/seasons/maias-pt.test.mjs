@@ -10,7 +10,7 @@
 // without cards. Dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -210,6 +210,55 @@ describe("As Maias", () => {
     assert.equal(await p.evaluate(() => __sprigs()), 0);
     await until(p, () => __sprigs() >= 1, null, 40000);
   }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "afternoon" }), query: STAND_INS, timeout: 60000 });
+
+  // On a phone (the demo dashboard) the walked part of a card is short: the stops must still be reached.
+  const phone = (pv, wx) => ({ mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(pv, wx), timeout: 90000 });
+  // middle and feet of an actor; the middle of a door box's door
+  const where = (p) => p.evaluate(() => {
+    window.__at = (name) => { const a = __seen(name)[0], r = a && __rect(a); return r ? { x: r.left + r.width / 2, y: r.bottom } : null; };
+    window.__mid = (b) => __rect(b).left + 40;
+  });
+
+  h.test("390 px, the chestnuts on the step: the girl and the boy sit apart, neither on top of the other", async (p) => {
+    await install(p);
+    await where(p);
+    await until(p, () => __door0() && [...__door0().querySelectorAll("img")].some((i) => i.getAttribute("src") === __url("cone")) && __at("boy") && __at("girl"), null, 60000);
+    await p.waitForTimeout(400); // the change from the cone to the boy
+    const r = await p.evaluate(() => [__at("girl"), __at("boy")]);
+    assert.ok(Math.abs(r[0].x - r[1].x) >= 24, JSON.stringify(r));
+  }, phone(`${ID}:day`, { condition: "sunny", phase: "afternoon", temperature: 33 }));
+
+  h.test("390 px, the wake-up: while the bell rings the girl stands clear of the donkey", async (p) => {
+    await install(p);
+    await where(p);
+    await until(p, () => [...document.querySelectorAll("#skyfolk-show img")].some((i) => i.getAttribute("src") === __url("ting")), null, 60000);
+    const r = await p.evaluate(() => [__at("girl"), __at("donkey")]);
+    assert.ok(Math.abs(r[0].x - r[1].x) >= 24, JSON.stringify(r));
+  }, phone(`${ID}:day`, { condition: "sunny", phase: "dawn", rising: true }));
+
+  h.test("390 px, the round: at an open door the boy in broom stands beside it, the girl on the same card", async (p) => {
+    await install(p, 0.9);
+    await where(p);
+    const seen = [];
+    for (let i = 0; i < 2; i++) {
+      await until(p, () => __doors().some((b) => __doorF(b) % 3 === 1) && __at("maio") && __at("girl"), null, 60000);
+      seen.push(await p.evaluate(() => {
+        const door = __mid(__doors().find((b) => __doorF(b) % 3 === 1)), m = __at("maio"), g = __at("girl");
+        return { off: Math.round(Math.abs(m.x - door)), feet: Math.round(Math.abs(m.y - g.y)) };
+      }));
+      await until(p, () => __shut(), null, 15000);
+    }
+    assert.ok(seen.every((s) => s.off >= 14 && s.off <= 40 && s.feet <= 4), JSON.stringify(seen));
+  }, phone(`${ID}:day`, { condition: "sunny", phase: "morning", rising: true }));
+
+  h.test("390 px, the eve's evening: he hops for the crown from right under it", async (p) => {
+    await install(p, 0.9);
+    await where(p);
+    // in the air: the hop's frame (reach)
+    await until(p, () => { const a = __seen("boy")[0]; return a && __frame(a.querySelector("img.st")) === sfTest.season("maias-pt").internals.BF.reach; }, null, 60000);
+    const off = await p.evaluate(() => Math.abs(__at("boy").x - __mid(__doors()[0])));
+    assert.ok(off <= 6, `${off} px`);
+  }, phone(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: false }));
 
   h.test("no cards: they stroll along the bottom of the screen; no doors", async (p) => {
     await install(p);

@@ -406,7 +406,7 @@ async function outOf(X, k, kind, f, d, y) {
 // L: the leg it stands on, to walk up to the door first.
 async function into(X, m, k, L) {
   const { C, st } = X, b = doorBox(st, k);
-  if (L && b) await $(C.walk(m.a, L, onLeg(L, doorX(b))));
+  if (L && b) await $(C.walk(m.a, stretchLeg(L, doorX(b), doorX(b)), onLeg(L, doorX(b))));
   setDoor(st, k, 1);
   await $(throughDoor(C, m.a, m.a.x, false, { step: 0, ms: 400 }));
   setDoor(st, k, 0);
@@ -429,6 +429,47 @@ async function tie(X, m, k) {
   return $(C.hold([[m.a, GF.hips]], cold ? 900 : 500));
 }
 
+// A stop's places on its leg. The walked part of a card is short (110 px on a
+// phone), so the leg is first made to reach them. back: no room behind for the
+// others, so all stand past the door, one beyond the other, and turn to it.
+const APART = 24;
+function placesFor(L, s, n) {
+  const d = legDir(L), door = doorX(s.b);
+  if (s.spots) {
+    const want = s.spots(s.b, d), lo = Math.min(...want), hi = Math.max(...want);
+    stretchLeg(L, d > 0 ? lo : hi, d > 0 ? hi : lo);
+    let at = want.map((v) => onLeg(L, v));
+    // no room on the card: the whole group moves to the side that has it
+    if (at.some((v, i) => at.some((w, k) => k < i && Math.abs(v - w) < APART))) {
+      const min = Math.min(L.c.l + 26, L.c.r - 26), shift = lo < min ? min - lo : Math.min(0, L.c.r - 26 - hi);
+      stretchLeg(L, d > 0 ? lo + shift : hi + shift, d > 0 ? hi + shift : lo + shift);
+      at = want.map((v) => onLeg(L, v + shift));
+    }
+    return { x: onLeg(L, s.x ? s.x(s.b, d) : door - d * 20), spots: at };
+  }
+  const want = s.x ? s.x(s.b, d) : door - d * 20;
+  stretchLeg(L, want - d * 30 * (n - 1), want);
+  const x = onLeg(L, want);
+  if (!s.x && (x - L.x0) * d < 30 * (n - 1)) {
+    const far = Array.from({ length: n }, (_, i) => door + d * (20 + 30 * i));
+    stretchLeg(L, far[0], far[n - 1]);
+    return { x: onLeg(L, far[0]), spots: far.map((v) => onLeg(L, v)), back: true };
+  }
+  return { x };
+}
+// A leg made longer may now end past where the next one starts, so the hop
+// would go backwards: that start moves along, short of the next leg's stops.
+function hopsOn(legs, ends, gs, n) {
+  legs.forEach((N, k) => {
+    const L = legs[k - 1];
+    if (!L || !N.c || L.x1 === ends[k - 1]) return;
+    const d = legDir(L);
+    if (legDir(N) !== d || (N.x0 - L.x1) * d >= 0) return;
+    const at = [L.x1, ...gs.filter((q) => q.leg === k).flatMap((q) => (q.spots ? q.spots.map((v) => v.x) : [q.x - d * 30 * (n - 1)]))];
+    const x = onLeg(N, d > 0 ? Math.min(...at) : Math.max(...at));
+    if ((x - N.x0) * d > 0 && (N.x1 - x) * d > 0) N.x0 = x;
+  });
+}
 // One pass over the route with stops at doors. stops: [{ b (a box), x(b, d),
 // act(g), end(m, s), who(m), spots(b, d), chosen() }]; o: max (stops kept, at
 // random), side(…) more for the scene to do meanwhile. No route: a stroll.
@@ -442,17 +483,18 @@ async function walk(X, specs, stops, o = {}) {
     X.legs = legs;
     const M = (X.M = specs.map((s) => member(X, C, s)));
     let gs = [];
+    const ends = legs.map((L) => L.x1);
     for (const s of stops) {
       const g = s.b ? legOnCard(legs, s.b.card.el) : -1;
       if (g < 0) { if (s.miss) s.miss(); continue; }
       const L = legs[g], d = legDir(L), geo = { L, d, g, b: s.b };
-      let x = onLeg(L, s.x ? s.x(s.b, d) : doorX(s.b) - d * 20);
-      // no room behind for the others: the leader stands past the door and turns back to it
-      if (!s.x && !s.spots && g === 0 && (x - L.x0) * d < 30 * (specs.length - 1)) { x = onLeg(L, doorX(s.b) + d * 20); geo.back = true; }
+      const at = placesFor(L, s, specs.length), x = at.x;
+      geo.back = at.back;
       gs.push({ leg: g, x, who: s.who, s,
-        spots: s.spots && s.spots(s.b, d).map((v) => ({ leg: g, x: onLeg(L, v) })),
-        action: () => { if (geo.back) C.pose(M[0].a, standOf(M[0]), -d); return safe(s.act(geo)); }, end: s.end && ((m) => s.end === true || safe(s.end(m, geo))) });
+        spots: at.spots && at.spots.map((v) => ({ leg: g, x: v })),
+        action: () => { if (geo.back) M.forEach((m) => C.pose(m.a, standOf(m), -d)); return safe(s.act(geo)); }, end: s.end && ((m) => s.end === true || safe(s.end(m, geo))) });
     }
+    hopsOn(legs, ends, gs, specs.length);
     if (o.max != null && gs.length > o.max) gs = gs.sort(() => Math.random() - 0.5).slice(0, o.max);
     gs.forEach((q) => q.s.chosen && q.s.chosen());
     const side2 = o.side ? safe(o.side(M)) : null;
@@ -639,7 +681,7 @@ SC.last = (X) => {
     const [g, boy] = X.M;
     await tie(X, g, t);
     unload(boy);
-    await $(X.C.walk(boy.a, geo.L, onLeg(geo.L, doorX(bt))));
+    await $(X.C.walk(boy.a, stretchLeg(geo.L, doorX(bt), doorX(bt)), onLeg(geo.L, doorX(bt))));
     await $(X.C.hold([[boy.a, BF.yawn]], 800));
     await into(X, boy, t);
     return true;
@@ -815,6 +857,7 @@ defineSeason({
   id: "maias-pt",
   name: "As Maias",
   since: "0.2.8",
+  version: 2,
   cultures: ["portugal"],
   date: DATE.fixed(5, 1),
   region: "nationwide",
