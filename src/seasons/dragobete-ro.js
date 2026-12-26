@@ -445,7 +445,8 @@ function drawNest(run, box) {
   if (D.under) html += frameHtml(S.perch, 0, P.nx, P.ny + sp.h - 6);
   const together = D.mate === "in" && D.sitter;
   if (together) {
-    html += frameHtml(S.cock, bf, P.pair[0], P.pair[1], { cls: "cock" }) + frameHtml(S.hen, bf, P.pair2[0], P.pair2[1], { cls: "hen", flip: true });
+    // the hen on the left, her mate on the right: he steps in from the rim without passing her
+    html += frameHtml(S.hen, bf, P.pair[0], P.pair[1], { cls: "hen" }) + frameHtml(S.cock, bf, P.pair2[0], P.pair2[1], { cls: "cock", flip: true });
   } else if (D.sitter) html += frameHtml(S.hen, bf, P.sit[0], P.sit[1], { cls: "hen" });
   html += frameHtml(sp, f, P.nx, P.ny, { cls: "nst" });
   if (D.mate === "rim") html += frameHtml(S.cock, bf, P.rim[0], P.rim[1], { cls: "cock", flip: true });
@@ -485,7 +486,15 @@ function mateInNest(d) {
   const box = firstBox(d);
   if (!box || d.data.mate !== "in") return null;
   const P = nestSpots(box);
-  return d.data.sitter ? P.pair : P.sit;
+  return d.data.sitter ? P.pair2 : P.sit;
+}
+// The sitter shifts between the middle of the nest and her place beside her
+// mate (the nest was just redrawn with her in the new one).
+function shift(run, d, from, to) {
+  const box = firstBox(d), hen = box && box.el.querySelector(".hen");
+  if (!hen) return;
+  const P = nestSpots(box);
+  run.fx(hen, [{ transform: `translate(${P[from][0] - P[to][0]}px,0)` }, { transform: "translate(0,0)" }], { duration: 420, easing: "ease-in-out" });
 }
 // The mate takes off from where it is and flies away (if it is there at all).
 async function flyOff(run, d, side) {
@@ -493,7 +502,8 @@ async function flyOff(run, d, side) {
   const at = mateInNest(d);
   d.data.mate = "away";
   DECOR.redraw(d);
-  return flight(run, d, true, null, side, at);
+  if (at && d.data.sitter) shift(run, d, "pair", "sit");
+  return flight(run, d, true, null, at ? 1 : side, at); // from beside her: to the right, not over her
 }
 // The mate steps off the rim into the nest, beside the sitter.
 function settleMate(run, d) {
@@ -504,19 +514,21 @@ function settleMate(run, d) {
   DECOR.redraw(d);
   const box = firstBox(d), cock = box && box.el.querySelector(".cock");
   if (!rim || !cock) return;
+  shift(run, d, "sit", "pair");
   const P = nestSpots(box);
-  run.fx(cock, [{ transform: `translate(${P.rim[0] - P.pair[0]}px,${P.rim[1] - P.pair[1]}px)` }, { transform: "translate(0,0)" }], { duration: 420, easing: "ease-in-out" });
+  run.fx(cock, [{ transform: `translate(${P.rim[0] - P.pair2[0]}px,${P.rim[1] - P.pair2[1]}px)` }, { transform: "translate(0,0)" }], { duration: 420, easing: "ease-in-out" });
 }
 // A twig delivered: the nest grows by one stage.
 async function bringTwig(run, d, side) {
   if (!d || d.dead || d.data.stage >= NEST_DONE) return true;
   const S = sprites();
   if (d.data.mate !== "away" && (!(await flyOff(run, d, side)) || !(await run.sleep(500)))) return false;
-  const box0 = firstBox(d), at = d.data.huddle && box0 ? nestSpots(box0).pair : null; // in the frost: straight in
-  if (!(await flight(run, d, false, S.twig, side, at))) return false;
+  const box0 = firstBox(d), at = d.data.huddle && box0 ? nestSpots(box0).pair2 : null; // in the frost: straight in
+  if (!(await flight(run, d, false, S.twig, at ? 1 : side, at))) return false;
   d.data.stage++;
   d.data.mate = d.data.huddle ? "in" : "rim"; // in the frost they huddle at once
   DECOR.redraw(d);
+  if (d.data.huddle) shift(run, d, "sit", "pair");
   const box = firstBox(d);
   if (box) {
     const P = nestSpots(box);
@@ -545,6 +557,7 @@ function blownTwig(run, box) {
 async function windTwig(run, d, side) {
   const box = firstBox(d);
   if (!box || d.data.stage < 2 || DECOR.state !== "shown") return true;
+  if (mateInNest(d)) side = 1; // he leaves to the right, so the twig blows that way
   d.data.blown = { t0: performance.now(), side };
   blownTwig(run, box);
   d.data.stage--;
@@ -581,15 +594,16 @@ function tend(run, d, w, side, kind) {
 }
 // The sitting bird stands up a moment: the eggs show. Beside its mate both
 // stand up and apart, so that neither covers the other (under a card they
-// move further aside than up: the card's edge is just above them).
+// move further aside: the card's edge is just above them). Only a little up:
+// they stay at the nest.
 async function showEggs(run, d) {
   const box = firstBox(d), hen = box && box.el.querySelector(".hen");
   if (!hen) return run.sleep(500);
   const cock = d.data.mate === "in" ? box.el.querySelector(".cock") : null;
   const stand = (el, x, y) => { const up = `translate(${x}px,${y}px)`; run.fx(el, [{ transform: "translate(0,0)" }, { transform: up, offset: 0.1 }, { transform: up, offset: 0.9 }, { transform: "translate(0,0)" }], { duration: 4400, easing: "ease-in-out" }); };
-  const [x, y] = d.data.under && cock ? [18, -4] : [12, -12];
-  stand(hen, cock ? x : -x, y);
-  if (cock) stand(cock, -x, y);
+  const [x, y] = !cock ? [19, -5] : d.data.under ? [18, -4] : [12, -5];
+  stand(hen, -x, y);
+  if (cock) stand(cock, x, y);
   if (!(await run.sleep(400))) return false;
   d.data.reveal = true;
   const nst = box.el.querySelector(".nst");
@@ -787,11 +801,12 @@ async function dragobete(run, ctx) {
     // with the snowdrops (once a window); then they walk the cards hand in
     // hand while pairs of birds fly over.
     const nest = nestFor(run, p);
-    flowersFor(run, p.flowers, nest ? [nest.data.el] : []);
+    // The meeting first: the snowdrops keep off the card she waits on.
+    const m = st.met ? null : meetingFor(run, nest ? [nest.data.el] : []);
+    flowersFor(run, p.flowers, [nest, m].filter(Boolean).map((d) => d.data.el));
     if (w.flock && (st.seq === 1 || st.seq % 2 === 0)) extras.push(run.sleep(st.seq === 1 ? 3000 : 6000).then((ok) => ok && flock(run, side)));
     if (!st.met) {
       st.met = true;
-      const m = meetingFor(run, nest ? [nest.data.el] : []);
       if (m && !(await meeting(run, m))) return;
       if (!m && (await run.settle(1500))) await couplePass(run, ctx, side);
       if (!(await run.sleep(600)) || !(await tend(run, nest, w, -side, "twig"))) return;

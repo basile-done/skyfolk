@@ -177,6 +177,44 @@ describe("dragobete-ro", () => {
     assert.ok(over <= 4, `the two overlap by ${Math.round(over)} px`);
   }, phone(cfg("after:1", weather, "morning", temperature), { timeout: 90000 }));
 
+  h.test("phone, the day: the girl does not stand on the snowdrops", async (p) => {
+    await until(p, () => !!T.decor("meeting")[0]?.querySelector(".maiden") && T.decor("snowdrops").length >= 1, null, 15000);
+    await until(p, () => !T.decor("meeting")[0].querySelector(".maiden").getAnimations().length, null, 5000);
+    const on = await p.evaluate(() => {
+      const g = __rect(T.decor("meeting")[0].querySelector(".maiden"));
+      return T.decor("snowdrops").map((b) => __rect(b.querySelector(".fl"))).filter((r) => Math.min(r.right, g.right) - Math.max(r.left, g.left) > 1 && Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top) > 1).length;
+    });
+    assert.equal(on, 0, "clusters under her");
+  }, phone(cfg("day", "sunny", "morning", 12), { timeout: 60000 }));
+
+  // Frost: he comes to sit beside her, from the rim (afterwards, with food) or straight from the air (the day, with a twig).
+  for (const [part, how] of [["after:1", "from the rim"], ["day", "with a twig"]]) h.test(`phone, ${part}, frost: the mate settles ${how} on her right, and they never pass through each other`, async (p) => {
+    await until(p, () => T.decor("nest").length === 1, null, 15000);
+    const r = await p.evaluate(() => new Promise((res) => {
+      let least = Infinity, jump = 0, was = null, since = 0;
+      const t0 = performance.now(), tick = () => {
+        const n = T.decor("nest")[0], mid = (e) => { const r = __rect(e); return r.left + r.width / 2; };
+        const cock = n?.querySelector(".cock:not(.fly)"), hen = n?.querySelector(".hen");
+        const d = sfTest.DECOR.list.find((x) => x.id === "nest" && !x.dead);
+        if (hen) { if (was != null) jump = Math.max(jump, Math.abs(mid(hen) - was)); was = mid(hen); }
+        if (cock && hen && d && d.data.mate === "in") { least = Math.min(least, mid(cock) - mid(hen)); since = since || performance.now(); }
+        if ((since && performance.now() - since > 1000) || performance.now() - t0 > 60000) res({ least, jump });
+        else requestAnimationFrame(tick);
+      };
+      tick();
+    }));
+    assert.ok(r.least > 16 && r.least < 60, `he sits ${Math.round(r.least)} px right of her at the least`);
+    assert.ok(r.jump < 6, `she shifts over without a jump (${Math.round(r.jump)} px in one frame)`);
+  }, phone(cfg(part, "sunny", "morning", -8), { timeout: 90000 }));
+
+  for (const [who, temperature] of [["the hen alone", 12], ["both birds", -8]]) h.test(`phone, 26 Feb: ${who} by the eggs, standing at the nest, not over it`, async (p) => {
+    const both = temperature < 0;
+    await p.waitForFunction(([f, both]) => { const n = T.decor("nest")[0]; return !!n && (!both || sfTest.DECOR.list.some((d) => d.id === "nest" && !d.dead && d.data.mate === "in")) && (0, eval)(f)(n.querySelector(".nst")) === 7; }, [FRAME, both], { timeout: 60000, polling: 50 });
+    await new Promise((r) => setTimeout(r, 600));
+    const low = await p.evaluate((both) => { const n = T.decor("nest")[0], top = __rect(n.querySelector(".nst")).top; return [".hen", ...(both ? [".cock"] : [])].map((c) => Math.round(__rect(n.querySelector(c)).bottom - top)); }, both);
+    assert.ok(low.every((v) => v >= 5), `their feet ${low} px below the nest's top`);
+  }, phone(cfg("after:1", "sunny", "morning", temperature), { timeout: 90000 }));
+
   h.test("on its real dates (23 Feb: the second lead-up day)", async (p) => {
     await until(p, () => T.stage(), null, 10000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex, c.daysToDay]; }), [ID, "lead", 1, 1]);
