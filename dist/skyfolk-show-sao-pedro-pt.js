@@ -82,9 +82,11 @@ function figure(Q, o = {}) {
 }
 // Frames: 0-3 walk, 4 jump, then F.
 const POSES = [{ legs: [-1, 1] }, {}, { legs: [1, -1] }, {}, { legs: "tuck" }, { arm: "out" }, {}, { arm: "up" }, { arm: "fwd" }, { low: 2, arm: "low" }];
-const F = { jump: 4, out: 5, stand: 6, up: 7, fwd: 8, bend: 9 };
-function sheet(Q, more = {}) {
-  const r = POSES.map((o, i) => figure(Q, { ...o, ...more, ...(more.walk && i < F.jump + 3 && i !== F.out ? { arm: more.walk } : {}) }));
+// carry: two more steps of the neighbour's, the arm held forward, so that what she carries stays at her hand as she walks.
+const CARRY_POSES = [{ legs: [-1, 1], arm: "fwd" }, { arm: "fwd" }];
+const F = { jump: 4, out: 5, stand: 6, up: 7, fwd: 8, bend: 9, carry: 10 };
+function sheet(Q, more = {}, poses = POSES) {
+  const r = poses.map((o, i) => figure(Q, { ...o, ...more, ...(more.walk && i < F.jump + 3 && i !== F.out ? { arm: more.walk } : {}) }));
   return { frames: r.map((f) => f.rows), hand: r.map((f) => f.hand) };
 }
 const BODIES = {
@@ -92,7 +94,7 @@ const BODIES = {
   rapaz: sheet(QA, { walk: "up" }),
   adepta: sheet(QA, { skirt: 1, bun: 1, scarf: 1 }),
   adepto: sheet(QA, { scarf: 1 }),
-  vizinha: sheet(QA, { skirt: 1, bun: 1 }),
+  vizinha: sheet(QA, { skirt: 1, bun: 1 }, [...POSES, ...CARRY_POSES]),
   miudo: sheet(QK),
 };
 const person = (N, P, J, L, Z = PAL.k) => ({ ...SP_PAL, N, P, J, L, Z });
@@ -105,10 +107,14 @@ const PALS = {
   miudo: person(PAL.a, PAL.y, PAL.u, PAL.s),
 };
 
-// The arch: a plain half-hoop with five steady lights.
+// The arch: a plain half-hoop with five steady lights and, in column GRIP, a
+// thin grip down to the raised hand: the last row is the fist round it.
+const GRIP = 13;
 const LIGHTS = [[1, 7], [4, 3], [9, 1], [15, 3], [18, 7]];
 function arch() {
-  const g = grid(20, 10), [P, H] = pen(g);
+  const g = grid(20, 11), [P, H, V] = pen(g);
+  V(GRIP, 3, 9, "M");
+  P(GRIP, 10, "s");
   for (let i = 0; i <= 60; i++) {
     const a = (Math.PI * i) / 60;
     P(Math.round(9.5 - 9.5 * Math.cos(a)), Math.round(9 - 8 * Math.sin(a)), "M");
@@ -343,19 +349,32 @@ function member(X, kind, o = {}) {
   });
   return { a, kind, held: null };
 }
-// What a figure holds, at its hand in the standing or reaching frame f.
+// What a figure holds, at its hand in the frame f (standing, reaching, bent
+// or the jump's). Held forward by the neighbour, it stays there as she walks.
+// The broom is gripped lower on its handle bent over, its bristles on the ground.
 function give(m, S, what, f = F.fwd) {
   put(m);
-  const sp = S[what], [hx, hy] = BODIES[m.kind].hand[f], grip = what === "vassoura" ? [8, 8] : what === "sardinha" ? [6, 6] : [sp.w / 2, 4];
+  const sp = S[what], [hx, hy] = BODIES[m.kind].hand[f], grip = what === "vassoura" ? (f === F.bend ? [7, 15] : [8, 8]) : what === "sardinha" ? [6, 6] : [sp.w / 2, 4];
   m.a.el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, 0, hx * 2 + 3 - grip[0], hy * 2 + 3 - grip[1], { attrs: `data-look="${what}"` }));
   m.held = m.a.el.fl.lastElementChild;
+  if (m.kind === "vizinha" && f === F.fwd) m.a.carry = F.carry;
 }
-const put = (m) => { if (m.held) { m.held.remove(); m.held = null; } };
-// The young man's arch, over his head from the raised hand.
+const put = (m) => { if (m.held) { m.held.remove(); m.held = null; m.a.carry = null; } };
+// Put down: the held picture fades out in ms, while the one set down fades in.
+function layDown(X, m, ms) {
+  const el = m.held;
+  if (!el) return;
+  m.held = m.a.carry = null;
+  const gone = () => el.remove();
+  X.run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.then(gone, gone);
+}
+// The young man's arch, held by its grip in the raised hand.
 function arch1(X, m) {
-  m.a.el.fl.insertAdjacentHTML("beforeend", `<div data-look="arco" style="position:absolute;left:-4px;top:-20px">${X.P.arcGlow ? LIGHTS.map(([x, y]) => steadyGlowHtml(12, x * 2 + 4, y * 2 + 4)).join("") : ""}${frameHtml(X.S.arco, 0, 0, 0)}</div>`);
+  const [hx] = BODIES[m.kind].hand[F.stand], x = hx * 2 + 3 - (GRIP * 2 + 3);
+  m.a.el.fl.insertAdjacentHTML("beforeend", `<div data-look="arco" style="position:absolute;left:${x}px;top:-20px">${X.P.arcGlow ? LIGHTS.map(([x, y]) => steadyGlowHtml(12, x * 2 + 4, y * 2 + 4)).join("") : ""}${frameHtml(X.S.arco, 0, 0, 0)}</div>`);
   m.a.el.dataset.sfReach = "22";
-  if (X.P.wind >= 2 && !X.P.wet) sway(m.a.el.fl.lastElementChild, 2, { k: 0.3, origin: "50% 100%" });
+  // it sways about the hand
+  if (X.P.wind >= 2 && !X.P.wet) sway(m.a.el.fl.lastElementChild, 2, { k: 0.3, origin: `${GRIP * 2 + 3}px 22px` });
 }
 const pose = (X, m, f, d = m.a.d) => X.C.pose(m.a, f, d);
 const wait = (X, ms) => $(X.C.wait(ms));
@@ -370,7 +389,7 @@ async function walkTo(X, m, L, x, f = F.stand) {
   pose(X, m, f);
   return true;
 }
-const goOff = (X, m, d) => { put(m); return X.C.exit(m.a, d); };
+const goOff = (X, m, d) => X.C.exit(m.a, d);
 
 // The route of the street: the cards without the fire; without the table
 // while two or more others are left, and without the stand (far down the
@@ -411,6 +430,12 @@ async function atTable(X, guests) {
     const from = T.d > 0 ? Math.max(T.guest, Math.min(far, T.guest + 110)) : Math.min(T.guest, Math.max(far, T.guest - 110));
     await dropIn(X, g, L, from, -T.d);
     await walkTo(X, g, L, T.guest);
+    // she turns to the grill, takes a sardine there and turns back
+    pose(X, server, F.bend, -T.d);
+    await wait(X, 250);
+    give(server, X.S, "sardinha", F.bend);
+    X.run.fx(server.held, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-in", fill: "backwards" });
+    await wait(X, 600);
     give(server, X.S, "sardinha");
     pose(X, server, F.fwd, T.d);
     pose(X, g, F.fwd, -T.d);
@@ -520,13 +545,16 @@ const SCENES = {
     if (!c) return false;
     const L = cardLeg(c, 1, 16), m = member(X, "vizinha"), d = b.x + b.w / 2 > c.left + c.width / 2 ? 1 : -1;
     const near = d > 0 ? b.x - 22 : b.x + b.w + 22;
+    const coil = !X.D.st.coil;
+    if (coil) give(m, X.S, "rolo", F.jump);
     await dropIn(X, m, L, near - d * 70, d, F.fwd);
-    if (!X.D.st.coil) give(m, X.S, "rolo");
+    if (coil) give(m, X.S, "rolo");
     await walkTo(X, m, L, near, F.fwd);
     await wait(X, 600);
     pose(X, m, F.bend, d);
+    if (coil) give(m, X.S, "rolo", F.bend);
     await wait(X, 900);
-    put(m);
+    layDown(X, m, 900);
     diaryMark(X.D, "coil");
     fadeFrame(X.run, X.st.d.coil, 1, 900);
     pose(X, m, F.stand, d);
@@ -565,14 +593,16 @@ const SCENES = {
     // the first time she carries the grill out and the table is set (a
     // cross-fade); later she comes back to look at the cold grill
     const L = cardLeg(c, 1, 16), T = tableSpots(b), m = member(X, "vizinha"), kid = X.P.child ? member(X, "miudo") : null, far = T.guest + T.d * 90, first = !X.D.st.set;
+    if (first) give(m, X.S, "grelha", F.jump);
     await dropIn(X, m, L, far, -T.d, first ? F.fwd : F.stand);
     if (first) give(m, X.S, "grelha");
     await walkTo(X, m, L, T.server, first ? F.fwd : F.stand);
     pose(X, m, F.bend, -T.d);
+    if (first) give(m, X.S, "grelha", F.bend);
     await wait(X, 900);
     if (first) {
       diaryMark(X.D, "set");
-      put(m);
+      layDown(X, m, 2000);
       await $(fadeData(X.run, X.st.d.mesa, { set: true, grill: 0 }));
     } else await wait(X, 600);
     pose(X, m, F.stand, T.d);
@@ -612,23 +642,28 @@ const SCENES = {
     const m = member(X, "vizinha", { speed: 40 }), L = cardLeg(c, 1, 16), box = ash && firstBox(X.st.d.fogo);
     // beside the ash, never on it; else a stretch of the card
     const stop = box ? box.x + box.w / 2 - 36 : Math.min(L.x1, L.x0 + SWEEP);
+    give(m, X.S, "vassoura", F.jump);
     await dropIn(X, m, L, L.x0, 1);
     give(m, X.S, "vassoura");
     while (m.a.x < stop - 4) {
       await walkTo(X, m, L, Math.min(stop, m.a.x + 56), F.fwd);
       pose(X, m, F.bend, 1);
+      give(m, X.S, "vassoura", F.bend);
       await wait(X, 450);
+      give(m, X.S, "vassoura");
       pose(X, m, F.fwd, 1);
       await wait(X, 300);
     }
     if (box) {
       pose(X, m, F.bend, 1);
+      give(m, X.S, "vassoura", F.bend);
       await wait(X, 900);
       diaryMark(X.D, "swept");
       drop1(X.st, "fogo");
       await wait(X, 1200);
     } else diaryMark(X.D, "brushed", n + 1);
-    put(m);
+    // off with the broom
+    give(m, X.S, "vassoura", F.jump);
     return X.C.exit(m.a, 1);
   },
   async tarde(X) {
@@ -696,6 +731,7 @@ defineSeason({
   id: "sao-pedro-pt",
   name: "São Pedro",
   since: "0.3.4",
+  version: 2,
   aka: ["Noitada de São Pedro", "Festas de São Pedro"],
   cultures: ["portugal"],
   date: DATE.fixed(6, 28, 6, 29),

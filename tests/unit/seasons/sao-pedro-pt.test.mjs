@@ -90,6 +90,12 @@ describe("the sprites", () => {
     assert.ok(I.SWEEP / 40 + (I.SWEEP / 56) * 0.75 < 18);
   });
   test("every dancer body has every frame it is posed with", () => {
-    for (const [k, b] of Object.entries(I.BODIES)) assert.equal(b.frames.length, 10, k);
+    for (const [k, b] of Object.entries(I.BODIES)) assert.equal(b.frames.length, k === "vizinha" ? 12 : 10, k);
+  });
+  test("the lit arch has a grip from the hoop down to the raised hand", () => {
+    const rows = I.ART.arco.frames[0], [hx] = I.BODIES.rapaz.hand[I.F.stand], col = hx + 2;
+    assert.equal(rows.at(-1)[col], "s", "the fist on the last row, at the hand");
+    const top = rows.findIndex((r) => r[col] !== ".");
+    assert.ok(rows.slice(top).every((r) => r[col] !== "."), "unbroken from the hoop to the hand");
   });
 });
