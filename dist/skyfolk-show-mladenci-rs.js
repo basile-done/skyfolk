@@ -545,7 +545,7 @@ function take(run, el, name, up = 0) {
   run.fx(it, [{ opacity: 0 }, { opacity: 1 }], { duration: IN_HAND });
   return it;
 }
-async function putDown(run, C, it) {
+async function setDown(run, C, it) {
   run.fx(it, [{ opacity: 1 }, { opacity: 0 }], { duration: IN_HAND, fill: "forwards" });
   const on = await C.wait(IN_HAND);
   it.remove();
@@ -642,7 +642,7 @@ const rounds = (run, ctx, p) => scene(run, ctx, p, [["wife"]], async (C, X, _, i
     setHome(run, { table: `dough${r}` });
     await $(C.wait(520));
   }
-  await $(putDown(run, C, gl));
+  await $(setDown(run, C, gl));
   C.pose(w, 6, 1);
   await $(C.wait(2950));
   // the tray lifted, over to the cooker, the oven open, in, shut
@@ -723,7 +723,7 @@ const honey = (run, ctx, p) => scene(run, ctx, p, [["wife", "bun"], ["boy", "bun
     glint(run, ...onTray(X, ROWS - r, 0.2 + 0.15 * r));
     await $(C.wait(340));
   }
-  await $(putDown(run, C, br));
+  await $(setDown(run, C, br));
   C.pose(w, 6, 1);
   [[0, 0.2], [2, 0.75], [4, 0.45]].forEach(([r, k], i) => glint(run, ...onTray(X, r, k), i * 350));
   await $(C.wait(1250));
