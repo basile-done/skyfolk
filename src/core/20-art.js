@@ -168,6 +168,15 @@ const UMBRELLA = [
   "......uuuuu......", "....uuvvvvvuu....", "..uuvvvvvvvvvuu..", ".uvvvvvvvvvvvvvu.", "uuuuuuuuuuuuuuuuu",
   "u.u.u.u.k.u.u.u.u", ...Array(11).fill("........k........"),
 ];
+// The same umbrella folding shut on its shaft: half open, drawn in, furled
+// (LOOKS.inside, as its holder steps indoors; backwards as they go out). A
+// show with an umbrella in its own colours gives its sprite a `fold` of these
+// frames in the same colours.
+const UMBRELLA_FOLD = [
+  [".......uuu.......", ".....uuvvvuu.....", "....uvvvvvvvu....", "...uvvvvvvvvvu...", "...uvvvvvvvvvu...", "...uvvvvvvvvvu...", "...uu.u.k.u.uu...", ...Array(10).fill("........k........")],
+  ["........u........", ".......uvu.......", "......uvvvu......", "......uvvvu......", ".....uvvvvvu.....", ".....uvvvvvu.....", ".....uvvvvvu.....", ".....uvuvuvu.....", ".....u..k..u.....", ...Array(8).fill("........k........")],
+  ["........k........", "........u........", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uvu.......", ".......uuu.......", ...Array(7).fill("........k........")],
+];
 
 // Paint frames side by side into one image (once, on first use). ring adds
 // the 1-pixel transparent border and dark outline. pal: the palette.
@@ -220,6 +229,7 @@ const FIREFLY_LAMP = [
 ];
 const SHARED_ART = {
   umbrella: { frames: [UMBRELLA] },
+  umbrellaFold: { frames: UMBRELLA_FOLD },
   firefly: { frames: [FIREFLY], pal: FIREFLY_PAL }, // 14 × 8 px
   fireflyLamp: { frames: [FIREFLY_LAMP], ring: false, pal: FIREFLY_PAL },
 };

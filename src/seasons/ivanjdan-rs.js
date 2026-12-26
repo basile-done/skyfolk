@@ -399,7 +399,7 @@ async function comeTo(C, a, L, s, x, face) {
   C.pose(a, 0, face);
 }
 // Under the eaves the umbrella is down (it would hide the wreath); up again on the way.
-const eaves = (els, on = true) => els.forEach((a) => a.el.querySelectorAll('[data-look="umbrella"]').forEach((u) => { u.style.visibility = on ? "hidden" : ""; }));
+const eaves = (els, on = true) => els.forEach((a) => LOOKS.stow(a.el, "umbrella", on));
 // Two at the door, `left` and `right` of each other ([actor, x, facing]):
 // whoever goes further comes first and leaves first, so nobody hides another.
 const inOrder = (s, left, right) => (s > 0 ? [right, left] : [left, right]);
@@ -660,6 +660,7 @@ defineSeason({
   id: "ivanjdan-rs",
   name: "Ivanjdan",
   since: "0.3.4", // the release this show first ships in (dev/SEASONS.md, "since")
+  version: 2,
   aka: ["Ивањдан"],
   cultures: ["serbia"],
   date: DATE.fixed(7, 7),

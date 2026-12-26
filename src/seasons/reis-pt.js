@@ -573,7 +573,7 @@ const doorStopAt = (X, s, act, off = 40) => {
 };
 const giveOff = (X) => 34 + X.P.gap;
 // The umbrellas are not drawn while the band stands at the table.
-const umbrellas = (X, on) => X.M.forEach((m) => m.a.el.querySelectorAll('[data-look="umbrella"]').forEach((e) => { e.style.visibility = on ? "" : "hidden"; }));
+const umbrellas = (X, on) => X.M.forEach((m) => LOOKS.stow(m.a.el, "umbrella", !on));
 const tableStopAt = (X, act) => {
   const g = legOnCard(X.legs, X.st.mesaEl), b = firstBox(X.st.mesa);
   return g < 0 || !b ? null : { ...lineOf(X, g, b.x + b.w / 2, 30), action: () => safe(async () => {
@@ -833,6 +833,7 @@ defineSeason({
   id: "reis-pt",
   name: "Dia de Reis",
   since: "0.2.8",
+  version: 2,
   cultures: ["portugal"],
   date: DATE.fixed(1, 6),
   region: "nationwide",

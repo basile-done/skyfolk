@@ -1454,6 +1454,15 @@ describe("LOOKS indoors (docs/DECISIONS.md, \"Indoors\"): a scene at things indo
     assert.equal("sfIndoor" in el.dataset, false);
     K.LOOKS.inside(null);
   });
+  test("the folding umbrella: three frames on the open one's grid, narrower each time, the shaft down to the hand in all", () => {
+    const wide = (f) => Math.max(...f.map((r) => r.replace(/^\.+|\.+$/g, "").length)), all = [T.SHARED_ART.umbrella.frames[0], ...T.SHARED_ART.umbrellaFold.frames];
+    assert.equal(all.length, 4);
+    for (const f of all) {
+      assert.deepEqual([f.length, ...new Set(f.map((r) => r.length))], [17, 17]);
+      assert.ok(f.slice(10).every((r) => r === "........k........"), "the shaft in the hand never moves");
+    }
+    for (let i = 1; i < 4; i++) assert.ok(wide(all[i]) < wide(all[i - 1]), `frame ${i} narrower`);
+  });
   test("LOOKS.within: each stepped in for the beat and out after it (also when it throws, not after a halt); its result passed on", async () => {
     const a = figure("umbrella"), b = figure("snow");
     let during = null;

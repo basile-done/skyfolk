@@ -779,7 +779,8 @@ const sprites = lazyArt(ART);                       // sprites().hero → { url,
   has the same size; frames sit side by side in one image.
 - For `cardPass`, a character's frames are: a walk cycle (frames 0…3), a jump
   frame (4) and a slip frame (5); other layouts with `frames: { walk, jump, slip }`.
-- `UMBRELLA` (17 × 17, shaft in column 8) is shared: `LOOKS.dress` puts it in
+- `UMBRELLA` (17 × 17, shaft in column 8) is shared (it folds with `UMBRELLA_FOLD`; an umbrella
+  of a show's own fades instead, unless its sprite carries folding frames as `fold`): `LOOKS.dress` puts it in
   any character's hand.
 - Shared pictures of things (rows; colours from your palette, so name them
   in it): `basilPot(more)` the June saints' basil pot, 9 × 14, three frames

@@ -332,7 +332,7 @@ const walkIn = (X, a, back) => (X.legs
   : (X.C.place(a, X.d > 0 ? -40 : innerWidth + 40, X.y, X.d), X.C.walk(a, null, spot(X, back)).then((ok) => { if (ok) X.C.pose(a, GF.stand); return ok; })));
 // Each after the one before, so nobody drops onto another.
 const walkInAll = (X, list) => $(Promise.all(list.map(([a, back], i) => X.C.wait(i * 800).then((ok) => ok && walkIn(X, a, back)))));
-const umbrellaShown = (a, on) => { const u = a.el.querySelector('[data-look="umbrella"]'); if (u) u.style.visibility = on ? "" : "hidden"; };
+const umbrellaShown = (a, on) => LOOKS.stow(a.el, "umbrella", !on);
 // In a hug picture the half facing d is drawn 8 px behind its centre and the
 // other half 6 px ahead, 14 px apart: the one who comes to embrace walks up
 // to HUG_GAP px further from the house than the one met.
@@ -598,6 +598,7 @@ defineSeason({
   id: "eid-al-fitr-us",
   name: "Eid al-Fitr",
   since: "0.3.4",
+  version: 2,
   cultures: ["usa"],
   date: DATE.islamic(10, 1),
   region: "Muslim communities nationwide",

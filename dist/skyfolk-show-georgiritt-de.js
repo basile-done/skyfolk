@@ -704,7 +704,7 @@ async function plaitScene(X) {
   return castPass(run, { side: 1, legs: [L], stand: FR.stand }, async (C) => {
     const who = ["woman", "man"].map((kind) => C.actor(S[kind], "groom", { dress: (el) => dressPerson(X, el, kind) }));
     const each = (f) => Promise.all(who.map((a, i) => f(a, b.x + STAND_AT[i], i)));
-    const umbrellas = (up) => who.forEach((a) => a.el.querySelectorAll('[data-look="umbrella"]').forEach((u) => { u.style.visibility = up ? "" : "hidden"; }));
+    const umbrellas = (up) => who.forEach((a) => LOOKS.stow(a.el, "umbrella", !up));
     const breathe = () => { if (P.breath) STAND_AT.forEach((x) => breath(run, b.x + x + MUZZLE.stand[0], b.y + MUZZLE.stand[1], { dx: 2 })); };
     // one more step of the decoration
     const touch = () => {
@@ -811,6 +811,7 @@ defineSeason({
   name: "Georgiritt",
   aka: ["Traunsteiner Georgiritt"],
   since: "0.3.4",
+  version: 2,
   cultures: ["germany"],
   region: ["Bavaria"],
   date: DATE.westernEaster(1), // Easter Monday
