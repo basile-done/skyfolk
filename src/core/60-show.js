@@ -49,7 +49,7 @@ class ShowRun {
     const img = document.createElement("img");
     img.alt = "";
     img.dataset.look = look || "";
-    img.sfWorn = { run: this, sp, x, y }; // LOOKS.inside puts it away and takes it out where that can be seen
+    img.sfWorn = { run: this, sp, x }; // LOOKS.inside puts it away and takes it out where that can be seen
     img.src = sp.url;
     img.width = sp.w * sp.n;
     img.height = sp.h;

@@ -32,15 +32,23 @@ describe("stepping indoors is seen", { concurrency: 2 }, () => {
       LOOKS.inside(a); // told twice: nothing starts again
       out.twice = a.fl.querySelectorAll("div").length;
       go();
-      await T.until(() => !box(), 3000);
+      await T.until(() => !box() && !s.sfFade, 3000);
       out.gone = [vis(w), vis(s), !box()];
       LOOKS.inside(a, false);
       out.open = [20, 300, 440, 600].map(at);
       go();
-      await T.until(() => !box(), 3000);
+      await T.until(() => !box() && !s.sfFade, 3000);
       out.up = [vis(w), op(w), vis(s), op(s), "sfIndoor" in a.dataset];
-      LOOKS.inside(a); LOOKS.inside(a, false); // out again before it is shut: one picture of it at a time
-      out.quick = a.fl.querySelectorAll('[data-look="umbrella"] ~ div').length;
+      // out again before it is shut: it turns round where it is, half shut, and opens from there
+      const sw = (t) => [box(), img(), s].forEach((e) => e.getAnimations().forEach((x) => { x.pause(); x.currentTime = t; }));
+      const now = () => [Math.abs(Math.round(new DOMMatrix(getComputedStyle(img()).transform).e / fold.w)), +op(s).toFixed(1)];
+      LOOKS.inside(a);
+      sw(150);
+      out.turn = [now()];
+      LOOKS.inside(a, false);
+      out.turn.push(now(), a.fl.querySelectorAll('[data-look="umbrella"] ~ div').length, op(w));
+      await T.until(() => !box() && !s.sfFade, 3000);
+      out.turned = [vis(w), op(w), vis(s), op(s)];
       const b = actor("hidden"), v = run.wear(b, u, 4, -10, "umbrella");
       b.style.opacity = "0";
       LOOKS.inside(b);
@@ -53,6 +61,20 @@ describe("stepping indoors is seen", { concurrency: 2 }, () => {
       const c = actor("own"), own = { ...u, fold: { ...fold, url: u.url } }, x = run.wear(c, own, 4, -10, "umbrella");
       LOOKS.inside(c);
       out.own = x.nextElementSibling.querySelector("img").src === u.url;
+      // an umbrella of a show's own without the frames fades; one the show has faded out stays out
+      const plain = (a) => { const e = run.wear(a, { ...u }, 4, -10, "umbrella"); return e; };
+      const seen = (e) => [e.style.visibility, !!e.sfFold, !!e.sfFade];
+      const f = actor("plain"), g = actor("faded"), fu = plain(f), gu = run.wear(g, u, 4, -10, "umbrella");
+      gu.style.opacity = "0";
+      LOOKS.stow(f, "umbrella"); LOOKS.stow(g, "umbrella");
+      out.plain = [seen(fu), seen(gu)];
+      const m = actor("moved"), mu = run.wear(m, u, 4, -10, "umbrella");
+      m.fl.style.transform = "scaleX(-1)";
+      mu.style.top = "-4px";
+      const left = mu.getBoundingClientRect().left;
+      LOOKS.stow(m, "umbrella");
+      out.moved = [mu.nextElementSibling.style.top, Math.abs(mu.nextElementSibling.getBoundingClientRect().left - left) < 1];
+      m.remove(); // gone in the middle of it: nothing left behind, no error
       return out;
     });
     assert.deepEqual(r.state, ["hidden", "hidden", true], "the state changes at once");
@@ -67,7 +89,10 @@ describe("stepping indoors is seen", { concurrency: 2 }, () => {
     assert.deepEqual(r.open.map((x) => x.f), [2, 2, 1, 0], "the other way round");
     assert.ok(r.open[0].o < 0.4 && r.open.every((x) => x.w === 0), "out of the hand first, open last");
     assert.deepEqual(r.up, ["visible", 1, "visible", 1, false]);
-    assert.equal(r.quick, 1);
+    assert.deepEqual(r.turn, [[1, 0.5], [1, 0.5], 1, 0], "turned round in the middle: no jump, one picture of it, the open one still unseen");
+    assert.deepEqual(r.turned, ["visible", 1, "visible", 1]);
+    assert.deepEqual(r.plain, [["hidden", false, true], ["hidden", false, false]], "without folding frames: a fade; faded out by the show: nothing");
+    assert.deepEqual(r.moved, ["-4px", true], "where it is now, and mirrored with the body");
     assert.deepEqual(r.unseen, ["hidden", 0, true]);
     assert.deepEqual(r.eaves, ["hidden", true, "visible", false], "stow: the umbrella alone, folding");
     assert.equal(r.own, true);

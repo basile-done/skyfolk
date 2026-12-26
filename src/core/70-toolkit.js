@@ -83,22 +83,28 @@ function sweat(run, x, y, o = {}) {
 const UMB_FOLD_MS = 640, UMB_STEP = 0.22; // ms from open to put away; each frame's share of it
 // The umbrella w goes (on) or comes back: a picture of it folding, or opening,
 // at its place in the hand; w itself is seen again only once it is open.
+// Told the other way before it is done, it turns round where it is.
 function umbrellaFolds(w, on) {
-  const { run, sp, x, y } = w.sfWorn, fold = sp.fold || sharedArt().umbrellaFold;
-  if (w.sfFold) w.sfFold.remove();
-  const box = (w.sfFold = frameEl(fold, 0, x, y)), direction = on ? "normal" : "reverse", o = { duration: UMB_FOLD_MS, direction, fill: "both" };
+  if (w.sfFold) return w.sfFold.forEach((a) => a.reverse());
+  const { run, sp } = w.sfWorn, fold = sp.fold || sharedArt().umbrellaFold;
+  const box = frameEl(fold, 0, parseFloat(w.style.left), parseFloat(w.style.top)), o = { duration: UMB_FOLD_MS, direction: on ? "normal" : "reverse", fill: "both" };
+  box.style.translate = w.style.translate;
   w.after(box);
   const at = (f, offset) => ({ transform: `translateX(${-f * fold.w}px)`, offset, easing: "step-end" });
-  run.fx(box.querySelector("img"), [at(0, 0), at(1, UMB_STEP), at(2, 2 * UMB_STEP), at(2, 1)], o);
-  const down = [{ opacity: 1, transform: "translateY(0)", offset: 0 }, { opacity: 1, transform: "translateY(0)", offset: 3 * UMB_STEP }, { opacity: 0, transform: "translateY(8px)", offset: 1 }];
-  if (!on) run.fx(w, [{ opacity: 0 }, { opacity: 0 }], { duration: UMB_FOLD_MS });
-  const done = () => { box.remove(); if (w.sfFold === box) w.sfFold = null; };
-  run.fx(box, down, o).finished.then(done, done);
+  const put = (opacity, y, offset) => ({ opacity, transform: `translateY(${y}px)`, offset });
+  const veil = run.fx(w, [{ opacity: 0 }, { opacity: 0 }], { duration: UMB_FOLD_MS, fill: "both" });
+  const turn = run.fx(box.querySelector("img"), [at(0, 0), at(1, UMB_STEP), at(2, 2 * UMB_STEP), at(2, 1)], o);
+  const away = run.fx(box, [put(1, 0, 0), put(1, 0, 3 * UMB_STEP), put(0, 8, 1)], o);
+  w.sfFold = [turn, away];
+  const done = () => { box.remove(); veil.cancel(); w.sfFold = null; };
+  away.finished.then(done, done);
 }
-// Snow on the head and shades: a short fade.
+// Snow on the head, shades, an umbrella without folding frames: a short fade.
 function wearFades(w, on) {
-  const seen = (opacity) => ({ opacity, visibility: "visible" });
-  w.sfWorn.run.fx(w, on ? [seen(1), seen(0)] : [seen(0), seen(1)], { duration: 300 });
+  if (w.sfFade) return w.sfFade.reverse();
+  const seen = (opacity) => ({ opacity, visibility: "visible" }), done = () => { w.sfFade = null; };
+  w.sfFade = w.sfWorn.run.fx(w, on ? [seen(1), seen(0)] : [seen(0), seen(1)], { duration: 300 });
+  w.sfFade.finished.then(done, done);
 }
 const LOOKS = {
   of(ctx, o = {}) {
@@ -154,7 +160,8 @@ const LOOKS = {
     for (const w of el.querySelectorAll(`[data-look="${k}"]`)) {
       if (w.style.visibility === v) continue;
       w.style.visibility = v;
-      if (w.sfWorn && shown(el)) (k === "umbrella" ? umbrellaFolds : wearFades)(w, on);
+      const own = w.sfWorn; // put on by run.wear, and seen (a show may have faded it out itself)
+      if (own && shown(el) && (w.sfFold || w.sfFade || shown(w))) (k === "umbrella" && own.x != null && (own.sp.fold || own.sp === sharedArt().umbrella) ? umbrellaFolds : wearFades)(w, on);
     }
   },
   // beat() played with els stepped in (each inside, and out again after it;
