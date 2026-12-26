@@ -10,7 +10,7 @@
 // suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -54,6 +54,47 @@ const watch = async (p, ms, done) => {
 // The things of the group as they stand on the screen: { door, side, table, end }, each [l, t, r, b].
 const things = (p) => p.evaluate(() => Object.fromEntries(["door", "side", "table", "end"].map((k) => { const e = document.querySelector(`[data-sf-decor="home"] [data-${k}]`), r = e && e.getBoundingClientRect(); return [k, r && [r.left, r.top, r.right, r.bottom].map(Math.round)]; })));
 const stands = (p) => until(p, () => { const b = T.decor("home")[0]; return b && !b.getAnimations().length && b.querySelector("[data-table]"); }, null, 20000);
+// Every painted frame until `done` (code over out) or ms pass: what is only
+// half there. out: { table: [[state, opacity]], side: the cooker's or shelf's
+// best opacity, hand: [[element's number, thing, its own opacity]] }.
+const frames = (p, ms, done) => p.evaluate(async ([ms, done, HELD]) => {
+  const out = [], ids = new Map(), t0 = performance.now();
+  const seen = (e) => { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
+  const until = new Function("out", `return ${done};`);
+  while (performance.now() - t0 < ms) {
+    await new Promise((r) => requestAnimationFrame(r));
+    const home = (q) => [...document.querySelectorAll(`[data-sf-decor="home"] ${q}`)];
+    out.push({
+      table: home("[data-table]").map((e) => [e.dataset.table, seen(e)]),
+      side: Math.max(0, ...home("[data-side]").map(seen)),
+      hand: [...document.querySelectorAll('#skyfolk-show [data-sf-actor] [data-look="held"]')].map((e) => {
+        if (!ids.has(e)) ids.set(e, ids.size);
+        const i = e.querySelector("img"), k = Math.round(-new DOMMatrix(getComputedStyle(i).transform).m41 / parseFloat(e.style.width));
+        return [ids.get(e), HELD[k], +getComputedStyle(e).opacity];
+      }),
+    });
+    if (until(out)) break;
+  }
+  return out;
+}, [ms, done, HELD]);
+const phone = { query: { demo: "home" }, viewport: PHONE };
+// The table and the cooker are whole in every frame, while the table changes.
+const solid = (out, changes) => {
+  const on = out.filter((f) => f.table.length);
+  for (const [a, b] of changes) assert.ok(on.some((f) => f.table.length === 2 && [a, b].every((k) => f.table.some(([n]) => n === k))), `the change from ${a} to ${b} is sampled`);
+  const thin = on.filter((f) => Math.max(...f.table.map(([, o]) => o)) < 0.99 || f.side < 0.99);
+  assert.deepEqual(thin.slice(0, 3), [], `never see-through (${thin.length} frames)`);
+};
+// Each thing of this name that was in a hand: its opacity frame by frame.
+const inHand = (out, name) => {
+  const by = new Map();
+  for (const f of out) for (const [id, n, o] of f.hand) if (n === name) by.set(id, [...(by.get(id) || []), o]);
+  return [...by.values()];
+};
+const half = (o) => o > 0.02 && o < 0.98;
+const comes = (ops) => ops.slice(0, ops.findIndex((o) => o >= 0.99)).some(half);
+const goes = (ops) => ops.slice(ops.findLastIndex((o) => o >= 0.99) + 1).some(half);
+
 // Nothing on the table, the whole group on the screen, and the table is what is
 // seen there: at forty points of its top the topmost thing is the table itself,
 // not a card or another decoration (the shows let every tap through, so the
@@ -158,6 +199,11 @@ describe("mladenci-rs", () => {
     assert.ok(w.of("child").every((a) => a.frame !== 14));
   }, opts({ condition: "windy", phase: "morning" }));
 
+  // A guest and the wife, both in view, are never in one another.
+  const apart = (w) => {
+    const near = w.log.flatMap((e) => e.folk.filter((g) => g.who === "guest").flatMap((g) => e.folk.filter((a) => a.who === "wife" && Math.abs(a.x - g.x) < 20).map((a) => [g.x, a.x])));
+    assert.deepEqual(near.slice(0, 3), [], "a guest on top of the wife");
+  };
   // The afternoon, on every kind of layout: the presents seen all the way; on
   // a wide card the second guest waits clear of the first.
   const afternoon = (wide = false) => async (p) => {
@@ -176,6 +222,7 @@ describe("mladenci-rs", () => {
       const wait = w.log.map((e) => ({ f: e.home && e.home.mask, g: e.folk.filter((a) => a.who === "guest" && a.held && a.frame === 8) })).filter((e) => e.f === 1 && e.g.length === 2);
       assert.ok(wait.length && wait.every((e) => Math.abs(e.g[0].x - e.g[1].x) >= 40), "the second waits clear of the first");
     }
+    apart(w);
     for (const a of w.of("guest")) assert.ok(a.x <= (t.door[0] + t.door[2]) / 2 + 8, `no guest goes past the doorway: ${a.x} ${JSON.stringify(t)}`);
     for (const a of w.all) if (a.who !== "guest" || a.frame === 8) assert.ok(Math.abs(a.y - t.table[3]) <= 6, `feet level with the table's: ${JSON.stringify([a, t])}`);
   };
@@ -192,6 +239,38 @@ describe("mladenci-rs", () => {
     assert.ok(then && then.id === second[0].id && then.umbrella, "still up while the first present is set down");
     assert.equal(second[second.length - 1].umbrella, false, "down as he is served");
   }, opts({ condition: "rainy", phase: "afternoon" }));
+
+  h.test("the night: the kitchen stays whole as the dough rises and as the scene starts again; the cloth fades into her hands", async (p) => {
+    await stands(p);
+    const out = await frames(p, 60000, 'out.some((f) => f.table.some(([n]) => n === "risen")) && out.at(-1).table.length === 1 && out.at(-1).table[0][0] === "bowl"');
+    solid(out, [["covered", "risen"], ["risen", "bowl"]]);
+    const [cloth] = inHand(out, "cloth");
+    assert.ok(cloth && comes(cloth), `the cloth fades in: ${cloth && cloth.slice(0, 5)}`);
+  }, opts({ condition: "clear-night", phase: "night", rising: true }, phone));
+
+  h.test("dawn: the kitchen stays whole as the dough is rolled out; the glass fades in and out of her hand", async (p) => {
+    await stands(p);
+    const out = await frames(p, 40000, 'out.some((f) => f.table.some(([n]) => n === "clear"))');
+    solid(out, [["risen", "dough0"]]);
+    const glass = inHand(out, "glass");
+    assert.equal(glass.length, 1);
+    assert.ok(comes(glass[0]) && goes(glass[0]), `${glass[0].filter(half).length} frames half there`);
+  }, opts({ condition: "partlycloudy", phase: "dawn" }, phone));
+
+  h.test("the morning: one brush for all five rows, faded in and out of her hand", async (p) => {
+    await stands(p);
+    const out = await frames(p, 40000, 'out.some((f) => f.table.some(([n]) => n === "gave1"))');
+    const brush = inHand(out, "brush");
+    assert.equal(brush.length, 1, "one brush");
+    assert.ok(comes(brush[0]), "it comes softly");
+    assert.ok(goes(brush[0]), "and goes softly");
+  }, opts({ condition: "sunny", phase: "morning", temperature: -6 }, phone));
+
+  h.test("the afternoon in rain on a phone: no guest walks into the wife in the doorway", async (p) => {
+    await stands(p);
+    const w = await watch(p, 55000, 'was("mask", 7) && log[log.length - 1].folk.every((a) => a.who !== "guest")');
+    apart(w);
+  }, opts({ condition: "rainy", phase: "afternoon" }, phone));
 
   // Nobody at home alone stands before the table or the shelf.
   const beside = (w, t) => { for (const a of w.all) assert.ok(a.x - 14 >= t.side[2] - 4 && a.x + 14 <= t.table[0] + 4, `between the shelf and the table: ${JSON.stringify([a, t])}`); };

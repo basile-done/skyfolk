@@ -457,16 +457,37 @@ function drawHome(box) {
     + (L.end != null ? frameHtml(S.cooker, s.oven, x0 + L.end, y(S.cooker), { attrs: 'data-end="cooker"' }) : "")
     + (s.lamp ? frameHtml(S.lamp, s.lit ? 1 : 0, x0 + L.lamp, y(S.lamp), { attrs: `data-lamp="${s.lit ? 1 : 0}"` }) : "");
 }
-// All that changes is in one record, data.s, so a fade can carry it over.
+// All that changes is in one record, data.s, so a change can carry it over.
 const stateOf = (p) => ({ table: p.table, side: p.side, oven: p.oven, mask: p.shelf, lamp: p.lamp, lit: p.lit, door: p.door, f: 0 });
 const same = (a, b) => Object.keys(b).every((k) => a[k] === b[k]);
+// The group to its state s over ms. Only the pictures that change cross: the
+// new one comes in over the old one, which stays whole until it has, and only
+// then does the old one go; so nothing behind the kitchen is ever seen
+// through it. → false once the run is gone.
+const PARTS = ["door", "side", "table", "end", "lamp"];
+async function change(run, d, s, ms) {
+  if (!d || d.dead) return !run.dead;
+  const old = new Map([...d.boxes].map(([c, b]) => [c, b.el]));
+  setDecor(d, "s", s);
+  const swaps = [];
+  for (const [c, b] of d.boxes) for (const k of PARTS) {
+    const was = old.has(c) && old.get(c).querySelector(`[data-${k}]`), now = b.el.querySelector(`[data-${k}]`);
+    if (!was || !now || was === now || was.outerHTML === now.outerHTML) continue;
+    now.before(was);
+    swaps.push([was, now]);
+  }
+  const fade = (el, from, to) => run.fx(el, [{ opacity: from }, { opacity: to }], { duration: ms / 2, easing: "ease-in-out", fill: "forwards" }).finished;
+  const gone = () => swaps.forEach(([was]) => was.remove());
+  await Promise.all(swaps.map(([, now]) => fade(now, 0, 1))).then(() => Promise.all(swaps.map(([was]) => fade(was, 1, 0)))).then(gone, gone);
+  return !run.dead;
+}
 // The group for plan p, put up or, from the last sequence, faded back to how
 // this one starts. → the decoration, or null (no card for it).
 async function homeOn(run, p) {
   const W = run.ml, d = propLive(W.home, true);
   if (d && W.scene === p.scene) {
     const s = stateOf(p);
-    if (!same(d.data.s, s)) await fadeFrame(run, d, s, 700, "s");
+    if (!same(d.data.s, s)) await change(run, d, s, 700);
     return propLive(d, true);
   }
   if (d) await DECOR.retire(d);
@@ -508,6 +529,19 @@ const indoor = (run, el, look) => LOOKS.dress(run, el, look, { brow: WIDE.brow }
 const outdoor = (run, el, look, who) => LOOKS.dress(run, el, look, { ...(CHILD[who] ? SMALL : WIDE), strips: { snow: sprites()[`${who}Snow`] } });
 // A thing in the hand (a grown-up's, or a child's), up px higher.
 const hold = (el, name, kid = false, up = 0) => wearFrame(el, sprites().held, kid ? 9 : 16, (kid ? 3 : 6) - up, "held", HELD_NAMES.indexOf(name));
+// A thing taken up or put down where that is seen: it fades in, and out.
+const IN_HAND = 250;
+function take(run, el, name, up = 0) {
+  const it = hold(el, name, false, up);
+  run.fx(it, [{ opacity: 0 }, { opacity: 1 }], { duration: IN_HAND });
+  return it;
+}
+async function putDown(run, C, it) {
+  run.fx(it, [{ opacity: 1 }, { opacity: 0 }], { duration: IN_HAND, fill: "forwards" });
+  const on = await C.wait(IN_HAND);
+  it.remove();
+  return on;
+}
 // A bitten bun at the mouth, under the eye.
 const bite = (el, kid = false) => wearFrame(el, sprites().held, kid ? 9 : 11, kid ? -7 : -5, "held", HELD_NAMES.indexOf("bite"));
 // Someone at home (the indoor look), or a caller (the weather's look and, in
@@ -569,13 +603,13 @@ const knead = (run, ctx, p) => scene(run, ctx, p, [["wife"]], async (C, X, _, in
     await $(C.wait(550));
     await $(C.wait(350));
   }
-  const cl = hold(w.el, "cloth");
+  const cl = take(run, w.el, "cloth");
   await $(C.wait(700));
   cl.remove();
   setHome(run, { table: "covered" });
   C.pose(w, 6, 1);
   await $(C.wait(2200));
-  await $(fadeFrame(run, run.ml.home, { ...run.ml.home.data.s, table: "risen" }, 900, "s"));
+  await $(change(run, run.ml.home, { ...run.ml.home.data.s, table: "risen" }, 900));
   nod(run, w, 700);
   await $(C.wait(1800));
   await $(fadeAway(C, w));
@@ -588,8 +622,8 @@ const rounds = (run, ctx, p) => scene(run, ctx, p, [["wife"]], async (C, X, _, i
   await comeIn(C, w, X, X.cook, 1);
   await $(C.wait(600));
   C.pose(w, 8, 1);
-  await $(fadeFrame(run, run.ml.home, { ...run.ml.home.data.s, table: "dough0" }, 500, "s"));
-  const gl = hold(w.el, "glass", false, 9);
+  await $(change(run, run.ml.home, { ...run.ml.home.data.s, table: "dough0" }, 500));
+  const gl = take(run, w.el, "glass", 9);
   for (let r = 1; r <= ROWS; r++) {
     // the glass down on the dough, a turn, and up
     bob(run, gl, [0, 8, 8, 8, 0], 700);
@@ -599,9 +633,9 @@ const rounds = (run, ctx, p) => scene(run, ctx, p, [["wife"]], async (C, X, _, i
     setHome(run, { table: `dough${r}` });
     await $(C.wait(520));
   }
-  gl.remove();
+  await $(putDown(run, C, gl));
   C.pose(w, 6, 1);
-  await $(C.wait(3200));
+  await $(C.wait(2950));
   // the tray lifted, over to the cooker, the oven open, in, shut
   C.pose(w, 8, 1);
   await $(C.wait(300));
@@ -665,19 +699,25 @@ async function arrive(C, X, a, x, look, first) {
 const honey = (run, ctx, p) => scene(run, ctx, p, [["wife", "bun"], ["boy", "bun", true], ["girl", "bun", true]], async (C, X, look, inside) => {
   const w = atHomeActor(C, run, "wife", inside), windy = holds(ctx), sun = sunny(ctx);
   await comeIn(C, w, X, X.cook, 1);
+  // one brush for all five rows: taken up, raised for the far ones, put down
+  const br = take(run, w.el, "brush"), low = br.style.top, raised = `${parseFloat(low) - 12}px`;
   for (let r = 1; r <= ROWS; r++) {
-    const high = r > 2, br = hold(w.el, "brush", false, high ? 12 : 0);
+    const high = r > 2;
     C.pose(w, high ? 14 : 8, 1);
+    if (r === 3) {
+      br.style.top = raised;
+      run.fx(br, [{ top: low }, { top: raised }], { duration: 200, easing: "ease-in-out" });
+    }
     bob(run, br, [0, -3, 2, -3, 0], 600);
     await $(C.wait(360));
     setHome(run, { table: `honey${r}` });
     glint(run, ...onTray(X, ROWS - r, 0.2 + 0.15 * r));
     await $(C.wait(340));
-    br.remove();
   }
+  await $(putDown(run, C, br));
   C.pose(w, 6, 1);
   [[0, 0.2], [2, 0.75], [4, 0.45]].forEach(([r, k], i) => glint(run, ...onTray(X, r, k), i * 350));
-  await $(C.wait(1500));
+  await $(C.wait(1250));
   for (const [i, who] of ["boy", "girl"].entries()) {
     const kid = caller(C, run, who, look, 58), meet = X.doorway - 34;
     const coming = safe(() => arrive(C, X, kid, meet, look, i === 0));
@@ -769,9 +809,9 @@ const gifts = (run, ctx, p) => scene(run, ctx, p, [["wife"], ["kuma", "redGift",
     box.remove();
     box = hold(man.el, g.gift);
     C.pose(w, windy ? 13 : 6, -1);
-    // in through the door, past her
+    // in at the door post: faded before reaching her in the doorway
     g.a.carry = null;
-    const inn = throughDoor(C, g.a, X.doorway - 6, false, { L: X.leg, stand: 6, ms: 500 });
+    const inn = throughDoor(C, g.a, X.doorway - 34, false, { L: X.leg, stand: 6, ms: 500 });
     await $(C.wait(600));
     C.pose(man, 8, 1);
     await $(C.wait(700));
@@ -879,6 +919,7 @@ defineSeason({
   id: "mladenci-rs",
   name: "Mladenci",
   since: "0.3.4",
+  version: 2,
   aka: ["Младенци", "Mladenčići"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   date: DATE.fixed(3, 22),
