@@ -7,7 +7,7 @@
 // dashboard covered by the hill, the paving or the arcade; the column along the bottom without cards; the real date.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -44,6 +44,50 @@ describe("georgiritt-de", () => {
       return [...document.querySelectorAll(s)].some((a) => { const b = a.getBoundingClientRect(), x = (b.left + b.right) / 2; return +getComputedStyle(a).opacity > 0.9 && x > hill.left + 70 && x < hill.right - 70 && hill.bottom - b.bottom >= 8; });
     }, actor("rider"), 40000);
   }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 9 }), timeout: 120000 });
+
+  h.test("morning on a phone: the wagon is never there without its horses", async (p) => {
+    // every frame of the ride: [team's opacity, wagon's], until both are gone
+    const ride = await p.evaluate(([team, wagon]) => new Promise((done) => {
+      const log = [], of = (s) => { const a = document.querySelector(s); return a ? +getComputedStyle(a).opacity : 0; };
+      let solid = false;
+      const step = () => {
+        const t = of(team), w = of(wagon);
+        solid = solid || t > 0.99;
+        if (solid) log.push([t, w]);
+        if (solid && t === 0 && w === 0) done(log); else requestAnimationFrame(step);
+      };
+      step();
+    }), [actor("team"), actor("wagon")]);
+    assert.ok(ride.some(([, w]) => w > 0.99), "the wagon was solid on the way");
+    const alone = ride.filter(([t, w]) => w > t + 0.05);
+    assert.deepEqual(alone.slice(0, 5), [], `${alone.length} frames with more wagon than team`);
+  }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 9 }), query: { demo: "home" }, viewport: PHONE, timeout: 90000 });
+
+  h.test("dawn on a phone: the next pair fades in over the finished one", async (p) => {
+    // from the first picture of the second pair's coat: how solid the first
+    // pair's box is, frame by frame, until it is gone → [ms, opacity]
+    const fade = await p.evaluate((id) => new Promise((done) => {
+      const I = sfTest.season(id).internals, url = (pair, i) => I.sprites()[`stand_${I.PAIRS[pair][i]}`].url;
+      const imgs = () => T.decor("gr-stand").flatMap((d) => [...d.querySelectorAll("[data-horse] img")]);
+      const log = [];
+      let from = null;
+      const step = () => {
+        const all = imgs(), old = all.find((i) => i.src === url(0, 0));
+        if (from === null && all.some((i) => i.src === url(1, 1))) from = performance.now();
+        if (from !== null) {
+          let o = old ? 1 : 0;
+          for (let e = old; e; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+          log.push([performance.now() - from, o]);
+          if (!old) return done(log);
+        }
+        requestAnimationFrame(step);
+      };
+      step();
+    }), ID);
+    assert.ok(fade[0][1] > 0.9, `the finished pair still there as the next comes: ${fade[0][1]}`);
+    assert.ok(fade.some(([, o]) => o > 0.2 && o < 0.8), "fading");
+    assert.ok(fade.at(-1)[0] > 800, `over about a second: ${Math.round(fade.at(-1)[0])} ms`);
+  }, { mode: "window", cfg: cfg("sunny", "dawn", { rising: true, temperature: 4 }), query: { demo: "home" }, viewport: PHONE, timeout: 90000 });
 
   h.test("morning, snow: the white hill, blankets on the horses, snow on hats", async (p) => {
     await hillShows(p, true, false, true);
