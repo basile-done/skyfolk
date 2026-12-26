@@ -445,10 +445,23 @@ const sided = (list) => list.filter(Boolean);
 const TRIAL = { n: 2, len: 40, lift: 18 }; // the small hours' trial leap
 
 // The house door on the stage card (or along the bottom of the screen) opens
-// or shuts by a short cross-fade, the neighbour in it with it.
+// or shuts by a short fade, the neighbour in it with it: the house as it was
+// lies on top and fades away, so no wall of any house ever fades.
 const DOOR_MS = 400, MASK_UP = 350;
+function swingDoor(run, d, el) {
+  if (d.dead || d.data.open === el) return Promise.resolve(!d.dead);
+  if (d.fading) return d.fading.then(() => swingDoor(run, d, el));
+  const box = () => boxesOf(d).find((b) => b.card.el === (el || was)), was = d.data.open;
+  const old = box() && box().el;
+  setDecor(d, "open", el);
+  const now = box() && box().el;
+  if (!old || !now || old === now) return Promise.resolve(true);
+  now.after(old);
+  const done = () => { d.fading = null; old.remove(); return !d.dead && !run.dead; };
+  return (d.fading = run.fx(old, [{ opacity: 1 }, { opacity: 0 }], { duration: DOOR_MS, fill: "forwards" }).finished.then(done, done));
+}
 function doorway(X, on) {
-  if (X.at.tied) return fadeFrame(X.run, X.deco, on ? X.at.el : null, DOOR_MS, "open");
+  if (X.at.tied) return swingDoor(X.run, X.deco, on ? X.at.el : null);
   const prop = X.at.prop, f = houseF(X.P), old = prop.cloneNode(true);
   old.removeAttribute("data-fd-prop");
   prop.after(old);
@@ -604,7 +617,7 @@ async function play(run, ctx) {
   const deco = P.stage === "fire" ? fireDecor(run, P) : houseDecor(run, P);
   // a change of light or weather cross-fades (fadeFrame), never a cut
   if (P.stage === "fire") { if (propLive(deco) && deco.data.k !== fireK(P)) { Object.assign(deco.data, { glow: P.glow, wall: P.wall }); fadeFrame(run, deco, fireK(P), 2000, "k"); } }
-  else if (propLive(deco)) { if (deco.data.open) fadeFrame(run, deco, null, DOOR_MS, "open"); fadeFrame(run, deco, houseF(P)); }
+  else if (propLive(deco)) { if (deco.data.open) swingDoor(run, deco, null); fadeFrame(run, deco, houseF(P)); }
   frostDecor(run, P);
   const at = stageOf(run, P, deco, st.n - 1);
   const side = st.n % 2 ? 1 : -1;

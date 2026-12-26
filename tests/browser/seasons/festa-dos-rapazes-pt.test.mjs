@@ -277,17 +277,19 @@ describe("Festa dos Rapazes", () => {
     assert.deepEqual(looks, [{ steps: 3, different: 3 }, { steps: 3, different: 3 }]);
   }, { ...HOME, cfg: cfg({ phase: "night", rising: true, condition: "clear-night" }), timeout: 90000 });
 
-  h.test("a 390 px phone, morning: the door opens and shuts by a short fade", async (p) => {
+  h.test("a 390 px phone, morning: the door opens and shuts by a short fade, every house steady", async (p) => {
     await install(p);
     await until(p, () => T.decor("portas").length > 0, null, 20000);
     const fades = await p.evaluate(async () => {
-      const seen = { open: 0, shut: 0 }, t0 = performance.now();
+      const seen = { open: 0, shut: 0, pale: 0 }, t0 = performance.now();
       while (performance.now() - t0 < 45000 && !(seen.open > 2 && seen.shut > 2)) {
         await new Promise((r) => requestAnimationFrame(r));
-        // two pictures of one house on the same spot: the old one under, the new one coming in
+        // two pictures of one house on the same spot: the old one on top, fading away
         const boxes = [...document.querySelectorAll('[data-sf-decor="portas"] .db')], frames = __houseFrames();
+        const spot = (b) => `${b.style.left} ${b.style.top}`, full = new Set(boxes.filter((b) => +getComputedStyle(b).opacity === 1).map(spot));
+        if (seen.open + seen.shut && boxes.some((b) => !full.has(spot(b)))) seen.pale++;
         boxes.forEach((b, i) => boxes.slice(i + 1).forEach((n, j) => {
-          const o = +getComputedStyle(n).opacity, was = frames[i], now = frames[i + 1 + j];
+          const o = +getComputedStyle(n).opacity, now = frames[i], was = frames[i + 1 + j];
           if (b.style.left === n.style.left && b.style.top === n.style.top && o > 0 && o < 1) {
             if (was < 5 && now >= 5) seen.open++;
             if (was >= 5 && now < 5) seen.shut++;
@@ -297,5 +299,6 @@ describe("Festa dos Rapazes", () => {
       return seen;
     });
     assert.ok(fades.open > 2 && fades.shut > 2, JSON.stringify(fades));
+    assert.equal(fades.pale, 0, "a house see-through while a door moves");
   }, { ...HOME, cfg: cfg({ phase: "morning" }), timeout: 90000 });
 });
