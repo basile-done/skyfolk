@@ -1,6 +1,6 @@
-// Skyfolk 0.3.3, calendar file "uk": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.
+// Skyfolk 0.3.4, calendar file "uk": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when a card follows this calendar, or names a show it does not know yet, and when the visual editor opens (docs/DECISIONS.md, "Show files").
-export const version = "0.3.3";
+export const version = "0.3.4";
 export const calendar = "uk";
 export default [
   {"id":"braemar-gathering-gb","name":"Braemar Gathering","date":["nthWeekday",9,6,1,1],"cultures":["uk"],"parts":{"lead":{"days":0},"day":{"phases":["morning","afternoon"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Scotland"],"since":"0.3.4"},

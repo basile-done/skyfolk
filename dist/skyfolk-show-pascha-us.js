@@ -1,6 +1,6 @@
-// Skyfolk 0.3.3, show file "pascha-us": built from src/seasons/pascha-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.4, show file "pascha-us": built from src/seasons/pascha-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.3";
+export const version = "0.3.4";
 export const id = "pascha-us";
 export const helpers = ["church","diary","eggs","props","route"];
 export default function (K) {

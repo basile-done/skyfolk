@@ -43,7 +43,7 @@ const NARROW = { viewport: PHONE, query: { cols: "5", stack: "0" } }; // no card
 // with each picture, the actors seen, the frames each picture and actor showed,
 // the smallest gap between the ball and the pitcher's head.
 const watch = (p, ms, pictures) => p.evaluate(async ([ms, ids]) => {
-  const out = { over: {}, seen: {}, frames: {}, ball: 0, still: {} };
+  const out = { over: {}, seen: {}, frames: {}, order: {}, ball: 0, still: {} };
   const frameOf = (img, w) => Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / w) + 0;
   const all = (id) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${id}"]`)].concat(T.decor(id));
   const last = {};
@@ -52,7 +52,11 @@ const watch = (p, ms, pictures) => p.evaluate(async ([ms, ids]) => {
     for (const id of ids) for (const e of all(id)) {
       boxes[id] = __rect(e);
       const img = e.querySelector("img");
-      if (img) (out.frames[id] = out.frames[id] || {})[frameOf(img, boxes[id].width)] = 1;
+      if (img) {
+        const f = frameOf(img, boxes[id].width), seq = (out.order[id] = out.order[id] || []);
+        (out.frames[id] = out.frames[id] || {})[f] = 1;
+        if (seq[seq.length - 1] !== f) seq.push(f); // the frames in the order shown
+      }
     }
     for (const e of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
       const name = e.dataset.sfActor;
@@ -194,8 +198,11 @@ describe("juneteenth-us", () => {
     assert.equal(table.frame, 1, "the cloth is on");
     assert.equal(m.card, table.card);
     assert.ok(!m.wears.includes("clothRoll"), "laid down");
-    const w = await watch(p, 16000, ["table"]);
-    assert.deepEqual(keys(w.frames.table), [1, 2], "the cloth, then the glasses on it: never bare again");
+    // the next visit brings the glasses; on a slow machine the 16 s can also take in the
+    // one after, with the bowl (frame 3, the dawn's last step): each step stays, in order
+    const w = await watch(p, 16000, ["table"]), seq = w.order.table || [];
+    assert.deepEqual(seq.slice(0, 2), [1, 2], `the cloth, then the glasses on it: ${JSON.stringify(seq)}`);
+    assert.ok(seq.every((f, i) => f === i + 1), `each step stays, never bare again: ${JSON.stringify(seq)}`);
   }, { mode: "window", cfg: cfg("sunny", "dawn", { rising: true }), timeout: 60000 });
 
   h.test("afternoon rain: covers and held umbrellas at the table and the grill, the neighbour under one, no ball game", async (p) => {

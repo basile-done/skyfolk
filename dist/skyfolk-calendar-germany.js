@@ -1,9 +1,10 @@
-// Skyfolk 0.3.3, calendar file "germany": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.
+// Skyfolk 0.3.4, calendar file "germany": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when a card follows this calendar, or names a show it does not know yet, and when the visual editor opens (docs/DECISIONS.md, "Show files").
-export const version = "0.3.3";
+export const version = "0.3.4";
 export const calendar = "germany";
 export default [
   {"id":"advent-de","name":"Advent","date":["weekdaysBefore",12,25,0,[4,3,2,1],1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.3"},
+  {"id":"barbaratag-de","name":"Barbaratag","date":["fixed",12,4,12,4],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.4"},
   {"id":"biikebrennen-de","name":"Biikebrennen","date":["fixed",2,21,2,21],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Schleswig-Holstein"],"since":"0.3.3"},
   {"id":"brunnenfest-de","name":"Brunnenfest","date":["weekdayOnOrAfter",6,17,6,1,0],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Bavaria"],"since":"0.3.3"},
   {"id":"erntedank-de","name":"Erntedank","date":["nthWeekday",10,0,1,1],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.3"},
@@ -14,6 +15,8 @@ export default [
   {"id":"fronleichnam-de","name":"Fronleichnam","date":["westernEaster",60,1],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Baden-Württemberg","Bavaria","Hesse","North Rhine-Westphalia","Rhineland-Palatinate","Saarland"],"since":"0.3.3"},
   {"id":"funkenfeuer-de","name":"Funkenfeuer","date":["westernEaster",-42,1],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Baden-Württemberg","Bavaria"],"since":"0.3.3"},
   {"id":"geissbock-de","name":"Geißbockversteigerung","date":["westernEaster",51,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Rhineland-Palatinate"],"since":"0.3.3"},
+  {"id":"georgiritt-de","name":"Georgiritt","date":["westernEaster",1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Bavaria"],"since":"0.3.4"},
+  {"id":"johannistag-de","name":"Johannistag","date":["fixed",6,24,6,24],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.4"},
   {"id":"karneval-de","name":"Karneval","date":["westernEaster",-52,6],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"kirchweih-de","name":"Kirchweih","date":["nthWeekday",10,0,3,2],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Bavaria"],"since":"0.3.3"},
   {"id":"lambertusfest-de","name":"Lambertusfest","date":["fixed",9,17,9,17],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{"phases":["dusk","night"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["North Rhine-Westphalia"],"since":"0.3.3"},
@@ -26,6 +29,9 @@ export default [
   {"id":"osterbrunnen-de","name":"Osterbrunnen","date":["westernEaster",0,1],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":7}},"defaultOn":true,"snowCaps":true,"region":["Bavaria"],"since":"0.3.3"},
   {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"osterraederlauf-de","name":"Osterräderlauf","date":["westernEaster",0,1],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["North Rhine-Westphalia"],"since":"0.3.3"},
+  {"id":"palmsonntag-de","name":"Palmsonntag","date":["westernEaster",-7,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.4"},
+  {"id":"pfingsten-de","name":"Pfingsten","date":["westernEaster",49,2],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.4"},
+  {"id":"pfingstritt-de","name":"Pfingstritt","date":["westernEaster",50,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Bavaria"],"since":"0.3.4"},
   {"id":"rummelpottlaufen-de","name":"Rummelpottlaufen","date":["fixed",12,31,12,31],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{"phases":["dusk","night"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Schleswig-Holstein","Lower Saxony"],"since":"0.3.3"},
   {"id":"schwoermontag-de","name":"Schwörmontag","date":["weekdayOnOrAfter",7,18,1,1,0],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Baden-Württemberg"],"since":"0.3.3"},
   {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},

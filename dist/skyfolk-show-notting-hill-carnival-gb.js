@@ -1,6 +1,6 @@
-// Skyfolk 0.3.3, show file "notting-hill-carnival-gb": built from src/seasons/notting-hill-carnival-gb.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.4, show file "notting-hill-carnival-gb": built from src/seasons/notting-hill-carnival-gb.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.3";
+export const version = "0.3.4";
 export const id = "notting-hill-carnival-gb";
 export const helpers = ["props"];
 export default function (K) {

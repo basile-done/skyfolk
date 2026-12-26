@@ -1,0 +1,14 @@
+Morning: the bells ring over the roofs, a grown-up and a child look up | groningens-ontzet-nl:day,sunny,morning,16
+Morning, partly cloudy: after the bells a parent comes to the merry-go-round | groningens-ontzet-nl:day,partlycloudy,morning,15
+Afternoon: a horse led before the judges on the square | groningens-ontzet-nl:day,sunny,afternoon,18
+Afternoon, rain: umbrellas over crowd and judges, the groom hooded | groningens-ontzet-nl:day,rainy,afternoon,12
+Afternoon, storm: the merry-go-round stands, one horse | groningens-ontzet-nl:day,lightning-rainy,afternoon,11
+Afternoon, wind: the horses' tails lifted behind them | groningens-ontzet-nl:day,windy,afternoon,15
+Afternoon, snow: snow on canopy and heads, the horses' ears | groningens-ontzet-nl:day,snowy,afternoon,freezing,-3
+Afternoon, heat: shades | groningens-ontzet-nl:day,sunny,afternoon,hot,31
+Afternoon, fog: lamps on the merry-go-round | groningens-ontzet-nl:day,fog,afternoon,9
+Afternoon, grey sky: the square | groningens-ontzet-nl:day,cloudy,afternoon,14
+Morning, rain: umbrellas by the tower | groningens-ontzet-nl:day,rainy,morning,12
+Morning, snow: snow on the roofs | groningens-ontzet-nl:day,snowy,morning,freezing,-4
+Morning, fog: tower windows and lamps lit | groningens-ontzet-nl:day,fog,morning,9
+Morning, exceptional: nobody on the merry-go-round | groningens-ontzet-nl:day,exceptional,morning,12

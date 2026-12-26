@@ -1,0 +1,20 @@
+28 April, morning: two carry a bundle and a pallet to the low stack, it grows a step | meierblis-nl:lead,sunny,morning,rising,12
+28 April, evening: the half-built stack, two look up at it | meierblis-nl:lead,clear-night,night,rising:0,8
+29 April, afternoon: the trailer tips a last load, the stack at its full height | meierblis-nl:lead:1,partlycloudy,afternoon,9
+30 April, small hours: the full stack dark, one islander looks up | meierblis-nl:day,clear-night,night,rising,7
+30 April, morning: the full stack in its field, the village and sea behind | meierblis-nl:day,sunny,morning,rising,8
+30 April, afternoon: children build a hut and a tower | meierblis-nl:day,sunny,afternoon,10
+# a fresh preview of the evening starts with the lighting; the round by the fire follows from about 26 s.
+# the red heap has no line: it comes after two hours of the dark, which no preview can show.
+30 April, dusk: the lighting, the adult back in place before the stack catches | meierblis-nl:day,sunny,dusk,13
+30 April, evening: the lighting, then round the fire, the children's small fire with potatoes | meierblis-nl:day,clear-night,night,rising:0,9
+30 April, evening, rain: two tries, the stack standing with few, low flames, umbrellas apart | meierblis-nl:day,rainy,night,rising:0,12
+30 April, evening, pouring storm: the stack stays unlit | meierblis-nl:day,lightning-rainy,night,rising:0,8
+30 April, evening, strong wind: unlit, two stand by and go home | meierblis-nl:day,windy,night,rising:0,9
+30 April, dusk, fog: the glow a soft disc | meierblis-nl:day,fog,dusk,14
+30 April, dusk, snow: snow on the unlit stack and on heads | meierblis-nl:day,snowy,dusk,freezing,-3,4
+30 April, evening, hot: people sweat, no sunglasses, the grown-ups a little further back | meierblis-nl:day,clear-night,night,rising:0,hot,31
+30 April, evening, frost: breath, hands to the fire | meierblis-nl:day,clear-night,night,rising:0,freezing,-4
+30 April, afternoon, thunderstorm: no hut is built, two stand by and go home | meierblis-nl:day,lightning-rainy,afternoon,11
+30 April, evening, fine and dry: one more islander at the fire, three grown-ups in all | meierblis-nl:day,partlycloudy,night,rising:0,11
+30 April, evening, grey: two grown-ups at the fire | meierblis-nl:day,cloudy,night,rising:0,11
