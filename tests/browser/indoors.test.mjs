@@ -45,6 +45,10 @@ describe("stepping indoors is seen", { concurrency: 2 }, () => {
       b.style.opacity = "0";
       LOOKS.inside(b);
       out.unseen = [vis(v), v.getAnimations().length, v.nextElementSibling === null];
+      // under a roof out of doors only the umbrella goes
+      const e = actor("eaves"), eu = run.wear(e, u, 4, -10, "umbrella"), es = run.wear(e, u, null, null, "snow");
+      LOOKS.stow(e, "umbrella");
+      out.eaves = [vis(eu), !!eu.sfFold, vis(es), "sfIndoor" in e.dataset];
       // an umbrella in a show's own colours folds in them
       const c = actor("own"), own = { ...u, fold: { ...fold, url: u.url } }, x = run.wear(c, own, 4, -10, "umbrella");
       LOOKS.inside(c);
@@ -65,6 +69,7 @@ describe("stepping indoors is seen", { concurrency: 2 }, () => {
     assert.deepEqual(r.up, ["visible", 1, "visible", 1, false]);
     assert.equal(r.quick, 1);
     assert.deepEqual(r.unseen, ["hidden", 0, true]);
+    assert.deepEqual(r.eaves, ["hidden", true, "visible", false], "stow: the umbrella alone, folding");
     assert.equal(r.own, true);
   }, { mode: "window", cfg: XMAS });
 });

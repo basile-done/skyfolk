@@ -144,8 +144,14 @@ const LOOKS = {
   inside(el, on = true) {
     if (!el || !el.dataset) return;
     if (on) el.dataset.sfIndoor = ""; else delete el.dataset.sfIndoor;
-    for (const k of LOOKS.WEATHER_WEAR) for (const w of el.querySelectorAll(`[data-look="${k}"]`)) {
-      const v = on ? "hidden" : "";
+    for (const k of LOOKS.WEATHER_WEAR) LOOKS.stow(el, k, on);
+  },
+  // One thing worn for the weather put away (on) or taken out again. Out of
+  // doors under a roof (eaves, a porch, a stall) only the umbrella goes:
+  // stow(el, "umbrella"), the snow, the shades and the breath stay.
+  stow(el, k, on = true) {
+    const v = on ? "hidden" : "";
+    for (const w of el.querySelectorAll(`[data-look="${k}"]`)) {
       if (w.style.visibility === v) continue;
       w.style.visibility = v;
       if (w.sfWorn && shown(el)) (k === "umbrella" ? umbrellaFolds : wearFades)(w, on);
