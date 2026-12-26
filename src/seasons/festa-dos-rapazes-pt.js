@@ -24,7 +24,17 @@ const LEGS = {
 const BELL = [".kk.", "kzmk", "kmmk", "kMMk", "kkkk"];
 // Rows drawn onto a grid in place ("." clear).
 const put = (g, rows, dx, dy) => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") px(g, x + dx, y + dy, ch); }));
-// o: bare (a plain face, the mask in the hand), up (the near arm swung up
+// The mask, the face of it from (9, 1) and the long nose pointing down; a
+// dark edge sets it off from the hood.
+function maskOn(g, dx = 0, dy = 0) {
+  const [P, H] = pen(g);
+  H(9 + dx, 13 + dx, 1 + dy, "h"); column(g, 8 + dx, 2 + dy, 8 + dy, "h"); H(9 + dx, 12 + dx, 9 + dy, "h");
+  for (let y = 2; y <= 8; y++) H(9 + dx, 13 + dx, y + dy, "m");
+  H(9 + dx, 13 + dx, 2 + dy, "M"); column(g, 10 + dx, 3 + dy, 4 + dy, "k"); column(g, 12 + dx, 3 + dy, 4 + dy, "k");
+  H(13 + dx, 14 + dx, 5 + dy, "m"); H(13 + dx, 15 + dx, 6 + dy, "m"); H(14 + dx, 16 + dx, 7 + dy, "m"); H(15 + dx, 16 + dx, 8 + dy, "M");
+}
+// o: bare (a plain face, the mask in the hand), lift (with bare: the arm bent
+// and the mask held before the chin, on its way to the face), up (the near arm swung up
 // and forward, for a bound), high (the far arm straight up over the head),
 // v (rag variant), blow (strips stream back), limp (wet rags hang close).
 function caretoFrame(legs, o = {}) {
@@ -43,18 +53,13 @@ function caretoFrame(legs, o = {}) {
   if (o.bare) {
     H(9, 11, 2, "h"); for (let y = 3; y <= 7; y++) H(9, 12, y, "s");
     P(11, 4, "k"); P(13, 5, "s"); H(10, 11, 7, "d");
-  } else {
-    // a dark edge sets the mask off from the hood; the long nose points down
-    H(9, 13, 1, "h"); column(g, 8, 2, 8, "h"); H(9, 12, 9, "h");
-    for (let y = 2; y <= 8; y++) H(9, 13, y, "m");
-    H(9, 13, 2, "M"); column(g, 10, 3, 4, "k"); column(g, 12, 3, 4, "k");
-    H(13, 14, 5, "m"); H(13, 15, 6, "m"); H(14, 16, 7, "m"); H(15, 16, 8, "M");
-  }
+  } else maskOn(g);
   // the near arm and its glove
-  if (o.up) { for (const [x, y] of [[12, 10], [13, 9], [14, 8], [15, 7], [15, 6]]) { P(x, y, patch(x, y, v + 1)); P(x - 1, y, patch(x, y + 2, v + 1)); } P(15, 5, "h"); P(14, 5, "h"); }
+  if (o.lift) { for (let y = 10; y <= 13; y++) H(12, 13, y, patch(12, y, v + 2)); H(14, 15, 13, patch(14, 13, v + 2)); H(14, 15, 12, patch(14, 12, v + 2)); maskOn(g, 1, 4); H(14, 15, 11, "h"); }
+  else if (o.up) { for (const [x, y] of [[12, 10], [13, 9], [14, 8], [15, 7], [15, 6]]) { P(x, y, patch(x, y, v + 1)); P(x - 1, y, patch(x, y + 2, v + 1)); } P(15, 5, "h"); P(14, 5, "h"); }
   else { for (let y = 10; y <= 13; y++) H(12, 13, y, patch(12, y, v + 2)); H(12, 13, 14, "h"); }
   if (o.high) { column(g, 0, 1, 9, "h"); column(g, 3, 1, 2, "h"); for (let y = 2; y <= 10; y++) H(1, 2, y, "G"); H(1, 2, 0, "h"); H(1, 2, 1, "h"); }
-  if (o.bare) put(g, ["mm.", "kmm", "mmmm", ".M.."], 12, 13);
+  if (o.bare && !o.lift) put(g, ["mm.", "kmm", "mmmm", ".M.."], 12, 13);
   H(3, 12, 14, "h");
   put(g, BELL, 1, 15); put(g, BELL, 6, 16); put(g, BELL, 11, 15);
   return out(g);
@@ -148,8 +153,11 @@ const GIFTS = [SAUSAGE.map((r) => r.padEnd(5, ".")), LOAF, [".p.b.", "bPbPb", ".
 // every sheet, dry and wet, streaming in wind
 const SHEETS = {};
 for (const [k, o, pal] of [["", {}, FR_PAL], ["Wet", { limp: true }, WET_PAL], ["Blow", { blow: true }, FR_PAL]]) {
-  for (const v of [0, 1]) SHEETS[`careto${v}${k}`] = { frames: careto({ ...o, v }), pal };
-  SHEETS[`bare${k}`] = { frames: careto({ ...o, bare: true }), pal };
+  for (const v of [0, 1]) {
+    SHEETS[`careto${v}${k}`] = { frames: careto({ ...o, v }), pal };
+    SHEETS[`bare${v}${k}`] = { frames: careto({ ...o, v, bare: true }), pal };
+    SHEETS[`lift${v}${k}`] = { frames: careto({ ...o, v, bare: true, lift: true }), pal };
+  }
   const base = careto({ ...o, v: 1 });
   for (let n = 0; n < 4; n++) SHEETS[`vara${n}${k}`] = { frames: base.map((f) => withPole(f, n)), pal };
 }
@@ -230,10 +238,14 @@ const roomy = (c) => c.width >= 240 && c.top < innerHeight * 0.92;
 // instead, once, beside the figures (stageOf).
 const onPlatforms = () => DECOR.cards.length > 0 && !DECOR.cards.standIn;
 const none = (st) => { st.cards.clear(); return []; };
-// The card for the embers: one with a blank band above it first, a wide one
-// (room for the whole group) first within each; the card chosen is kept.
+// The card for the embers: the one whose band above hides least under the
+// whole group (the bed, 32 px clear and two places on each side, figures
+// 48 px high; none of it where the band is blank); among equals, one blank for
+// the embers alone first, a wide one first; the card chosen is kept.
+const GROUP = { w: 280, up: 48 };
 function fireCard(cards, chosen) {
-  const ok = cards.filter(roomy), best = blankFirst([...ok.filter((c) => c.width >= 360), ...ok.filter((c) => c.width < 360)], DECOR.picking)[0];
+  const ok = cards.filter(roomy), wide = [...ok.filter((c) => c.width >= 360), ...ok.filter((c) => c.width < 360)];
+  const need = spotNeed(GROUP), best = blankFirst(wide, DECOR.picking).sort((a, b) => blankCost(a, need) - blankCost(b, need))[0];
   return onPlatforms() ? keepChoice(ok.filter((c) => chosen.has(c.el) || c === best), chosen, 1) : none({ cards: chosen });
 }
 // The house's frame: the face at the window in the small hours, else lit or dark.
@@ -314,7 +326,7 @@ function figure(X, sp, name, snow, o = {}) {
   return a;
 }
 const lad = (X, v) => figure(X, X.S[`careto${v}${X.P.sheet}`], LAD.name, X.S.caretoSnow);
-const barer = (X) => figure(X, X.S[`bare${X.P.sheet}`], LAD.name, X.S.caretoSnow);
+const barer = (X, v) => figure(X, X.S[`bare${v}${X.P.sheet}`], LAD.name, X.S.caretoSnow);
 const bearer = (X) => figure(X, X.S[`vara${X.P.gifts}${X.P.sheet}`], "vara", X.S.varaSnow);
 const piper = (X) => figure(X, X.S.piper, "gaiteiro", X.S.piperSnow, { glow: 70 });
 const neighbour = (X, i) => figure(X, i % 2 ? X.S.nbM : X.S.nbW, "vizinho", i % 2 ? X.S.nbMSnow : X.S.nbWSnow, { umbrella: [4, -20] });
@@ -432,6 +444,19 @@ async function run2(X, runners, g, way) {
 const sided = (list) => list.filter(Boolean);
 const TRIAL = { n: 2, len: 40, lift: 18 }; // the small hours' trial leap
 
+// The house door on the stage card (or along the bottom of the screen) opens
+// or shuts by a short cross-fade, the neighbour in it with it.
+const DOOR_MS = 400, MASK_UP = 350;
+function doorway(X, on) {
+  if (X.at.tied) return fadeFrame(X.run, X.deco, on ? X.at.el : null, DOOR_MS, "open");
+  const prop = X.at.prop, f = houseF(X.P), old = prop.cloneNode(true);
+  old.removeAttribute("data-fd-prop");
+  prop.after(old);
+  setFrame(prop, X.S.house, on ? openF(f) : f);
+  const gone = () => old.remove();
+  return X.run.fx(old, [{ opacity: 1 }, { opacity: 0 }], { duration: DOOR_MS, fill: "forwards" }).finished.then(gone, gone);
+}
+
 // ---- the scenes
 const SCENE_PLAY = {
   // small hours: the masks go on by the lit house, the piper comes last;
@@ -440,11 +465,14 @@ const SCENE_PLAY = {
   async dress(X, spots) {
     const C = X.C, on = X.P.masks;
     if (on >= 2) await $(leapOn(X, [], [lad(X, 0)], TRIAL));
-    const lads = sided([0, 1].map((i) => spots[i] && { i, p: spots[i], a: i < on ? lad(X, i) : barer(X) }));
+    const lads = sided([0, 1].map((i) => spots[i] && { i, p: spots[i], a: i < on ? lad(X, i) : barer(X, i) }));
     await $(arrive(X, lads));
     await $(C.wait(1500));
     for (const m of lads.filter((l) => l.i >= on)) {
       await $(C.move(m.a.el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(3px)" }, { transform: "translateY(0)" }], 500));
+      // the mask is seen going up: in the hand, before the chin, on the face
+      C.swap(m.a, X.S[`lift${m.i}${X.P.sheet}`]);
+      await $(C.wait(MASK_UP));
       C.swap(m.a, X.S[`careto${m.i}${X.P.sheet}`]);
       diaryMark(X.D, "masks", Math.max(X.D.st.masks || 0, m.i + 1));
       await $(C.wait(700));
@@ -471,12 +499,8 @@ const SCENE_PLAY = {
     const who = [() => piper(X), () => bearer(X), () => lad(X, 1), () => lad(X, 0)].slice(0, innerWidth < 600 ? 3 : 4);
     const party = sided(who.map((f, i) => spots[i] && { p: spots[i], a: f() }));
     await $(arrive(X, party));
-    const house = X.deco, mouth = { x: X.at.x + X.at.w / 2, y: X.at.y - 14 };
-    const open = (on) => {
-      if (X.at.tied) propSet(run, house, { open: on ? X.at.el : null }, false);
-      else setFrame(X.at.prop, X.S.house, on ? openF(houseF(X.P)) : houseF(X.P));
-    };
-    open(true);
+    const mouth = { x: X.at.x + X.at.w / 2, y: X.at.y - 14 };
+    doorway(X, true);
     const piping = party[0], pole = party[1];
     if (piping) C.pose(piping.a, FR_F.play);
     await $(C.wait(700));
@@ -494,7 +518,7 @@ const SCENE_PLAY = {
     if (piping) await $(C.hold([[piping.a, [FR_F.play, FR_F.stand]]], 2000, 420));
     for (const m of party.slice(2)) clang(X, m.a);
     await $(C.wait(700));
-    open(false);
+    doorway(X, false);
     return goOut(X, party);
   },
   // afternoon: the long leap, then the sketch in the square
@@ -503,7 +527,7 @@ const SCENE_PLAY = {
     await $(leapOn(X, [], [lad(X, 0), lad(X, 1)]));
     const nbs = X.P.indoors ? [] : sided([0, 1].map((i) => spots[i] && { p: spots[i], a: neighbour(X, i) }));
     for (const m of nbs) await $(standAt(X, m.a, { x: m.p.x, s: m.p.s, d: m.p.s }, 0));
-    if (X.P.indoors) { if (X.at.tied) propSet(X.run, X.deco, { open: X.at.el }, false); else setFrame(X.at.prop, X.S.house, openF(houseF(X.P))); }
+    if (X.P.indoors) doorway(X, true);
     const who = [() => lad(X, 0), () => bearer(X), () => lad(X, 1)];
     const lads = sided(who.map((f, i) => { const p = spots[i + (X.P.indoors ? 0 : 2)]; return p && { p, a: f() }; }));
     await $(arrive(X, lads));
@@ -519,7 +543,7 @@ const SCENE_PLAY = {
     await $(C.hold(nbs.map((m) => [m.a, [1, 0]]), 1400, 300));
     await $(C.wait(500));
     await $(goOut(X, lads));
-    if (X.P.indoors) { if (X.at.tied) propSet(X.run, X.deco, { open: null }, false); }
+    if (X.P.indoors) doorway(X, false);
     for (const m of nbs) X.run.fx(m.a.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" });
     return C.wait(650);
   },
@@ -580,7 +604,7 @@ async function play(run, ctx) {
   const deco = P.stage === "fire" ? fireDecor(run, P) : houseDecor(run, P);
   // a change of light or weather cross-fades (fadeFrame), never a cut
   if (P.stage === "fire") { if (propLive(deco) && deco.data.k !== fireK(P)) { Object.assign(deco.data, { glow: P.glow, wall: P.wall }); fadeFrame(run, deco, fireK(P), 2000, "k"); } }
-  else if (propLive(deco)) { if (deco.data.open) propSet(run, deco, { open: null }, false); fadeFrame(run, deco, houseF(P)); }
+  else if (propLive(deco)) { if (deco.data.open) fadeFrame(run, deco, null, DOOR_MS, "open"); fadeFrame(run, deco, houseF(P)); }
   frostDecor(run, P);
   const at = stageOf(run, P, deco, st.n - 1);
   const side = st.n % 2 ? 1 : -1;
@@ -601,6 +625,7 @@ defineSeason({
   id: "festa-dos-rapazes-pt",
   name: "Festa dos Rapazes",
   since: "0.3.4",
+  version: 2,
   aka: ["Festa de Natal", "Festa dos Caretos"],
   cultures: ["portugal"],
   date: DATE.fixed(12, 25),
