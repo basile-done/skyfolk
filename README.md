@@ -849,8 +849,8 @@ Add `sf_preview` to the dashboard address (the hash form is safer, because
 Home Assistant sometimes rewrites the query):
 
 ```
-http://<your-home-assistant>/<dashboard>/<view>#sf_preview=christmas-us:day,snowy,night,-8
-http://<your-home-assistant>/<dashboard>/<view>#sf_preview=easter-us:day:1,sunny,morning
+http://homeassistant/<dashboard>/<view>#sf_preview=christmas-us:day,snowy,night,-8
+http://homeassistant/<dashboard>/<view>#sf_preview=easter-us:day:1,sunny,morning
 ```
 
 The tokens are comma-separated: a show and beat (`<id>`, `<id>:lead`,

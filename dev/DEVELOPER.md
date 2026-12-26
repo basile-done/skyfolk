@@ -552,8 +552,8 @@ to the dashboard address, in the query or in the hash (Home Assistant
 sometimes rewrites the query, so `#sf_preview=…` is the safer form):
 
 ```
-http://<your-home-assistant>/<dashboard>/<view>?sf_preview=paste-ro:day:1,snowy,night,-5
-http://<your-home-assistant>/<dashboard>/<view>#sf_preview=craciun-ro:lead:1,force
+http://homeassistant/<dashboard>/<view>?sf_preview=paste-ro:day:1,snowy,night,-5
+http://homeassistant/<dashboard>/<view>#sf_preview=craciun-ro:lead:1,force
 ```
 
 The value is comma-separated tokens in any order (case does not matter):
