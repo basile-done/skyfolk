@@ -98,7 +98,11 @@ describe(ID, () => {
   h.test("the eve's night: the donkey comes to the carrot, the bishop behind it, from the back; the carrot goes, then the oats; no prints, no ice", async (p) => {
     await film(p);
     await shot(p, "(s, i, all) => s.items.oats && s.items.oats.full === '0' && s.donkey && s.donkey.op < 0.05 && all.slice(0, i).some((q) => q.donkey && q.donkey.op > 0.9)");
-    const list = await reel(p), i = list.findIndex((s, k) => k && list[k - 1].items.carrot && !s.items.carrot), was = list[i - 1];
+    // one pass, the one that ended: a slow machine can cut a pass off after the carrot, and the next begins again with both things there
+    const all = await reel(p), end = all.findIndex((s) => s.items.oats && s.items.oats.full === "0");
+    const gone = all.findLastIndex((s, k) => k && k <= end && all[k - 1].items.carrot && !s.items.carrot);
+    const off = all.findIndex((s, k) => k > end && !s.donkey);
+    const list = all.slice(all.findLastIndex((s, k) => k < gone && !s.donkey) + 1, off < 0 ? undefined : off), i = list.indexOf(all[gone]), was = list[i - 1];
     assert.ok(gap(was.donkey, was.items.carrot) <= 0, "the donkey is at the carrot when it goes");
     assert.ok(list.slice(0, i).every((s) => !s.items.oats || s.items.oats.full === "1") && list.slice(i).every((s) => !s.items.carrot || !seen(s.donkey)), "the carrot first");
     const both = list.filter((s) => seen(s.bishop, 0.05) && seen(s.donkey, 0.05));
