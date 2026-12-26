@@ -237,6 +237,23 @@ describe("As Maias", () => {
     assert.ok(Math.abs(r[0].x - r[1].x) >= 24, JSON.stringify(r));
   }, phone(`${ID}:day`, { condition: "sunny", phase: "dawn", rising: true }));
 
+  h.test("390 px, after the wake-up: the boy walks off behind the donkey, not inside it", async (p) => {
+    await install(p);
+    await where(p);
+    await until(p, () => __at("boy") && __at("donkey"), null, 60000);
+    const near = await p.evaluate(() => new Promise((res) => {
+      const end = performance.now() + 5000;
+      let least = Infinity;
+      const tick = () => {
+        const b = __at("boy"), k = __at("donkey");
+        if (b && k && Math.abs(b.y - k.y) < 4) least = Math.min(least, Math.abs(b.x - k.x));
+        if (performance.now() < end) requestAnimationFrame(tick); else res(Math.round(least));
+      };
+      tick();
+    }));
+    assert.ok(near >= 30 && near < 200, `${near} px`);
+  }, phone(`${ID}:day`, { condition: "sunny", phase: "dawn", rising: true }));
+
   h.test("390 px, the round: at an open door the boy in broom stands beside it, the girl on the same card", async (p) => {
     await install(p, 0.9);
     await where(p);

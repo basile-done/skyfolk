@@ -753,7 +753,8 @@ SC.wake = (X) => {
     await $(C.hold([[g.a, GF.point]], 700));
     C.pose(g.a, GF.stand);
     setDoor(st, t, 0);
-    X.bg.push(walkOff(C, X.legs, { a: boy.a, g: geo.g }));
+    // behind the donkey, once it has gone on: he sets off 36 px from it
+    X.bg.push(C.wait(dk ? 1000 : 0).then((ok) => ok && walkOff(C, X.legs, { a: boy.a, g: geo.g })));
     return $(C.wait(400));
   } }] : []);
 };
