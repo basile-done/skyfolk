@@ -659,8 +659,9 @@ async function process(X, C, list, c, d, hb) {
   const { X1, xs, ts } = journey(l, r, hb ? hx : null, d, at[at.length - 1], P), n = xs.length;
   const T = ts[n - 1];
   const moves = M.map(({ a, name, w, off }) => {
-    // the wagon is never more solid than the team that draws it
-    const solid = (cx) => (name === "wagon" ? Math.min(vis(cx, w), vis(cx + d * (off - team.off), team.w)) : vis(cx, w));
+    // the wagon is never more solid than the team that draws it, except where
+    // the way ends off the screen: there it rolls out of sight after the team
+    const solid = (cx) => (name === "wagon" && r <= innerWidth ? Math.min(vis(cx, w), vis(cx + d * (off - team.off), team.w)) : vis(cx, w));
     C.pose(a, -1, d);
     const kf = xs.map((x, i) => { const cx = x - d * off; return { ...C.at(a, cx, ground(cx, w)), opacity: Math.round(solid(cx) * 100) / 100, offset: ts[i] / T }; });
     a.x = X1 - d * off;
