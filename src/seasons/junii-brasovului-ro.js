@@ -796,7 +796,7 @@ async function toss(run, st, S, ctx, side) {
     if (!(await C.jump(M, bx, g.y, 26, FR.jump, 560))) return false;
     C.pose(M, FR.stand, -side);
     if (P.cover) {
-      // a storm: the blanket over all three heads, and they run off
+      // a storm: the blanket over all three heads for a moment
       C.pose(M, FR.stand, side);
       C.pose(bl, 1);
       toFront(bl);
@@ -805,13 +805,12 @@ async function toss(run, st, S, ctx, side) {
       C.pose(M, FR.high);
       if (!(await slide(bl, bx, g.y - 30, 300, "ease-out"))) return false;
       if (!(await C.wait(700))) return false;
-      // the blanket goes off over their heads as they run (fading as it goes)
-      bl.gone = true;
-      C.move(bl.el, [{ ...C.at(bl, bx, g.y - 30), opacity: 1 }, { ...C.at(bl, bx + side * 90, g.y - 30), opacity: 0 }], 1400, "ease-in");
-      return true;
+      C.pose(L, FR.low);
+      C.pose(R, FR.low);
+    } else {
+      if (!(await C.hold([[M, FR.bow]], 700))) return false;
+      if (P.fan && !(await C.hold([[M, [FR.throw, FR.stand]]], 1600, 260))) return false;
     }
-    if (!(await C.hold([[M, FR.bow]], 700))) return false;
-    if (P.fan && !(await C.hold([[M, [FR.throw, FR.stand]]], 1600, 260))) return false;
     // the blanket rolled up and into the carrier's hands
     toFront(bl);
     C.pose(bl, 2, L.d);
@@ -918,8 +917,8 @@ function groomScene(run, st, S, ctx, side) {
     }
     if (!(await tieTassel(C, S, j, h))) return false;
     if (!(await C.hold([[h, f0 === IDLE.rug ? IDLE.rug : [IDLE.graze, IDLE.stand]]], 900, 300))) return false;
-    if (ctx.band === "hot") return C.hold([[h, IDLE.graze]], 800);
-    return C.wait(400);
+    if (!(await (ctx.band === "hot" ? C.hold([[h, IDLE.graze]], 800) : C.wait(400)))) return false;
+    return fadeOut(C, h, 500); // before he walks on, so he doesn't walk through it
   });
 }
 async function meadow(run, st, S, ctx, side, D) {
@@ -1021,7 +1020,7 @@ function saddleBeat(run, st, S, ctx, side) {
     if (!(await tieTassel(C, S, A.j, A.h))) return false;
     C.pose(A.j, FR.stand, -side);
     if (!(await C.hold([[A.l, [1, 0]], [A.h, [IDLE.graze, A.h.m.stand]]], 900, 300))) return false;
-    return C.wait(300);
+    return fadeOut(C, A.h, 500); // before they walk on, so nobody walks through it
   });
 }
 // hora: the open line on the rocks' card steps to the left in time, bows;

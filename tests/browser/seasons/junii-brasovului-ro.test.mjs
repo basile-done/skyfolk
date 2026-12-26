@@ -247,6 +247,22 @@ describe("Junii Brașovului", () => {
     assert.equal(r.faded, 0, "the blanket never fades");
   }, phone(`${ID}:lead`, SUNNY, { coda: false }));
 
+  h.test("Friday on a phone, storm: after the shelter the blanket is rolled up and goes to the carrier's hands", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      let last = null;
+      for (const t0 = performance.now(); performance.now() - t0 < 60000;) {
+        const b = __seen("blanket")[0];
+        if (b) last = { frame: __frame(b.querySelector("img.st"), 52), from: Math.min(...__seen("june").map((j) => Math.abs(__x(j) - __x(b)))) };
+        else if (last) return { ...last, carried: __seen("june").filter((j) => { const w = j.querySelector('[data-look="blanket"]'); return w && +getComputedStyle(w).opacity > 0.5; }).length };
+        await new Promise((res) => requestAnimationFrame(res));
+      }
+      return last;
+    });
+    assert.equal(r.frame, 2, `rolled up: ${JSON.stringify(r)}`);
+    assert.ok(r.from <= 4 && r.carried === 1, JSON.stringify(r));
+  }, phone(`${ID}:lead`, { condition: "lightning-rainy", phase: "afternoon", temperature: 12 }));
+
   h.test("Friday on a phone: the carried roll leaves the man's face free", async (p) => {
     await install(p);
     const r = await (await until(p, () => {
@@ -277,7 +293,16 @@ describe("Junii Brașovului", () => {
             const t = h.querySelector('[data-look="tassel"]');
             const own = h.querySelector("img.st:not([data-look])");
             if (!t && before == null && own.complete) before = red(own);
-            if (t && +getComputedStyle(t).opacity > 0.9) return { before, after: red(t.tagName === "IMG" ? t : t.querySelector("img")), apart: Math.abs(__x(h) - __x(j)) };
+            if (t && +getComputedStyle(t).opacity > 0.9) {
+              // and until the horse has faded he comes no nearer
+              let least = Infinity;
+              const o = () => (h.isConnected ? +getComputedStyle(h).opacity : 0);
+              for (const t1 = performance.now(); o() > 0.05 && performance.now() - t1 < 20000;) {
+                if (j.isConnected && +getComputedStyle(j).opacity > 0.05) least = Math.min(least, Math.abs(__x(h) - __x(j)));
+                await new Promise((res) => requestAnimationFrame(res));
+              }
+              return { least, before, after: red(t.tagName === "IMG" ? t : t.querySelector("img")), apart: Math.abs(__x(h) - __x(j)) };
+            }
           }
           await new Promise((res) => requestAnimationFrame(res));
         }
@@ -285,7 +310,8 @@ describe("Junii Brașovului", () => {
       });
       assert.equal(r.before, 0, "no tassel before");
       assert.ok(r.after > 0, JSON.stringify(r));
-      assert.ok(r.apart <= 36, `his hand at the bridle: ${r.apart} px apart`);
+      assert.ok(r.apart <= 36 || r.least <= 36, `his hand at the bridle: ${r.apart} px apart`);
+      assert.ok(r.least >= 20, `nobody walks through the horse: ${r.least} px`);
     }, phone(pv, SUNNY, f));
   }
 
