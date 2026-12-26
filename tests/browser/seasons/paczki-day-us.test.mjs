@@ -10,7 +10,7 @@
 // conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -40,6 +40,57 @@ describe("Pączki Day", () => {
     await until(p, () => __st().lit && __frame("[data-bakery]") === 1, null, 15000);
     await until(p, () => __line() === 3 && __st().early, null, 15000);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
+
+  // every frame: how strong the window and its glow are, what lies under the
+  // window while it comes up, and how solid the two who wait are
+  const watchLight = (p) => p.evaluate(() => {
+    window.__light = [];
+    const look = () => {
+      const b = T.decor("paczki").pop(), q = (s) => b && b.querySelector(s), op = (e) => (e ? +getComputedStyle(e).opacity : null);
+      const win = q("[data-bakery]"), dark = q("[data-dark]");
+      if (b) __light.push({ win: op(win), glow: op(q("[data-glow]")), dark: dark && dark.nextElementSibling === win && dark.style.left === win.style.left && dark.style.top === win.style.top ? __frame(dark) : null, people: Math.min(1, ...[...b.querySelectorAll("[data-pz]")].map(op)), bakeries: b.querySelectorAll("[data-bakery], [data-dark]").length });
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const soft = (v) => v !== null && v > 0.1 && v < 0.9;
+  const cameUpSoftly = async (p, darkFrame) => {
+    await until(p, () => __n("[data-bakery]") === 1 && __n("[data-dark]") === 0 && __n("[data-glow]") === 1 && +getComputedStyle(T.decor("paczki").pop().querySelector("[data-glow]")).opacity > 0.99, null, 20000);
+    const all = await p.evaluate(() => __light), mid = all.filter((f) => soft(f.win));
+    assert.ok(mid.length > 3, `the window half lit in ${mid.length} frames of ${all.length}`);
+    assert.ok(all.filter((f) => soft(f.glow)).length > 3, "the glow comes up too");
+    assert.ok(mid.every((f) => f.dark === darkFrame), "the dark window right under it");
+    assert.ok(mid.every((f) => f.people === 1), "the two stay solid");
+    assert.equal(all.at(-1).bakeries, 1, "one bakery afterwards");
+  };
+  const phone = (wx) => ({ mode: "window", query: { demo: "home" }, viewport: PHONE, cfg: cfg(wx), timeout: 90000 });
+  for (const [what, condition, darkFrame] of [["", "clear-night", 0], [" in snow", "snowy", 3]]) {
+    h.test(`the window lights softly${what}`, async (p) => {
+      await install(p);
+      await until(p, (f) => __line() === 2 && __visible() && __frame("[data-bakery]") === f, darkFrame, 20000);
+      await watchLight(p);
+      await cameUpSoftly(p, darkFrame);
+    }, phone({ condition, phase: "night", rising: true }));
+  }
+  h.test("dawn comes before the window has lit: it lights as softly", async (p) => {
+    await install(p);
+    await until(p, () => __line() === 2 && __visible() && __frame("[data-bakery]") === 0, null, 20000);
+    await watchLight(p);
+    await p.evaluate(() => wb.setPreview({ ...wb._config.preview, phase: "dawn" }));
+    await cameUpSoftly(p, 0);
+  }, phone({ condition: "clear-night", phase: "night", rising: true }));
+  h.test("dusk comes over the table: the lamp's light comes up softly", async (p) => {
+    await install(p);
+    await until(p, () => __tableBox() !== null && __visible(), null, 20000);
+    await p.evaluate(() => {
+      window.__lamp = [];
+      const look = () => { const g = T.decor("paczki").pop()?.querySelector("[data-glow]"); if (g) __lamp.push(+getComputedStyle(g).opacity); requestAnimationFrame(look); };
+      look();
+      wb.setPreview({ ...wb._config.preview, phase: "dusk" });
+    });
+    await until(p, () => __lamp.at(-1) > 0.79, null, 60000);
+    assert.ok((await p.evaluate(() => __lamp.filter((v) => v > 0.1 && v < 0.7).length)) > 3, "not switched on in one cut");
+  }, phone({ condition: "cloudy", phase: "afternoon", rising: false }));
 
   h.test("dawn: the queue grows by one", async (p) => {
     await install(p);
