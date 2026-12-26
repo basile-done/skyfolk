@@ -271,6 +271,7 @@ Known and deliberate:
 <!-- /builder -->
 
 - The only e-mail addresses allowed besides the noreply ones are at `example.com`, `example.org` and `example.net`, and image names such as `icon@2x.png`; any other domain blocks, whatever it looks like (CSS `@media` and `@import` rules have no address before them, so they never match).
+- Local host names block, with one exception: `http://homeassistant.local/`, the address Home Assistant's own documentation gives everyone. Any other name ending in `.local`, `.lan`, `.home` or `.internal` blocks.
 - `SF_PRIVACY_ALLOW_BINARY` is split at blanks, so a binary whose path holds a blank cannot be approved: rename it.
 - A hit prints at most the first 200 characters of its line, and only the first 1000 bytes of a line are kept while checking: on a very long line (a minified file) the hit may be further along than what is printed.
 - Exit status: 1 means the check ran and found something; 2 means it could not run (a bad range, an unreadable file or blob, counts that do not agree, an invalid word list). The hook blocks on both, and says "could not run (exit 2)" for the second.
