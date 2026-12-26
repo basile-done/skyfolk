@@ -152,6 +152,41 @@ describe("São Pedro", () => {
     assert.ok(thing && thing.first < 0.5, `fades in (${thing && thing.first})`);
   }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(pv, wx), timeout: 90000 });
 
+  // the hand of the arm held forward is at (29, 21) on the neighbour's box;
+  // the grill's rim is 10 to 12 px down its own, 4 to 28 px along
+  h.test("at a phone's width: the grill's rim is in her hand, and it fades as it is set down", async (p) => {
+    const at = p.evaluate(async () => {
+      for (const t0 = performance.now(); performance.now() - t0 < 30000; await new Promise((r) => requestAnimationFrame(r))) {
+        const g = document.querySelector('#skyfolk-show [data-look="grelha"]'), a = g && g.closest("[data-sf-actor]");
+        // walking: the grill held out in front
+        if (a && a.getAnimations({ subtree: true }).some((n) => n.effect.target.matches("img.st"))) return { x: 29 - parseFloat(g.style.left), y: 21 - parseFloat(g.style.top) };
+      }
+      return null;
+    });
+    const [grill] = await held(p, "grelha", 40000), hand = await at;
+    assert.ok(hand && hand.x >= 4 && hand.x <= 28 && hand.y >= 10 && hand.y <= 12, `the hand on the rim (${JSON.stringify(hand)})`);
+    assert.ok(grill && grill.gone && grill.last < 0.5, `fades out before it is gone (${grill && grill.last})`);
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("at a phone's width: she leaves with the broom", async (p) => {
+    const end = await p.evaluate(async () => {
+      let her = null, last = null;
+      for (const t0 = performance.now(); performance.now() - t0 < 80000; await new Promise((r) => requestAnimationFrame(r))) {
+        const b = document.querySelector('#skyfolk-show [data-look="vassoura"]');
+        her = her || (b && b.closest("[data-sf-actor]"));
+        if (!her) continue;
+        if (!her.isConnected) return last;
+        const r = her.getBoundingClientRect(), o = +getComputedStyle(her).opacity;
+        const inside = r.right > 2 && r.left < innerWidth - 2 && r.bottom > 2 && r.top < innerHeight - 2;
+        // gone from her hand while she can still be seen: a cut
+        if (!her.querySelector('[data-look="vassoura"]') && inside && o > 0.5) return { cut: true };
+        last = { inside, o };
+      }
+      return null;
+    });
+    assert.ok(end && !end.cut && (!end.inside || end.o < 0.5), `the broom goes with her (${JSON.stringify(end)})`);
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(`${ID}:day:1`, { condition: "sunny", phase: "morning" }), timeout: 120000 });
+
   h.test("the night in rain: umbrellas for the crowd, none for the dancers, an awning", async (p) => {
     await install(p);
     await until(p, () => __has("[data-awning]"), null, 20000);

@@ -63,7 +63,7 @@ function figure(Q, o = {}) {
   const sx = Q.sx, k = !!Q.kid;
   let hand;
   switch (o.arm) {
-    case "up": P(sx, top, "P"); for (let y = top - 1; y >= 0; y--) P(sx + 1, y, "s"); hand = [sx + 1, 0]; break;
+    case "up": H(sx, sx + 1, top, "P"); for (let y = top - 1; y >= 0; y--) P(sx + 2, y, "s"); hand = [sx + 2, 0]; break; // clear of the face
     case "fwd": P(sx, top + 1, "P"); H(sx + 1, sx + (k ? 2 : 3), top + 2, "s"); hand = [sx + (k ? 2 : 3), top + 2]; break;
     case "out": H(sx, sx + 2, top + 1, "s"); H(bx - 2, bx - 1, top + 1, "s"); hand = [sx + 2, top + 1]; break;
     case "low": for (let y = top + 1; y <= top + 7; y++) P(sx + (y > top + 3 ? 1 : 0), y, "s"); hand = [sx + 1, top + 7]; break;
@@ -100,7 +100,7 @@ const PALS = {
 
 // The arch: a plain half-hoop with five steady lights and, in column GRIP, a
 // thin grip down to the raised hand: the last row is the fist round it.
-const GRIP = 13;
+const GRIP = 14;
 const LIGHTS = [[1, 7], [4, 3], [9, 1], [15, 3], [18, 7]];
 function arch() {
   const g = grid(20, 11), [P, H, V] = pen(g);
@@ -342,10 +342,11 @@ function member(X, kind, o = {}) {
 }
 // What a figure holds, at its hand in the frame f (standing, reaching, bent
 // or the jump's). Held forward by the neighbour, it stays there as she walks.
-// The broom is gripped lower on its handle bent over, its bristles on the ground.
+// The broom is gripped lower on its handle bent over, its bristles on the
+// ground; the grill by the end of its rim, so bent over it stands on it.
 function give(m, S, what, f = F.fwd) {
   put(m);
-  const sp = S[what], [hx, hy] = BODIES[m.kind].hand[f], grip = what === "vassoura" ? (f === F.bend ? [7, 15] : [8, 8]) : what === "sardinha" ? [6, 6] : [sp.w / 2, 4];
+  const sp = S[what], [hx, hy] = BODIES[m.kind].hand[f], grip = what === "vassoura" ? (f === F.bend ? [7, 15] : [8, 8]) : what === "sardinha" ? [6, 6] : what === "grelha" ? [5, 11] : [sp.w / 2, 4];
   m.a.el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, 0, hx * 2 + 3 - grip[0], hy * 2 + 3 - grip[1], { attrs: `data-look="${what}"` }));
   m.held = m.a.el.fl.lastElementChild;
   if (m.kind === "vizinha" && f === F.fwd) m.a.carry = F.carry;
