@@ -162,6 +162,20 @@ describe("the story, part by part", () => {
       assert.ok(apart(fence, fire) && fence[1] <= W, `${W}: the fence`);
     }
   });
+  test("the fold's spots: a milked ewe stands clear of the shepherd kneeling at the gate, short of the lamb's far side", () => {
+    const S = Object.fromEntries(Object.entries(I.ART).map(([k, v]) => [k, { w: (v.frames[0][0].length + (v.ring === false ? 0 : 2)) * (v.scale || 2) }]));
+    for (const W of [372, 520, 900]) {
+      const L = I.layout(W, S), milk = I.spotX(L, S, "milk");
+      for (const k of [0, 1, 2]) {
+        const x = I.spotX(L, S, "milked", k);
+        assert.ok(x >= milk + S.baci.w, `${W}: milked ewe ${k} at ${x}, the shepherd to ${milk + S.baci.w}`);
+        assert.ok(x + S.ewe.w <= L.lamb && x + S.ewe.w <= W, `${W}: milked ewe ${k} before the lamb`);
+      }
+      assert.ok(I.spotX(L, S, "milked", 1) - I.spotX(L, S, "milked", 0) >= 20, `${W}: each can be seen`);
+    }
+    const narrow = I.layout(268, S);
+    for (const k of [0, 1, 2]) assert.ok(I.spotX(narrow, S, "milked", k) + S.ewe.w <= 268, "on the card");
+  });
   test("the measuring: two or three ewes milked; one in a storm; a tally that starts at 0–4", () => {
     assert.equal(P("day", 0, {}, { r: 0.1, r2: 0.9 }).milk, 2);
     assert.equal(P("day", 0, {}, { r: 0.1, r2: 0.1 }).milk, 3);
@@ -299,7 +313,7 @@ describe("sprite data", () => {
     }
   });
   test("the sizes the design gives", () => {
-    const want = { baci: [16, 22, 13], ewe: [13, 10, 10], ram: [15, 11, 7], lamb: [8, 7, 7], dog: [14, 10, 10], woman: [13, 21, 4], ceteras: [13, 21, 3], strunga: [34, 12, 4], pail: [7, 8, 5], caramb: [3, 13, 4], raboj: [4, 12, 6], fire: [11, 10, 5], ceaun: [9, 9, 2], spread: [16, 6, 3], cas: [6, 9, 2], trambita: [22, 3, 1], lantern: [5, 6, 1], tuft: [7, 4, 3], rail: [12, 2, 1], faggot: [6, 4, 1] };
+    const want = { baci: [16, 22, 15], ewe: [13, 10, 10], ram: [15, 11, 7], lamb: [8, 7, 7], dog: [14, 10, 10], woman: [13, 21, 4], ceteras: [13, 21, 3], strunga: [34, 12, 4], pail: [7, 8, 5], caramb: [3, 13, 4], raboj: [4, 12, 6], fire: [11, 10, 5], ceaun: [9, 9, 2], spread: [16, 6, 3], cas: [6, 9, 2], trambita: [22, 3, 1], lantern: [5, 6, 1], tuft: [7, 4, 3], rail: [12, 2, 1], faggot: [6, 4, 1] };
     for (const [name, [w, h, n]] of Object.entries(want)) assert.deepEqual([...size(I.ART[name].frames), I.ART[name].frames.length], [w, h, n], name);
     assert.deepEqual(size([I.CALL]), [5, 5]);
   });

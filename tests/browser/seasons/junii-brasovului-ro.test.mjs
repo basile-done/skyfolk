@@ -10,7 +10,7 @@
 // and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -148,11 +148,172 @@ describe("Junii Brașovului", () => {
     assert.equal(await p.evaluate(() => T.decor("church").length), 0);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning" }), timeout: 60000 });
 
+  // on the demo dashboard at phone width: narrow cards, as on a phone
+  const phone = (pv, wx, f = {}) => ({ mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(pv, wx), ...forced(f), timeout: 200000 });
+  const dusk = { condition: "partlycloudy", phase: "dusk" };
+
   h.test("Saturday at dusk: the banner is planted by the rocks", async (p) => {
     await install(p);
     await until(p, () => T.decor("rocks").length === 1, null, 15000);
-    await until(p, () => T.decor("banner").length === 1, null, 150000);
-  }, { mode: "window", cfg: cfg(`${ID}:lead:1`, { condition: "partlycloudy", phase: "dusk" }), ...forced({ plant: true }), timeout: 200000 });
+    await until(p, () => T.decor("banner").length === 1 && T.decor("banner")[0].querySelector("img"), null, 150000);
+    const gap = await p.evaluate(() => {
+      const b = __rect(T.decor("banner")[0].querySelector("div")), r = __rect(T.decor("rocks")[0].querySelector("div"));
+      return Math.max(r.left - b.right, b.left - r.right);
+    });
+    assert.ok(gap >= 0 && gap < 30, `${gap} px between the banner and the rocks`);
+  }, phone(`${ID}:lead:1`, dusk, { plant: true }));
+
+  h.test("the day on a phone, storm, two rounds: every horse stands clear of both men", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      let rounds = 0, on = false, worst = 999, horses = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 150000 && !(rounds === 2 && !on)) {
+        const js = __seen("june"), hs = __seen("horse");
+        if (js.length >= 2 && !on) { on = true; rounds++; } else if (!js.length) on = false;
+        horses += hs.length;
+        for (const h of hs) for (const j of js) if (Math.abs(__rect(h).bottom - __rect(j).bottom) < 8) worst = Math.min(worst, Math.abs(__x(h) - __x(j)));
+        await new Promise((res) => requestAnimationFrame(res));
+      }
+      return { rounds, worst, horses };
+    });
+    assert.ok(r.rounds === 2 && r.horses > 0, JSON.stringify(r));
+    assert.ok(r.worst >= 36, `a horse ${Math.round(r.worst)} px from a man`);
+  }, phone(`${ID}:day`, { condition: "lightning-rainy", phase: "afternoon" }));
+
+  h.test("the day on a phone, dusk (the feast): one mace, in a hand or in the air without a gap", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      const els = new Set(), t0 = performance.now();
+      let held = false, gaps = 0, unseen = 0, away = 0;
+      while (performance.now() - t0 < 90000 && away < 90) {
+        const all = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="mace"]')];
+        if (!els.size && !all.length) held = !!document.querySelector('#skyfolk-show [data-look="mace"]');
+        if (all.length) {
+          all.forEach((m) => els.add(m));
+          gaps += away; away = 0;
+          if (all.length !== 1 || +getComputedStyle(all[0]).opacity < 0.9) unseen++;
+        } else if (els.size) away++;
+        await new Promise((res) => requestAnimationFrame(res));
+      }
+      return { held, maces: els.size, gaps, unseen, stillHeld: !!document.querySelector('#skyfolk-show [data-look="mace"]') };
+    });
+    assert.deepEqual(r, { held: true, maces: 1, gaps: 0, unseen: 0, stillHeld: r.stillHeld });
+  }, phone(`${ID}:day`, dusk, { beat: "feast" }));
+
+  h.test("Friday on a phone: the middle man hops up between the holders, the blanket stays in their hands, he climbs out in the middle", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      const t0 = performance.now(), out = { near: 999, hands: 0, tosses: 0, faded: 0, start: null };
+      let flown = false, was = false;
+      while (performance.now() - t0 < 60000) {
+        const bl = __seen("blanket")[0], air = __seen("june-air")[0], js = __seen("june");
+        const all = document.querySelector('#skyfolk-show [data-sf-actor="blanket"]');
+        if (all) { const o = +getComputedStyle(all).opacity; if (o > 0.05 && o < 0.95) out.faded++; }
+        if (!flown && !air && bl && js.length === 3) {
+          const xs = js.map(__x).sort((a, b) => a - b);
+          out.near = Math.min(out.near, xs[1] - xs[0], xs[2] - xs[1]);
+        }
+        if (air && bl) {
+          flown = true;
+          if (__rect(air).bottom < __rect(bl).top - 4) { // in flight: the holders' raised hands (6 px under their tops) at the blanket's ends
+            out.tosses++;
+            for (const j of js) out.hands = Math.max(out.hands, Math.abs(__rect(bl).top + 2 - (__rect(j).top + 6)));
+          }
+        }
+        if (was && !air && js.length === 3 && out.start == null) {
+          const b = __x(bl);
+          out.start = Math.min(...js.map((j) => Math.abs(__x(j) - b)));
+          break;
+        }
+        was = !!air;
+        await new Promise((res) => requestAnimationFrame(res));
+      }
+      // to the end of the roll's way into the carrier's hands
+      while (performance.now() - t0 < 60000) {
+        const all = document.querySelector('#skyfolk-show [data-sf-actor="blanket"]');
+        if (!all) break;
+        const o = +getComputedStyle(all).opacity;
+        if (o > 0.05 && o < 0.95) out.faded++;
+        if (o <= 0.05) break;
+        await new Promise((res) => requestAnimationFrame(res));
+      }
+      return out;
+    });
+    assert.ok(r.tosses > 0, JSON.stringify(r));
+    assert.ok(r.near >= 22, `on the way in, ${Math.round(r.near)} px from a holder`);
+    assert.ok(r.hands <= 8, `the blanket ${Math.round(r.hands)} px from the raised hands`);
+    assert.ok(r.start != null && r.start <= 8, `he starts ${r.start} px from the blanket's middle`);
+    assert.equal(r.faded, 0, "the blanket never fades");
+  }, phone(`${ID}:lead`, SUNNY, { coda: false }));
+
+  h.test("Friday on a phone, storm: after the shelter the blanket is rolled up and goes to the carrier's hands", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      let last = null;
+      for (const t0 = performance.now(); performance.now() - t0 < 60000;) {
+        const b = __seen("blanket")[0];
+        if (b) last = { frame: __frame(b.querySelector("img.st"), 52), from: Math.min(...__seen("june").map((j) => Math.abs(__x(j) - __x(b)))) };
+        else if (last) return { ...last, carried: __seen("june").filter((j) => { const w = j.querySelector('[data-look="blanket"]'); return w && +getComputedStyle(w).opacity > 0.5; }).length };
+        await new Promise((res) => requestAnimationFrame(res));
+      }
+      return last;
+    });
+    assert.equal(r.frame, 2, `rolled up: ${JSON.stringify(r)}`);
+    assert.ok(r.from <= 4 && r.carried === 1, JSON.stringify(r));
+  }, phone(`${ID}:lead`, { condition: "lightning-rainy", phase: "afternoon", temperature: 12 }));
+
+  h.test("Friday on a phone: the carried roll leaves the man's face free", async (p) => {
+    await install(p);
+    const r = await (await until(p, () => {
+      const j = __seen("june").find((a) => a.querySelector('[data-look="blanket"]'));
+      return j ? __rect(j.querySelector('[data-look="blanket"]')).top - __rect(j).top : false;
+    }, null, 30000)).jsonValue();
+    assert.ok(r >= 14, `the roll ${r} px under his top: the face ends at 14`);
+  }, phone(`${ID}:lead`, SUNNY));
+
+  // Red pixels in a horse's own drawing (the tassel), and on its tassel overlay.
+  for (const [name, pv, f] of [["Saturday's groom", `${ID}:lead:1`, { plant: false }], ["the saddling", `${ID}:day`, { beat: "saddle" }]]) {
+    h.test(`${name}: the standing horse's bridle is bare until he reaches it and ties the tassel on`, async (p) => {
+      await install(p);
+      const r = await p.evaluate(async () => {
+        const red = (img) => {
+          const c = document.createElement("canvas"), g = c.getContext("2d");
+          c.width = img.naturalWidth; c.height = img.naturalHeight; g.drawImage(img, 0, 0);
+          const d = g.getImageData(0, 0, c.width, c.height).data, [r, gr, b] = sfTest.season("junii-brasovului-ro").internals.JB_PAL.r.match(/[0-9a-f]{2}/gi).map((x) => parseInt(x, 16));
+          let n = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i] === r && d[i + 1] === gr && d[i + 2] === b && d[i + 3] === 255) n++;
+          return n;
+        };
+        const t0 = performance.now();
+        let before = null;
+        while (performance.now() - t0 < 150000) {
+          const h = __seen("horse").find((a) => !__walking(a)), j = __seen("june")[0];
+          if (h) {
+            const t = h.querySelector('[data-look="tassel"]');
+            const own = h.querySelector("img.st:not([data-look])");
+            if (!t && before == null && own.complete) before = red(own);
+            if (t && +getComputedStyle(t).opacity > 0.9) {
+              // and until the horse has faded he comes no nearer
+              let least = Infinity;
+              const o = () => (h.isConnected ? +getComputedStyle(h).opacity : 0);
+              for (const t1 = performance.now(); o() > 0.05 && performance.now() - t1 < 20000;) {
+                if (j.isConnected && +getComputedStyle(j).opacity > 0.05) least = Math.min(least, Math.abs(__x(h) - __x(j)));
+                await new Promise((res) => requestAnimationFrame(res));
+              }
+              return { least, before, after: red(t.tagName === "IMG" ? t : t.querySelector("img")), apart: Math.abs(__x(h) - __x(j)) };
+            }
+          }
+          await new Promise((res) => requestAnimationFrame(res));
+        }
+        return { before };
+      });
+      assert.equal(r.before, 0, "no tassel before");
+      assert.ok(r.after > 0, JSON.stringify(r));
+      assert.ok(r.apart <= 36 || r.least <= 36, `his hand at the bridle: ${r.apart} px apart`);
+      assert.ok(r.least >= 20, `nobody walks through the horse: ${r.least} px`);
+    }, phone(pv, SUNNY, f));
+  }
 
   h.test("the day, morning (the saddling forced): the horses and the young man on another card than the gate's", async (p) => {
     await install(p);

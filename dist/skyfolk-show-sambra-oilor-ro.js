@@ -5,7 +5,7 @@ export const id = "sambra-oilor-ro";
 export const helpers = ["tiles","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, boxesOf, breath, breather, cardPass, cycleTiles, defineSeason, dots, firstBox, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, mirror, out, pen, puff, px, rise, shadesOn, sharedArt, shown, snowTop, stamp, sweat, wearFrame, wetOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, boxesOf, breath, breather, cardPass, cycleTiles, defineSeason, dots, fadeIn, fadeOut, firstBox, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, mirror, out, paint, pen, puff, px, rise, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sweat, wearFrame, wetOf } = K;
 { // the show's own code
 // sambra-oilor-ro: Sâmbra oilor, the measuring of the milk (Maramureș and Țara Oașului; the first Sunday of May; lead-up two days: the fold goes up and the ewes come in, then on the eve the measuring stick is notched, the dog makes its round and a fire is lit at dusk; the day: the shepherd brings the flock, milks the ewes at the gate into a wooden pail, reads the stick and cuts a notch in the tally, or the meal on a towel with a fiddler and a dance; afterglow: the shepherd, the ram with its bell, the ewes, the lamb and the dog climb away over the cards, then graze on the high pasture; in rain the shepherd pulls his cloak over his hat and never takes an umbrella, while the woman (at the meal, or waving them off) holds the shared blue one)
 //
@@ -90,6 +90,9 @@ const LEGS = {
   slip: ["...nnnnnnnn.....", "..nnn....nnn....", ".nnn......nnn...", ".ngn.......ngn..", "kkk.........kkk.", B16, B16],
 };
 const ARM_OUT = fr(TORSO, { 1: "snllnnnrnlnnn..." });
+// The head turned back over the free arm: the same head, mirrored in place.
+const HEAD_BACK = HEAD.map((r) => [...r.slice(0, 13)].reverse().join("") + r.slice(13));
+const ARM_UP = fr(TORSO, { 0: "snnlnnnnnl..ns.." });
 const staff = (rows, y0 = 2, y1 = 21) => dots(rows, Array.from({ length: y1 - y0 + 1 }, (_, k) => [14, y0 + k, "b"]));
 const man = (legs, torso = TORSO, head = HEAD) => [...head, ...torso, ...legs];
 const BACI = [
@@ -106,9 +109,11 @@ const BACI = [
   staff(man(LEGS.stride, ARM_OUT)), // 10 dance A
   staff(man(fr(LEGS.stand, { 5: "....kkk.........", 6: "...kkkk..kkk...." }), dots(TORSO, [[2, 0, "n"]]), dots(HEAD, [[2, 3, "s"], [2, 4, "n"], [2, 5, "n"], [2, 6, "n"]]))), // 11 dance B
   staff([...blank(16, 5), ...dots(HEAD, [[7, 4, "s"]]), ...TORSO, "....nnnnnnnnkk..", "...nnnnnnnnnkk.."], 7, 21), // 12 sit and doze
+  staff(man(LEGS.stand, ARM_OUT, HEAD_BACK)), // 13 the stick down into the pail
+  staff(man(LEGS.stand, ARM_UP, HEAD_BACK)), // 14 the stick held up to read
 ];
-const BF = { stand: 6, kneel: 7, read: 8, horn: 9, danceA: 10, danceB: 11, doze: 12 };
-const HEAD_Y = [0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 5];
+const BF = { stand: 6, kneel: 7, read: 8, horn: 9, danceA: 10, danceB: 11, doze: 12, reach: 13, hold: 14 };
+const HEAD_Y = [0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 5, 0, 0];
 // Overlays on the outlined grid (ring: false): the grey cloak (the gubă) from
 // the shoulders to the knee with a ragged hem; pulled up over the hat as a
 // hood with a peak; dark glasses under the brim.
@@ -116,7 +121,7 @@ function cloakOf(frames, hood) {
   return frames.map((f, k) => {
     const y0 = HEAD_Y[k], bot = Math.min(f.length - 1, y0 + 15), pts = [];
     for (let y = hood ? y0 : y0 + 7; y <= bot; y++) {
-      if (hood && y > y0 + 2 && y < y0 + 7) { pts.push([3, y, "t"]); continue; }
+      if (hood && y > y0 + 2 && y < y0 + 7) { pts.push([k === BF.reach || k === BF.hold ? 9 : 3, y, "t"]); continue; }
       for (let x = 0; x < 13; x++) {
         const ch = f[y][x];
         if (ch === "." || ch === "s" || ch === "b") continue;
@@ -127,7 +132,7 @@ function cloakOf(frames, hood) {
     return dots(grid(f[0].length + 2, f.length + 2), pts, 1, 1);
   });
 }
-const shadesOf = (frames) => shadesOn(frames, (f, k) => [HEAD_Y[k] + 4, 5, 8]);
+const shadesOf = (frames) => shadesOn(frames, (f, k) => [HEAD_Y[k] + 4, ...(k === BF.reach || k === BF.hold ? [4, 7] : [5, 8])]);
 
 // The sheep, facing right. The ewe (13 × 10): long fleece in ragged points
 // almost to the feet, a dark face with a cream forelock. Frames: 0 stand,
@@ -461,7 +466,9 @@ function sheepStrips(S, k, ctx) {
 function layout(W, S) {
   const fence = Math.max(150, Math.round(W / 2 - S.strunga.w / 2)), fenceR = fence + S.strunga.w, fireC = S.dog.w + 4 + S.fire.w / 2;
   const lamb = Math.min(fenceR + 100, W - S.lamb.w - 2);
-  return { W, fence, fireC, fenceR, lamb, pen: Math.max(10, Math.min(30, Math.round((lamb - fenceR - 28) / 2))), spread: fireC + S.fire.w / 2 + 2 };
+  // the milked ewes' step: from the baci's right edge, ending before the lamb
+  const step = Math.max(6, Math.min(24, Math.floor((lamb - S.ewe.w - (fence + 58 + S.baci.w)) / 2)));
+  return { W, fence, fireC, fenceR, lamb, step, pen: Math.max(10, Math.min(30, Math.round((lamb - fenceR - 28) / 2))), spread: fireC + S.fire.w / 2 + 2 };
 }
 // A spot by name (a figure's left edge).
 function spotX(L, S, at, k = 0) {
@@ -471,7 +478,9 @@ function spotX(L, S, at, k = 0) {
     case "pen": return L.fenceR - 4 + L.pen * k;
     case "graze": return Math.round(L.W * 0.26) + 30 * k;
     case "milk": return L.fence + 58;
-    case "milkPail": return L.fence + 40;
+    case "milked": return Math.min(L.fence + 58 + S.baci.w + L.step * k, L.W - S.ewe.w);
+    case "milkPail": return L.fence + 46;
+    case "byGate": return L.fence - 32;
     case "rail": return L.fence + 18;
     case "pails": return L.fence + 30 + 16 * k;
     case "fire": return L.fireC + 6;
@@ -495,8 +504,9 @@ function spotX(L, S, at, k = 0) {
 // woman, dog ({ f, at, i, flip }), horn.
 const STAGE_H = 56;
 function stageDecor(run, st, S, ctx) {
+  const paint = (box) => drawStage(box, S, box.ctx || ctx);
   return run.decorate({
-    id: "stana", zone: "top", h: STAGE_H, inset: 6, sink: 2, data: { cards: new Set(), sheep: [], pails: [] },
+    id: "stana", zone: "top", h: STAGE_H, inset: 6, sink: 2, data: { cards: new Set(), sheep: [], pails: [], paint },
     pick: (cards, d) => {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
@@ -505,7 +515,7 @@ function stageDecor(run, st, S, ctx) {
       if (best) d.data.cards.add(best.el);
       return best ? [best] : [];
     },
-    draw: (box) => drawStage(box, S, box.ctx || ctx),
+    draw: paint,
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" }),
   });
 }
@@ -589,14 +599,69 @@ function hop(run, d, cls, ms = 360, lift = 8) {
   const el = partOf(d, cls);
   if (el) run.fx(el, [{ transform: "translateY(0)" }, { transform: `translateY(-${lift}px)`, offset: 0.45 }, { transform: "translateY(0)" }], { duration: ms, easing: "ease-in-out" });
 }
-// Fade a figure in (it just appeared at its spot).
-function appear(run, d, cls) { const el = partOf(d, cls); if (el) run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" }); }
+// Fade a thing in (it just appeared at its spot), or out (and held there).
+const fadeIn = (run, el) => run.fx(el, [{ opacity: 0, offset: 0 }], { duration: 500, easing: "ease-out" });
+const fadeOut = (run, el) => run.fx(el, [{ opacity: 0, offset: 1 }], { duration: 500, fill: "forwards" });
+// What a part of a drawing shows: its place, the way it faces, its pictures
+// and, with frames, the frame they are on.
+const looksOf = (el, frames) => [el, ...el.querySelectorAll("*")].map((x) => (frames ? x.style.cssText : x.style.cssText.replace(/transform: translateX\([^)]*\);/, "")) + (x.getAttribute("src") || "")).join("|");
+// Show a decoration's changed data without a cut: what leaves or moves
+// fades out, then it is redrawn and what is new fades in. A figure that only
+// changes its pose where it is (a ewe lying down) is just redrawn so. The
+// fence, the pails, the tally, the fire and the grass cross-fade a change.
+// The first drawing is the decoration's own (it grows in). → false once the
+// window ended.
+async function turn(run, d) {
+  if (!d.data.staged || DECOR.state !== "shown") { d.data.staged = true; DECOR.redraw(d); return !run.dead; }
+  const soft = (el) => /^(fe|rb|fi|gl|[pt]\d)$/.test(el.getAttribute("class") || ""), key = (el) => looksOf(el, soft(el));
+  const had = new Map(), under = new Map();
+  let leaving = false;
+  for (const b of boxesOf(d)) {
+    const ghost = document.createElement("div");
+    d.data.paint({ ...b, el: ghost });
+    const next = new Set([...ghost.children].map(key)), old = [...b.el.children];
+    had.set(b.card.el, new Set(old.map(key)));
+    const gone = old.filter((el) => !next.has(key(el)));
+    under.set(b.card.el, gone.filter(soft));
+    for (const el of gone) if (!soft(el)) { fadeOut(run, el); leaving = true; }
+  }
+  if (leaving && !(await run.sleep(560))) return false;
+  DECOR.redraw(d);
+  for (const b of boxesOf(d)) {
+    const was = had.get(b.card.el);
+    if (!was) continue;
+    for (const el of b.el.children) if (!was.has(key(el))) fadeIn(run, el);
+    for (const el of under.get(b.card.el)) {
+      const name = el.getAttribute("class"), now = b.el.querySelector(`.${name}`), ghost = el.cloneNode(true);
+      ghost.removeAttribute("class");
+      b.el.insertBefore(ghost, now);
+      fadeOut(run, ghost).finished.then(() => ghost.remove(), () => ghost.remove());
+    }
+  }
+  return !run.dead;
+}
+// The baci takes a new place, fading out of the old one first; at the same
+// place only his pose changes.
+function baciTo(run, d, S, next) {
+  const o = d.data.baci;
+  if (o && o.at === next.at && (o.i || 0) === (next.i || 0) && !!o.flip === !!next.flip && partOf(d, "bc")) { setBaci(d, S, next.f); return true; }
+  d.data.baci = next;
+  return turn(run, d);
+}
+// He turns in place (flip: facing left).
+function faceBaci(d, flip) {
+  if (!d.data.baci) return;
+  d.data.baci.flip = flip;
+  const el = partOf(d, "bc");
+  if (el) el.firstChild.style.transform = flip ? "scaleX(-1)" : "";
+}
 const fold = (d) => !!(d && !d.dead && firstBox(d));
 // The box position of a spot (its centre x).
 function spotIn(d, S, at, k, sp) { const b = firstBox(d); return b ? spotX(layout(b.w, S), S, at, k) + (sp ? sp.w / 2 : 0) : 0; }
 
-// The fold's opening picture for this sequence's scene (the data, redrawn).
-function setStage(d, S, P, ctx) {
+// The fold's opening picture for this sequence's scene (the data, then the
+// change from the scene before).
+function setStage(run, d, S, P, ctx) {
   const D = d.data, wait = (n, dark) => Array.from({ length: n }, (_, k) => ({ k: dark && k === 1 ? "eweDark" : "ewe", f: P.kept ? EF.lie : EF.stand, at: "wait", i: k }));
   Object.assign(D, { fence: P.fence, tally: null, fire: null, glow: false, rail: false, pot: false, spread: null, branch: false, pails: [], sheep: [], baci: null, woman: null, dog: null, horn: false, slow: P.pant });
   const fireF = { laid: 0, lighting: 0, embers: 1, burning: 3 };
@@ -607,7 +672,8 @@ function setStage(d, S, P, ctx) {
   } else if (P.scene === "eve") {
     D.pails = [{ f: 0, at: "pails" }, { f: 0, at: "pails", i: 1 }];
     const f = P.eve === "feed" || P.kept ? EF.lie : EF.graze;
-    D.sheep = [{ k: "ram", f: 6, at: "wait", i: 2 }, { k: "ewe", f, at: "wait", i: 0 }, { k: "eweDark", f, at: "wait", i: 1 }, { k: "ewe", f, at: "pen" }, { k: "lamb", f: f === EF.lie ? 6 : 0, at: "pen", i: 2 }];
+    // the ram lies in the pen, clear of him at the fire
+    D.sheep = [{ k: "ram", f: 6, at: "pen", i: 1 }, { k: "ewe", f, at: "wait", i: 0 }, { k: "eweDark", f, at: "wait", i: 1 }, { k: "ewe", f, at: "pen" }, { k: "lamb", f: f === EF.lie ? 6 : 0, at: "lamb" }];
     D.dog = P.dogRound ? null : { f: DF.sit, at: "dog" };
   } else if (P.scene === "measure") {
     D.tally = P.tally;
@@ -618,12 +684,14 @@ function setStage(d, S, P, ctx) {
   } else if (P.scene === "meal") {
     D.tally = P.tally; D.pot = true;
     D.pails = [{ f: 3, at: "pails", i: 1 }];
-    D.spread = { f: 0, at: P.shelter ? "shelter" : "spread" };
+    // (no woman to lay it: it is there laid)
+    D.spread = { f: P.woman ? 0 : 1, at: P.shelter ? "shelter" : "spread" };
     D.branch = P.branch;
     const lie = P.quiet || P.rest;
     D.sheep = [{ k: "ewe", f: lie ? EF.lie : EF.graze, at: "pen" }, { k: "eweDark", f: lie ? EF.lie : EF.graze, at: "pen", i: 1 }, { k: "lamb", f: lie ? 6 : 0, at: "pen", i: 2 }];
     D.dog = { f: P.rest ? DF.pant : P.pant ? DF.pant : DF.sit, at: "dog" };
-    D.baci = P.quiet ? { f: BF.doze, at: "fire" } : { f: P.rest ? BF.doze : BF.stand, at: P.shelter ? "guard" : "dance", i: 0 };
+    // never on the towel: under the lean-to he keeps to its other side
+    D.baci = P.quiet ? { f: BF.doze, at: P.shelter ? "byGate" : "woman", flip: !P.shelter } : { f: P.rest ? BF.doze : BF.stand, at: P.shelter ? "byGate" : "dance", i: 0 };
     if (P.woman) D.woman = { f: 0, at: P.shelter ? "gate" : "woman" };
   } else if (P.scene === "climb") {
     D.tally = 5;
@@ -633,7 +701,7 @@ function setStage(d, S, P, ctx) {
       D.baci = { f: BF.stand, at: "guard" }; D.dog = { f: DF.sit, at: "dog" };
     }
   }
-  DECOR.redraw(d);
+  return turn(run, d);
 }
 
 // ---- the mountain pasture (decoration "pasune", the last afterglow day)
@@ -641,33 +709,63 @@ function setStage(d, S, P, ctx) {
 // ram; on the highest the baci by his staff, the dog at his feet, a cheese
 // draining from the staff, and at night a small fire.
 function pastureDecor(run, st, S, ctx) {
+  const paint = (box) => drawPasture(box, S, box.ctx || ctx);
   return run.decorate({
     id: "pasune", zone: "top", h: STAGE_H, inset: 6, sink: 2,
-    data: { cards: new Set(), first: null, tufts: new Map(), baci: BF.stand, dog: DF.sit, horn: false, fire: false, lie: false, cas: 0 },
+    data: { paint, lambs: new Map(), cards: new Set(), first: null, tufts: new Map(), baci: BF.stand, dog: DF.sit, horn: false, fire: false, lie: false, cas: 0 },
     pick: (cards, d) => {
       const list = keepChoice(cards, d.data.cards, 3, (c) => c.width >= 140);
       if (!d.data.first || !list.some((c) => c.el === d.data.first)) d.data.first = list[0] ? list[0].el : null;
       return list;
     },
-    draw: (box) => drawPasture(box, S, box.ctx || ctx),
+    draw: paint,
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: box.i * 160, easing: "ease-out", fill: "backwards" }),
   });
+}
+// The grass tufts' places (of the card's width), and the grown sheep and the
+// lamb of a card.
+const TUFT_AT = [0.3, 0.5, 0.7, 0.9];
+const grazers = (i, top) => (top ? [["ewe", 0.62]] : i % 2 ? [["eweDark", 0.2], ["ewe", 0.55], ["lamb", 0.85]] : [["ram", 0.15], ["ewe", 0.45], ["lamb", 0.8]]);
+// Where the lamb hops to from x: a tuft no grown sheep stands on, the nearest
+// more than 40 px away, else the farthest.
+function lambGoal(W, S, sheep, from) {
+  const score = (x) => {
+    const over = sheep.reduce((n, [k, u]) => {
+      if (k === "lamb") return n;
+      const l = Math.round(u * (W - S[k].w));
+      return n + Math.max(0, Math.min(x + S.lamb.w, l + S[k].w) - Math.max(x, l));
+    }, 0), far = Math.abs(x - from);
+    return over * 1000 + (far > 40 ? far : 2 * W - far);
+  };
+  return TUFT_AT.map((u) => Math.round(u * (W - S.tuft.w) + (S.tuft.w - S.lamb.w) / 2)).sort((a, b) => score(a) - score(b))[0];
+}
+// A stop on the way: never on a grown sheep, but beside it (the next hop
+// takes the lamb over).
+function lambStop(W, S, sheep, x) {
+  for (const [k, u] of sheep) {
+    if (k === "lamb") continue;
+    const l = Math.round(u * (W - S[k].w)), r = l + S[k].w;
+    if (x + S.lamb.w > l && x < r) return x + S.lamb.w / 2 < (l + r) / 2 ? l - S.lamb.w : r;
+  }
+  return x;
 }
 function drawPasture(box, S, c) {
   const D = box.data, W = box.w, H = box.h, top = box.card.el === D.first, snow = c.family === "snow";
   if (!D.tufts.has(box.card.el)) D.tufts.set(box.card.el, [0, 0, 0, 0]);
-  const tf = D.tufts.get(box.card.el), at = [0.3, 0.5, 0.7, 0.9];
+  const tf = D.tufts.get(box.card.el), at = TUFT_AT, moved = D.lambs.get(box.card.el);
   let h = tf.map((f, k) => frameHtml(S.tuft, snow ? 2 : f, Math.round(at[k] * (W - S.tuft.w)), H - S.tuft.h, { cls: `t${k}` })).join("");
-  const lie = D.lie, sheep = top ? [["ewe", 0.62]] : box.i % 2 ? [["eweDark", 0.2], ["ewe", 0.55], ["lamb", 0.85]] : [["ram", 0.15], ["ewe", 0.45], ["lamb", 0.8]];
+  const lie = D.lie, sheep = grazers(box.i, top);
   sheep.forEach(([k, u], j) => {
     const sp = S[k], f = k === "ram" ? 6 : k === "lamb" ? (lie ? 6 : 0) : lie ? EF.lie : EF.graze;
-    h += figHtml(sp, f, Math.round(u * (W - sp.w)), H - sp.h, `${k === "lamb" ? "lb" : "s"}${j}`, { flip: j % 2 === 1, strips: sheepStrips(S, k, c) });
+    const hopped = k === "lamb" && moved;
+    h += figHtml(sp, f, hopped ? Math.min(moved.x, W - sp.w) : Math.round(u * (W - sp.w)), H - sp.h, `${k === "lamb" ? "lb" : "s"}${j}`, { flip: hopped ? moved.flip : j % 2 === 1, strips: sheepStrips(S, k, c) });
   });
   if (top) {
     const bx = 6;
     if (D.fire) h += glowHtml(80, bx + S.baci.w + 34, H - 10) + frameHtml(S.fire, 3, bx + S.baci.w + 22, H - S.fire.h, { cls: "fi" });
     h += figHtml(S.baci, D.baci, bx, H - S.baci.h, "bc", { strips: baciStrips(S, dressOf(c)) });
     if (D.horn) h += imgHtml(S.trambita, bx + 20, H - S.baci.h + 7, { cls: "hn" });
+    // (the horn lies where the cheese hangs: it is put aside for the calls)
     else if (!D.fire) h += frameHtml(S.cas, D.cas, bx + 30, H - S.baci.h + 4, { cls: "cs" });
     if (D.dog != null) h += figHtml(S.dog, D.dog, bx + 24, H - S.dog.h, "dg", { strips: snow ? [S.dogSnow] : [] });
   }
@@ -781,14 +879,14 @@ async function buildScene(run, st, S, ctx, P, side, at) {
   if (run.dead || !fold(d)) return run.sleep(1500);
   const railFirst = Math.random() < 0.5;
   const rail = async () => {
-    d.data.baci = { f: BF.kneel, at: "rail" }; DECOR.redraw(d); appear(run, d, "bc");
+    if (!(await baciTo(run, d, S, { f: BF.kneel, at: "rail" }))) return false;
     if (!(await run.sleep(1400))) return false;
     d.data.fence = 1; showFrame(partOf(d, "fe"), S.strunga, 1);
     puffIn(run, d, spotIn(d, S, "rail", 0) + 16, STAGE_H - 16, "#ead9a6", 6, 26);
     return run.sleep(2200);
   };
   const pail = async () => {
-    d.data.baci = { f: BF.kneel, at: "pails", i: -1.6, flip: false }; DECOR.redraw(d); appear(run, d, "bc");
+    if (!(await baciTo(run, d, S, { f: BF.kneel, at: "pails", i: -1.6, flip: false }))) return false;
     if (!(await run.sleep(1200))) return false;
     const p = partOf(d, "p1");
     if (p) run.fx(p, [{ transform: "rotate(0)" }, { transform: "rotate(90deg)", offset: 0.5 }, { transform: "rotate(0)" }], { duration: 700 });
@@ -839,11 +937,13 @@ async function eveScene(run, st, S, ctx, P, side) {
   const d = st.stana;
   if (P.pass) await flockPass(run, S, ctx, P, side);
   else if (fold(d)) {
-    // notching the measuring stick, then holding it up to the light
-    d.data.baci = { f: BF.kneel, at: "fire", i: 0 }; DECOR.redraw(d); appear(run, d, "bc");
+    // notching the measuring stick, then holding it up to the light: where the
+    // dog will sit, off the card's value (the dog there already: by the pails)
+    const at = d.data.dog ? "guard" : 0;
+    if (!(await baciTo(run, d, S, { f: BF.kneel, at, i: 0 }))) return;
     for (let k = 0; k < 3; k++) {
       if (!(await run.sleep(800))) return;
-      puffIn(run, d, spotIn(d, S, "fire", 0, S.baci) + 8, STAGE_H - 22, "#c99a63", 3, 8);
+      puffIn(run, d, spotIn(d, S, at, 0, S.baci) + 8, STAGE_H - 22, "#c99a63", 3, 8);
     }
     if (!(await run.sleep(600))) return;
     setBaci(d, S, BF.read);
@@ -853,15 +953,20 @@ async function eveScene(run, st, S, ctx, P, side) {
   if (P.dogRound && (await run.settle(1500))) {
     await dogPass(run, S, ctx, P, -side);
     if (run.dead) return;
-    if (fold(d)) { d.data.dog = { f: P.pant ? DF.pant : DF.sit, at: "dog" }; DECOR.redraw(d); appear(run, d, "dg"); }
+    if (fold(d)) {
+      // he has left the dog's place before it sits down there
+      if (d.data.baci && d.data.baci.at === 0) d.data.baci = P.eve === "gate" ? null : { f: BF.kneel, at: "fire", i: 0 };
+      d.data.dog = { f: P.pant ? DF.pant : DF.sit, at: "dog" };
+      if (!(await turn(run, d))) return;
+    }
   }
   if (!fold(d)) return run.sleep(1500);
   if (P.kept) {
-    d.data.baci = { f: BF.stand, at: "guard" }; DECOR.redraw(d); appear(run, d, "bc");
+    if (!(await baciTo(run, d, S, { f: BF.stand, at: "guard" }))) return;
     return run.sleep(4000);
   }
   if (P.eve === "light") {
-    d.data.baci = { f: BF.kneel, at: "fire", i: 0 }; DECOR.redraw(d); appear(run, d, "bc");
+    if (!(await baciTo(run, d, S, { f: BF.kneel, at: "fire", i: 0 }))) return;
     for (const f of [1, 2]) {
       if (!(await run.sleep(1000))) return;
       d.data.fire = f; showFrame(partOf(d, "fi"), S.fire, f);
@@ -869,8 +974,10 @@ async function eveScene(run, st, S, ctx, P, side) {
     if (!(await run.sleep(1000))) return;
     d.data.fire = 3; d.data.glow = true;
     const fi = partOf(d, "fi"), gl = partOf(d, "gl");
+    // the drawing says what is shown, so that the next change can fade it
+    showFrame(fi, S.fire, 3);
     if (fi) cycleTiles(fi, S.fire, 3, 2, 1200);
-    if (gl) run.fx(gl, [{ opacity: 0 }, { opacity: 1 }], { duration: 3000, fill: "forwards" });
+    if (gl) { gl.style.opacity = "1"; run.fx(gl, [{ opacity: 0 }, { opacity: 1 }], { duration: 3000 }); }
     for (const [k, s] of d.data.sheep.entries()) {
       if (!(await run.sleep(700))) return;
       setSheep(d, k, s.k === "ram" || s.k === "lamb" ? 6 : EF.lie, S);
@@ -879,7 +986,7 @@ async function eveScene(run, st, S, ctx, P, side) {
     return run.sleep(2500);
   }
   if (P.eve === "feed") {
-    d.data.baci = { f: BF.kneel, at: "fire", i: 0 }; DECOR.redraw(d); appear(run, d, "bc");
+    if (!(await baciTo(run, d, S, { f: BF.kneel, at: "fire", i: 0 }))) return;
     if (!(await run.sleep(1200))) return;
     puffIn(run, d, spotIn(d, S, "fire", 0) - 6, STAGE_H - 12, "#f6b04a", 3, 10);
     const gl = partOf(d, "gl");
@@ -905,7 +1012,10 @@ async function eveScene(run, st, S, ctx, P, side) {
   const back = spotX(L, S, "wait", s.i) - spotX(L, S, "gap");
   if (!(await slide(run, d, `s${kk}`, back, 1200, null, sheepWalk(d, S, kk)))) return;
   Object.assign(s, { at: "wait", flip: false, f: EF.stand });
-  d.data.baci = { f: BF.kneel, at: "pet", i: s.i, flip: true }; DECOR.redraw(d); appear(run, d, "bc");
+  // she turns back where she stands: the picture too, so that she is not faded
+  const ewe = partOf(d, `s${kk}`);
+  if (ewe) ewe.firstChild.style.transform = "";
+  if (!(await baciTo(run, d, S, { f: BF.kneel, at: "pet", i: s.i, flip: true }))) return;
   if (!(await run.sleep(1600))) return;
   setSheep(d, kk, EF.graze, S);
   setBaci(d, S, BF.stand);
@@ -923,9 +1033,12 @@ async function hornBeat(run, d, S, ctx, x, y) {
 async function measureScene(run, st, S, ctx, P, side) {
   const d = st.stana;
   if (P.horn && fold(d)) {
-    d.data.baci = { f: BF.horn, at: "fire" }; d.data.horn = true; DECOR.redraw(d); appear(run, d, "bc");
+    // he and the horn come and go together
+    d.data.baci = { f: BF.horn, at: "fire" }; d.data.horn = true;
+    if (!(await turn(run, d))) return;
     if (!(await hornBeat(run, d, S, ctx, spotIn(d, S, "fire", 0) + 70, STAGE_H - 40))) return;
-    d.data.baci = null; d.data.horn = false; DECOR.redraw(d);
+    d.data.baci = null; d.data.horn = false;
+    if (!(await turn(run, d))) return;
   }
   if (P.pass) {
     if (!(await run.settle(1500))) return;
@@ -933,11 +1046,12 @@ async function measureScene(run, st, S, ctx, P, side) {
     if (run.dead) return;
   }
   if (!fold(d)) return run.sleep(1500);
-  if (!d.data.sheep.length) { d.data.sheep = d.data.wait; DECOR.redraw(d); d.data.sheep.forEach((x, k) => appear(run, d, `s${k}`)); }
+  // the waiting sheep, he and the dog arrive together: one drawing
+  if (!d.data.sheep.length) d.data.sheep = d.data.wait;
   // he kneels under the lean-to; the ewes come through the gap one at a time
   d.data.baci = { f: BF.kneel, at: "milk", flip: true };
   if (!d.data.dog) d.data.dog = { f: P.pant ? DF.pant : DF.sit, at: "dog" };
-  DECOR.redraw(d); appear(run, d, "bc"); appear(run, d, "dg");
+  if (!(await turn(run, d))) return;
   const b0 = firstBox(d), L = b0 && layout(b0.w, S);
   if (!L) return;
   const milkX = spotX(L, S, "milkPail") + S.pail.w / 2;
@@ -956,7 +1070,9 @@ async function measureScene(run, st, S, ctx, P, side) {
     if (P.steam) puffIn(run, d, milkX, STAGE_H - 22, "#eef3fb", 3, 6);
     if (P.shake) { setSheep(d, k, EF.shake, S); puffIn(run, d, spotX(L, S, "gap") + 14, STAGE_H - 14, "#9ad0ff", 4, 18); if (!(await run.sleep(400))) return; }
     setSheep(d, k, EF.walk, S);
-    if (!(await slide(run, d, `s${k}`, spotX(L, S, "pen", n) - spotX(L, S, "gap"), 1100, () => { s.at = "pen"; s.i = n; }, sheepWalk(d, S, k)))) return;
+    // the first walks farthest, so that none has to pass through another
+    const spot = P.milk - 1 - n;
+    if (!(await slide(run, d, `s${k}`, spotX(L, S, "milked", spot) - spotX(L, S, "gap"), 1100, () => { s.at = "milked"; s.i = spot; }, sheepWalk(d, S, k)))) return;
     setSheep(d, k, P.rest ? EF.lie : EF.graze, S);
   }
   if (P.rest) {
@@ -964,17 +1080,31 @@ async function measureScene(run, st, S, ctx, P, side) {
     d.data.sheep.forEach((s, k) => { if (s.k.startsWith("ewe")) setSheep(d, k, EF.lie, S); });
     return run.sleep(4000);
   }
-  // he stands, dips the stick, reads it (in rain, his hat held over the pail) and cuts a notch
-  setBaci(d, S, BF.stand);
+  // he stands, his free arm out to the pail: one stick is dipped, lifted to
+  // read and put away (in rain he then holds his hat over the pail)
+  faceBaci(d, false);
+  setBaci(d, S, BF.reach);
   const b = firstBox(d);
   if (!b) return;
-  const stick = frameEl(S.caramb, Math.min(3, filled), milkX - S.caramb.w / 2, STAGE_H - S.pail.h - S.caramb.h + 16, { cls: "cr" });
-  b.el.appendChild(stick);
-  run.fx(stick, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, fill: "forwards" });
-  if (!(await run.sleep(1200))) return;
+  const stick = frameEl(S.caramb, 0, spotX(L, S, "milk") - 3, STAGE_H - 44, { cls: "cr" });
+  b.el.insertBefore(stick, b.el.querySelector(".p0")); // behind the pail's rim
+  fadeIn(run, stick);
+  const lift = (from, to) => run.fx(stick, [{ transform: `translateY(${from}px)` }, { transform: `translateY(${to}px)` }], { duration: 450, easing: "ease-in-out", fill: "forwards" });
+  if (!(await run.sleep(550))) return;
+  lift(0, 12);
+  if (!(await run.sleep(1000))) return;
+  setFrame(stick, S.caramb, Math.min(3, filled));
+  setBaci(d, S, BF.hold);
+  lift(12, -6);
+  if (!(await run.sleep(P.hat ? 800 : 1800))) return;
+  fadeOut(run, stick);
+  if (!(await run.sleep(520))) return;
   stick.remove();
-  setBaci(d, S, P.hat ? BF.horn : BF.read);
-  if (!(await run.sleep(1600))) return;
+  faceBaci(d, true);
+  if (P.hat) {
+    setBaci(d, S, BF.horn);
+    if (!(await run.sleep(1400))) return;
+  }
   setBaci(d, S, BF.stand);
   if (d.data.tally != null) {
     st.tally = d.data.tally = Math.min(5, d.data.tally + 1);
@@ -1005,7 +1135,7 @@ async function mealScene(run, st, S, ctx, P) {
     puffIn(run, d, spotX(L, S, d.data.spread.at) + S.spread.w / 2, STAGE_H - 8, "#ffffff", 3, 20);
     if (!(await run.sleep(800))) return;
     d.data.woman.f = 0; showFrame(partOf(d, "wo"), S.woman, 0);
-  } else { d.data.spread.f = 1; DECOR.redraw(d); }
+  }
   // the fiddle
   const fid = st.cet, ct = fid && firstBox(fid) && firstBox(fid).el.querySelector(".ct");
   let bowing = [];
@@ -1073,7 +1203,8 @@ async function climbScene(run, st, S, ctx, P, side) {
   }
   if (!fold(d)) return run.sleep(1000);
   if (P.wave) {
-    d.data.woman = { f: 0, at: "gate" }; DECOR.redraw(d); appear(run, d, "wo");
+    d.data.woman = { f: 0, at: "gate" };
+    if (!(await turn(run, d))) return;
     for (let k = 0; k < 4; k++) {
       d.data.woman.f = k % 2 ? 0 : 3; showFrame(partOf(d, "wo"), S.woman, d.data.woman.f);
       if (!(await run.sleep(500))) return;
@@ -1089,21 +1220,33 @@ async function pastureScene(run, st, S, ctx, P, side) {
   if (D) {
     Object.assign(D, { baci: P.beat === "camp" ? BF.doze : BF.stand, dog: P.pant ? DF.pant : DF.sit, horn: false, fire: P.fire === "burning", lie: P.beat === "camp" || P.rest, cas: 0 });
     for (const t of D.tufts.values()) t.fill(0);
-    DECOR.redraw(d);
+    D.lambs.clear();
+    if (!(await turn(run, d))) return;
   }
   const box = () => boxesOf(d).find((b) => b.card.el === D.first) || firstBox(d);
   // the ewes graze; the tufts are eaten one by one; the lamb hops from tuft to tuft
+  const goals = new Map();
+  // his pose changes in place: only the things around him fade
+  const him = (f) => { D.baci = f; const b = box(); if (b) showFrame(b.el.querySelector(".bc"), S.baci, f); };
   for (let k = 0; k < 4 && D && !D.lie; k++) {
     if (!(await run.sleep(1500))) return;
     for (const b of boxesOf(d)) {
       const t = D.tufts.get(b.card.el), el = b.el.querySelector(`.t${k}`);
       if (t) t[k] = 1;
       if (el && ctx.family !== "snow") showFrame(el, S.tuft, 1);
+      // three hops to another tuft, turned the way it goes
       const lb = b.el.querySelector('[class^="lb"]');
       if (lb && k < 3) {
-        const x0 = lb.ox || 0, dx = (k % 2 ? -1 : 1) * 14;
-        lb.ox = x0 + dx;
-        run.fx(lb, [{ transform: `translate(${x0}px,0)` }, { transform: `translate(${x0 + dx / 2}px,-8px)`, offset: 0.5 }, { transform: `translate(${x0 + dx}px,0)` }], { duration: 480, easing: "ease-out", fill: "forwards" });
+        const x = parseFloat(lb.style.left);
+        if (!goals.has(lb.parentNode)) goals.set(lb.parentNode, lambGoal(b.w, S, grazers(b.i, false), x));
+        const goal = goals.get(lb.parentNode), to = k < 2 ? lambStop(b.w, S, grazers(b.i, false), Math.round(x + (goal - x) / (3 - k))) : goal;
+        const dx = to - x, flip = goal < x;
+        lb.style.left = `${x + dx}px`;
+        lb.firstChild.style.transform = flip ? "scaleX(-1)" : "";
+        D.lambs.set(b.card.el, { x: x + dx, flip });
+        showFrame(lb, S.lamb, 5);
+        run.later(480, () => showFrame(lb, S.lamb, 0));
+        run.fx(lb, [{ transform: `translate(${-dx}px,0)` }, { transform: `translate(${-dx / 2}px,-9px)`, offset: 0.5 }, { transform: "translate(0,0)" }], { duration: 480, easing: "ease-out" });
         if (P.paw) run.later(480, () => { if (DECOR.state !== "shown" || !lb.isConnected) return; const bx = lb.getBoundingClientRect(); puff(run, bx.left + 10, bx.bottom - 2, { n: 4, spread: 12, parent: d.g }); });
       }
     }
@@ -1111,13 +1254,14 @@ async function pastureScene(run, st, S, ctx, P, side) {
   if (!D || !box()) {
     if (!(await run.sleep(1000))) return;
   } else if (P.beat === "horn" && !P.rest) {
-    D.horn = true; D.baci = BF.horn; DECOR.redraw(d);
+    him(BF.horn); D.horn = true;
+    if (!(await turn(run, d))) return;
     const b = box();
     if (b) for (let k = 0; k < 3; k++) { rise(run, d.g, callOf(S, ctx), b.x + 72, b.y + STAGE_H - 40, { dx: 14 + k * 4, up: 22, ms: 1500 }); if (!(await run.sleep(600))) return; }
     if (!(await run.sleep(800))) return;
-    D.horn = false; D.baci = BF.stand;
+    him(BF.stand); D.horn = false;
     if (ctx.phase === "dusk") D.lie = true;
-    DECOR.redraw(d);
+    if (!(await turn(run, d))) return;
   } else if (P.beat === "cheese") {
     const drip = () => { const cs = box() && box().el.querySelector(".cs"); if (cs) cycleTiles(cs, S.cas, 0, 2, 1400); };
     D.baci = BF.kneel; DECOR.redraw(d); drip();
@@ -1127,10 +1271,10 @@ async function pastureScene(run, st, S, ctx, P, side) {
   } else if (!(await run.sleep(3500))) return;
   // the dog's round of the cards
   if (P.pass && (await run.settle(1500))) {
-    if (D) { D.dog = null; DECOR.redraw(d); }
+    if (D) { D.dog = null; if (!(await turn(run, d))) return; }
     await dogPass(run, S, ctx, P, side);
     if (run.dead) return;
-    if (D) { D.dog = P.pant ? DF.pant : DF.sit; DECOR.redraw(d); const b = box(), dg = b && b.el.querySelector(".dg"); if (dg) run.fx(dg, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 }); }
+    if (D) { D.dog = P.pant ? DF.pant : DF.sit; if (!(await turn(run, d))) return; }
   }
   await run.sleep(2000);
 }
@@ -1144,7 +1288,7 @@ async function play(run, ctx) {
   const P = plan(ctx, { r: Math.random(), r2: Math.random(), r3: Math.random(), bare, step });
   if (ctx.part === "day") P.tally = st.tally = st.tally != null ? st.tally : P.tally; // one tally all day
   if (P.fence != null && !st.stana) st.stana = stageDecor(run, st, S, ctx);
-  if (st.stana) setStage(st.stana, S, P, ctx);
+  if (st.stana && !(await setStage(run, st.stana, S, P, ctx))) return;
   if (P.scene === "pasture" && !st.pasune) st.pasune = pastureDecor(run, st, S, ctx);
   if (P.scene === "meal" && P.fiddle && !st.cet) st.cet = fiddlerDecor(run, st, S, ctx);
   else if (st.cet && !(P.scene === "meal" && P.fiddle)) { DECOR.retire(st.cet); st.cet = null; }
@@ -1165,6 +1309,7 @@ defineSeason({
   id: "sambra-oilor-ro",
   name: "Sâmbra oilor",
   since: "0.2.2",
+  version: 2,
   cultures: ["romania"],
   // The first Sunday of May, the gathering's usual Sunday at Huta-Certeze;
   // when it is Orthodox Easter Sunday (2027, 2032, 2040, 2043) the gathering
