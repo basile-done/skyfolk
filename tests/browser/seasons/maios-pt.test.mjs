@@ -8,7 +8,7 @@
 // on. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -178,6 +178,100 @@ describe("Os Maios", () => {
     await until(p, () => __seen("maker").length + __seen("walker").length >= 1, null, 20000);
     assert.equal(await p.evaluate(() => __boxes().length), 0);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "afternoon" }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
+
+  // At phone width on the demo dashboard, where a walked leg is shorter than a card.
+  const phone = (pv, wx, o = {}) => ({ mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(pv, wx), timeout: 120000, ...o });
+  // The walkers enter from the left (1) or from the right (-1).
+  const from = async (p, side) => { await install(p); await p.evaluate((side) => { sfTest.season("maios-pt").internals.FORCE.side = side; }, side); };
+  // Run fn(args) in every frame until it returns something but undefined.
+  const frames = (p, fn, arg) => p.evaluate(([src, arg]) => new Promise((done) => {
+    const f = eval(src), mem = {};
+    const step = () => { const r = f(mem, arg); if (r !== undefined) done(r); else requestAnimationFrame(step); };
+    step();
+  }), [fn.toString(), arg]);
+  const sides = [[1, "left"], [-1, "right"]];
+
+  for (const [side, word] of sides) {
+    h.test(`30 April, morning, from the ${word}: she unloads at the heap and sits on the bench, not beside it`, async (p) => {
+      await from(p, side);
+      const r = await frames(p, (m) => {
+        const b = __boxes()[0], a = document.querySelector('#skyfolk-show [data-sf-actor="maker"]');
+        if (!b || !a) return undefined;
+        const q = __rect(a), c = q.left + q.width / 2, heap = b.querySelector(".mo-x");
+        const full = heap ? __frame(heap.querySelector("img")) : -1;
+        if (heap && m.was != null && full > m.was && m.heap == null) { const hr = __rect(heap); m.heap = Math.abs(c - (hr.left + hr.width / 2)); }
+        m.was = full;
+        if (__actorFrame(a) === 10) { const s = __rect(b.querySelector(".mo-s")); (m.sat = m.sat || []).push(c >= s.left + s.width / 2 && c <= s.right); } // the free, right end
+        else if (m.sat) return { sat: m.sat, heap: m.heap };
+        return undefined;
+      });
+      assert.ok(r.sat.every((x) => x), "on the bench while seated");
+      assert.ok(r.heap <= 40, `${r.heap} px from the heap`);
+    }, phone(`${ID}:lead`, { condition: "sunny", phase: "morning", rising: true }));
+
+    h.test(`3 May, dusk, from the ${word}: the doll is lifted where it sat`, async (p) => {
+      await from(p, side);
+      const d = await frames(p, (m) => {
+        const dolls = __dolls().filter((e) => e.dataset.kind !== "rag");
+        const now = dolls.map((e) => { const r = __rect(e); return r.left + r.width / 2; });
+        // the seat that has just been emptied
+        if (m.was && now.length < m.was.length) m.gone = m.was.filter((x) => !now.some((y) => Math.abs(x - y) < 6));
+        m.was = now;
+        const a = document.querySelector('#skyfolk-show [data-sf-actor="maker"]');
+        if (a && a.querySelector('[data-look="carried"]')) { const q = __rect(a), c = q.left + q.width / 2; return Math.min(...m.gone.map((x) => Math.abs(x - c))); }
+        return undefined;
+      });
+      assert.ok(d <= 40, `${d} px from the seat`);
+    }, phone(`${ID}:after:1`, { condition: "sunny", phase: "dusk" }));
+
+    h.test(`1 May, afternoon, from the ${word}: she stands by the doll when its hat is set straight`, async (p) => {
+      await from(p, side);
+      const d = await frames(p, () => {
+        const a = document.querySelector('#skyfolk-show [data-sf-actor="maker"]');
+        const hat = __dolls().map((e) => e.querySelector(".mo-h")).find((e) => e && e.getAnimations().some((an) => an.effect.getTiming().duration === 400));
+        if (!a || !hat) return undefined;
+        const q = __rect(a), r = __rect(hat.closest(".mo-d"));
+        return Math.abs(q.left + q.width / 2 - r.left - r.width / 2);
+      });
+      assert.ok(d <= 40, `${d} px from the doll`);
+    }, phone(`${ID}:day`, { condition: "sunny", phase: "afternoon" }));
+  }
+
+  h.test("1 May, the evening: the old man tips his cap beside the lamp, not on it", async (p) => {
+    await from(p, 1);
+    const r = await frames(p, () => {
+      const a = document.querySelector('#skyfolk-show [data-sf-actor="walker"]'), l = __boxes()[0] && __boxes()[0].querySelector(".mo-l");
+      if (!a || !l || __actorFrame(a) !== 6) return undefined;
+      const q = __rect(a), s = __rect(l);
+      return [q.right, s.left, q.left, s.right];
+    });
+    assert.ok(r[0] <= r[1] + 0.5 || r[2] >= r[3] - 0.5, `the man ${r[2]}..${r[0]}, the lamp ${r[1]}..${r[3]}`);
+  }, phone(`${ID}:day`, { condition: "clear-night", phase: "night", rising: false }));
+
+  h.test("1 May, small hours: the seamstress's body stays on her chair while the head comes; the shirt goes to the seat", async (p) => {
+    await install(p);
+    const r = await frames(p, (m) => {
+      const st = __st(), b = __boxes()[2];
+      if (!st || !b || st.units == null) return undefined;
+      const solid = (e) => { let o = 1; for (; e && e !== b; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o > 0.99; };
+      const worn = document.querySelector('#skyfolk-show [data-sf-actor="maker"] [data-look="clothes"]');
+      if (st.units === 5) {
+        if (worn) m.held = __rect(worn);
+        const loose = [...document.querySelectorAll("#skyfolk-show img")].find((i) => i.getAttribute("src") === __url("clothes") && !i.closest("[data-sf-actor]"));
+        if (loose && m.held) { const q = __rect(loose.parentElement); if (Math.hypot(q.left - m.held.left, q.top - m.held.top) > 4) m.flew = true; }
+      }
+      // from the first step's doll, fully there, until a while after the second
+      if (st.units >= 5 && (m.seen || [...b.querySelectorAll(".mo-d img")].some(solid))) {
+        m.seen = true;
+        if (![...b.querySelectorAll(".mo-d img")].some((i) => i.getAttribute("src") === __url("dollAlt") && solid(i))) m.gap = true;
+      }
+      if (st.units === 6) m.t = m.t || performance.now();
+      return m.t && performance.now() - m.t > 900 ? { gap: !!m.gap, flew: !!m.flew, seen: !!m.seen } : undefined;
+    });
+    assert.ok(r.seen, "the body was seen");
+    assert.equal(r.gap, false, "the chair is never empty");
+    assert.equal(r.flew, true, "the shirt leaves her hand for the seat");
+  }, phone(`${ID}:day`, { condition: "clear-night", phase: "night", rising: true }, { timeout: 180000 }));
 
   for (const [date, want] of [["2027-04-30", ["lead", 0]], ["2027-05-01", ["day", 0]], ["2027-05-03", ["after", 1]]]) h.test(`on its real dates, switched on: ${date}`, async (p) => {
     await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx && r.ctx().season === "maios-pt"); }, null, 15000);

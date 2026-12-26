@@ -5,7 +5,7 @@ export const id = "maios-pt";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, breath, byTop, cast, castPass, defineSeason, evening, eyesOf, fadeIn, firstBox, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, keepChoice, lazyArt, legDir, legOnCard, onActor, onLeg, out, ownCard, pen, platforms, puff, px, rise, route, routeVia, safe, setFrame, shadesAt, shadesOn, sharedArt, shown, snowTop, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, breath, byTop, cast, castPass, defineSeason, evening, eyesOf, fadeIn, firstBox, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, keepChoice, lazyArt, legDir, legOnCard, onActor, onLeg, out, ownCard, pen, platforms, puff, px, rise, route, routeVia, safe, setFrame, shadesAt, shadesOn, sharedArt, shown, snowTop, stretchLeg, sway, wearFrame, windOf } = K;
 { // the show's own code
 // maios-pt: Os Maios, the straw dolls of the Algarve (Portugal, Algarve, 1 May; eve 30 April: a woman and a boy gather straw and old clothes and from dusk stuff them by lamplight into life-size dolls seated on a bench, a crate and a chair; the day: a card of verse at each doll's feet, an old man tips his cap to the straw couple and looks again, passers-by read and laugh, dried figs on the bench at dawn; afterglow 2–3 May: the dolls are visited and sag, and on the last evening they are carried home; rain soaks the straw and she leaves the dolls her umbrella)
 //
@@ -204,7 +204,7 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-const FORCE = { r: null }; // tests: the sequence's chance
+const FORCE = { r: null, side: null }; // tests: the sequence's chance, the side the walkers come from
 const SMALL = (c) => c.phase === "night" && c.rising === true;
 const EVE = (c) => c.phase === "night" && c.rising !== true;
 const WET = (f) => f === "rain" || f === "storm";
@@ -291,7 +291,10 @@ const PIN = { arms: [8, 12], hand: [16, 8], head: [1, -3], lap: [6, 18], card: [
 const box = (st, k) => (st.dec && st.dec[k] ? firstBox(st.dec[k]) : null);
 const redraw = (st, k) => { const d = st.dec && st.dec[k]; if (d && !d.dead) DECOR.redraw(d); };
 const redrawAll = (st) => (st.dec || []).forEach((d, k) => redraw(st, k));
-const stopX = (b, d) => (d > 0 ? b.x + 8 : b.x + BW + 8);
+// Where people stop for a scene: outside its box, clear of the lamp at its left.
+const stopX = (b, d) => (d > 0 ? b.x - 24 : b.x + BW + 8);
+const GAP = 28; // between one who leads and one who follows
+const LAMPX = -8; // the lamp, left of the box's edge: room to stand by the straw man
 const benchX = (b) => b.x + SX + 46;
 const built = (st, k) => Math.max(0, Math.min(2, (st.units | 0) - 2 * k));
 const present = (st, k, j) => { const t = TAKE.findIndex(([a, b]) => a === k && b === j); return t < 0 || t < st.out; };
@@ -302,7 +305,7 @@ function dollsOf(st, k) {
   SCN[k].forEach(([kind, dx], j) => {
     if (!b || !present(st, k, j) || (k === 0 && j === 1 && b < 2)) return;
     const head = k === 0 || b === 2, pose = !head ? 2 : k === 0 && j === 0 && st.manUp ? 0 : P.pose || 0;
-    const hat = HATF[kind] != null && head && (k > 0 || b === 2) && !(k === 0 && j === 0 && st.hatOff);
+    const hat = HATF[kind] != null && head && (k > 0 || b === 2) && !(k === 0 && j === 0 && st.hatOff) && st.noHat !== `${k}:${j}`;
     L.push({ kind, j, x: SX + dx, pose, hat });
   });
   return L;
@@ -316,21 +319,26 @@ function sceneDecor(run, S, st, k) {
       const ctx = b.ctx || run.ctx(), P = st.P || plan(ctx, st), w = windOf(ctx), D = dollsOf(st, k), wet = P.pal === "wet";
       let h = "";
       if (k === 0 && st.heap != null) h += frameHtml(S.heap, st.heap, 4, BH - S.heap.h, { cls: "mo-x" });
-      if (k === 0 && P.lamps) h += glowHtml(46, 7, BH - 12) + frameHtml(S.lamp, 0, 0, BH - S.lamp.h, { cls: "mo-l" });
+      if (k === 0 && P.lamps) h += glowHtml(46, LAMPX + 7, BH - 12) + frameHtml(S.lamp, 0, LAMPX, BH - S.lamp.h, { cls: "mo-l" });
       h += frameHtml(S.seat, k, SX, BH - S.seat.h, { cls: "mo-s" });
       for (const d of D) {
         const sp = wet ? S.dollWet : k === 2 ? S.dollAlt : S.doll, f = d.kind * 3 + d.pose, o = d.pose === 1 ? 2 : 0;
         h += `<div class="mo-d" data-kind="${KINDS[d.kind]}" data-j="${d.j}" data-pose="${d.pose}" style="position:absolute;left:${d.x}px;top:${BH - S.doll.h - 8}px;width:${S.doll.w}px;height:${S.doll.h + 8}px;transform-origin:50% 100%">`
-          + frameHtml(sp, f, 0, 8) + (P.snow ? frameHtml(S.dollSnow, f, 0, 8) : "")
-          + (d.hat ? frameHtml(S.hat, d.kind === 0 ? P.hatF : HATF[d.kind], o - 1, 2 + o, { cls: "mo-h", style: d.pose === 1 ? "transform:rotate(9deg)" : "" }) + (P.snow ? frameHtml(S.hatSnow, d.kind === 0 ? P.hatF : HATF[d.kind], o - 3, o) : "") : "") + "</div>";
+          // a body that gets its head stays on the seat while the finished doll fades in over it
+          + (st.fresh === `${k}:${d.j}` && k > 0 && d.pose !== 2 ? `<div class="mo-under">${frameHtml(sp, d.kind * 3 + 2, 0, 8)}</div>` : "")
+          + '<div class="mo-new" style="position:absolute;left:0;top:0;width:100%;height:100%">' + frameHtml(sp, f, 0, 8) + (P.snow ? frameHtml(S.dollSnow, f, 0, 8) : "")
+          + (d.hat ? frameHtml(S.hat, d.kind === 0 ? P.hatF : HATF[d.kind], o - 1, 2 + o, { cls: "mo-h", style: d.pose === 1 ? "transform:rotate(9deg)" : "" }) + (P.snow ? frameHtml(S.hatSnow, d.kind === 0 ? P.hatF : HATF[d.kind], o - 3, o) : "") : "") + "</div></div>";
       }
       if (k === 0 && st.plate != null) h += frameHtml(S.plate, st.plate, SX + 34, PLANK - S.plate.h + 4, { cls: "mo-p" });
-      if (k < (st.cards | 0) && D.length) h += frameHtml(S.verse, P.verseF, BW - S.verse.w, BH - S.verse.h, { cls: "mo-v", foot: true, style: P.sag ? "transform:rotate(8deg)" : "" });
+      if (k < (st.cards | 0) && D.length && st.noCard !== k) h += frameHtml(S.verse, P.verseF, BW - S.verse.w, BH - S.verse.h, { cls: "mo-v", foot: true, style: P.sag ? "transform:rotate(8deg)" : "" });
       if (k === 0 && st.brolly && D.length) h += imgHtml(sharedArt().umbrella, SX + 16 - sharedArt().umbrella.w / 2, 0, { cls: "mo-u" });
       b.el.innerHTML = h;
       b.el.querySelectorAll(".mo-d").forEach((el) => {
         const j = +el.dataset.j, fresh = st.fresh === `${k}:${j}`;
-        if (fresh) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+        if (fresh) {
+          const under = el.querySelector(".mo-under"), a = el.querySelector(".mo-new").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+          if (under) a.finished.then(() => under.remove(), () => {});
+        }
         if (st.lean === k) el.animate([0, 10, 0, 10, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 2400, easing: "ease-in-out" });
         else sway(el, w, { origin: "50% 100%", k: 0.25 });
         const hat = el.querySelector(".mo-h");
@@ -349,7 +357,7 @@ function sceneDecor(run, S, st, k) {
 function touch(st, k, fx = {}) {
   Object.assign(st, fx);
   redraw(st, k);
-  for (const key of Object.keys(fx)) if (!["units", "cards", "out", "heap", "plate", "brolly", "hatOff", "manUp"].includes(key)) st[key] = null;
+  for (const key of Object.keys(fx)) if (!["units", "cards", "out", "heap", "plate", "brolly", "hatOff", "manUp", "noHat", "noCard"].includes(key)) st[key] = null;
 }
 function setup(run, S, ctx, st) {
   st.nMax = innerWidth < 600 ? 3 : 4;
@@ -395,7 +403,22 @@ async function walk(X, specs, stops, o = {}) {
   const want = new Set(stops.filter((s) => s.b).map((s) => s.b.card.el));
   const legs = routeVia(run, { side, max: 4, want });
   if (!legs) { stops.forEach((s) => s.miss && s.miss()); return stroll(X); }
-  return castPass(run, { side, legs, halt: () => { X.air.forEach((e) => e.remove()); X.air.clear(); if (X.st.hatOff || X.st.manUp) touch(X.st, 0, { hatOff: false, manUp: false }); } }, async (C) => {
+  // each leg with a stop reaches from outside the scene's box on one side to outside it on the other
+  stops.forEach((s) => {
+    const L = s.b && legs[legOnCard(legs, s.b.card.el)];
+    if (!L) return;
+    const lo = s.b.x - 60, hi = s.b.x + BW + 44;
+    stretchLeg(L, legDir(L) > 0 ? lo : hi, legDir(L) > 0 ? hi : lo, 8);
+  });
+  const halt = () => {
+    X.air.forEach((e) => e.remove());
+    X.air.clear();
+    const st = X.st;
+    if (!st.hatOff && !st.manUp && !st.noHat && st.noCard == null) return;
+    Object.assign(st, { hatOff: false, manUp: false, noHat: null, noCard: null });
+    redrawAll(st);
+  };
+  return castPass(run, { side, legs, halt }, async (C) => {
     X.C = C;
     X.legs = legs;
     const M = (X.M = specs.map((s) => member(X, C, s)));
@@ -404,13 +427,17 @@ async function walk(X, specs, stops, o = {}) {
       const g = s.b ? legOnCard(legs, s.b.card.el) : -1;
       if (g < 0) { if (s.miss) s.miss(); continue; }
       const L = legs[g], d = legDir(L), geo = { L, d, g, b: s.b };
-      gs.push({ geo, leg: g, x: onLeg(L, s.x ? s.x(s.b, d) : stopX(s.b, d)), who: s.who, s,
+      let x = onLeg(L, s.x ? s.x(s.b, d) : stopX(s.b, d));
+      // at a card's edge the leader goes further in, so that whoever follows has room
+      const room = s.who || s.spots ? 0 : GAP * (M.length - 1);
+      if ((x - L.x0) * d < room) x = onLeg(L, L.x0 + d * room);
+      gs.push({ geo, leg: g, x, who: s.who, s,
         spots: s.spots && s.spots(s.b, d).map((v) => ({ leg: g, x: onLeg(L, v) })),
         action: (m) => safe(s.act(geo, m)) });
     }
     if (o.max != null && gs.length > o.max) gs.sort(() => Math.random() - 0.5).splice(o.max).forEach((q) => q.s.miss && q.s.miss());
     if (o.each && gs.length > 1) gs.forEach((q, i) => { q.who = (m) => m === M[i % M.length]; q.geo.one = true; });
-    const ok = await groupPass(C, legs, M, { stops: gs, gap: 28, stand: standOf, side, slip: look.slip && { who: (m) => m === M[0], frame: 5 } });
+    const ok = await groupPass(C, legs, M, { stops: gs, gap: GAP, stand: standOf, side, slip: look.slip && { who: (m) => m === M[0], frame: 5 } });
     await Promise.all(X.bg);
     return ok;
   });
@@ -455,6 +482,11 @@ async function read(X, w, others = []) {
 // next state fades in; the second unit of a scene sets its hat.
 async function unit(X, mk, ld, k) {
   const { C, S, st, run, ctx } = X, b = box(st, k);
+  // she goes to the seat (by the straw couple on the free side of the doll), he to the heap or across from her
+  if (b && X.geo) {
+    const at = k === 0 && st.units % 2 ? 1 : 0, side = k ? X.geo.d : 1, x = b.x + dollX(k, at);
+    await Promise.all([toDoll(X, mk, X.geo, k, at, side), ld && (k ? toDoll(X, ld, X.geo, k, at, -side) : go(X, ld, X.geo, b.x + 18, x))]);
+  }
   const shirt = wearFrame(mk.a.el, S.clothes, PIN.hand[0], PIN.hand[1], "clothes", 1);
   C.pose(mk.a, MF.reach);
   for (let i = 0; i < 2; i++) {
@@ -464,9 +496,19 @@ async function unit(X, mk, ld, k) {
     if (b && st.dec[k]) puff(run, b.x + SX + 18, b.y + BH - 24, { n: 4, spread: 10, colour: MO_PAL.Y, parent: st.dec[k].g });
     if (ld) C.pose(ld.a, LF.stand);
   }
-  shirt.remove();
-  const u = st.units + 1, second = u % 2 === 0;
-  touch(st, k, { units: u, fresh: `${k}:${k === 0 && second ? 1 : 0}`, hatDrop: second ? k : null });
+  const u = st.units + 1, second = u % 2 === 0, at = k === 0 && second ? 1 : 0;
+  // the shirt goes over to the seat and fades there as the doll takes shape
+  let fly = null;
+  if (b) {
+    const from = wornAt(mk.a, S.clothes, PIN.hand);
+    shirt.remove();
+    fly = await $(C.toss(S.clothes, 1, from, { x: b.x + SX + SCN[k][at][1] + 12, y: b.y + BH - 18 }, 12, 450, { keep: true, mid: true }));
+  } else shirt.remove();
+  touch(st, k, { units: u, fresh: `${k}:${at}`, hatDrop: second ? k : null });
+  if (fly && fly !== true) {
+    fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" });
+    run.later(350, () => fly.remove());
+  }
   if (second) { C.pose(mk.a, MF.reach); if (ld) await $(C.hold([[ld.a, LF.wave]], 500)); }
   if (ctx.band === "cold") { const p = onActor(mk.a, [18, 12]); breath(run, p.x, p.y); await $(C.hold([[mk.a, MF.offer]], 400)); }
   return $(C.hold([[mk.a, MF.hips]], 500));
@@ -477,11 +519,43 @@ function perch(C, a, up) {
   if (up && a.y0 == null) { a.y0 = a.y; C.place(a, a.x, a.y - LIFT); }
   else if (!up && a.y0 != null) { C.place(a, a.x, a.y0); a.y0 = null; }
 }
+// m walks on the stop's card to x and turns to face fx (nobody crosses from another card).
+async function go(X, m, geo, x, fx) {
+  const { C } = X, L = geo.L;
+  if (Math.abs((m.a.y0 != null ? m.a.y0 : m.a.y) - L.y) > 1) return true;
+  await $(C.walk(m.a, L, onLeg(L, x)));
+  C.pose(m.a, standOf(m), Math.sign(fx - m.a.x) || geo.d);
+  return true;
+}
+// The middle of doll at of scene k, from the box's left.
+const dollX = (k, at) => SX + SCN[k][at][1] + 12;
+const dollAt = (st, k, j) => dollsOf(st, k).some((d) => d.j === j);
+// m walks up to doll at of scene k, arm's length on one side of it (-1 left, 1 right), and faces it.
+function toDoll(X, m, geo, k, at, side) {
+  const b = box(X.st, k) || geo.b, x = b.x + dollX(k, at);
+  return go(X, m, geo, x + side * 18, x);
+}
+// Which doll of scene k to touch, and from which side, coming in d: of the straw
+// couple, the near one, from outside the pair.
+function nearDoll(st, k, d) {
+  if (k || !dollAt(st, 0, 0) || !dollAt(st, 0, 1)) return { at: k || dollAt(st, 0, 0) ? 0 : 1, side: -d };
+  return d > 0 ? { at: 0, side: -1 } : { at: 1, side: 1 };
+}
+// The side of doll at to stand on, coming in d: never across the other one of the couple.
+const sideOf = (st, k, at, d) => (!k && dollAt(st, 0, 1 - at) ? (at ? 1 : -1) : -d);
+// A thing in a hand or a lap fades out, then goes.
+async function fadeOff(X, ...els) {
+  els.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }));
+  await $(X.C.wait(300));
+  els.forEach((el) => el.remove());
+}
+// The middle of a picture of sp worn by actor a at pin, on the screen.
+const wornAt = (a, sp, pin) => onActor(a, [pin[0] + sp.w / 2, pin[1] + sp.h / 2]);
 // Sit at the free end of the bench (or stand there when nobody may sit).
 async function sitDown(X, m, b, ms, f) {
   const { C, P } = X, L = X.legs[legOnCard(X.legs, b.card.el)];
   if (!L) return true;
-  await $(C.walk(m.a, L, onLeg(L, benchX(b))));
+  await go(X, m, { L, d: legDir(L) }, benchX(b), benchX(b) - 1);
   C.pose(m.a, P.sit ? (f != null ? f : m.kind === "lad" ? LF.sit : MF.sit) : STAND[m.kind], -1);
   perch(C, m.a, P.sit);
   return ms ? $(C.wait(sitMs(X, ms))) : true;
@@ -492,12 +566,18 @@ const SC = {};
 // The eve, small hours to morning: straw and old clothes brought to the bench.
 SC.gather = (X) => {
   const { st, S, P } = X, b0 = box(st, 0), lh = X.step % 3 === 2;
-  return walk(X, [{ kind: "maker", sheaf: 0 }, { kind: "lad", clothes: 0, hat: lh }], b0 ? [{ b: b0, act: async () => {
-    const { C } = X, [mk, ld] = X.M;
+  return walk(X, [{ kind: "maker", sheaf: 0 }, { kind: "lad", clothes: 0, hat: lh }], b0 ? [{ b: b0, act: async (geo) => {
+    const { C } = X, [mk, ld] = X.M, b = box(st, 0) || b0, heapX = b.x + 16;
+    await Promise.all([go(X, mk, geo, b.x + 40, heapX), go(X, ld, geo, b.x + 12, heapX + 4)]);
     await $(C.hold([[mk.a, MF.stoop], [ld.a, LF.stoop]], 700));
     unload(mk); unload(ld);
     touch(st, 0, { heap: st.heap == null ? 0 : Math.min(2, st.heap + 1) });
-    if (ld.hat) { await $(C.hold([[mk.a, MF.reach]], 600)); ld.hat.remove(); ld.hat = null; }
+    if (ld.hat) {
+      await $(C.hold([[mk.a, MF.reach]], 600));
+      const from = wornAt(ld.a, S.hat, PIN.head);
+      ld.hat.remove(); ld.hat = null;
+      await $(C.toss(S.hat, 0, from, { x: heapX, y: b.y + BH - 14 }, 10, 500, { mid: true }));
+    }
     if (P.sit) { await sitDown(X, mk, b0, 900); perch(C, mk.a, false); C.pose(mk.a, MF.stand); }
     return $(C.wait(400));
   } }] : []);
@@ -505,21 +585,33 @@ SC.gather = (X) => {
 // The eve, afternoon: she sews the sack face on the bench; he brings the last sheaf and the hat.
 SC.face = (X) => {
   const { st, S, r } = X, b0 = box(st, 0);
-  return walk(X, [{ kind: "maker" }, { kind: "lad", sheaf: 1 }], b0 ? [{ b: b0, act: async () => {
-    const { C } = X, [mk, ld] = X.M;
+  return walk(X, [{ kind: "maker" }, { kind: "lad", sheaf: 1 }], b0 ? [{ b: b0, act: async (geo) => {
+    const { C } = X, [mk, ld] = X.M, b = box(st, 0) || b0;
+    // the lad comes up between the heap and her; from the right he passes before she sits down
+    const come = () => go(X, ld, geo, b.x + 40, b.x + 16);
+    if (geo.d < 0) await come();
     await sitDown(X, mk, b0, 0);
     const sk = wearFrame(mk.a.el, S.sack, PIN.lap[0], PIN.lap[1], "sack", 0);
     await $(C.hold([[mk.a, X.P.sit ? [MF.sit, MF.offer] : [MF.hips, MF.reach]]], sitMs(X, 2500), 500));
     setFrame(sk, S.sack, 1);
     C.pose(mk.a, X.P.sit ? MF.sit : MF.hips);
-    await $(C.hold([[ld.a, LF.stoop]], 600));
+    if (geo.d > 0) await come();
+    await $(C.hold([[ld.a, LF.stoop, -1]], 600));
     unload(ld);
-    if (r < 0.5) { const hh = wearFrame(ld.a.el, S.hat, PIN.head[0], PIN.head[1], "hat", 0); await $(C.wait(700)); hh.remove(); }
-    await $(C.hold([[ld.a, LF.reach]], 500));
-    const hl = wearFrame(mk.a.el, S.hat, PIN.lap[0] - 3, PIN.lap[1] - 6, "hat", 0);
+    let from = { x: b.x + 16, y: b.y + BH - 20 }; // the hat off the heap, or off his own head
+    if (r < 0.5) {
+      const hh = wearFrame(ld.a.el, S.hat, PIN.head[0], PIN.head[1], "hat", 0);
+      await $(C.wait(700));
+      from = wornAt(ld.a, S.hat, PIN.head);
+      hh.remove();
+    }
+    await $(C.hold([[ld.a, LF.reach, 1]], 500));
+    const lap = [PIN.lap[0] - 3, PIN.lap[1] - 6];
+    await $(C.toss(S.hat, 0, from, wornAt(mk.a, S.hat, lap), 10, 450, { mid: true }));
+    const hl = wearFrame(mk.a.el, S.hat, lap[0], lap[1], "hat", 0);
     await laugh(X, [ld], 1);
     await $(C.wait(sitMs(X, 1200)));
-    sk.remove(); hl.remove();
+    await fadeOff(X, sk, hl);
     perch(C, mk.a, false);
     C.pose(mk.a, MF.stand);
     return true;
@@ -528,13 +620,15 @@ SC.face = (X) => {
 // The eve from dusk, and the day's small hours: one unit at the next scene.
 SC.stuff = (X) => {
   const { st } = X, k = Math.floor(st.units / 2), b = box(st, k);
-  return walk(X, [{ kind: "maker" }, { kind: "lad" }], [{ b, act: () => unit(X, X.M[0], X.M[1], k), miss: () => touch(st, k, { units: st.units + 1 }) }]);
+  return walk(X, [{ kind: "maker" }, { kind: "lad" }], [{ b, act: (geo) => { X.geo = geo; return unit(X, X.M[0], X.M[1], k); }, miss: () => touch(st, k, { units: st.units + 1 }) }]);
 };
 SC.last = SC.stuff;
 // The day's small hours: the cards of verse propped, two a sequence.
 SC.cards = (X) => {
   const { st } = X, ks = [st.cards, st.cards + 1].filter((k) => k < X.n);
-  return walk(X, [{ kind: "lad" }, { kind: "maker" }], ks.map((k) => ({ b: box(st, k), act: async () => {
+  return walk(X, [{ kind: "lad" }, { kind: "maker" }], ks.map((k) => ({ b: box(st, k), act: async (geo) => {
+    const b = box(st, k) || geo.b, cx = b.x + BW - 10;
+    await go(X, X.M[0], geo, cx - geo.d * 18, cx);
     await $(X.C.hold([[X.M[0].a, LF.stoop]], 600));
     touch(st, k, { cards: Math.max(st.cards, k + 1), pop: k });
     return $(X.C.hold([[X.M[0].a, LF.stand]], 300));
@@ -561,9 +655,10 @@ SC.rest = (X) => {
 // The lad alone looks along the row and straightens one hat.
 SC.peek = (X) => {
   const { st } = X, ks = scenesWhere(st, (k) => built(st, k) === 2), fix = pick(ks);
-  return walk(X, [{ kind: "lad" }], ks.map((k) => ({ b: box(st, k), act: async () => {
+  return walk(X, [{ kind: "lad" }], ks.map((k) => ({ b: box(st, k), act: async (geo) => {
     await $(X.C.hold([[X.M[0].a, LF.stand]], 600));
     if (k !== fix) return true;
+    await toDoll(X, X.M[0], geo, k, 0, sideOf(st, k, 0, geo.d));
     await $(X.C.hold([[X.M[0].a, LF.reach]], 500));
     touch(st, k, { tilt: `${k}:0` });
     return $(X.C.hold([[X.M[0].a, LF.stand]], 300));
@@ -591,7 +686,7 @@ SC.greet = (X) => {
 SC.figs = (X) => {
   const { st, S, P } = X, b0 = box(st, 0);
   if (!b0 || !present(st, 0, 0)) return SC.visit(X);
-  return walk(X, [{ kind: "maker", plate: true }, { kind: "lad" }], [{ b: b0, spots: (b, d) => [b.x + SX + 64, stopX(b, d)], act: async () => {
+  return walk(X, [{ kind: "maker", plate: true }, { kind: "lad" }], [{ b: b0, spots: (b, d) => [b.x + SX + 64, stopX(b, d)], act: async (geo) => {
     const { C } = X, [mk, ld] = X.M, plateAt = () => { const b = box(st, 0); return b && { x: b.x + SX + 46, y: b.y + PLANK - 6 }; };
     unload(mk);
     touch(st, 0, { plate: 0 });
@@ -600,7 +695,10 @@ SC.figs = (X) => {
     const p0 = plateAt();
     if (p0) await $(X.C.toss(S.fig, 0, p0, onActor(mk.a, PIN.fig), 8, 500));
     touch(st, 0, { plate: 1 });
+    const fig = wearFrame(mk.a.el, S.fig, PIN.fig[0] - 3, PIN.fig[1] - 3, "fig", 0);
+    await toDoll(X, mk, geo, 0, 0, -1);
     await $(C.hold([[mk.a, MF.reach]], 900));
+    fig.remove();
     await $(C.wait(600));
     await $(C.hold([[mk.a, MF.stand]], 600));
     const p1 = plateAt();
@@ -639,8 +737,10 @@ SC.sitin = (X) => {
 // She sets a hat straight and tucks a tuft in (on 2 May: the wisps picked up); he reads.
 SC.tidy = (X) => {
   const { st, run, P } = X, wisps = st.heap === 3, ks = wisps ? [0] : scenesWhere(st, (k) => built(st, k) === 2 && dollsOf(st, k).some((d) => d.hat)), k = pick(ks);
-  return walk(X, [{ kind: "maker" }, { kind: "walker" }], k != null && box(st, k) ? [{ b: box(st, k), act: async () => {
+  return walk(X, [{ kind: "maker" }, { kind: "walker" }], k != null && box(st, k) ? [{ b: box(st, k), act: async (geo) => {
     const { C } = X, [mk, w] = X.M, b = box(st, k);
+    if (wisps) await go(X, mk, geo, (b || geo.b).x + 24, (b || geo.b).x + 12);
+    else await toDoll(X, mk, geo, k, 0, sideOf(st, k, 0, geo.d));
     if (wisps) { await $(C.hold([[mk.a, MF.stoop]], 900)); touch(st, 0, { heap: null }); }
     else if (P.snow && b) { puff(run, b.x + SX + 12, b.y + 14, { n: 4, spread: 10, parent: st.dec[k].g }); await $(C.hold([[mk.a, MF.reach]], 500)); }
     else { await $(C.hold([[mk.a, MF.reach]], 400)); touch(st, k, { tilt: `${k}:0` }); }
@@ -654,7 +754,12 @@ SC.tidy = (X) => {
 // Dusk: along the row in the last light; he sits a moment beside the fisherman.
 SC.stroll = (X) => {
   const { st, P } = X, stops = [];
-  if (box(st, 0) && dollsOf(st, 0).length) stops.push({ b: box(st, 0), who: (m) => m.kind === "maker", act: async () => { await $(X.C.hold([[X.M[0].a, MF.reach]], 600)); return true; } });
+  if (box(st, 0) && dollsOf(st, 0).length) stops.push({ b: box(st, 0), who: (m) => m.kind === "maker", act: async (geo) => {
+    const n = nearDoll(st, 0, geo.d);
+    await toDoll(X, X.M[0], geo, 0, n.at, n.side);
+    await $(X.C.hold([[X.M[0].a, MF.reach]], 600));
+    return true;
+  } });
   if (box(st, 1) && dollsOf(st, 1).length && P.sit) stops.push({ b: box(st, 1), x: (b) => b.x + SX - 4, who: (m) => m.kind === "lad", act: async () => {
     const ld = X.M[1];
     await $(X.C.hold([[ld.a, LF.sit, 1]], sitMs(X, 800)));
@@ -671,8 +776,9 @@ SC.night = (X) => {
 SC.prop = (X) => {
   const { st } = X, b0 = box(st, 0);
   if (!b0 || !present(st, 0, 0) || built(st, 0) < 1) return SC.visit(X);
-  return walk(X, [{ kind: "maker" }, { kind: "lad" }], [{ b: b0, act: async () => {
+  return walk(X, [{ kind: "maker" }, { kind: "lad" }], [{ b: b0, act: async (geo) => {
     const { C } = X, [mk, ld] = X.M;
+    await toDoll(X, mk, geo, 0, 0, sideOf(st, 0, 0, geo.d));
     await $(C.hold([[mk.a, MF.reach]], 600));
     touch(st, 0, { manUp: true });
     await $(C.hold([[mk.a, MF.hips]], 1500));
@@ -685,16 +791,32 @@ SC.prop = (X) => {
 SC.home = (X) => {
   const { st, S } = X, j = st.out - 1, [k, at] = TAKE[Math.max(0, j)], b = box(st, k);
   const take = () => touch(st, k, { out: j });
-  return walk(X, [{ kind: "maker" }, { kind: "lad" }], j >= 0 && b ? [{ b, act: async () => {
+  return walk(X, [{ kind: "maker" }, { kind: "lad" }], j >= 0 && b ? [{ b, act: async (geo) => {
     const { C } = X, [mk, ld] = X.M, kind = SCN[k][at][0], hat = HATF[kind] != null, card = k < st.cards && dollsOf(st, k).length === 1;
+    const bx = box(st, k) || geo.b, side = sideOf(st, k, at, geo.d);
+    await toDoll(X, mk, geo, k, at, side);
+    // the card and the hat are taken where they are, before she lifts the doll
+    if (card) {
+      const cx = bx.x + BW - 10;
+      await go(X, ld, geo, cx - geo.d * 18, cx);
+      await $(C.hold([[ld.a, LF.stoop]], 400));
+      touch(st, k, { noCard: k });
+      wearFrame(ld.a.el, S.verse, PIN.card[0], PIN.card[1], "verse", X.P.verseF === 3 ? 0 : X.P.verseF);
+      C.pose(ld.a, LF.stand);
+    }
+    if (hat) {
+      await toDoll(X, ld, geo, k, at, -side);
+      await $(C.hold([[ld.a, LF.reach]], 400));
+      touch(st, k, { noHat: `${k}:${at}` });
+      wearFrame(ld.a.el, S.hat, PIN.head[0], PIN.head[1], "hat", HATF[kind]);
+      C.pose(ld.a, LF.stand);
+    }
     await $(C.hold([[mk.a, MF.stoop]], 700));
     take();
     mk.held = wearFrame(mk.a.el, S.carried, PIN.arms[0] - 4, PIN.arms[1], "carried", [0, 2, 1][kind]);
     mk.a.carry = 8;
     C.pose(mk.a, 8);
-    if (hat) { await $(C.hold([[ld.a, LF.reach]], 400)); wearFrame(ld.a.el, S.hat, PIN.head[0], PIN.head[1], "hat", HATF[kind]); }
-    if (card) { await $(C.hold([[ld.a, LF.stoop]], 400)); wearFrame(ld.a.el, S.verse, PIN.card[0], PIN.card[1], "verse", X.P.verseF === 3 ? 0 : X.P.verseF); }
-    C.pose(ld.a, LF.stand);
+    st.noHat = st.noCard = null;
     return true;
   }, miss: take }] : []);
 };
@@ -717,8 +839,9 @@ SC.bench = (X) => {
 // Rain, a window's first sequence: she leaves her umbrella over the straw couple and runs home.
 SC.cover = (X) => {
   const { st } = X, b0 = box(st, 0);
-  return walk(X, [{ kind: "maker" }], b0 ? [{ b: b0, act: async () => {
-    const { C } = X, mk = X.M[0];
+  return walk(X, [{ kind: "maker" }], b0 ? [{ b: b0, act: async (geo) => {
+    const { C } = X, mk = X.M[0], n = nearDoll(st, 0, geo.d);
+    await toDoll(X, mk, geo, 0, n.at, n.side);
     await $(C.hold([[mk.a, MF.reach]], 700));
     const u = mk.a.el.querySelector('[data-look="umbrella"]');
     if (u) u.remove();
@@ -733,8 +856,15 @@ SC.cover = (X) => {
 SC.hold = (X) => {
   const { st } = X;
   return walk(X, [{ kind: "maker" }, { kind: "lad" }], scenesWhere(st).map((k) => ({ b: box(st, k), act: async (geo, m) => {
+    // alone at a scene: from the near side; two: the leader takes the far side
+    const who = geo.one ? [m] : X.M, couple = !k && dollAt(st, 0, 0) && dollAt(st, 0, 1);
+    await Promise.all(who.map((q, i) => {
+      if (who.length < 2) { const n = nearDoll(st, k, geo.d); return toDoll(X, q, geo, k, n.at, n.side); }
+      const side = i ? -geo.d : geo.d;
+      return toDoll(X, q, geo, k, couple ? (side > 0 ? 1 : 0) : k || dollAt(st, 0, 0) ? 0 : 1, side);
+    }));
     touch(st, k, { lean: k });
-    await $(X.C.hold((geo.one ? [m] : X.M).map((q) => [q.a, MF.reach]), 2500));
+    await $(X.C.hold(who.map((q) => [q.a, MF.reach]), 2500));
     return true;
   } })), { max: 2, each: true });
 };
@@ -774,7 +904,7 @@ async function play(run, ctx) {
   const n = Math.max(1, st.dec.filter((d) => firstBox(d)).length), cap = unitsAt(ctx.part, ctx.phase, ctx.rising, n)[1];
   const P = (st.P = plan(ctx, { step, n, r, units: st.units, cards: st.cards, out: st.out, brolly: st.brolly }));
   redrawAll(st);
-  const X = { run, S, ctx, P, st, side, step, r, n, look: LOOKS.of(ctx), air: new Set(), bg: [] };
+  const X = { run, S, ctx, P, st, side: FORCE.side || side, step, r, n, look: LOOKS.of(ctx), air: new Set(), bg: [] };
   if (DECOR.forPass(run.owner).length < 2) {
     // no platforms for people: the scenes still fill (or empty), one step a sequence
     const sc = P.scene, m = takeable(n);
@@ -790,6 +920,7 @@ defineSeason({
   id: "maios-pt",
   name: "Os Maios",
   since: "0.2.8",
+  version: 2,
   cultures: ["portugal"],
   date: DATE.fixed(5, 1),
   region: "Algarve",
