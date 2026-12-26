@@ -202,17 +202,21 @@ const homeSide = (c, P) => (landAt(c, P) - P.edge) * P.open >= 40;
 
 // ---- the stall on its card
 const BOX_W = 120, BOX_H = 60, SELLER_X = 88, STALL_X = 36;
+// Where the seller's picture starts in the box: bent over the stems she has
+// stepped in to the buckets.
+const sellerAt = (d) => (d.open > 0 ? SELLER_X : 0) - (d.pose === F.bend ? d.open * 18 : 0);
+const STEP_MS = 250; // her step in to the buckets, or back
 // The box's picture from its data: the stall, and the seller on the open side.
 function boxHtml(S, d) {
-  const open = d.open, sx = open > 0 ? SELLER_X : 0, tx = open > 0 ? 0 : STALL_X;
+  const open = d.open, tx = open > 0 ? 0 : STALL_X;
   let h = d.lamp ? steadyGlowHtml(54, tx + 42, 22, { opacity: 0.75 }) : "";
   h += frameHtml(S.stall, stallFrame(d.level, d.v, false), tx, BOX_H - S.stall.h, { attrs: `data-level="${d.level}" data-stall` });
   // the lamp itself under the awning, its light in front of the flowers
   if (d.lamp) h += steadyGlowHtml(30, tx + 42, 18, { opacity: 0.6 }) + frameHtml(S.lamp, 0, tx + 35, 9, { attrs: "data-lamp" });
   if (d.seller) {
     // she faces the open side; bent over the stems she turns to the stall
-    // and steps in to the buckets
-    const bend = d.pose === F.bend, flip = bend ? open > 0 : open < 0, x = sx - (bend ? open * 18 : 0), y = BOX_H - S.seller.h;
+    // and steps in to the buckets (draw moves her there)
+    const bend = d.pose === F.bend, flip = bend ? open > 0 : open < 0, x = sellerAt(d), y = BOX_H - S.seller.h;
     h += frameHtml(d.v === 1 ? S.sellerWet : S.seller, d.pose, x, y, { flip, attrs: "data-seller" });
     if (d.v === 2) h += frameHtml(S.sellerSnow, d.pose, x, y, { flip, attrs: "data-snow" });
     // under her umbrella (kept up through a hand-over) no dark glasses
@@ -226,6 +230,12 @@ function boxHtml(S, d) {
 }
 function draw(run, S, el, d) {
   el.innerHTML = boxHtml(S, d);
+  // her step, with all she wears and holds: she slides, never jumps
+  const was = d.at, now = d.seller ? sellerAt(d) : null;
+  d.at = now;
+  if (was != null && now != null && was !== now) {
+    for (const e of el.querySelectorAll("[data-seller], [data-snow], [data-shades], [data-umbrella], [data-bunch]")) run.fx(e, [{ translate: `${was - now}px` }, { translate: "0px" }], { duration: STEP_MS, easing: "ease-in-out" });
+  }
   // the awning's edge flaps in the wind
   const img = el.querySelector("[data-stall] img");
   if (d.wind >= 2 && d.level > 0 && img) {

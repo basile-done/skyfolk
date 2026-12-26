@@ -211,6 +211,26 @@ describe("Osmi mart", () => {
     assert.ok(r.frames > 10 && r.first < 0.5, JSON.stringify(r));
   }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), query: { demo: "home" }, timeout: 90000 });
 
+  h.test("morning, on a phone: the seller steps in to the flowers and back, never in a jump", async (p) => {
+    await install(p);
+    // where she stands, frame by frame, until she has gone in and come back
+    const xs = await p.evaluate(() => new Promise((done) => {
+      const xs = [], t0 = performance.now();
+      const look = () => {
+        const e = __stall() && __stall().querySelector("[data-seller]");
+        if (e) xs.push(Math.round(__rect(e).left - __rect(__stall()).left));
+        const far = xs.find((x) => Math.abs(x - xs[0]) >= 18), back = far !== undefined && xs.lastIndexOf(far) < xs.length - 1 && xs.at(-1) === xs[0];
+        if (back || performance.now() - t0 > 40000) return done(xs);
+        requestAnimationFrame(look);
+      };
+      look();
+    }));
+    const far = xs.findIndex((x) => Math.abs(x - xs[0]) >= 18), between = (list) => new Set(list.filter((x) => Math.abs(x - xs[0]) > 0 && Math.abs(x - xs[0]) < 18)).size;
+    assert.ok(far > 0, "she bends to the flowers");
+    assert.ok(between(xs.slice(0, far)) >= 2, "steps in");
+    assert.ok(between(xs.slice(far)) >= 2, "steps back");
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(), timeout: 90000 });
+
   h.test("on its real date", async (p) => {
     await install(p);
     await until(p, () => __level() === 3, null, 15000);
