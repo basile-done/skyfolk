@@ -60,6 +60,28 @@ const cuts = (p, name) => p.evaluate((c) => window.__log.reduce((n, o, k, log) =
 }, 0), name);
 const phone = (part, wx) => ({ mode: "window", cfg: cfg(`${ID}:${part}`, wx), query: { demo: "home" }, viewport: PHONE, timeout: 150000 });
 
+// Every frame from now on: the least opaque of the sheep and how many there
+// are, over all boxes of a decoration; in the fold also how far the ram and
+// the shepherd overlap, and how far he reaches over the fire's left edge.
+const flock = (p, id) => p.evaluate((id) => {
+  window.__flock = [];
+  const tick = () => {
+    const all = T.decor(id), sheep = all.flatMap((b) => [...b.querySelectorAll('[class^="s"]:not(.sd), [class^="lb"]')]);
+    const bc = all[0] && all[0].querySelector(".bc"), r = (c) => { const e = all[0] && all[0].querySelector(c); return e && e.getBoundingClientRect(); };
+    const me = r(".bc"), ram = r(".s0"), fire = r(".fi");
+    window.__flock.push({ n: sheep.length, op: Math.min(1, ...sheep.map((e) => +getComputedStyle(e).opacity)),
+      ram: me && ram ? Math.min(me.right, ram.right) - Math.max(me.left, ram.left) : 0,
+      fire: me && fire ? me.right - fire.left : null, pet: !!bc && /scaleX\(-1\)/.test(bc.firstChild.style.transform) });
+    requestAnimationFrame(tick);
+  };
+  tick();
+}, id);
+// The sheep from their first full drawing on: the least opaque and the fewest.
+const steady = (p) => p.evaluate(() => {
+  const log = window.__flock, most = Math.max(...log.map((o) => o.n)), a = log.findIndex((o) => o.n === most && o.op > 0.99);
+  return { op: Math.min(...log.slice(a).map((o) => o.op)), lost: most - Math.min(...log.slice(a).map((o) => o.n)) };
+});
+
 describe("Sâmbra oilor", () => {
   h.test("lead-up day 1: the fold on a card; the shepherd walks with sheep behind him; the rail fills the fence in", async (p) => {
     await install(p);
@@ -275,6 +297,7 @@ describe("Sâmbra oilor", () => {
       };
       tick();
     });
+    await flock(p, "pasune");
     await until(p, () => window.__lamb.length && Math.abs(window.__lamb.at(-1) - window.__lamb[0]) > 40, null, 9000);
     await until(p, () => window.__top.some((o) => "dg" in o) && !("dg" in window.__top.at(-1)), null, 30000);
     const r = await p.evaluate(() => {
@@ -283,7 +306,27 @@ describe("Sâmbra oilor", () => {
     });
     assert.ok(r.horn[0] < 0.5 && r.horn[1] < 0.3, `the horn ${r.horn}`);
     assert.ok(r.dog < 0.3, `the dog ${r.dog}`);
+    assert.deepEqual(await steady(p), { op: 1, lost: 0 }, "the flock lies down where it stands");
   }, phone("after:1", { condition: "sunny", phase: "dusk", temperature: 10 }));
+
+  h.test("phone, the eve by day: the notching off the card's value, the ram clear of him, the ewe back from the gap stays in sight", async (p) => {
+    await until(p, () => T.decor("stana").length === 1, null, 15000);
+    await flock(p, "stana");
+    await until(p, () => window.__flock.at(-1).pet, null, 90000);
+    await p.waitForTimeout(600);
+    assert.deepEqual(await steady(p), { op: 1, lost: 0 }, "no sheep blinks");
+    const r = await p.evaluate(() => ({ ram: Math.max(...window.__flock.map((o) => o.ram)), notch: window.__flock.find((o) => o.fire !== null)?.fire }));
+    assert.ok(r.ram <= 1, `the shepherd ${r.ram} px over the ram`);
+    // (a walk with firewood instead of the notching: nothing to measure)
+    assert.ok(r.notch === undefined || r.notch <= 4, `he notches ${r.notch} px past the fire's left edge`);
+  }, phone("lead:1", SUNNY));
+
+  h.test("phone, the eve at dusk: the ram lies clear of the shepherd at the fire", async (p) => {
+    await until(p, () => T.decor("stana").length === 1, null, 15000);
+    await flock(p, "stana");
+    await until(p, () => T.decor("stana")[0].querySelector(".gl")?.style.opacity === "1" || window.__flock.at(-1).ram > 1, null, 90000);
+    assert.ok(await p.evaluate(() => Math.max(...window.__flock.map((o) => o.ram))) <= 1);
+  }, phone("lead:1", { condition: "sunny", phase: "dusk", temperature: 10 }));
 
   h.test("on its real dates (this show alone): 5 May 2028 is the first lead-up day", async (p) => {
     await until(p, () => T.stage(), null, 10000);

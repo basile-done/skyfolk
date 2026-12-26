@@ -602,24 +602,26 @@ function hop(run, d, cls, ms = 360, lift = 8) {
 // Fade a thing in (it just appeared at its spot), or out (and held there).
 const fadeIn = (run, el) => run.fx(el, [{ opacity: 0, offset: 0 }], { duration: 500, easing: "ease-out" });
 const fadeOut = (run, el) => run.fx(el, [{ opacity: 0, offset: 1 }], { duration: 500, fill: "forwards" });
-// What a part of a drawing shows: its place, the way it faces, its frames.
-const looksOf = (el) => [el, ...el.querySelectorAll("*")].map((x) => x.style.cssText + (x.getAttribute("src") || "")).join("|");
-// Show a decoration's changed data without a cut: what leaves or changes
-// fades out, then it is redrawn and what is new fades in; what stays the
-// same stays. The fence, the tally, the fire and the grass cross-fade. The
-// first drawing is the decoration's own (it grows in). → false once the
+// What a part of a drawing shows: its place, the way it faces, its pictures
+// and, with frames, the frame they are on.
+const looksOf = (el, frames) => [el, ...el.querySelectorAll("*")].map((x) => (frames ? x.style.cssText : x.style.cssText.replace(/transform: translateX\([^)]*\);/, "")) + (x.getAttribute("src") || "")).join("|");
+// Show a decoration's changed data without a cut: what leaves or moves
+// fades out, then it is redrawn and what is new fades in. A figure that only
+// changes its pose where it is (a ewe lying down) is just redrawn so. The
+// fence, the pails, the tally, the fire and the grass cross-fade a change.
+// The first drawing is the decoration's own (it grows in). → false once the
 // window ended.
 async function turn(run, d) {
   if (!d.data.staged || DECOR.state !== "shown") { d.data.staged = true; DECOR.redraw(d); return !run.dead; }
-  const soft = (el) => /^(fe|rb|fi|gl|t\d)$/.test(el.getAttribute("class") || "");
+  const soft = (el) => /^(fe|rb|fi|gl|[pt]\d)$/.test(el.getAttribute("class") || ""), key = (el) => looksOf(el, soft(el));
   const had = new Map(), under = new Map();
   let leaving = false;
   for (const b of boxesOf(d)) {
     const ghost = document.createElement("div");
     d.data.paint({ ...b, el: ghost });
-    const next = new Set([...ghost.children].map(looksOf)), old = [...b.el.children];
-    had.set(b.card.el, new Set(old.map(looksOf)));
-    const gone = old.filter((el) => !next.has(looksOf(el)));
+    const next = new Set([...ghost.children].map(key)), old = [...b.el.children];
+    had.set(b.card.el, new Set(old.map(key)));
+    const gone = old.filter((el) => !next.has(key(el)));
     under.set(b.card.el, gone.filter(soft));
     for (const el of gone) if (!soft(el)) { fadeOut(run, el); leaving = true; }
   }
@@ -628,7 +630,7 @@ async function turn(run, d) {
   for (const b of boxesOf(d)) {
     const was = had.get(b.card.el);
     if (!was) continue;
-    for (const el of b.el.children) if (!was.has(looksOf(el))) fadeIn(run, el);
+    for (const el of b.el.children) if (!was.has(key(el))) fadeIn(run, el);
     for (const el of under.get(b.card.el)) {
       const name = el.getAttribute("class"), now = b.el.querySelector(`.${name}`), ghost = el.cloneNode(true);
       ghost.removeAttribute("class");
@@ -670,7 +672,8 @@ function setStage(run, d, S, P, ctx) {
   } else if (P.scene === "eve") {
     D.pails = [{ f: 0, at: "pails" }, { f: 0, at: "pails", i: 1 }];
     const f = P.eve === "feed" || P.kept ? EF.lie : EF.graze;
-    D.sheep = [{ k: "ram", f: 6, at: "wait", i: 2 }, { k: "ewe", f, at: "wait", i: 0 }, { k: "eweDark", f, at: "wait", i: 1 }, { k: "ewe", f, at: "pen" }, { k: "lamb", f: f === EF.lie ? 6 : 0, at: "pen", i: 2 }];
+    // the ram lies in the pen, clear of him at the fire
+    D.sheep = [{ k: "ram", f: 6, at: "pen", i: 1 }, { k: "ewe", f, at: "wait", i: 0 }, { k: "eweDark", f, at: "wait", i: 1 }, { k: "ewe", f, at: "pen" }, { k: "lamb", f: f === EF.lie ? 6 : 0, at: "lamb" }];
     D.dog = P.dogRound ? null : { f: DF.sit, at: "dog" };
   } else if (P.scene === "measure") {
     D.tally = P.tally;
@@ -934,11 +937,13 @@ async function eveScene(run, st, S, ctx, P, side) {
   const d = st.stana;
   if (P.pass) await flockPass(run, S, ctx, P, side);
   else if (fold(d)) {
-    // notching the measuring stick, then holding it up to the light
-    if (!(await baciTo(run, d, S, { f: BF.kneel, at: "fire", i: 0 }))) return;
+    // notching the measuring stick, then holding it up to the light: where the
+    // dog will sit, off the card's value (the dog there already: by the pails)
+    const at = d.data.dog ? "guard" : 0;
+    if (!(await baciTo(run, d, S, { f: BF.kneel, at, i: 0 }))) return;
     for (let k = 0; k < 3; k++) {
       if (!(await run.sleep(800))) return;
-      puffIn(run, d, spotIn(d, S, "fire", 0, S.baci) + 8, STAGE_H - 22, "#c99a63", 3, 8);
+      puffIn(run, d, spotIn(d, S, at, 0, S.baci) + 8, STAGE_H - 22, "#c99a63", 3, 8);
     }
     if (!(await run.sleep(600))) return;
     setBaci(d, S, BF.read);
@@ -948,7 +953,12 @@ async function eveScene(run, st, S, ctx, P, side) {
   if (P.dogRound && (await run.settle(1500))) {
     await dogPass(run, S, ctx, P, -side);
     if (run.dead) return;
-    if (fold(d)) { d.data.dog = { f: P.pant ? DF.pant : DF.sit, at: "dog" }; if (!(await turn(run, d))) return; }
+    if (fold(d)) {
+      // he has left the dog's place before it sits down there
+      if (d.data.baci && d.data.baci.at === 0) d.data.baci = P.eve === "gate" ? null : { f: BF.kneel, at: "fire", i: 0 };
+      d.data.dog = { f: P.pant ? DF.pant : DF.sit, at: "dog" };
+      if (!(await turn(run, d))) return;
+    }
   }
   if (!fold(d)) return run.sleep(1500);
   if (P.kept) {
@@ -964,8 +974,10 @@ async function eveScene(run, st, S, ctx, P, side) {
     if (!(await run.sleep(1000))) return;
     d.data.fire = 3; d.data.glow = true;
     const fi = partOf(d, "fi"), gl = partOf(d, "gl");
+    // the drawing says what is shown, so that the next change can fade it
+    showFrame(fi, S.fire, 3);
     if (fi) cycleTiles(fi, S.fire, 3, 2, 1200);
-    if (gl) run.fx(gl, [{ opacity: 0 }, { opacity: 1 }], { duration: 3000, fill: "forwards" });
+    if (gl) { gl.style.opacity = "1"; run.fx(gl, [{ opacity: 0 }, { opacity: 1 }], { duration: 3000 }); }
     for (const [k, s] of d.data.sheep.entries()) {
       if (!(await run.sleep(700))) return;
       setSheep(d, k, s.k === "ram" || s.k === "lamb" ? 6 : EF.lie, S);
@@ -1000,6 +1012,9 @@ async function eveScene(run, st, S, ctx, P, side) {
   const back = spotX(L, S, "wait", s.i) - spotX(L, S, "gap");
   if (!(await slide(run, d, `s${kk}`, back, 1200, null, sheepWalk(d, S, kk)))) return;
   Object.assign(s, { at: "wait", flip: false, f: EF.stand });
+  // she turns back where she stands: the picture too, so that she is not faded
+  const ewe = partOf(d, `s${kk}`);
+  if (ewe) ewe.firstChild.style.transform = "";
   if (!(await baciTo(run, d, S, { f: BF.kneel, at: "pet", i: s.i, flip: true }))) return;
   if (!(await run.sleep(1600))) return;
   setSheep(d, kk, EF.graze, S);
