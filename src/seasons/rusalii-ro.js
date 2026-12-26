@@ -246,21 +246,23 @@ const flagPlanted = (ctx) => (ctx.part === "lead" && ctx.dayIndex >= 1) || (ctx.
 //   leaps: "all" | leg indexes, lift (× the jump between cards), stretch (ms),
 //   taps, ducks (how many), mop (ms), legs (max legs), takesFlag }
 const MOP_MS = 1500; // the mop of the brow in the heat, held long enough to be seen
+// all mop at the same spot, so the next one comes only when it is free again
+const mopRoom = (plan) => (plan.mop ? { ...plan, gap: Math.max(plan.gap, plan.mop + 800) } : plan);
 function troupePlan(ctx, step = 0, wide = false) {
   const hot = ctx.band === "hot", storm = ctx.family === "storm", k = storm ? 1.4 : 1;
   const base = { gap: 700, speed: 46 * k, cycle: 560 / k, walk: "walk", leaps: [], lift: 1, stretch: 0, taps: false, ducks: storm ? 2 : 0, mop: hot ? MOP_MS : 0, legs: hot ? 2 : 4, takesFlag: false };
   if (ctx.part === "lead") {
     const n = ctx.dayIndex >= 1 ? 2 + (step % 2) : 1;
-    return { ...base, members: Array(n).fill("calusar"), gap: 1700, speed: 40 * k, stretch: storm ? 0 : 1100, leaps: [1], lift: 1.1 };
+    return mopRoom({ ...base, members: Array(n).fill("calusar"), gap: 1700, speed: 40 * k, stretch: storm ? 0 : 1100, leaps: [1], lift: 1.1 });
   }
   if (ctx.part === "day") {
     const members = ["bearer", ...Array(wide ? 5 : 4).fill("calusar"), ...(ctx.dayIndex >= 1 ? ["mut"] : [])];
-    return { ...base, members, leaps: "all", lift: 1.3, taps: true };
+    return mopRoom({ ...base, members, leaps: "all", lift: 1.3, taps: true });
   }
   const tired = { ...base, speed: 32 * k, cycle: 720 / k, walk: "stroll", lift: 0.6, ducks: storm ? 1 : 0, mop: hot ? MOP_MS : 0 };
   if (ctx.dayIndex >= 1) return { ...tired, members: ["calusar"] };
   if (step === 1) return { ...tired, members: ["bearer"], speed: 30 * k, takesFlag: true };
-  return { ...tired, members: step === 0 || step % 2 === 0 ? ["calusar", "calusar"] : ["calusar"], gap: 1100 };
+  return mopRoom({ ...tired, members: step === 0 || step % 2 === 0 ? ["calusar", "calusar"] : ["calusar"], gap: 1100 });
 }
 // The path of a pass for one character, from route() legs (card tops):
 // drop in, (stretch), walk each leg (a high leap in place on the chosen legs),
@@ -359,10 +361,11 @@ function spotAt(path, t) {
   const u = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
   return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
 }
-// The best moment in [from, to] to duck, for a crew of { path, delay }: the
-// most members walking on a card at once; then nobody crouching into the next
-// one; then the shortest wait for those in the air. → { t, D } (D: how long
-// each stops, so that all are down together for DUCK_MS), or null.
+// The best moment in [from, to] to duck, for a crew of { path, delay }: never
+// one where somebody would crouch inside another; of those, the one with the
+// most members on a card, then the most walking, then the shortest wait for
+// those in the air. → { t, D } (D: how long each stops, so that all are down
+// together for DUCK_MS), or null.
 function duckMoment(crew, from, to) {
   let best = null;
   for (let t = from; t <= to; t += 50) {
@@ -380,8 +383,8 @@ function duckMoment(crew, from, to) {
     }
     if (!ok || !down.length) continue;
     const waits = down.map((d) => d.wait), spread = Math.max(...waits) - Math.min(...waits);
-    const crowd = down.filter((a, i) => down.some((b, k) => k > i && Math.abs(a.y - b.y) < 8 && Math.abs(a.x - b.x) < 28)).length;
-    const score = down.length * 1e7 + walking * 1e6 - crowd * 1e5 - spread;
+    if (down.some((a, i) => down.some((b, k) => k > i && Math.abs(a.y - b.y) < 8 && Math.abs(a.x - b.x) < 28))) continue;
+    const score = down.length * 1e7 + walking * 1e6 - spread;
     if (!best || score > best.score) best = { score, t, D: DUCK_MS + spread };
   }
   return best && { t: best.t, D: best.D };
@@ -412,7 +415,8 @@ function duckAll(crew, n) {
   for (let k = 0; k < n; k++) {
     const end = Math.max(...crew.map((m) => m.delay + m.path.T)) - 1500;
     const to = from + Math.max(0, end - from) / (n - k);
-    const d = duckMoment(crew, from, to) || duckMoment(crew, from, end);
+    // a short route may only have room for the next one sooner after the last
+    const d = duckMoment(crew, from, to) || duckMoment(crew, from, end) || (k && duckMoment(crew, from - 1000, end));
     if (!d) return;
     for (const m of crew) {
       const local = d.t - m.delay;

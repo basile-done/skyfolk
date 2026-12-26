@@ -202,6 +202,16 @@ describe("Rusalii", () => {
     assert.equal(moments.length, 2, `the whole troupe down at ${down.map((s) => s.t).join(" ")}`);
   }, phone(`${ID}:day`, { condition: "lightning", phase: "afternoon" }));
 
+  // With this "chance" the Friday route ends on the lowest card of the phone,
+  // within a jump of the bottom edge: the keep-clear net adds no fade to such
+  // a drop-in.
+  h.test("a route that ends low on a phone: the dancer is still seen on the cards", async (p) => {
+    await until(p, (sel) => [...document.querySelectorAll(sel)].some((a) => {
+      const r = T.rect(a);
+      return +getComputedStyle(a).opacity > 0.5 && a.hasAttribute("data-sf-tied") && T.cards().some((c) => r.b >= c.t - 4 && r.b <= c.t + 6 && r.x >= c.l && r.x <= c.r);
+    }), actor("calusar"), 30000);
+  }, { ...phone(`${ID}:lead`), init: () => { Math.random = () => 0.5; } });
+
   h.test("night: a lantern on the flag pole, a warm glow around the dancers and the fiddler", async (p) => {
     await onCard(p, "flag-bearer", 20000);
     const r = await p.evaluate(() => ({

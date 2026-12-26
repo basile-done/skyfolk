@@ -235,6 +235,55 @@ describe("room on the cards, and ducking", () => {
   });
 });
 
+describe("nobody inside another (a phone's cards, both ways)", () => {
+  const cards = [[199, 174], [8, 238], [8, 558], [8, 750]].map(([l, top]) => ({ el: { top }, l, left: l, r: 382, width: 382 - l, top, room: 200 }));
+  const ON_GROUND = ["walk", "duck", "stretch", "mop", "tumble"];
+  const spot = (p, t) => {
+    const j = Math.max(1, p.pts.findIndex((q) => q.t >= t)), a = p.pts[j - 1], b = p.pts[j], u = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+    return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+  };
+  // the longest time two on a card stand in each other, one of them in pose
+  const longest = (crew, pose) => {
+    const run = {}, end = Math.max(...crew.map((m) => m.delay + m.path.T));
+    let most = 0;
+    for (let t = 0; t < end; t += 50) {
+      const up = crew.map((m) => { const s = I.segAt(m.path.segs, t - m.delay); return s && ON_GROUND.includes(s.pose) ? { ...spot(m.path, t - m.delay), hit: s.pose === pose } : null; });
+      up.forEach((a, i) => up.forEach((b, k) => {
+        if (k <= i) return;
+        const in_ = a && b && (a.hit || b.hit) && Math.abs(a.y - b.y) < 8 && Math.abs(a.x - b.x) < 24;
+        run[`${i}-${k}`] = in_ ? (run[`${i}-${k}`] || 0) + 50 : 0;
+        most = Math.max(most, run[`${i}-${k}`]);
+      }));
+    }
+    return most;
+  };
+  const passes = (family, band, pose, check) => {
+    for (let seed = 1; seed <= 60; seed++) {
+      let a = seed * 7919;
+      const rnd = () => (a = (a * 48271) % 2147483647) / 2147483647;
+      for (const side of [1, -1]) for (const dayIndex of [0, 1]) {
+        const plan = I.troupePlan({ part: "day", dayIndex, family, band }), legs = I.troupeLegs(cards, new Set(), 46, 390, 844, side, rnd).slice(0, Math.max(2, plan.legs));
+        const o = { side, vw: 390, speed: plan.speed, leaps: plan.leaps, lift: plan.lift, stretch: plan.stretch, mop: plan.mop };
+        const crew = plan.members.map((kind, i) => ({ kind, delay: i * plan.gap, path: I.buildPath(legs, { ...o, clumsy: kind === "mut" }) }));
+        I.duckAll(crew, plan.ducks);
+        check(crew, plan);
+        const most = longest(crew, pose);
+        assert.ok(most < 300, `seed ${seed}, side ${side}, day ${dayIndex}: ${most} ms inside another`);
+      }
+    }
+  };
+  test("a storm: two ducks in a pass, and nobody crouches inside another", () => {
+    passes("storm", "mild", "duck", (crew) => assert.ok(crew.some((m) => m.path.segs.filter((s) => s.pose === "duck").length === 2)));
+  });
+  test("heat: nobody mops his brow inside another, on every day with a troupe or a pair", () => {
+    passes("clear", "hot", "mop", (crew) => assert.ok(crew.every((m) => m.path.segs.some((s) => s.pose === "mop") || m.kind === "mut")));
+    for (const [part, dayIndex, step] of [["lead", 1, 0], ["lead", 1, 1], ["after", 0, 0]]) {
+      const p = I.troupePlan({ part, dayIndex, family: "clear", band: "hot" }, step);
+      assert.ok(p.gap >= p.mop + 800, `${part} ${dayIndex}: the next one comes when the spot is free`);
+    }
+  });
+});
+
 describe("sprite data", () => {
   const size = (frames) => [frames[0][0].length, frames[0].length];
   const pix = (f, x, y) => (f[y] || "")[x];
