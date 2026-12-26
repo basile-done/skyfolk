@@ -1,0 +1,37 @@
+{
+  "id": "festa-dos-rapazes-pt",
+  "summary": "In a few villages north of Bragança, Christmas Day belongs to the unmarried young men. In Varge they mask as caretos, in shaggy suits with cowbells at the waist, and run the streets shouting and dancing. They go from house to house behind a piper and are given sausage, bread and nuts for the supper they share.",
+  "scenes": {
+    "dress": "The show's own scene: by a lit house two lads with plain faces walk in with their masks in hand and put them on, and the piper comes last. Later in the night the lads come back masked, and one tries a leap first. One report on Varge says the masks and suits go on once the family supper of Christmas Eve is over; the hour shown here is the show's choice.",
+    "setOut": "The show's own scene for the dawn: a masked lad bounds off with his cowbells ringing, then the piper leads the others out from the house, one of them carrying the branched pole, still bare.",
+    "round": "A masked lad leaps along the card, then the piper and the lads come to a door, where a neighbour hands over food that is hung on the pole: sausage, bread or nuts. This is the round of good wishes from house to house, to the sound of a bagpipe, gathering the food for the lads' supper.",
+    "leap": "Masked lads in shaggy suits bound along the cards with cowbells clanking. Then they play a short scene before neighbours, who laugh with them. One report says that in Varge the lads perform the loas after the Christmas mass, rhymed sketches about the village's year; the show does not say what they are about. The plain ochre mask with a long nose is the show's own drawing, as the sources do not describe the masks of Varge.",
+    "gather": "The lads arrive with the loaded pole at a bed of glowing embers and stand back from it. One report says a fire brings the village into the street in the hardest cold of the year; how it is drawn here is the show's own.",
+    "fire": "A masked lad leaps nearby, then round the glowing embers the piper plays while neighbours and lads stand back from it. The fire is part of the feast; this evening picture is the show's own."
+  },
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "25 December in Varge",
+      "phases": { "small": "dress", "dawn": "setOut", "morning": "round", "afternoon": "leap", "dusk": "gather", "night": "fire" }
+    }
+  ],
+  "weather": {
+    "clear": "The show's own: a plain winter scene, with a little frost on the card when it is cold.",
+    "partly": "The show's own: a plain scene under passing cloud.",
+    "cloudy": "The show's own: a plain scene under the grey sky.",
+    "rain": "The show's own: the rag suits hang wet and dark, neighbours hold umbrellas, the leaps are shorter and the embers lower.",
+    "storm": "The show's own: everyone hurries, neighbours keep indoors and a low stone wall shelters the embers.",
+    "snow": "The show's own: snow settles on hoods and hats and the lads leave prints.",
+    "fog": "The show's own: by day the house windows are lit in the fog, and in the evening the embers glow through it.",
+    "exceptional": "The show's own: a brisk walk with small hops instead of long bounds.",
+    "freezing": "The show's own: breath clouds and frost.",
+    "cold": "The show's own: frost on the card.",
+    "hot": "The show's own: a slower walk and a sweating brow."
+  },
+  "sources": [
+    { "publisher": "Sábado", "url": "https://www.sabado.pt/vida/amp/nestas-localidades-portuguesas-o-natal-celebra-se-de-forma-diferente-conheca-as-tradicoes" },
+    { "publisher": "Público (Lusa)", "url": "https://www.publico.pt/2008/12/22/jornal/tradicao-da-festa-dos-rapazes-aquece-o-natal-no-nordeste-transmontano-288917" },
+    { "publisher": "RTP Ensina", "url": "https://ensina.rtp.pt/artigo/tras-os-montes-festas-do-solsticio-de-inverno/" }
+  ]
+}

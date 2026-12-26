@@ -1,0 +1,15 @@
+28 June, small hours: the coil of wire is left | sao-pedro-pt:day:0,clear-night,night,rising,17
+28 June, morning: swags are hung, with a child | sao-pedro-pt:day:0,sunny,morning,21
+28 June, afternoon: the table is set at the door | sao-pedro-pt:day:0,sunny,afternoon,24
+28 June, dusk: lights on, sardines handed out | sao-pedro-pt:day:0,clear-night,dusk,21
+28 June, night: the file with lit arches, the fire jumped | sao-pedro-pt:day:0,clear-night,night,rising:0,20
+29 June, dawn: the last couple walks home | sao-pedro-pt:day:1,sunny,dawn,16
+29 June, morning: the street is swept | sao-pedro-pt:day:1,sunny,morning,20
+29 June, afternoon: a look at the stand | sao-pedro-pt:day:1,sunny,afternoon,24
+29 June, night: the smaller round | sao-pedro-pt:day:1,clear-night,night,rising:0,19
+28 June, night, rain: umbrellas and an awning | sao-pedro-pt:day:0,rainy,night,rising:0,16
+28 June, night, storm: the night goes on | sao-pedro-pt:day:0,lightning-rainy,night,rising:0,17
+28 June, night, snow: snow on the dancers | sao-pedro-pt:day:0,snowy,night,rising:0,freezing,-2
+28 June, night, wind: swags and arches sway | sao-pedro-pt:day:0,windy,night,rising:0,18
+28 June, night, fog: glows | sao-pedro-pt:day:0,fog,night,rising:0,15
+28 June, dusk, heat | sao-pedro-pt:day:0,sunny,dusk,hot,33

@@ -326,7 +326,7 @@ describe("Bogojavljenje: the rest of the day", () => {
     const L = I.ART.looker.frames[0];
     assert.ok(L[0].indexOf("s") > L[4].indexOf("a"), "the head tilted back");
   });
-  test("breath steams on the cold bank for everybody there, into free space, not in a mild or warm January", () => {
+  test("breath steams on the cold bank for everybody there, into free space inside the picture, not in a mild or warm January", () => {
     for (const [phase, rising] of [["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false]]) for (const W of widths(P({ phase, rising }).scene)) {
       const p = P({ phase, rising }), steaming = new Set(), clothed = new Set();
       for (const t of times(0, I.lasts(W, p), 0.1)) {
@@ -334,6 +334,7 @@ describe("Bogojavljenje: the rest of the day", () => {
         for (const d of people) if (/^(help|wait|carry|child)/.test(d.s)) clothed.add(d.k);
         for (const b of i.filter((d) => d.s === "breath")) {
           steaming.add(b.of);
+          assert.ok(b.x >= 0 && b.x + 6 <= W, `${p.scene} ${W} at ${t.toFixed(1)}: the breath of ${b.of} inside the picture, at ${b.x}`);
           for (const q of people) if (q.k !== b.of) {
             const hit = cells(q).some(([x, y]) => x >= b.x + 1 && x <= b.x + 4 && y >= b.y && y <= b.y + 3);
             assert.ok(!hit, `${p.scene} ${W} at ${t.toFixed(1)}: the breath of ${b.of} on ${q.k}`);

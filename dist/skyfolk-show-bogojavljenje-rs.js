@@ -386,14 +386,16 @@ function puffAt(list, P, k, t, x, y, d, n = 0) {
 // Where a figure's head and body are, for the breath of the others: [x0, y0, x1, y1].
 const FIGURE = /^(man|woman|swim|hold|wade|wrap|carry|help|wait|child)/;
 const bodyOf = (d) => { const f = ART[d.s].frames[0]; return [d.x, d.y, d.x + f[0].length - 1, d.y + f.length]; };
-// A breath goes into free space only: over somebody else it is left out.
-function breathe(list) {
-  const figures = list.filter((d) => d.s && !d.over && FIGURE.test(d.s));
-  return list.filter((d) => d.s !== "breath" || !figures.some((q) => {
+// A breath goes into free space only: over somebody else, or past the
+// picture's side (a helper at the edge stepping back), it is left out: the
+// spot was chosen for the picture, and past it may stand an icon.
+function breathe(list, W) {
+  const figures = list.filter((d) => d.s && !d.over && FIGURE.test(d.s)), bw = BREATH[0][0].length;
+  return list.filter((d) => d.s !== "breath" || (d.x >= 0 && d.x + bw <= W && !figures.some((q) => {
     if (q.k === d.of) return false;
     const [x0, y0, x1, y1] = bodyOf(q);
     return d.x + 5 > x0 && d.x < x1 && d.y + 4 > y0 && d.y < y1;
-  }));
+  })));
 }
 // A clothed person whose feet stand on row `feet`, with what the weather
 // puts on them: an umbrella goes in the hand behind, the bottle stays free.
@@ -505,7 +507,7 @@ function swim(t, W, P) {
       if (u >= 0 && u < 1) L.push(it(`blanket${i}`, `open${i}`, mix(h.x + h.d * 6, C.back[i], u), feet - 15 + 2 * u, { z: 4.8 }));
     }
   }
-  return breathe(L);
+  return breathe(L, W);
 }
 // Where the helpers are, which way they look and whose blankets they hold.
 // Wide: the man keeps his place for the last swimmer in; the woman steps
@@ -530,7 +532,7 @@ function bank(t, W, P) {
     const hop = who === "waitMan" && step(t, 500) % 6 === 0 ? 1 : 0; // a stamp of the feet against the cold
     folk(L, P, `p${i}`, who, x, feet - hop, t, { n: i });
   });
-  return breathe(L);
+  return breathe(L, W);
 }
 // The river empty, the bank trodden: one late walker looks out over it, then takes a bottle home.
 const LAST = LAMP_X + 7; // he ends beside the lamp's post, not on it
@@ -539,7 +541,7 @@ function empty(t, W, P) {
   const L = [], T = emptyTimes(W), u = span(5 + (t - 5) * P.hurry, T.go, T.end), x = mix(flatOf(W) - 14, LAST, u);
   river(L, P, t, W, { trod: true, lamp: true });
   folk(L, P, "w0", "carryMan", x, P.H - 6, t, { d: u > 0 ? -1 : 1, f: u > 0 && u < 1 ? walking(t, P) : 4, rot: W >= WIDE ? wobble(t, P, u) : 0 });
-  return breathe(L);
+  return breathe(L, W);
 }
 // Bottles of water carried home: they come up to the house one after the other, the door opens, they go in.
 const DOOR = 19; // where a person stands in the doorway
@@ -557,7 +559,7 @@ function water(t, W, P) {
     folk(L, x < 34 ? { ...P, umbrella: false } : P, `w${i}`, w, x, P.H, t, { d: -1, f: u > 0 && u < 1 ? (walking(t, P) + i) % 4 : 4, op: 1 - gone, rot: i ? 0 : wobble(t, P, u), n: i, breath: x > 32 });
   });
   if (P.lamp) L.push({ k: "glow", glow: 26, x: 10, y: P.H - 11, z: 1.5, op: 0.8 });
-  return breathe(L);
+  return breathe(L, W);
 }
 // The night before: a child at a lit window looks up; the sky is said to
 // open, a wish rises. Stars and the wide light only in a clear sky; under
@@ -618,7 +620,7 @@ function eve(kind, t, W, P) {
   // somebody with a bottle of water: comes up to the hill, stops under the winds to look, stays for the end
   const go = kind === "gather" ? 7 : 1.2, stop = c - 6, from = kind === "gather" ? 6 : W - 20, u = span(go + (t - go) * P.hurry, go, go + 6);
   folk(L, P, "w0", "carryWoman", mix(from, stop, u), P.H, t, { d: kind === "gather" ? 1 : -1, f: u > 0 && u < 1 ? walking(t, P) : 4, z: 5, rot: wobble(t, P, u) });
-  return breathe(L);
+  return breathe(L, W);
 }
 // How long a scene is: it ends soon after its last beat, so nobody leaves an empty picture behind.
 function lasts(W, P) {
