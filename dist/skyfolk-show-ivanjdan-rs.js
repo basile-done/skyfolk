@@ -669,6 +669,7 @@ defineSeason({
   id: "ivanjdan-rs",
   name: "Ivanjdan",
   since: "0.3.4", // the release this show first ships in (dev/SEASONS.md, "since")
+  version: 2,
   aka: ["Ивањдан"],
   cultures: ["serbia"],
   date: DATE.fixed(7, 7),

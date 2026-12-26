@@ -833,6 +833,7 @@ defineSeason({
   id: "reis-pt",
   name: "Dia de Reis",
   since: "0.2.8",
+  version: 2,
   cultures: ["portugal"],
   date: DATE.fixed(1, 6),
   region: "nationwide",

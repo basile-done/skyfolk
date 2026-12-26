@@ -802,6 +802,7 @@ defineSeason({
   name: "Georgiritt",
   aka: ["Traunsteiner Georgiritt"],
   since: "0.3.4",
+  version: 2,
   cultures: ["germany"],
   region: ["Bavaria"],
   date: DATE.westernEaster(1), // Easter Monday

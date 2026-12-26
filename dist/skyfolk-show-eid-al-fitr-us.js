@@ -598,6 +598,7 @@ defineSeason({
   id: "eid-al-fitr-us",
   name: "Eid al-Fitr",
   since: "0.3.4",
+  version: 2,
   cultures: ["usa"],
   date: DATE.islamic(10, 1),
   region: "Muslim communities nationwide",
