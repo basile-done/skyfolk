@@ -406,8 +406,31 @@ function drawEdge(run, S, k, e) {
     e.el.innerHTML = `<div class="ember-g" style="position:absolute;left:0;top:0;width:${S.heap.w}px;height:${S.heap.h}px;transform:translate(${(e.w - S.heap.w) / 2}px,${e.h - S.heap.h}px);opacity:${litOf(d.f)}">${glowHtml(d.glow, ...HEAP_GLOW(S))}</div>${frameHtml(S.heap, d.f, (e.w - S.heap.w) / 2, e.h - S.heap.h, { cls: "ember-f" })}`;
   }
 }
+// The yard's element, wherever it stands.
+const yardEl = (X) => { const b = X.edge ? X.M.e.yard : firstBox(X.M.d.yard); return b ? b.el : null; };
+// The gate never changes in a cut: the old picture stays with the new for
+// 300 ms, fading out over it as the gate opens, or lying under it while the
+// shut one fades in, so that the posts stay solid.
+function swingGate(X, data) {
+  const gateOf = () => { const e = yardEl(X); return e && e.querySelector("[data-gate]"); };
+  const was = gateOf();
+  setYard(X, "yard", data); // drawn anew, in new elements on a card
+  const now = gateOf();
+  if (!was || !now || was === now) return;
+  if (data.open) now.after(was);
+  else now.before(was);
+  const [top, from, to] = data.open ? [was, 1, 0] : [now, 0, 1];
+  const a = X.run.fx(top, [{ opacity: from }, { opacity: to }], { duration: 300, fill: "forwards" });
+  const done = () => { was.remove(); if (top === now) a.cancel(); };
+  a.finished.then(done, done);
+}
 // Set data of the yard or the swing, wherever it stands.
 function setThing(X, k, data) {
+  const d = k === "yard" && (X.edge ? X.M.e.yard : X.M.d.yard);
+  if (d && "open" in data && d.data.open !== data.open) return swingGate(X, data);
+  return setYard(X, k, data);
+}
+function setYard(X, k, data) {
   const { run, M, S } = X;
   if (!X.edge) return propSet(run, M.d[k], data, false);
   const e = M.e[k];
@@ -492,13 +515,28 @@ async function enter(X, a, T, x, d) {
 }
 const goOff = (X, a, d) => (X.edge ? X.C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 500) : X.C.jump(a, d > 0 ? X.C.vw + a.w : -a.w, a.y + 100, 90, a.hood ? CF.back : undefined));
 const pose = (X, a, f, d = a.d) => X.C.pose(a, f, d);
-function carry(X, a, what, f, x, y) {
+// fade: a thing taken up in front of the eyes comes in over 400 ms.
+function carry(X, a, what, f, x, y, fade = false) {
   uncarry(a, what);
   const sp = X.S[what], el = a.el.fl;
   el.insertAdjacentHTML("beforeend", frameHtml(sp, f, x, y, { attrs: `data-look="${what}"` }));
+  if (fade) X.run.fx(el.lastElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
 }
 const uncarry = (a, what) => { const e = a.el.fl.querySelector(`[data-look="${what}"]`); if (e) e.remove(); };
-const kidBasket = (X, a, n) => carry(X, a, "baskets", n, 18, 22);
+const kidBasket = (X, a, n, fade) => carry(X, a, "baskets", n, 18, 22, fade);
+// A thing seen on its way from one place to another.
+const FLY = (what) => ({ attrs: `data-fly="${what}"` });
+// Where a thing lands in the yard: u px from its closed end, its foot `up`
+// px over the box's (on a card the box sinks 2 px into the top).
+const yardSpot = (X, T, sp, u, up = 0) => ({ x: T.x(u + sp.w / 2), y: T.leg.y + (X.edge ? 0 : 2) - up });
+const pegSpot = (X, T, i) => yardSpot(X, T, X.S.masks, PEGS[i], X.S.fence.h - 6 - X.S.masks.h);
+// Where a mask lies on a child's face.
+const faceOf = (a) => ({ x: a.x, y: a.y - 12 });
+// The third mask where only two children come: it fades on its peg.
+const fadeMask = (X, from, to) => {
+  const e = yardEl(X) && yardEl(X).querySelector('[data-mask="2"]');
+  return e ? X.C.move(e, [{ opacity: from }, { opacity: to }], 500) : Promise.resolve(true);
+};
 const hand = (a) => ({ x: a.x + 14 * a.d, y: a.y - 14 });
 const hop = async (X, list, n, up, down) => {
   for (let i = 0; i < n; i++) {
@@ -519,8 +557,8 @@ async function visitorsIn(X, T, o = {}) {
     const a = person(X, `child-${"abc"[i]}`);
     hood(a, !!o.hood);
     kids.push(a);
+    if (o.arrive) o.arrive(a); // in its hands from the first frame
     await $(enter(X, a, T, T.x(far), -T.open));
-    if (o.arrive) o.arrive(a);
     if (i < n - 1) await $(X.C.walk(a, T.leg, T.x(PLACES[i])));
     pose(X, a, a.stand, -T.open);
   }
@@ -541,11 +579,13 @@ async function visitorsOut(X, T, kids) {
 }
 
 // ---- the scenes
-async function hostIn(X, T, who) {
-  const a = person(X, who);
+// o: frame and dir she comes in with; hold(a): what is in her hands by then.
+async function hostIn(X, T, who, o = {}) {
+  const a = person(X, who), dir = o.dir || T.open;
   a.stand = AF.stand;
-  X.C.place(a, T.x(HOST), T.leg.y, T.open);
-  pose(X, a, AF.stand, T.open);
+  X.C.place(a, T.x(HOST), T.leg.y, dir);
+  pose(X, a, o.frame || AF.stand, dir);
+  if (o.hold) o.hold(a);
   await $(X.C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], 600));
   return a;
 }
@@ -558,14 +598,14 @@ const SCENES = {
   async masks(X) {
     const T = X.T.yard;
     if (!T) return;
-    const n = X.P.fence, a = await hostIn(X, T, "mother");
+    const n = X.P.fence;
+    const a = await hostIn(X, T, "mother", n < 3 ? { frame: AF.hold, dir: -T.open, hold: (m) => carry(X, m, "masks", n, 18, 8) } : {});
     if (n < 3) {
-      pose(X, a, AF.hold, -T.open);
-      carry(X, a, "masks", n, 18, 8);
       await $(X.C.wait(3500));
       pose(X, a, AF.hand, -T.open);
       await $(X.C.wait(3000));
       uncarry(a, "masks");
+      await $(X.C.toss(X.S.masks, n, { x: a.x - 14 * T.open, y: a.y - 6 }, pegSpot(X, T, n), 30, 800, FLY("masks")));
       diaryMark(X.D, n === 1 ? "hung" : "hungAll");
       setThing(X, "yard", { fence: n + 1 });
       pose(X, a, AF.stand, -T.open);
@@ -586,6 +626,7 @@ const SCENES = {
       if (!X.P.basket) {
         pose(X, m, AF.hold, -T.open);
         await $(X.C.wait(1200));
+        await $(X.C.toss(X.S.egg, 0, hand(m), yardSpot(X, T, X.S.egg, 48, 6), 26, 700, FLY("egg")));
         diaryMark(X.D, "basket");
         setThing(X, "yard", { basket: 1 });
       }
@@ -594,11 +635,13 @@ const SCENES = {
     if (H) {
       const f = person(X, "father"), snow = X.P.snow;
       f.stand = AF.stand;
-      await $(enter(X, f, H, H.x(178), -H.open));
       let k = HEAP_UP.findIndex((u) => heapName(u, snow) === X.P.heap);
       if (k < 0) k = 2;
-      for (; k < 2; k++) {
-        carry(X, f, "bundle", 0, 18, 12);
+      const bundle = (fade) => carry(X, f, "bundle", 0, 18, 12, fade);
+      if (k < 2) bundle(); // he comes with the first bundle
+      await $(enter(X, f, H, H.x(178), -H.open));
+      for (let first = true; k < 2; k++, first = false) {
+        if (!first) bundle(true);
         await $(X.C.walk(f, H.leg, H.x(146)));
         pose(X, f, AF.hold, -H.open);
         await $(X.C.wait(500));
@@ -630,11 +673,24 @@ const SCENES = {
       const fresh = X.P.fence > 0;
       const kids = await visitorsIn(X, T, { hood: fresh });
       await $(X.C.wait(700));
-      if (fresh) { diaryMark(X.D, "dressed"); setThing(X, "yard", { fence: 0 }); }
-      for (const a of kids) { hood(a, false); pose(X, a, CF.stand, -T.open); }
+      // from the last peg down, since the yard draws the first `fence` masks
+      for (let i = fresh ? 2 : -1; i >= 0; i--) {
+        const a = kids[i];
+        diaryMark(X.D, "dressed");
+        if (!a) {
+          await $(fadeMask(X, 1, 0));
+          setThing(X, "yard", { fence: i });
+          continue;
+        }
+        const fly = X.C.toss(X.S.masks, i, pegSpot(X, T, i), faceOf(a), 34, 700, FLY("masks"));
+        setThing(X, "yard", { fence: i });
+        await $(fly);
+        hood(a, false);
+        pose(X, a, CF.stand, -T.open);
+      }
       await $(X.C.wait(900));
       await $(hop(X, kids, 4, CF.jump, CF.stand));
-      for (const a of kids) kidBasket(X, a, 0);
+      for (const a of kids) kidBasket(X, a, 0, true);
       await $(X.C.wait(1200));
       await visitorsOut(X, T, kids);
     }
@@ -745,9 +801,14 @@ const SCENES = {
       for (const [i, a] of kids.entries()) {
         hood(a, true);
         pose(X, a, CF.back, -T.open);
-        if (i === 0) diaryMark(X.D, "home");
-        setThing(X, "yard", { fence: i === kids.length - 1 ? 3 : i + 1 });
-        await $(X.C.wait(500));
+        diaryMark(X.D, "home");
+        await $(X.C.toss(X.S.masks, i, faceOf(a), pegSpot(X, T, i), 34, 700, FLY("masks")));
+        setThing(X, "yard", { fence: i + 1 });
+        await $(X.C.wait(200));
+      }
+      if (kids.length < 3) {
+        setThing(X, "yard", { fence: 3 });
+        await $(fadeMask(X, 0, 1));
       }
     }
     const m = await hostIn(X, T, "mother");
@@ -760,6 +821,7 @@ const SCENES = {
       await $(X.C.wait(1200));
       // she sets it down by the gate: one full basket, never two
       uncarry(m, "baskets");
+      await $(X.C.toss(X.S.baskets, 2, { x: m.x + 12 * T.open, y: m.y - 2 }, yardSpot(X, T, X.S.baskets, 44), 24, 900, FLY("baskets")));
       setThing(X, "yard", { basket: 2 });
       pose(X, m, AF.stand, T.open);
     } else await $(X.C.wait(1500));
@@ -803,6 +865,7 @@ defineSeason({
   id: "bele-poklade-rs",
   name: "Bele poklade",
   since: "0.3.4",
+  version: 2,
   aka: ["Proštene poklade", "Proćke", "Bela nedelja"],
   cultures: ["serbia"],
   date: DATE.orthodoxEaster(-49),

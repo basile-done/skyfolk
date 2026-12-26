@@ -83,6 +83,119 @@ const install = (p) => p.evaluate(() => {
 const clean = async (p) => assert.deepEqual(await p.evaluate(() => ({ overlap: [...new Set(__bad.overlap)], gate: [...new Set(__bad.gate)] })), { overlap: [], gate: [] });
 const opts = (c, extra = {}) => ({ mode: "window", cfg: c, timeout: 120000, ...extra });
 
+// Every frame, on the demo phone: the yard's masks, basket and gate, what
+// flies through the air, and what the figures hold. → __f, newest last.
+const record = (p) => p.evaluate(() => {
+  const all = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const op = (e) => +getComputedStyle(e).opacity;
+  const frame = (box) => { const i = box.querySelector("img"); return Math.round(-new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 / parseFloat(box.style.width)) + 0; };
+  window.__f = [];
+  const tick = () => {
+    const yard = __box("yard");
+    if (yard) {
+      const basket = yard.querySelector("[data-basket]");
+      __f.push({
+        masks: all("[data-mask]", yard).map((e) => ({ o: op(e), at: e.getBoundingClientRect().toJSON() })),
+        basket: basket ? frame(basket) : -1,
+        gate: all("[data-gate]", yard).map((e) => [frame(e), op(e)]),
+        fly: all("#skyfolk-show [data-fly]").map((e) => ({ what: e.dataset.fly, at: e.getBoundingClientRect().toJSON() })),
+        who: all("#skyfolk-show [data-sf-actor]").map((a) => {
+          const held = a.querySelector("[data-look=masks], [data-look=baskets], [data-look=bundle]");
+          return { name: a.dataset.sfActor, o: op(a), held: held && held.dataset.look, ho: held ? op(held) : 0 };
+        }),
+      });
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+});
+const phone = { viewport: PHONE, query: { demo: "home" } };
+const film = (p) => p.evaluate(() => __f);
+const flies = (f, what) => f.fly.find((x) => x.what === what);
+const seen = (f, name) => f.who.find((w) => w.name === name && w.o > 0.01);
+// Each frame where the number of masks on the fence changes.
+const changes = (f) => f.map((x, i) => i).filter((i) => i && f[i].masks.length !== f[i - 1].masks.length);
+const near = (a, b) => Math.abs(a.x - b.x) < 6 && Math.abs(a.y - b.y) < 6;
+
+describe("Bele poklade, nothing in a cut", () => {
+  h.test("small hours: the mother comes in with the mask, and it flies to its peg", async (p) => {
+    await install(p);
+    await record(p);
+    await until(p, () => __count("yard", "[data-mask]") === 2, null, 30000);
+    const f = await film(p), first = f.find((x) => seen(x, "mother"));
+    assert.equal(seen(first, "mother").held, "masks", "in her hands from her first frame");
+    const hung = changes(f).find((i) => f[i].masks.length === 2);
+    const last = f.slice(0, hung).map((x) => seen(x, "mother")?.held).lastIndexOf("masks");
+    const air = f.slice(last + 1, hung).filter((x) => flies(x, "masks"));
+    assert.ok(air.length > 5, `${air.length} frames in the air`);
+    assert.ok(near(flies(air.at(-1), "masks").at, f[hung].masks[1].at), "it lands on its peg");
+  }, opts(cfg("night", { condition: "clear-night" }, true), phone));
+
+  h.test("morning: each mask flies to a child or fades; the baskets fade in", async (p) => {
+    await install(p);
+    await record(p);
+    await until(p, () => __heldFrames().filter((f) => f === 0).length === 2, null, 30000);
+    const f = await film(p), at = changes(f).filter((i) => f[i].masks.length < f[i - 1].masks.length);
+    // the third, for which no child comes, fades on its peg; two fly (the
+    // faded one leaves the drawing in the step the next takes off)
+    assert.equal(at.length, 2);
+    assert.ok(f[at[0] - 1].masks[2].o < 0.3, "the third fades");
+    for (const i of at) {
+      const gone = f[i - 1].masks[f[i].masks.length];
+      assert.ok(flies(f[i], "masks") && near(flies(f[i], "masks").at, gone.at), "from its peg");
+    }
+    const got = f.find((x) => x.who.some((w) => w.held === "baskets"));
+    assert.ok(got.who.find((w) => w.held === "baskets").ho < 0.9, "the basket comes in softly");
+  }, opts(cfg("morning", {}, true), phone));
+
+  h.test("evening: each mask flies to the fence, the basket is put down by the gate", async (p) => {
+    await install(p);
+    await record(p);
+    await until(p, () => __count("yard", "[data-mask]") === 3 && __basket() === 2, null, 40000);
+    const f = await film(p), at = changes(f).filter((i) => f[i].masks.length > f[i - 1].masks.length);
+    assert.equal(at.length, 3);
+    for (const i of at.slice(0, 2)) assert.ok(flies(f[i - 1], "masks") && near(flies(f[i - 1], "masks").at, f[i].masks.at(-1).at), "onto its peg");
+    assert.ok(f[at[2]].masks[2].o < 0.3, "the third fades in");
+    const down = f.findIndex((x) => x.basket === 2);
+    assert.ok(flies(f[down - 1], "baskets"), "the basket is seen going down");
+  }, opts(cfg("night", { condition: "clear-night" }), phone));
+
+  h.test("dawn: the father brings the first bundle, eggs go into the basket", async (p) => {
+    await install(p);
+    await record(p);
+    await until(p, () => __heap() === 2, null, 40000);
+    const f = await film(p), first = f.find((x) => seen(x, "father"));
+    assert.equal(seen(first, "father").held, "bundle");
+    const held = f.map((x) => x.who.find((w) => w.name === "father" && w.held === "bundle"));
+    const second = held.findIndex((w, i) => i && w && !held[i - 1] && i > held.findIndex(Boolean));
+    assert.ok(held[second].ho < 0.9, "the second is taken up softly");
+    const filled = f.findIndex((x) => x.basket === 1);
+    assert.ok(flies(f[filled - 1], "egg"), "the eggs are seen going in");
+  }, opts(cfg("dawn", {}, true), phone));
+
+  h.test("dusk: no child is seen without its basket", async (p) => {
+    await install(p);
+    await record(p);
+    await until(p, () => __kids().length === 2, null, 30000);
+    const f = await film(p);
+    assert.deepEqual(f.flatMap((x) => x.who.filter((w) => /child/.test(w.name) && w.o > 0.2 && (w.held !== "baskets" || w.ho < 1))), []);
+  }, opts(cfg("dusk", { condition: "clear-night" }), phone));
+
+  h.test("afternoon: the gate opens and shuts by a blend", async (p) => {
+    await install(p);
+    await record(p);
+    const open = () => __box("yard")?.querySelectorAll("[data-gate]").length === 1 && __box("yard").querySelector("[data-gate] img") && __frame(__box("yard").querySelector("[data-gate] img"), parseFloat(__box("yard").querySelector("[data-gate]").style.width));
+    await until(p, `(${open})() === 1`, null, 30000);
+    await until(p, `(${open})() === 0`, null, 30000);
+    const f = await film(p);
+    // the gate as one picture at full strength, else "blend"
+    const state = f.map((x) => (x.gate.length === 1 && x.gate[0][1] > 0.99 ? x.gate[0][0] : "blend"));
+    const turns = state.filter((s, i) => s !== state[i - 1]);
+    assert.deepEqual(turns, [0, "blend", 1, "blend", 0]);
+    for (const x of f) assert.ok(x.gate.some(([, o]) => o > 0.99), "the posts stay solid");
+  }, opts(cfg("afternoon"), phone));
+});
+
 describe("Bele poklade", () => {
   h.test("afternoon: three masked children at the gate, a mother, eggs in every basket, the swing going", async (p) => {
     await install(p);
