@@ -72,12 +72,28 @@ describe("Pączki Day", () => {
       await cameUpSoftly(p, darkFrame);
     }, phone({ condition, phase: "night", rising: true }));
   }
-  h.test("dawn comes before the window has lit: it lights as softly", async (p) => {
+  h.test("dawn comes as the window is about to light: it lights as softly", async (p) => {
     await install(p);
     await until(p, () => __line() === 2 && __visible() && __frame("[data-bakery]") === 0, null, 20000);
     await watchLight(p);
     await p.evaluate(() => wb.setPreview({ ...wb._config.preview, phase: "dawn" }));
     await cameUpSoftly(p, 0);
+  }, phone({ condition: "clear-night", phase: "night", rising: true }));
+  h.test("a clear dawn comes: the window's glow goes out as softly", async (p) => {
+    await install(p);
+    await until(p, () => __visible() && T.decor("paczki").pop().querySelector("[data-glow]"), null, 30000);
+    const seen = await p.evaluate(() => new Promise((done) => {
+      const seen = [], t0 = performance.now();
+      const look = () => {
+        const g = T.decor("paczki").pop()?.querySelector("[data-glow]");
+        if (g) seen.push(+getComputedStyle(g).opacity);
+        if (!g || performance.now() - t0 > 60000) return done(g ? null : seen);
+        requestAnimationFrame(look);
+      };
+      setTimeout(() => { wb.setPreview({ ...wb._config.preview, phase: "dawn", condition: "sunny" }); look(); }, 1500);
+    }));
+    assert.ok(seen, "the glow is out by day");
+    assert.ok(seen[0] > 0.9 && seen.filter((v) => v > 0.1 && v < 0.9).length > 3, "not in one step");
   }, phone({ condition: "clear-night", phase: "night", rising: true }));
   h.test("dusk comes over the table: the lamp's light comes up softly", async (p) => {
     await install(p);

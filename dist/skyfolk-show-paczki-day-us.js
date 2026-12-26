@@ -5,7 +5,7 @@ export const id = "paczki-day-us";
 export const helpers = ["diary","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blankFirst, bob, boxesOf, breath, breather, castPass, cell, defineSeason, diaryMark, diaryOf, dots, fadeIn, fadeOut, firstBox, follow, fr, frameEl, frameHtml, grid, lampsLit, lazyArt, line, nod, onCardEl, out, ownCard, pen, pickCard, propLive, propSet, px, routeStepIn, setFrame, shadesAt, shadesOn, sharedArt, shown, snowTop, stamp, steadyGlowHtml, sweat, tint, wearFrame, westernEaster, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blankFirst, bob, breath, breather, castPass, cell, defineSeason, diaryMark, diaryOf, dots, fadeIn, fadeOut, firstBox, follow, fr, frameEl, frameHtml, grid, lampsLit, lazyArt, line, nod, onCardEl, out, ownCard, pen, pickCard, propLive, propSet, px, routeStepIn, setFrame, shadesAt, shadesOn, sharedArt, shown, snowTop, stamp, steadyGlowHtml, sweat, tint, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
 // paczki-day-us: Pączki Day, Shrove Tuesday (Polish American communities of the Midwest; one day: in the small hours two wait at a dark bakery door until the window lights, at dawn the queue in winter coats grows, in the morning the door opens and people carry white boxes home while the line stays as long as ever; in the afternoon a box is opened at a table on round filled doughnuts with a pale stripe round the middle and someone bites in where the jam went in; at dusk the box is empty and there is sugar on the table; at night a child on a stool peeks into it)
 //
@@ -286,22 +286,27 @@ function cardFor(run) {
 // The decoration redrawn after its data changed from `was`. What that lights
 // (the bakery window, a glow) comes up softly, never in one cut: the window
 // over a copy of itself still dark, so that nobody and no wall turns
-// see-through on the way.
+// see-through on the way. A glow that goes out fades away the same.
 const LIGHT_UP = 1200;
 function redrawLit(run, S, d, was) {
-  const glowed = !!(firstBox(d) && firstBox(d).el.querySelector("[data-glow]"));
+  const glows = new Map([...d.boxes].map(([c, b]) => { const el = b.el.querySelector("[data-glow]"); return [c, el && { el, at: [...b.el.children].indexOf(el) }]; }));
   DECOR.redraw(d);
   if (DECOR.state !== "shown") return;
   const up = (el) => run.fx(el, [{ opacity: 0, offset: 0 }], { duration: LIGHT_UP, easing: "ease-in-out" });
-  for (const b of boxesOf(d)) {
-    const win = b.el.querySelector("[data-bakery]"), glow = b.el.querySelector("[data-glow]");
+  for (const [c, b] of d.boxes) {
+    const old = glows.get(c), win = b.el.querySelector("[data-bakery]"), glow = b.el.querySelector("[data-glow]");
     if (win && d.data.lit && !was.lit) {
       const dark = frameEl(S.bakery, d.data.wx.snow ? 3 : 0, parseFloat(win.style.left), parseFloat(win.style.top), { attrs: "data-dark" });
       const gone = () => dark.remove();
       win.before(dark);
       up(win).finished.then(gone, gone);
     }
-    if (glow && !glowed) up(glow);
+    if (glow && !old) up(glow);
+    if (old && !glow) {
+      const out = () => old.el.remove();
+      b.el.insertBefore(old.el, b.el.children[old.at] || null);
+      run.fx(old.el, [{ opacity: 0 }], { duration: LIGHT_UP, easing: "ease-in-out", fill: "forwards" }).finished.then(out, out);
+    }
   }
 }
 // The decoration as the plan has it: made, or kept up to date. When the story
