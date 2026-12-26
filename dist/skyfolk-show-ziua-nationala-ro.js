@@ -1,6 +1,6 @@
-// Skyfolk 0.3.3, show file "ziua-nationala-ro": built from src/seasons/ziua-nationala-ro.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.4, show file "ziua-nationala-ro": built from src/seasons/ziua-nationala-ro.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.3";
+export const version = "0.3.4";
 export const id = "ziua-nationala-ro";
 export const helpers = ["fireworks"];
 export default function (K) {
