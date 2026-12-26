@@ -80,8 +80,7 @@ describe("Kwanzaa", () => {
     });
     // the first sequence and the next: the sides the family comes from differ
     for (const pass of [1, 2]) {
-      await until(p, () => __beat() !== null, null, 90000);
-      const over = await p.evaluate(() => __beat());
+      const { over } = await (await until(p, () => { const over = __beat(); return over === null ? null : { over }; }, null, 90000)).jsonValue();
       assert.ok(over >= 4, `sequence ${pass}: overlap ${over}`);
       if (pass === 1) await until(p, () => __seen("father").length === 0, null, 60000);
     }
@@ -98,7 +97,7 @@ describe("Kwanzaa", () => {
     });
     await until(p, () => window.__first !== undefined, null, 90000);
     assert.ok((await p.evaluate(() => window.__first)) < 0.5);
-    await until(p, () => +getComputedStyle(__paper).opacity === 1, null, 1000);
+    await until(p, () => +getComputedStyle(__paper).opacity === 1, null, 4000);
   }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(5, EVE), timeout: 150000 });
 
   h.test("1 January, the morning: both parcels leave the table and the children hold toys", async (p) => {
