@@ -464,8 +464,10 @@ async function laugh(X, list, n = 2) {
   list.forEach((m) => C.pose(m.a, standOf(m)));
   return true;
 }
-// Read the card of verse at a scene, then laugh (with whoever is with him).
-async function read(X, w, others = []) {
+// Read the card of verse at a scene (it stands at the box's right end: coming
+// from the left he goes up to it), then laugh (with whoever is with him).
+async function read(X, w, others = [], geo = null) {
+  if (geo && geo.d > 0) await go(X, w, geo, geo.b.x + BW - 28, geo.b.x + BW);
   await $(X.C.hold([[w.a, WF.lean]], 1200));
   return laugh(X, X.P.laugh && Math.random() < 0.5 ? [...others, w] : [w, ...others], X.ctx.part === "after" && X.ctx.dayIndex === 1 ? 1 : 2);
 }
@@ -704,7 +706,7 @@ SC.figs = (X) => {
 SC.visit = (X) => {
   const { st, P, ctx } = X, alone = ctx.part === "after" && ctx.dayIndex === 0;
   const specs = alone ? [{ kind: "walker" }] : [{ kind: "walker" }, { kind: "lad" }];
-  return walk(X, specs, scenesWhere(st, (k) => k < st.cards).map((k) => ({ b: box(st, k), act: () => read(X, X.M[0], X.M.slice(1)) })), { max: Math.max(0, P.stops) });
+  return walk(X, specs, scenesWhere(st, (k) => k < st.cards).map((k) => ({ b: box(st, k), act: (geo) => read(X, X.M[0], X.M.slice(1), geo) })), { max: Math.max(0, P.stops) });
 };
 // The day, morning: the lad takes the free end of the bench and holds still.
 SC.sitin = (X) => {
@@ -738,14 +740,15 @@ SC.tidy = (X) => {
     await $(C.hold([[mk.a, MF.stoop]], 500));
     await $(C.hold([[mk.a, MF.reach]], 400));
     C.pose(mk.a, MF.hips);
-    if (k < st.cards) await read(X, w);
+    // coming from the left she stands between him and the card: they only laugh
+    if (k < st.cards) await (geo.d > 0 ? laugh(X, [w], 1) : read(X, w));
     return $(C.hold([[mk.a, MF.hips]], 400));
   } }] : []);
 };
 // Dusk: along the row in the last light; he sits a moment beside the fisherman.
 SC.stroll = (X) => {
   const { st, P } = X, stops = [];
-  if (box(st, 0) && dollsOf(st, 0).length) stops.push({ b: box(st, 0), who: (m) => m.kind === "maker", act: async (geo) => {
+  if (box(st, 0) && dollsOf(st, 0).length) stops.push({ b: box(st, 0), act: async (geo) => { // he waits behind her
     const n = nearDoll(st, 0, geo.d);
     await toDoll(X, X.M[0], geo, 0, n.at, n.side);
     await $(X.C.hold([[X.M[0].a, MF.reach]], 600));

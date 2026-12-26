@@ -235,6 +235,31 @@ describe("Os Maios", () => {
       });
       assert.ok(d <= 40, `${d} px from the doll`);
     }, phone(`${ID}:day`, { condition: "sunny", phase: "afternoon" }));
+
+    h.test(`1 May, morning, from the ${word}: the old man reads the card from beside it`, async (p) => {
+      await from(p, side);
+      await p.evaluate(() => { sfTest.season("maios-pt").internals.FORCE.r = 0.9; }); // a visit
+      const d = await frames(p, () => {
+        const a = document.querySelector('#skyfolk-show [data-sf-actor="walker"]');
+        if (!a || __actorFrame(a) !== 7) return undefined;
+        const q = __rect(a), cards = __boxes().map((b) => b.querySelector(".mo-v")).filter(Boolean).map((v) => __rect(v));
+        return Math.min(...cards.filter((r) => Math.abs(r.bottom - q.bottom) < 12).map((r) => Math.abs(q.left + q.width / 2 - r.left - r.width / 2)));
+      });
+      assert.ok(d <= 40, `${d} px from the card`);
+    }, phone(`${ID}:day`, { condition: "sunny", phase: "morning", rising: true }));
+
+    h.test(`1 May, dusk, from the ${word}: the lad waits behind her while she reaches for the doll`, async (p) => {
+      await from(p, side);
+      const d = await frames(p, (m) => {
+        const [a, b] = ["maker", "lad"].map((n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`));
+        if (!a || !b || !__seen("maker").length || !__seen("lad").length) return undefined;
+        const q = __rect(a), r = __rect(b);
+        if (Math.abs(q.bottom - r.bottom) < 4) m.least = Math.min(m.least ?? 999, Math.abs(q.left + q.width / 2 - r.left - r.width / 2));
+        if (__actorFrame(a) === 6) m.at = performance.now();
+        return m.at && performance.now() - m.at > 1500 ? m.least : undefined;
+      });
+      assert.ok(d >= 14, `${d} px apart`);
+    }, phone(`${ID}:day`, { condition: "sunny", phase: "dusk" }));
   }
 
   h.test("1 May, the evening: the old man tips his cap beside the lamp, not on it", async (p) => {
