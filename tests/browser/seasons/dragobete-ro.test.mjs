@@ -177,6 +177,14 @@ describe("dragobete-ro", () => {
     assert.ok(over <= 4, `the two overlap by ${Math.round(over)} px`);
   }, phone(cfg("after:1", weather, "morning", temperature), { timeout: 90000 }));
 
+  h.test("phone, the day: beside a nest still being built the mate stands on the card, not in the air", async (p) => {
+    const r = await until(p, () => {
+      const box = T.decor("nest")[0], cock = box && box.querySelector(".cock"), nest = box && box.querySelector(".nst");
+      return cock && nest && { feet: cock.getBoundingClientRect().bottom, floor: nest.getBoundingClientRect().bottom };
+    }, null, 30000).then((x) => x.jsonValue());
+    assert.ok(Math.abs(r.feet - r.floor) <= 3, JSON.stringify(r));
+  }, phone(cfg("day", "sunny", "morning", 12), { timeout: 60000 }));
+
   h.test("phone, the day: the girl does not stand on the snowdrops", async (p) => {
     await until(p, () => !!T.decor("meeting")[0]?.querySelector(".maiden") && T.decor("snowdrops").length >= 1, null, 15000);
     await until(p, () => !T.decor("meeting")[0].querySelector(".maiden").getAnimations().length, null, 5000);

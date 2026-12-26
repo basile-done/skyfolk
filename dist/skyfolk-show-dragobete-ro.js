@@ -442,9 +442,9 @@ function nestFor(run, p) {
 // pair for the mate on the rim (who stays in the nest in rain) is left
 // out. Without both, the nest floated in the gap below the card (#6).
 const UNDER_LIFT = 6, UNDER_SINK = 2;
-function nestSpots(box) {
+function nestSpots(box, stage = box.data ? box.data.stage : NEST_DONE) {
   const S = sprites(), sp = S.nest, b = S.cock, nx = Math.round((box.w - sp.w) / 2), ny = b.h - 6 - (box.data && box.data.under ? UNDER_LIFT : 0);
-  return { nx, ny, sit: [nx + 1, ny - b.h + 12], pair: [nx - 6, ny - b.h + 12], pair2: [nx + sp.w - b.w + 6, ny - b.h + 12], rim: [nx + sp.w - 8, ny - b.h + 7] };
+  return { nx, ny, sit: [nx + 1, ny - b.h + 12], pair: [nx - 6, ny - b.h + 12], pair2: [nx + sp.w - b.w + 6, ny - b.h + 12], rim: [nx + sp.w - 8, ny - b.h + (stage < NEST_DONE ? (box.data && box.data.under ? 10 : 15) : 7)] }; // no rim to stand on yet: beside it, on the card (or the branch)
 }
 function drawNest(run, box) {
   const S = sprites(), D = box.data, snow = box.ctx && box.ctx.family === "snow", sp = snow ? S.nestSnow : S.nest, P = nestSpots(box);
@@ -532,8 +532,8 @@ async function bringTwig(run, d, side) {
   if (!d || d.dead || d.data.stage >= NEST_DONE) return true;
   const S = sprites();
   if (d.data.mate !== "away" && (!(await flyOff(run, d, side)) || !(await run.sleep(500)))) return false;
-  const box0 = firstBox(d), at = d.data.huddle && box0 ? nestSpots(box0).pair2 : null; // in the frost: straight in
-  if (!(await flight(run, d, false, S.twig, at ? 1 : side, at))) return false;
+  const box0 = firstBox(d), P0 = box0 && nestSpots(box0, d.data.stage + 1), at = P0 && (d.data.huddle ? P0.pair2 : P0.rim); // in the frost: straight in
+  if (!(await flight(run, d, false, S.twig, d.data.huddle ? 1 : side, at))) return false;
   d.data.stage++;
   d.data.mate = d.data.huddle ? "in" : "rim"; // in the frost they huddle at once
   DECOR.redraw(d);
