@@ -5,7 +5,7 @@ export const id = "luilak-nl";
 export const helpers = ["doors","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, WILD, actorAt, actorNamed, bob, breath, castPass, cell, defineSeason, evening, fadeFrame, fadeIn, fadeOut, firstBox, flyby, frameHtml, grid, groupPass, lampsLit, lazyArt, legDir, line, lineAt, nod, onCardEl, onLeg, out, ownCard, pen, pickCard, propLive, propSet, puff, px, rise, route, routeToCard, routeVia, safe, setDecor, shadesOn, skyLook, snowTop, steadyGlowHtml, sweat, westernEaster, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, WILD, actorAt, actorNamed, bob, breath, castPass, cell, defineSeason, evening, fadeFrame, fadeIn, fadeOut, firstBox, flyby, frameHtml, grid, groupPass, lampsLit, lazyArt, legDir, line, lineAt, nod, onCardEl, onLeg, out, ownCard, pen, pickCard, propLive, propSet, puff, px, rise, route, routeToCard, routeVia, safe, setDecor, shadesOn, skyLook, snowTop, steadyGlowHtml, stretchLeg, sweat, westernEaster, windOf } = K;
 { // the show's own code
 // luilak-nl: Luilak, the Saturday before Pentecost in Noord-Holland (one day: in the small hours, at dawn and in the morning children bang a saucepan, two lids and a tin horn under a shuttered window until a lamp comes on and a sleepy neighbour opens up, yawns and waves; a sound sleeper needs a knock on the shutter; a child on a bicycle rattles along the bottom of the screen dragging a string of tin cans; from the afternoon the street is quiet and the pans go home under an arm)
 //
@@ -373,6 +373,8 @@ function kidActor(C, X, kind) {
   const { run, S, look } = X, K = KIDS[kind];
   return C.actor(S[kind], K.name, { dress: (el) => LOOKS.dress(run, el, look, { umbrella: K.umbrella, strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, glow: 64, mouth: K.mouth }) });
 }
+// px from the house's middle: the nearest a child stops, and where the knocker reaches the shutter from (the window stays clear)
+const BESIDE = 30, KNOCK = 24;
 // One visit: the children walk a route (to the house's card when there is
 // one, else over the cards, else along the bottom edge), stop once and play
 // o.action(C, M, s), then walk on and off.
@@ -388,14 +390,17 @@ function visit(X, o) {
     if (r && L) {
       // the house's middle read again when the stop's beat starts (the core may slide it once late content renders)
       cx = () => { const b = firstBox(h) || hb; return b.x + b.w / 2; };
-      s = lineAt(L, r.k, cx(), 6, M.length, 24);
+      s = lineAt(L, r.k, cx(), BESIDE, M.length, 24);
     }
     else if (L) { const j = L.reduce((b, g, i) => (Math.abs(g.x1 - g.x0) > Math.abs(L[b].x1 - L[b].x0) ? i : b), 0); s = { leg: j, x: (L[j].x0 + L[j].x1) / 2 }; }
     else s = { leg: 0, x: innerWidth / 2 };
+    // the last card is walked to its far end (the route cuts a leg short: on a phone the exit would leap the house); after the stops are placed, so they stay put
+    const g = L && L[L.length - 1];
+    if (g && g.c) stretchLeg(g, g.x0, legDir(g) > 0 ? g.c.r : g.c.l);
     // once the stop's beat is over the window shuts while they walk off (X.shut, set by play), not after
     s.action = () => { if (cx) s.cx = cx(); return safe(() => o.action(C, M, s, L)).then((r) => { if (X.shut) X.shut(); return r; }); };
     const slip = P.slip && { frame: FR.slip, min: 100, who: (m) => m === M[0], fx: (m) => strikeMarks(X, m.a, m.kind, 3, 140) };
-    return groupPass(C, L, M, { side, formation: "line", beat: "all", gap: 20, stops: [s], stand, slip, edge: 20, wait: 9000 });
+    return groupPass(C, L, M, { side, formation: "line", beat: "all", gap: 20, stops: [s], stand, slip, edge: 20, wait: 20000 }); // longer than any action (knock runs past 12 s)
   });
 }
 const faceTo = (C, M, cx, f = FR.stand) => M.forEach((m) => C.pose(m.a, f, cx == null ? m.a.d : Math.sign(cx - m.a.x) || m.a.d));
@@ -452,7 +457,8 @@ const PLAY = {
   async knock(X) {
     const { run, P } = X, h = X.house;
     return visit(X, {
-      kids: P.kids, h,
+      // the knocker goes first in line, so it reaches the shutter without walking through the others
+      kids: [P.knocker, ...P.kids.filter((k) => k !== P.knocker)], h,
       action: async (C, M, s, L) => {
         faceTo(C, M, s.cx);
         await $(C.wait(400));
@@ -463,9 +469,8 @@ const PLAY = {
         }
         const kn = M.find((m) => m.kind === P.knocker);
         if (kn && standing(h) && L && s.cx != null) {
-          const L0 = L[s.leg], x = onLeg(L0, s.cx - legDir(L0) * 4);
+          const L0 = L[s.leg], d = Math.sign(s.cx - kn.a.x) || legDir(L0), x = onLeg(L0, s.cx - d * KNOCK);
           if (Math.abs(x - kn.a.x) > 2) await $(C.walk(kn.a, L0, x));
-          const d = legDir(L0);
           C.pose(kn.a, FR.stand, d);
           const [fx, fy] = [29, (KIDS[kn.kind].small ? 2 : 0) * 2 + 13];
           for (let i = 0; i < 3; i++) run.later(180 + 360 * i, () => mark(X, kn.a.el, X.tikSp, atA(kn.a, fx), fy, i % 2, { up: 10, ms: 500, cls: "lk-tik" }));
@@ -620,6 +625,7 @@ defineSeason({
   id: "luilak-nl",
   name: "Luilak",
   since: "0.3.1",
+  version: 2,
   cultures: ["netherlands"],
   date: DATE.westernEaster(48),
   region: "Noord-Holland",

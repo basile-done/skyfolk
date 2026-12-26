@@ -95,6 +95,84 @@ describe("Luilak", () => {
     assert.equal(Math.max(...horns), 0);
   }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), timeout: 90000 });
 
+  // the next visit of a phone's two children, once the last one's have gone: the side alternates, so two visits go both ways
+  const nextVisit = (p) => p.evaluate(async () => {
+    for (let t = 0; t < 40000 && document.querySelector('#skyfolk-show [data-sf-actor="pan"]'); t += 100) await __sleep(100);
+  });
+  const PHONE_HOME = { mode: "window", viewport: PHONE, query: { demo: "home" } };
+
+  h.test("a phone at dawn: pan and lids both wait for the neighbour and leave together, walking right and left", async (p) => {
+    await install(p);
+    await p.evaluate(() => { sfTest.season("luilak-nl").internals.FORCE.step = 0; });
+    const ways = [];
+    for (let visit = 0; visit < 2; visit++) {
+      if (visit) await nextVisit(p);
+      await until(p, () => __seen("pan").length === 1 && __seen("lids").length === 1 && __houses().some((x) => [1, 2, 3, 4, 5, 6, 7, 8, 10].includes(x.state)), null, 40000);
+      const r = await p.evaluate(async () => {
+        const x = (n) => { const a = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return a ? __rect(a).left : null; };
+        const at = { pan: x("pan"), lids: x("lids") }, left = {}, way = {};
+        for (const t0 = performance.now(); performance.now() - t0 < 15000 && !(left.pan && left.lids); await __sleep(50)) {
+          for (const n of ["pan", "lids"]) {
+            const v = x(n);
+            if (!left[n] && (v == null || Math.abs(v - at[n]) > 4)) { left[n] = performance.now(); way[n] = Math.sign(v - at[n]); }
+          }
+        }
+        return { gap: Math.abs(left.pan - left.lids), way: way.pan };
+      });
+      ways.push(r.way);
+      assert.ok(r.gap < 1500, `visit ${visit + 1}: ${Math.round(r.gap)} ms between the two leaving`);
+    }
+    assert.deepEqual(ways.sort(), [-1, 1]);
+  }, { ...PHONE_HOME, cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), timeout: 150000 });
+
+  h.test("a phone in the afternoon: pan walks past the house on the card's edge, walking right and left", async (p) => {
+    await install(p);
+    const ways = [];
+    for (let visit = 0; visit < 2; visit++) {
+      if (visit) await nextVisit(p);
+      await until(p, () => __seen("pan").length === 1 && __houses().length === 1, null, 40000);
+      const r = await p.evaluate(async () => {
+        const pan = () => { const a = document.querySelector('#skyfolk-show [data-sf-actor="pan"]'); return a && __rect(a); };
+        const house = () => __rect(document.querySelector('[data-sf-decor="luilak-huis"] img').parentElement);
+        // the stop: standing still by the house for half a second
+        let was = null, still = 0, stop = null;
+        for (let t = 0; t < 20000 && !stop; t += 100) {
+          const a = pan(), b = house();
+          still = a && was != null && Math.abs(a.left - was) < 1 && Math.abs(a.left + a.width / 2 - b.left - b.width / 2) < 90 ? still + 1 : 0;
+          was = a && a.left;
+          if (still >= 5) stop = a;
+          await __sleep(100);
+        }
+        if (!stop) return { why: "no stop" };
+        let off = 0, way = 0, past = false;
+        for (let t = 0; t < 15000 && !past; t += 30) {
+          const a = pan(), b = house();
+          if (!a) break;
+          if (!way && Math.abs(a.left - stop.left) > 4) way = Math.sign(a.left - stop.left);
+          off = Math.max(off, Math.abs(a.bottom - stop.bottom));
+          past = way > 0 ? a.left > b.right : way < 0 && a.right < b.left;
+          await __sleep(30);
+        }
+        return { off, way, past };
+      });
+      ways.push(r.way);
+      assert.ok(r.past, `visit ${visit + 1}: past the house (${JSON.stringify(r)})`);
+      assert.ok(r.off <= 5, `visit ${visit + 1}: feet ${r.off} px off the card's edge`);
+    }
+    assert.deepEqual(ways.sort(), [-1, 1]);
+  }, { ...PHONE_HOME, cfg: cfg({ condition: "sunny", phase: "afternoon", rising: false }), timeout: 150000 });
+
+  h.test("a phone in the morning: the knock comes from beside the window, nobody stands in front of the neighbour", async (p) => {
+    await install(p);
+    await p.evaluate(() => { sfTest.season("luilak-nl").internals.FORCE.step = 0; });
+    await until(p, () => __seen("pan").length === 1 && __houses().some((x) => [2, 3, 4].includes(x.state)), null, 40000);
+    const near = await p.evaluate(() => {
+      const mid = (e) => { const r = __rect(e); return r.left + r.width / 2; };
+      return Math.min(...["pan", "lids"].map((n) => Math.abs(mid(document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`)) - mid(document.querySelector('[data-sf-decor="luilak-huis"] img').parentElement))));
+    });
+    assert.ok(near >= 20, `${Math.round(near)} px from the window's middle`);
+  }, { ...PHONE_HOME, cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 90000 });
+
   h.test("no cards: the children on the bottom edge, the din still drawn", async (p) => {
     await install(p);
     await until(p, () => { const a = __seen("pan")[0]; return !!a && "sfFixed" in a.dataset; }, null, 25000);
