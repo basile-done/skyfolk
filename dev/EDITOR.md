@@ -121,10 +121,10 @@ these settings", below). Top to bottom:
 ```
 ┌─ editor column ──────────────────────┐ ┌─ preview column ──────────────────┐
 │ Shows                     [on ●   ]  │ │ ☁ Rainy                 9 °C      │
-│ Romania · 26 holidays on             │ │ ┌ With these settings ──────────┐ │
+│ Romania · 27 holidays on             │ │ ┌ With these settings ──────────┐ │
 │                                      │ │ │ shown only while you edit     │ │
 │ Calendars                            │ │ │ Ignat, the lead-up, plays …   │ │
-│ Romania  [National 18][Regional 8] ✕ │ │ │ [Cancel preview]              │ │
+│ Romania  [National 18][Regional 9] ✕ │ │ │ [Cancel preview]              │ │
 │ ( Add a calendar ▾ )  (dashed pill)  │ │ │ Coming up, the next 30 days   │ │
 │                                      │ │ │ Moș Nicolae  ▒▒█▒▒            │ │
 │ Holidays                             │ │ │ Ignat              ▒▒█□□      │ │

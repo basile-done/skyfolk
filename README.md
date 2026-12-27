@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 234 small pixel-art shows
+- **Holidays come to life.** Around holidays, 235 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. There is also a snowman for snowy days, and fireflies for clear,
@@ -27,7 +27,7 @@ here? Go to the [Quick start](#quick-start).
 | Netherlands (`netherlands`) | 29 | 18 |
 | Germany (`germany`) | 42 | 25 |
 | United States (`usa`) | 48 | 34 |
-| Romania (`romania`) | 26 | 8 |
+| Romania (`romania`) | 27 | 9 |
 | France (`france`) | 31 | 17 |
 | Portugal (`portugal`) | 23 | 14 |
 | Serbia (`serbia`) | 27 | 10 |
@@ -620,31 +620,32 @@ ones when you save.
 | Id | Show | When |
 | --- | --- | --- |
 | `sf-andrei-ro` | Sfântul Andrei: garlic on the cards, wolves and shy ghosts by night | 28 Nov – 2 Dec (day 30 Nov) |
-| `ziua-nationala-ro` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past | 29 Nov – 3 Dec (day 1 Dec) |
+| `ziua-nationala-ro` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past, fireworks in the evening | 29 Nov – 3 Dec (day 1 Dec) |
 | `mos-nicolae-ro` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
 | `ignat-ro` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
-| `craciun-ro` | Crăciun, Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (days 24–25 Dec) |
-| `anul-nou-ro` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
-| `boboteaza-ro` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
+| `craciun-ro` | Crăciun, Christmas: the fir tree and the baking, carollers on the eve, Moș Crăciun and his sleigh in the night, then presents and the carollers' star | 21–27 Dec (days 24–27 Dec) |
+| `anul-nou-ro` | Anul Nou, New Year: Plugușorul, the goat and the bear dancing at nightfall, a child's sparkler under the midnight fireworks, a sorcova in the morning | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
+| `boboteaza-ro` | Boboteaza and Sf. Ion: frost and icicles, children calling from door to door on the eve, basil under a pillow that night, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
 | `dragobete-ro` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
 | `martisor-ro` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
 | `opt-martie-ro` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
 | `maslenita-ro` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
 | `cucii-ro` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
-| `lazarelul-ro` | Lăzărelul (Dobrogea, Tulcea): girls rehearse the chain dance; on the day the chain winds from yard to yard and shares out eggs, flour and coins by lantern; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
+| `lazarelul-ro` | Lăzărelul (Muntenia, Dobrogea): girls rehearse the chain dance; on the day the chain, one girl dressed as a bride, winds from yard to yard and shares out eggs, flour and coins; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
 | `florii-ro` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
-| `paste-ro` | Paște, Orthodox Easter: red eggs; in Easter Sunday's small hours the candle light carried home from a small church far off; the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
+| `paste-ro` | Paște, Orthodox Easter: eggs dyed red; in Easter Sunday's small hours the candle light carried home from a small church far off; the hare's small presents, red eggs knocked together, the lamb | Holy Thursday to the Thursday after (days Sunday–Tuesday) |
 | `junii-brasovului-ro` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
 | `caloianul-ro` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
 | `paparuda-ro` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
-| `armindeni-ro` | Armindeni: a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
+| `unu-mai-ro` | 1 Mai, Labour Day: the first grill of the year out on the grass, with mici, a ball game, a beach by the sea | 1 May |
+| `armindeni-ro` | Armindeni (Transilvania, Banat, Bucovina, Moldova): a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
 | `sambra-oilor-ro` | Sâmbra oilor (Maramureș, Țara Oașului): the fold built, the ewes milked and each one's milk measured and tallied, a meal and a dance, then the flock climbs to the mountain | Friday to Tuesday (day the first Sunday of May; the Sunday after when that is Orthodox Easter) |
 | `tanjaua-ro` | Tânjaua de pe Mara (Maramureș): pairs of lads at dressed yoke poles pull the first ploughman on his little cart to the stream for a splash, then dance by a carved gate | Friday to Monday (day the second Sunday of May) |
 | `unu-iunie-ro` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
 | `rusalii-ro` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
 | `sanziene-ro` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
-| `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first honey | 18–22 Jul (day 20 Jul) |
-| `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
+| `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first apples taken to church, the first honey | 18–22 Jul (day 20 Jul) |
+| `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors, a straw hat changed for a cap | 13–17 Aug (day 15 Aug) |
 
 </details>
 

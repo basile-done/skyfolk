@@ -349,7 +349,7 @@ condition holds; nothing is remembered.
 | `version` | no | the show's own version, a whole number on a line of its own below `since`: `version: 2,`. No line means 1; a new show has none. **A change to a show raises it by one**, once per branch: the commit hook does it (`npm run hooks`), comparing the show with the one on `main`, and a unit test (`tests/unit/show-version.test.mjs`) fails when a show differs from the latest release and its version is not higher. It has nothing to do with the Skyfolk release number, and the card does not read it |
 | `about` | no: refused | what the holiday is goes in the about file's `summary` ([The about file](#the-about-file)). A season that sets `about` fails the build |
 | `aka` | no | other names the holiday is known by **in the language of its own country** (the countries in `cultures`), for the visual editor's search: `["Revelion"]` for Anul Nou in Romania, `["Fasching", "Fastnacht"]` for Karneval. Only a standard name of that holiday in that country, never a translation into another language or a nickname; leave it out when the show's `name` is the only usual name, and leave out a name the search already finds through a shorter one (not "Crăciunul" beside "Crăciun"). In a country that writes in two scripts, the standard names in both (Serbia: "Божић" for Božić). 1 to 6 names of 2 to 40 characters, plain text, none twice and not the `name` itself; none for an everyday show (the build checks it, `akaOf`). Not a calendar fact of the core: the build writes the names into the editor file (`SHOW_AKA`). The search ignores case and accents and reads a hyphen as a space ("revelion" finds Anul Nou) |
-| `region` | dated (the conformance suite asks for it) | where the holiday is kept. It gives the holiday's kind: `"nationwide"` is a national holiday, any region a regional one; a card follows a calendar's national and regional holidays as two halves (`shows.cultures`: `romania`, `romania/national`, `romania/regional`; docs/DECISIONS.md, "Choosing shows"). The region's name is for people only, plain text on the editor's row: it is never selected, stored or filtered by for the choice, and it plays no part in the overlap rule. `"nationwide"` for the whole country of its culture (18 Romanian holidays, Armindeni among them), or the regions where it is kept by their usual names, broadest first: `"Maramureș"`, `["Muntenia", "Dobrogea"]`; a smaller area by its own name (`"Țara Oașului"`). One name or a list of up to 6, each 1–40 characters; `"nationwide"` stands alone. Kept as a list (`season.region`) and in the calendar facts. An everyday show has none (it plays wherever its weather holds); `defineSeason` refuses one there |
+| `region` | dated (the conformance suite asks for it) | where the holiday is kept. It gives the holiday's kind: `"nationwide"` is a national holiday, any region a regional one; a card follows a calendar's national and regional holidays as two halves (`shows.cultures`: `romania`, `romania/national`, `romania/regional`; docs/DECISIONS.md, "Choosing shows"). The region's name is for people only, plain text on the editor's row: it is never selected, stored or filtered by for the choice, and it plays no part in the overlap rule. `"nationwide"` for the whole country of its culture (18 Romanian holidays, Crăciun among them), or the regions where it is kept by their usual names, broadest first: `"Maramureș"`, `["Muntenia", "Dobrogea"]`; a smaller area by its own name (`"Țara Oașului"`). One name or a list of up to 6, each 1–40 characters; `"nationwide"` stands alone. Kept as a list (`season.region`) and in the calendar facts. An everyday show has none (it plays wherever its weather holds); `defineSeason` refuses one there |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `cultures` | holidays | the calendars the holiday belongs to, `["romania"]` (keys of `CULTURES` in `core/80-seasons.js`). A card that follows the holiday's half (national or regional, from `region`) of one of them switches it on unless it says otherwise (`shows:` in the card's YAML, docs/DECISIONS.md, "Choosing shows"). A calendar fact: the core keeps it. Everyday shows have none |
 | `defaultOn` | no | default `true`, or `false`: whether an everyday show (or a holiday that names no culture) is on when the card says nothing of it. A holiday with `cultures` follows its calendars instead, and may not set it `false` (it would be ignored: the build fails) |
@@ -1599,7 +1599,7 @@ nothing has flown and no slot is kept.
 | `fwGlow(run, x, y, o)` | the fog's soft disc in `o.colours`; `o.glows` (1–3): as many discs, one in each colour that is not near white (gold when none is), a little apart and 160 ms after each other, each fainter so that together they stay at 0.5. → `true` when it played out |
 | `fwSky(ctx, i)` | `"burst"`, `"glow"`, `"fizzle"` or `"none"`; with `i`, the i-th rocket's fate. Pure |
 | `fwRects(things, o)` | the rects for `avoid` from actors (an element, or an object with `.el`), decorations (each box on view) and rects; gone ones left out. `o.pad` (px each side and under), `o.up` (px above: a raised glass, a hat). Pure but for measuring |
-| `fwApart(x, y, q)` | pure: is a burst at (x, y), its whole spread, droop and fall included, clear of rect `q` (`{ l, t, r, b }`)? For a show's own rockets that hold back over a watcher (Anul Nou's bottles) |
+| `fwApart(x, y, q)` | pure: is a burst at (x, y), its whole spread, droop and fall included, clear of rect `q` (`{ l, t, r, b }`)? For a show's own rockets that hold back over a watcher |
 
 The plans are pure and unit-tested (`fwBurstPlan`, `fwGlowPlan`,
 `fwRisePlan`, `fwRoom`, `fwPlace`, `fwAhead`). A one-line volley:
@@ -1691,9 +1691,8 @@ draw: (box) => { box.el.innerHTML = frameHtml(S.shelf, 0, 0, 6) + frameHtml(RED,
 ```
 
 `paste-ro` uses the eggs standing on the cards (dyed, painted, cracked,
-shells) with `eggSet`, the hidden eggs (under the card bottoms in the rain,
-`below`) and the hunt with the hare as the seeker (`hareDress`, `HARE_WALK`,
-the basket at `HARE_PANNIER`, a rest under a leaf in the heat with `after`);
+shells) with `eggSet`, and the hare walking with his basket (`hareDress`,
+`HARE_WALK`, `HARE_PANNIER`);
 `ostern-de` uses the hidden eggs with `eggSpotsKept` and `harePass`
 (`hide`, a pannier), the hunt with a basket, a basket left standing and
 the hare's pass with a stop at it by `x`; the test-only show
@@ -1720,8 +1719,7 @@ a box, or anything nested in a box), moved by `translate(px, px)` keyframes
 on the stage alike), is held out of the keep-clear zone by `run.fx` as the
 show's own particles on the stage are: its rise flattened under the line,
 measured from where its own `top` and the inline tops up to the group put
-it (Anul Nou's fountains' sparks on one row of cards right under the
-strip, #123).
+it (sparks on one row of cards right under the strip, #123).
 `sweat(run, x, y, { n, parent, fixed })`: two small drops that
 fall from a brow and fade (`breather(run, brows, { fx: sweat })` makes a
 `follow` tick of it).
