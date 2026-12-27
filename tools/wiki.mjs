@@ -1,5 +1,8 @@
 // Writes wiki pages (GitHub Markdown) from one country's holiday research:
-// one country page and one page per holiday.
+// one page for the calendar and one per holiday. With --home it writes the
+// front page, a table of the calendars whose pages are in the folder. What a
+// reader sees says "calendar", never "country", for a set of holidays
+// (docs/DECISIONS.md, "Calendars, not countries").
 //
 //   node tools/wiki.mjs <holidays.json> <output folder> [corrections.json]
 //
@@ -21,7 +24,8 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [input, out, fixesFile = path.join(REPO, "tools", "wiki", "corrections.json")] = process.argv.slice(2);
-if (!input || !out) { console.error("usage: node tools/wiki.mjs <holidays.json> <output folder>"); process.exit(2); }
+if (!input || !out) { console.error("usage: node tools/wiki.mjs <holidays.json> <output folder>\n       node tools/wiki.mjs --home <folder with the pages>"); process.exit(2); }
+if (input === "--home") { frontPage(out); process.exit(0); }
 const data = JSON.parse(fs.readFileSync(input, "utf8"));
 const { country } = data;
 const cfgFile = path.join(REPO, "tools", "wiki", `${country.id}.json`);
@@ -238,15 +242,27 @@ function onDashboard(id, citeUrl) {
   return L;
 }
 
-function countryPage(files) {
+// The front page, from the first lines of the calendars' own pages.
+function frontPage(dir) {
+  const rows = [];
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
+    const m = fs.readFileSync(path.join(dir, f), "utf8").match(/^# (.+)\n\nThis calendar has (\d+) holidays and customs.*?(?:(\d+) of them ha(?:s|ve) a Skyfolk show|None has)/);
+    if (m) rows.push(`| [${m[1]}](${f.slice(0, -3)}) | ${m[2]} | ${m[3] ?? 0} |`);
+  }
+  if (!rows.length) { console.error(`No calendar pages in ${dir}`); process.exit(1); }
+  fs.writeFileSync(path.join(dir, "Home.md"), ["# Skyfolk holiday pages", "", "What people do on the holidays Skyfolk knows, and why: the customs, the local names, the dates for the next years and the sources. Where a holiday has a show, its page also tells what plays on your dashboard.", "", "| Calendar | Holidays and customs | With a show |", "|---|---|---|", ...rows, "", "Something wrong or missing? Every holiday page ends with a \"Suggest a correction\" link. The pages are written by a script, so changes made here by hand are lost.", ""].join("\n"));
+  console.log(`Home.md with ${rows.length} calendars`);
+}
+
+function calendarPage(files) {
   const all = [...data.national, ...data.regional];
   const year = "2027";
   const made = all.filter((h) => shows.has(showId(h))).length;
   const table = (list) => ["| Holiday | " + year + " | Where | Show |", "|---|---|---|---|",
     ...[...list].sort((a, b) => a.date.sample_dates[year].date.localeCompare(b.date.sample_dates[year].date))
       .map((h) => `| [${text(h.names.public, h.id)}](${files.get(h)})<br>${text(h.names.english, h.id)} | ${dates(h, h.date.sample_dates[year].date)} | ${where(h)} | ${!shows.has(showId(h)) ? "–" : status(showId(h)).due.length ? "☐ update due" : "☑"} |`)];
-  return [`# ${country.name}`, "", `${all.length} holidays and customs, each with its dates, what people do, the reasons the sources give, and the sources themselves. ${made ? `${made} of them have a Skyfolk show (☑: no correction is waiting for it; ☐: one is).` : "None has a Skyfolk show yet."}`, "",
-    ...(cfg.intro ? [text(cfg.intro, "country/intro"), ""] : []),
+  return [`# ${country.name}`, "", `This calendar has ${all.length} holidays and customs, each with its dates, what people do, the reasons the sources give, and the sources themselves. ${made ? `${made} of them have a Skyfolk show (☑: no correction is waiting for it; ☐: one is).` : "None has a Skyfolk show yet."}`, "",
+    ...(cfg.intro ? [text(cfg.intro, "calendar/intro"), ""] : []),
     "## Kept nationwide", "", ...table(data.national), "", "## Regional and community", "", ...table(data.regional), ""].join("\n");
 }
 
@@ -256,7 +272,7 @@ for (const h of [...data.national, ...data.regional]) {
   if ([...files.values()].includes(f)) problems.push(`two pages named ${f}`);
   files.set(h, f);
 }
-const pages = [[home, countryPage(files)], ...[...files].map(([h, f]) => [f, holiday(h)])];
+const pages = [[home, calendarPage(files)], ...[...files].map(([h, f]) => [f, holiday(h)])];
 cfg.replace.forEach((f, i) => { if (!usedFixes.has(i)) problems.push(`tools/wiki/${country.id}.json: "${f.from}" no longer occurs`); });
 const ids = new Set([...files.keys()].map(showId));
 for (const id of Object.keys(corrections)) if (id.endsWith(`-${cc}`) && !ids.has(id)) problems.push(`corrections: no page for ${id}`);
