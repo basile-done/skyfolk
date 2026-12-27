@@ -25,6 +25,10 @@
 - The editor lists `puddles` under "Also set in YAML" when it is set.
 - README: the file sizes, the options without a control in the editor, and
   what the live self-test does on the page.
+- The texts of 48 shows in the "what's on today" card no longer speak of what
+  the sources leave out: what is the show's own idea is still named as such.
+  **Karneval** (Cologne) and the **carnival of Martinique** no longer mention
+  the burning of the straw doll and of Vaval.
 
 ## 0.3.4
 
