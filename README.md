@@ -52,8 +52,8 @@ calendar can be turned on, wherever you live. More calendars are planned.
 You need Home Assistant 2026.11 or later and an administrator account. There
 is no YAML to write.
 
-> **Installing is only half of it.** Nothing changes on your screen until you
-> add the Skyfolk card to a dashboard (steps 2 and 3).
+> **Installing is only half of it.** Nothing changes on your screen until
+> Skyfolk is on a dashboard (step 2).
 
 ### 1. Install Skyfolk
 
@@ -65,31 +65,53 @@ is no YAML to write.
 4. Reload your browser. If Home Assistant asks for a restart under
    **Settings → System → Repairs**, do that first.
 
-### 2. Open a dashboard you can edit
+### 2. Choose a dashboard: ready-made, or your own
 
-The **Overview** that Home Assistant opens with cannot hold added cards, from
-Skyfolk or anyone else. Use a dashboard of your own:
+Do **one** of these two:
 
-- **You want it all set up for you** (from version 0.3.3): open **Settings →
-  Dashboards → Add dashboard**, choose **Skyfolk** and select **Create**. Both
-  cards are already on it, above your rooms, so you can skip steps 3 and 4:
+- **Easiest: a new, ready-made Skyfolk dashboard** (from version 0.3.3). Open
+  **Settings → Dashboards → Add dashboard**, choose **Skyfolk** and select
+  **Create**. Both cards are already on it, above your rooms. **You are done:**
+  there is nothing to add, so skip steps 3 and 4. Your calendars and other
+  settings open with its pencil (**Edit dashboard**). More about it:
   [A ready-made dashboard](#a-ready-made-dashboard).
-- **You already have one:** open it and go to step 3.
-- **You want to start empty:** open **Settings → Dashboards → Add
-  dashboard**, choose **New dashboard from scratch**, give it a title and
-  select **Create**.
-- **You want Home Assistant to fill it with your devices first:** choose
-  **Overview (Legacy)** in that same dialog. Open the new dashboard, select
-  **Edit dashboard** (the pencil), then **⋮ → Take control**, and confirm. From
-  then on that dashboard is yours to edit, and Home Assistant no longer adds
-  new devices to it by itself. This cannot be undone, but you can always
-  create another one.
+- **Or keep the dashboard you have** and add the Skyfolk card to it: open it
+  and go to step 3. You don't need a new dashboard for this.
+
+The one page that cannot hold added cards, from Skyfolk or anyone else, is
+Home Assistant's new **Overview**. It is the page that opens first in homes set
+up since version 2026.2; older homes keep their old Overview, which does take
+cards, unless they agreed to switch. To tell them apart, select the pencil: if
+it opens **Edit Overview page**, it is the new one.
+
+<details>
+<summary>Only the new Overview? Make a dashboard of your own</summary>
+
+- **To start empty:** open **Settings → Dashboards → Add dashboard**, choose
+  **New dashboard from scratch**, give it a title and select **Create**.
+- **To have Home Assistant fill it with your devices first:** choose
+  **Overview (Legacy)** in that same dialog, then take control of it as
+  described below.
+
+Any dashboard can be the page that opens first: in **Settings → Dashboards**,
+open the **⋮** menu next to it and select **Set as default**.
+
+</details>
+
+If Home Assistant still fills your dashboard by itself, as the old Overview
+does, take control of it first: select **Edit dashboard** (the pencil), then
+**⋮ → Take control**, and confirm. From then on that dashboard is yours to
+edit, and Home Assistant no longer adds new devices to it. This cannot be
+undone, but you can always create another one.
 
 ### 3. Add the Skyfolk card
 
+Only on a dashboard of your own; the ready-made one already has it.
+
 1. On your dashboard, select **Edit dashboard** (the pencil at the top right;
    on a phone it may be in the **⋮** menu).
-2. Select **Add card** and switch to the **By card** tab first (the tab it
+2. Select **Add card** (on many dashboards it is a dashed box with a plus
+   sign) and switch to the **By card** tab first (the tab it
    opens on, **By entity**, only finds devices). Search for **Skyfolk** and
    pick **Skyfolk**. (From version 0.3.3 you can also stay on **By entity**,
    pick your weather entity and choose **Skyfolk** under **Community**.) Do
@@ -123,8 +145,8 @@ opens them directly.) If you see YAML instead of a form, select
 
 | What you see | What to do |
 | --- | --- |
-| Nothing changed after installing | Installing only adds the files. Add the card to a dashboard: [step 2](#2-open-a-dashboard-you-can-edit) and [step 3](#3-add-the-skyfolk-card). |
-| There is no **Add card** button | You are probably on the automatic **Overview**. Use a dashboard of your own: [step 2](#2-open-a-dashboard-you-can-edit). |
+| Nothing changed after installing | Installing only adds the files. Create the ready-made dashboard, or add the card to your own: [step 2](#2-choose-a-dashboard-ready-made-or-your-own). |
+| There is no **Add card** button | Select **Edit dashboard** (the pencil) first, then look for a dashed box with a plus sign: many dashboards show that instead of the words. If the pencil opens **Edit Overview page**, you are on Home Assistant's new Overview, which cannot hold added cards. If it offers **Take control**, do that first. Both are in [step 2](#2-choose-a-dashboard-ready-made-or-your-own). |
 | Searching for Skyfolk says "No entity matches your search" | You are on the **By entity** tab. Switch to **By card** and search again, or (from version 0.3.3) pick your weather entity there and choose **Skyfolk** under **Community**. |
 | A card named Skyfolk that only says "Up-to-date" | That is Skyfolk's update status, found under **By entity**, not the card. Delete it and add the card from the **By card** tab: [step 3](#3-add-the-skyfolk-card). |
 | Skyfolk is not under **By card** | Reload the browser. In the phone app, close the app fully and open it again. |
@@ -331,8 +353,8 @@ dashboard**) opens Skyfolk's settings. To move or add cards, open the
 menu of that dialog and select **Take control**: the dashboard becomes an
 ordinary one and no longer updates by itself.
 
-Home Assistant's own **Overview** page cannot hold custom cards, so
-Skyfolk never appears there.
+Home Assistant's new **Overview** page (the first page of homes set up since
+2026.2) cannot hold custom cards, so Skyfolk never appears there.
 
 ## Configuration
 
