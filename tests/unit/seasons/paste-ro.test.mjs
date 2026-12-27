@@ -78,7 +78,7 @@ describe("Paște on the calendar", () => {
       for (const k of [0, 1, 2]) assert.ok(ids(e + k, RO).includes("paste-ro:day"), `${y} ${k}: Easter plays`);
     }
     const e27 = T.CALENDAR.orthodoxEaster(2027);
-    assert.deepEqual([-3, -2, -1].map((k) => ids(e27 + k, RO)), [["paste-ro:lead"], ["armindeni-ro:lead"], ["armindeni-ro:day"]], "2027: Thursday 29 April is Paște's, then Armindeni");
+    assert.deepEqual([-3, -2, -1].map((k) => ids(e27 + k, RO)), [["paste-ro:lead"], ["armindeni-ro:lead"], ["armindeni-ro:day", "unu-mai-ro:day"]], "2027: Thursday 29 April is Paște's, then Armindeni, sharing 1 May with 1 Mai");
   });
   test("snow caps in a late snow (an April season that asks for them)", () => {
     assert.equal(S.snowCaps, true);
