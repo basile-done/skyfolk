@@ -210,5 +210,8 @@
     "sretenje": true,
     "vaskrs": true,
     "prvi-maj": true
-  }
+  },
+  "no_show": [
+    "vidovdan"
+  ]
 }

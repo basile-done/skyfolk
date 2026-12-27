@@ -30,12 +30,14 @@ const data = JSON.parse(fs.readFileSync(input, "utf8"));
 const { country } = data;
 const cfgFile = path.join(REPO, "tools", "wiki", `${country.id}.json`);
 const cfg = { when: {}, replace: [], no_gloss: [], no_why: {}, no_show: [], skip: {}, public_holiday: {}, allow: [], page: {}, show: {}, public_text: {}, summary: {}, source_title: {}, ...(fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, "utf8")) : {}) };
-const shows = new Set(fs.readdirSync(path.join(REPO, "src", "seasons")).map((f) => f.replace(/\.js$/, "")));
+// Entries (src/entries/): holidays that play another holiday's show.
+const plays = new Map(fs.readdirSync(path.join(REPO, "src", "entries")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(fs.readFileSync(path.join(REPO, "src", "entries", f), "utf8"))).map((e) => [e.id, e.show]));
+const shows = new Set([...fs.readdirSync(path.join(REPO, "src", "seasons")).map((f) => f.replace(/\.js$/, "")), ...plays.keys()]);
 const sources = new Map(data.sources.map((s) => [s.id, s]));
 
 const problems = [];
 const corrections = JSON.parse(fs.readFileSync(fixesFile, "utf8"));
-const showVersion = (id) => Number(fs.readFileSync(path.join(REPO, "src", "seasons", `${id}.js`), "utf8").match(/^\s*version:\s*(\d+)/m)?.[1] ?? 1);
+const showVersion = (id) => Number(fs.readFileSync(path.join(REPO, "src", "seasons", `${plays.get(id) ?? id}.js`), "utf8").match(/^\s*version:\s*(\d+)/m)?.[1] ?? 1);
 const REPO_URL = "https://github.com/basile-done/skyfolk";
 const issue = (n) => `[issue ${n}](${REPO_URL}/issues/${n})`;
 // The corrections of one page, its version, and those its show still lacks.
@@ -121,7 +123,7 @@ function holiday(h) {
   L.push(`| **Public holiday** | ${off === true ? (h.scope === "regional" ? "Yes, locally" : "Yes") : off === "some_regions" ? "In some regions" : off === "optional" ? "Optional" : typeof off === "string" ? text(off, `${h.id}/public_holiday`) : "No"} |`);
   if (h.greeting) L.push(`| **Greeting** | ${text(h.greeting.text, `${h.id}/greeting`)} |`);
   const st = status(showId(h));
-  L.push(`| **Skyfolk show** | ${has ? `\`${showId(h)}\`, version ${showVersion(showId(h))}` : cfg.no_show.includes(h.id) ? "None planned" : "Not yet"} |`);
+  L.push(`| **Skyfolk show** | ${has ? `\`${showId(h)}\`${plays.has(showId(h)) ? `, plays \`${plays.get(showId(h))}\`` : ""}, version ${showVersion(showId(h))}` : cfg.no_show.includes(h.id) ? "None planned" : "Not yet"} |`);
   if (has) L.push(`| **Show up to date** | ${st.due.length ? `☐ Correction not in the show yet: ${st.due.map((c) => issue(c.issue)).join(", ")}` : st.list.length ? "☑ All corrections are in" : "☑ No corrections waiting"} |`);
   L.push(`| **Page version** | ${st.version} |`, "");
 

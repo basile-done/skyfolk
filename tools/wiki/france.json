@@ -162,5 +162,8 @@
     "s93": "Père Noël",
     "s97": "Quelles sont les décorations du sapin de Noël ? (Pierre Guernier, 2016, updated 25 Nov 2020)",
     "s99": "Pourquoi une étoile au sommet du sapin en France (16 June 2026)"
-  }
+  },
+  "no_show": [
+    "mardi-gras"
+  ]
 }

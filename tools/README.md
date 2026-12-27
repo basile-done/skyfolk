@@ -205,7 +205,8 @@ never "country". The pages are only ever written by the script: a change made in
 wiki by hand is lost at the next run.
 
 `tools/wiki/<country>.json` holds what a country's pages need by hand: an
-introduction, clearer wording, and what stays off the pages. The script stops
+introduction, clearer wording, what stays off the pages, and the holidays that
+get no show (`no_show`: the page says "None planned", not "Not yet"). The script stops
 when a text still reads like a research note, and names it. The wording fits
 the newest research, which can be ahead of the copy in `research/`.
 

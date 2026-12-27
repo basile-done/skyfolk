@@ -387,6 +387,12 @@
     "fiesta-grande-mx/a6": "one source; left out unless confirmed"
   },
   "no_show": [
-    "noche-de-muertos-mx"
+    "noche-de-muertos-mx",
+    "halloween-mx",
+    "cinco-de-mayo-mx",
+    "carnaval-de-veracruz-mx",
+    "semana-santa-mx",
+    "santos-inocentes-mx",
+    "dia-del-amor-y-la-amistad-mx"
   ]
 }

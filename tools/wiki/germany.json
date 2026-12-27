@@ -232,5 +232,12 @@
     "s117": "Christmas Eve (tourism page)",
     "s118": "Christkind: Herkunft und Bräuche (a shop's advice page)",
     "s173": "Baldachin"
-  }
+  },
+  "no_show": [
+    "tag-der-deutschen-einheit",
+    "reformationstag",
+    "allerheiligen",
+    "osterreiten",
+    "walpurgis-harz"
+  ]
 }
