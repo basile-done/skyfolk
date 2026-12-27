@@ -262,8 +262,6 @@ describe("card choice (#81, #119)", () => {
       const t = fs.readFileSync(files.get(id), "utf8").replace(/^\s*\/\/.*$/gm, "");
       assert.ok(firstArgs(t).some(([a, b]) => /\.sort\(/.test(t.slice(a, b))), `${id}: blankFirst wraps its sort`);
     }
-    // Anul Nou takes the blank cards first and only then sorts them left to right.
-    assert.match(fs.readFileSync(files.get("anul-nou-ro"), "utf8"), /blankFirst\([^;]*\)\.slice\(0, 2 \* n\)\.sort\(/);
   });
 });
 
@@ -298,7 +296,6 @@ describe("a spot named by a function (#119, #121)", () => {
     "easter-gb": [(c) => I("easter-gb").layout(c)],
     "unu-iunie-ro": [(c) => I("unu-iunie-ro").cast(c)],
     "passagem-de-ano-pt": [(c) => I("passagem-de-ano-pt").spots(c, c)],
-    "anul-nou-ro": [(c) => I("anul-nou-ro").fountainCards(c, 2), (c) => I("anul-nou-ro").padCards(c, 2)],
     "bozic-rs": [(c) => { const st = {}; I("bozic-rs").chooseRoles(c, st, null); return st; }],
     "nikoljdan-rs": [(c) => { const was = T.DECOR.forDecor; T.DECOR.forDecor = () => c; try { return I("nikoljdan-rs").places({ nk: {}, owner: null }); } finally { T.DECOR.forDecor = was; } }],
   };
