@@ -1,6 +1,6 @@
 {
   "id": "paparuda-ro",
-  "summary": "Paparuda is a rain-calling dance of the south of Romania, most often kept on the third Thursday after Easter and today whenever a summer drought sets in. A group of children forms by a well or a stream, and one of them is dressed in green leaves, most often of dwarf elder, tied with the tips down so the water runs off. The group goes from yard to yard: the dancer whirls, the others clap in time, and at each gate the householders throw cold water over the dancer, often from a bucket. Gifts follow: bread, eggs, flour or a coin, put into small pails. The show's dancer is a plain village child.",
+  "summary": "Paparuda is a rain-calling dance in the south of Romania, most often kept on the third Thursday after Easter and today whenever summer drought sets in. A group of children forms by a well or a stream, and one is dressed in green leaves, most often of dwarf elder, tied above the head with the tips down so the water runs off. The group goes from yard to yard: the dancer whirls, the others clap in time, and at each gate the householders throw cold water over the dancer, often from a bucket. Gifts follow: bread, eggs, flour or a coin, put in small pails. The show's dancer is a plain village child.",
   "days": [
     {
       "match": {
@@ -48,7 +48,7 @@
     "fill": "The child and the friend go from bucket to bucket filling them with water, one after another. The show's own preparation; the buckets are what the householders will throw from tomorrow.",
     "ready": "At dusk the leaves are cut and every bucket is full, and the two walk home. The show's own scene.",
     "lantern": "At night the child walks the cards alone with a lantern and looks down into a full bucket. The show's own scene.",
-    "dress": "At dawn the friends dress the dancer: a crown of leaves and a smock of leaves over a white shirt. Then they set off. One child of the group is dressed in greenery from head to knee before the round begins.",
+    "dress": "At dawn the friends dress the dancer in green stalks tied above the head, the leaves hanging down over a white shirt like a cone, with the face free. Then they set off. In the custom one child of the group is dressed in greenery from above the head to about the knee before the round begins.",
     "dance": "Villagers stand on the cards with buckets. The dancer in leaves leads two or three clapping friends from one to the next; at each house the dancer whirls, the villager swings the bucket and throws, a small slow splash, the dancer shakes the water off and the friends cheer. Now and then a gift goes into a friend's pail. This is the custom itself: the whirl, the clapping, the cold water at every gate, and gifts of food or coins afterwards.",
     "undress": "At dusk the leaves come off the dancer and float away along the bottom of the screen. In the full form of the custom the leaf costume is taken off at the end and thrown onto running water.",
     "night": "After dark the group goes by lantern to one last house for one last dousing. The show's own night scene.",

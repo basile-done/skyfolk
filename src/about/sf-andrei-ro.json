@@ -7,12 +7,12 @@
         "part": "lead",
         "toDay": 2
       },
-      "title": "28 November: the garlic goes up",
+      "title": "28 November: a dish of earth",
       "phases": {
         "small": "wolf",
-        "dawn": "garlic",
-        "morning": "garlic",
-        "afternoon": "garlic",
+        "dawn": "earth",
+        "morning": "earth",
+        "afternoon": "earth",
         "dusk": "wolf",
         "night": "wolf"
       }
@@ -22,22 +22,19 @@
         "part": "lead",
         "toDay": 1
       },
-      "title": "29 November: more garlic",
+      "title": "29 November: the garlic goes up in the evening",
       "phases": {
-        "small": [
-          "wolf",
-          "night"
-        ],
-        "dawn": "garlic",
-        "morning": "garlic",
-        "afternoon": "garlic",
+        "small": "wolf",
+        "dawn": "waiting",
+        "morning": "waiting",
+        "afternoon": "waiting",
         "dusk": [
-          "wolf",
-          "night"
+          "garlic",
+          "wolf"
         ],
         "night": [
-          "wolf",
-          "night"
+          "garlic",
+          "wolf"
         ]
       }
     },
@@ -77,9 +74,11 @@
     }
   ],
   "scenes": {
-    "garlic": "A girl walks the cards and hangs braids of garlic on them, a few on the first day and longer ones on the second. Garlic is hung in wreaths or rubbed on doors, windows and gates before this night, because its strong smell is said to keep the spirits away.",
-    "wolf": "From dusk a wolf is about: howling on a card under a clear night sky, or else a dark shape trotting along the bottom of the screen. The night is also called the wolf's day; wolves are said to be stronger and more dangerous on it.",
-    "night": "The night of the wolves and the spirits. A grey wolf and a pale one run along the card tops, and two or three sheet ghosts with pink cheeks drift across, keeping a wide circle round every braid of garlic and shutting their eyes as they pass. On the 29th it is one first ghost that tries the garlic and swerves. The belief is that the spirits roam on this night and garlic turns them back.",
+    "earth": "A girl sets a small dish on a card, fills it with earth and then walks the cards. The dish is for the wheat that is sown at Sfântul Andrei; getting it ready two days before is the show's own.",
+    "waiting": "The dish of earth stands on a card, the girl walks the cards, and a grey wolf trots along the bottom of the screen. Nothing hangs on the cards yet, for the garlic belongs to the evening. How the show fills the daytime is its own.",
+    "garlic": "In the evening the girl walks the cards and hangs braids of garlic on them, and one first ghost tries the garlic and swerves. On the evening of 29 November garlic is hung in wreaths or rubbed on doors, windows and gates, because its strong smell is said to keep the spirits away.",
+    "wolf": "In the dark a wolf is about: howling on a card under a clear night sky, or else a dark shape trotting along the bottom of the screen. The night of 29 to 30 November is also called the wolf's day; wolves are said to be stronger and more dangerous on it.",
+    "night": "The night of the wolves and the spirits. A grey wolf and a pale one run along the card tops, and two or three sheet ghosts with pink cheeks drift across, keeping a wide circle round every braid of garlic and shutting their eyes as they pass. The belief is that the spirits roam on this night and garlic turns them back.",
     "wheat": "By day the girl sows wheat in a dish on a card and then walks the cards; at dawn one sleepy ghost heads home. Wheat is put to sprout in a small dish with a little water or soil, and how it grows by New Year is read as the luck of the coming year. Sources place the sowing on the evening of the 29th.",
     "sprouts": "Short green sprouts stand in the dish. A last ghost peeks over a card edge, still shy of the garlic, and leaves. The show's own afterglow: the wheat is watched until New Year.",
     "goodbye": "The wheat in the dish is tall. The last ghost peeks over a card edge, waves goodbye and leaves. The show's own ending."

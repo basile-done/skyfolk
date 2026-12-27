@@ -119,8 +119,8 @@ describe("calendar facts", () => {
     assert.throws(() => T.factsOf(T.makeSeason({ id: "c", date: DATE.fixed(1, 1), snowCaps: () => true, play })), /snowCaps must be true or false/);
   });
   test("a region for every holiday, as a list of names; the nationwide holidays say so, the regional ones name their regions, everyday shows have none", () => {
-    // Armindeni is kept across the countryside, so it is "nationwide" too.
-    const REGIONAL = new Set(["maslenita-ro", "cucii-ro", "lazarelul-ro", "junii-brasovului-ro", "caloianul-ro", "paparuda-ro", "sambra-oilor-ro", "tanjaua-ro"]);
+    // Armindeni's 1 May is Transilvania's, Banat's, Bucovina's and Moldova's, so it is regional too.
+    const REGIONAL = new Set(["maslenita-ro", "cucii-ro", "lazarelul-ro", "junii-brasovului-ro", "caloianul-ro", "paparuda-ro", "armindeni-ro", "sambra-oilor-ro", "tanjaua-ro"]);
     for (const f of FACTS) {
       if (f.weather) assert.equal(f.region, undefined, `${f.id}: an everyday show`);
       else if (REGIONAL.has(f.id)) assert.ok(Array.isArray(f.region) && f.region.length > 0 && !f.region.includes("nationwide"), f.id);

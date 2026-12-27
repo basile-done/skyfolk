@@ -1,19 +1,26 @@
 # The website's front page (site/), published with GitHub Pages. The page
 # runs the card itself, so the published folder is site/ plus the shipped
 # files of dist/ (dev/build-site.mjs copies them together; nothing is built).
-# It runs when the page or the shipped files change on main, or by hand.
+#
+# It runs when a release is published: the Release workflow starts it for
+# the release's tag (not for a beta), so the site shows the card people have
+# installed. It can also be started by hand (Actions tab -> Website -> Run
+# workflow): with a tag it publishes that release again, without one it
+# publishes main as it is (a change to the page's own text between releases).
+#
+# Why the Release workflow starts it, and not "on: release": a release made
+# by a workflow's own token starts no other workflow, and the github-pages
+# environment lets only a run on main publish, which a run on a tag is not.
+# So every run is on main, and the tag is only what it checks out.
 name: Website
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - site/**
-      - dist/**
-      - dev/build-site.mjs
-      - .github/workflows/pages.yml
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release tag to publish (empty: main as it is)"
+        required: false
+        type: string
 
 permissions: {}
 
@@ -33,6 +40,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: lts/*

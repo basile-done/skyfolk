@@ -5,11 +5,21 @@
     {
       "match": {
         "part": "lead",
-        "toDay": 2
+        "toDay": 3
       },
-      "title": "Good Friday: the eggs are dyed",
+      "title": "Holy Thursday: the eggs are dyed",
       "phases": {
         "all": "dye"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "Good Friday: a quiet day",
+      "phases": {
+        "all": "rise"
       }
     },
     {
@@ -35,8 +45,8 @@
       "title": "Easter Sunday",
       "phases": {
         "small": "candles",
-        "dawn": "knock",
-        "morning": "knock",
+        "dawn": "gifts",
+        "morning": "gifts",
         "afternoon": "knock",
         "dusk": "knock",
         "night": "table"
@@ -50,14 +60,14 @@
           2
         ]
       },
-      "title": "Easter Monday and Tuesday: the egg hunt",
+      "title": "Easter Monday and Tuesday: more eggs to knock",
       "phases": {
-        "small": "huntNight",
-        "dawn": "hunt",
-        "morning": "hunt",
-        "afternoon": "hunt",
-        "dusk": "hunt",
-        "night": "huntNight"
+        "small": "table",
+        "dawn": "knock",
+        "morning": "knock",
+        "afternoon": "knock",
+        "dusk": "knock",
+        "night": "table"
       }
     },
     {
@@ -87,24 +97,23 @@
     }
   ],
   "scenes": {
-    "dye": "A pot of red dye stands on a card and red eggs dry in a row beside it. Nobody appears: Good Friday is the most solemn day of the year, and the show keeps it to quiet preparation. Red eggs are the oldest sign of the feast; which day they are dyed differs from place to place, Thursday, Friday or Saturday.",
-    "paint": "A grandmother and a child sit on a card painting patterns onto eggs while a cozonac rises beside them and a hen wanders past over the cards. Eggs decorated by hand, drawn with wax before dyeing in motifs such as the oak leaf, the wheat ear and the ram's horns, are a craft of Bucovina and Maramureș, and cozonac is baked for the feast.",
+    "dye": "A pot of red dye stands on a card; one by one the eggs come out white, turn red and dry on the cards around it. Red comes before any other colour. Most households dye their eggs on Holy Thursday, some regions on Good Friday or Holy Saturday. In the rain a lid lies on the pot.",
+    "rise": "The red eggs lie on the cards and a cozonac rises in its tin, baked by the evening. Nobody appears: Good Friday is a day of strict fasting and mourning, and the show keeps it to quiet preparation. Cozonac, a sweet loaf, is baked for the feast in the last days of the week.",
+    "paint": "A grandmother and a child sit on a card painting patterns onto eggs beside a baked cozonac, and a hen wanders past over the cards. Eggs decorated by hand, drawn with wax before dyeing in motifs such as the oak leaf, the wheat ear and the ram's horns, are a craft of Bucovina and Maramureș. Keeping Saturday for it is the show's own choice.",
     "quiet": "At night the eggs and the cozonac wait on their card and nobody is about. The light has not yet been given, so nothing is carried yet: the show's own stillness before Easter night.",
     "candles": "In the small hours after midnight a woman, a man and a child walk home over the cards with lit candles, small steady flames. The man's candle is lit from the woman's, and the windows of the houses on the cards warm up one by one; far off stands a small church with one lit window. On Easter night people take the light at church and carry it home. The service is not shown.",
-    "knock": "Children in new clothes meet on a card and knock red eggs together to see whose holds, a lamb skips over the cards, and a table stands laid with cozonac and red eggs. Eggs are knocked from Easter night on, the elder striking first, with the greeting 'Hristos a înviat!' and its answer; new clothes at Easter are a tradition too. The lamb in the show is a spring animal in the meadow.",
-    "table": "On Easter evening the table with the cozonac and the red eggs stands on its card and the children and the lamb have gone home. The show's own quiet evening.",
-    "hunt": "A hare with a basket hops from card to card hunting for hidden eggs: he stops, sniffs and finds them, by sight in daylight and by their glint at dawn and dusk, while a hen lays one more. The Easter hare and his egg hunt are a newer custom in Romania, come from Germany, where he is recorded from about 1590.",
-    "huntNight": "At night the hare sleeps beside his basket among hidden eggs that glint softly. The show's own night scene.",
-    "nap": "The basket is full and eggshells lie about; the hare naps beside it. The show's own afterglow.",
+    "gifts": "At dawn a hare with a basket on his back hops over the cards, sets down small wrapped presents and is gone; in the morning they lie there. The Easter hare, Iepurașul de Paște, is a newer custom: he is said to bring children presents. Their look is the show's own. On another card two children in new clothes knock red eggs, and a lamb skips past.",
+    "knock": "Two people meet on a card and knock red eggs together to see whose holds: children in new clothes on Sunday, the grandmother and a child on Monday, both in turn on Tuesday. The elder strikes first and says 'Hristos a înviat!', the other answers 'Adevărat a înviat!'. A table stands laid with cozonac and red eggs; the lamb and, after Sunday, the hen that pass by are the show's own.",
+    "table": "At night the table with the cozonac and the red eggs stands on its card, nobody knocks eggs any more, and the lamb sleeps on another card. The show's own quiet night.",
+    "nap": "Red eggshells lie about after the knocking, and the hare naps beside his empty basket, his presents all given. The show's own afterglow.",
     "farewell": "The hare wakes and walks off over the cards with the lamb beside him. The show's own goodbye to the feast."
   },
   "weather": {
-    "rain": "In rain the eggs are tucked under the cards' lower edges and the hare hunts under an umbrella; on Easter night a hand is cupped round each flame and the child's candle sits in a jar.",
+    "rain": "In rain the pot of dye has its lid on and those who knock eggs stand under umbrellas; on Easter night a hand is cupped round each flame and the child's candle sits in a jar.",
     "storm": "In a storm one candle goes out on the way home and a neighbour lights it again.",
-    "snow": "In snow the eggs are easy to spot against the white, there are footprints, and snow on people's heads.",
-    "fog": "In fog the hare comes upon the eggs with a start.",
+    "snow": "In snow there are footprints on the cards, and on Easter night snow lies on people's heads.",
     "freezing": "When it is freezing breath shows and someone may slip once.",
-    "hot": "When it is hot the hare rests under a burdock leaf between finds."
+    "hot": "When it is hot those who knock eggs hold burdock leaves over their heads as sunshades."
   },
   "sources": [
     {
@@ -118,6 +127,18 @@
     {
       "publisher": "BZI",
       "title": "Tradiții și obiceiuri de sărbătorile pascale ortodoxe"
+    },
+    {
+      "publisher": "Digi24",
+      "title": "Tradiţii şi obiceiuri în Joia Mare sau Joia Neagră"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Tradiții în Vinerea Mare. Ce se face și ce nu"
+    },
+    {
+      "publisher": "TVR",
+      "title": "Christos a Înviat! De Paşte, ouă roşii, miel, pască şi legenda iepuraşului plin de daruri"
     }
   ]
 }

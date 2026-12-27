@@ -171,7 +171,7 @@ describe("puddles: the look", () => {
 });
 
 describe("puddles: where they lie", () => {
-  for (const viewport of [DESKTOP, PHONE]) h.test(`${viewport.width} px: on the card tops inside the corners, none overlapping, never in the keep-clear zone or on the strip; the same after a scroll and a resize`, async (p) => {
+  for (const viewport of [DESKTOP, PHONE]) h.test(`${viewport.width} px: from the card tops down into the cards, inside the corners, none overlapping, never in the keep-clear zone or on the strip; the same after a scroll and a resize`, async (p) => {
     await shown(p);
     const look = () => p.evaluate(() => {
       const cs = T.cards(), ps = T.puddles(), bad = [];
@@ -179,7 +179,7 @@ describe("puddles: where they lie", () => {
         const c = cs[x.card];
         if (!c) { bad.push(`off every card at ${x.l},${x.b}`); continue; }
         if (x.l < c.l + 12 - 0.5 || x.r > c.r - 12 + 0.5) bad.push(`outside the corners ${x.l}–${x.r} of ${c.l}–${c.r}`);
-        if (x.b - c.t > 2.5 || c.t - x.t > 8.5) bad.push(`not on the top edge ${x.t}–${x.b} at ${c.t}`);
+        if (Math.abs(x.t - c.t) > 1 || x.b - c.t > 8.5) bad.push(`not down from the top edge ${x.t}–${x.b} at ${c.t}`);
       }
       for (const a of ps) for (const b of ps) if (a !== b && a.card === b.card && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 0) bad.push("two overlap");
       const s = __rect(wb.shadowRoot.querySelector("ha-card")), zone = { bottom: Math.max(56, s.bottom), under: Infinity, strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } };
@@ -211,7 +211,7 @@ describe("puddles: where they lie", () => {
     await shown(p);
     const r = await p.evaluate(() => {
       const outer = __rect(T.deepAll((n) => n.localName === "hui-vertical-stack-card")[0].shadowRoot.querySelector("ha-card"));
-      return T.puddles().filter((x) => Math.abs(x.b - (outer.top + 2)) < 1.5 && x.l >= outer.left && x.r <= outer.right).length;
+      return T.puddles().filter((x) => Math.abs(x.t - outer.top) < 1.5 && x.l >= outer.left && x.r <= outer.right).length;
     });
     assert.equal(r, 0);
   }, base({ query: q("rain:30") }));
@@ -294,12 +294,12 @@ describe("puddles: with snow caps, other decorations and characters", () => {
   // particles in the puddles' body colour.
   const santaPass = (p, temperature, ms) => p.evaluate(async ([temperature, ms]) => {
     sfTest.SHOW.FIRST = 1e9; sfTest.SHOW.stop();
-    wb.setPreview({ condition: "cloudy", temperature, puddles: 4 });
+    wb.setPreview({ condition: "cloudy", temperature, puddles: 4, phase: "night", rising: false });
     await T.until(() => T.puddles().length && T.decorSettled(), 30000);
     const cols = Object.values(sfTest.PUD_PAL).map((x) => x.p).map((h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`);
     const splash = () => [...document.querySelectorAll("#skyfolk-show .pt")].filter((e) => cols.includes(getComputedStyle(e).backgroundColor));
     const z = { decor: +getComputedStyle(document.getElementById("skyfolk-decor")).zIndex };
-    wb.playSeasonal("craciun-ro:day:1");
+    wb.playSeasonal("craciun-ro:day:0");
     let first = [], santa = 0;
     const t0 = performance.now();
     while (performance.now() - t0 < ms && !first.length) { first = splash(); if (T.santa()) santa++; await T.sleep(30); }

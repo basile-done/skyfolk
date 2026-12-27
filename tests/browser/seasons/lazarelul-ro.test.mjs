@@ -110,6 +110,18 @@ describe("Lăzărelul", () => {
     await until(p, () => __basket() >= 2, null, 10000);
   }, opts(`${ID}:day`, SUNNY, null, { timeout: 90000 }));
 
+  for (const [name, part, wx, sprite] of [
+    ["the day on a phone", "day", { condition: "sunny", phase: "morning" }, "girl1"],
+    ["the rehearsal at night, two girls", "lead", { condition: "clear-night", phase: "night" }, "plain1"],
+  ]) h.test(`${name}: one girl of the chain is dressed as a bride`, async (p) => {
+    await seen(p, '#skyfolk-show [data-lz="bride"]');
+    const r = await p.evaluate(({ girls, sprite }) => ({
+      brides: [...document.querySelectorAll(girls)].filter((a) => a.dataset.lz === "bride").length,
+      art: document.querySelector('#skyfolk-show [data-lz="bride"] img.st').src === sfTest.season("lazarelul-ro").internals.sprites()[sprite].url,
+    }), { girls: GIRLS, sprite });
+    assert.deepEqual(r, { brides: 1, art: true });
+  }, opts(`${ID}:${part}`, wx, null, { viewport: PHONE, timeout: 60000 }));
+
   h.test("the day, night: the home cloth, exactly one light, an egg for every girl", async (p) => {
     await until(p, () => T.decor("home").length === 1, null, 20000);
     await seen(p, GIRLS, 4, 40000);

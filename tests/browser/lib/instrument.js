@@ -87,7 +87,7 @@
       const c = T.capsEl(), cs = T.cards();
       return c ? [...c.querySelectorAll('[data-sf-decor="rain-puddles"] img.pd')].map((i) => {
         const r = __rect(i), x = (r.left + r.right) / 2;
-        return { l: r.left, r: r.right, t: r.top, b: r.bottom, stage: +i.dataset.stage, ice: i.hasAttribute("data-ice"), card: cs.findIndex((k) => x >= k.l && x <= k.r && Math.abs(r.bottom - (k.t + 2)) < 1.5) };
+        return { l: r.left, r: r.right, t: r.top, b: r.bottom, stage: +i.dataset.stage, ice: i.hasAttribute("data-ice"), card: cs.findIndex((k) => x >= k.l && x <= k.r && Math.abs(r.top - k.t) < 1.5) };
       }) : [];
     },
     ripples: () => { const c = T.capsEl(); return c ? [...c.querySelectorAll('[data-sf-decor="rain-puddles"] .rp')] : []; },

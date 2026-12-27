@@ -3,7 +3,7 @@
 // the fiddler and the feast: picnic, dance, the sprig, rain, a storm's hold,
 // wind, fog, dawn, heat, snow, night only; without a card wide enough for the
 // pole) and the afterglow (the fiddler goes home, then the wife takes the
-// cloth up; the wilting pole and the villager alone), and the walk along the
+// cloth up; the green pole and the villager alone with the wheat), and the walk along the
 // bottom of the screen without cards. Scrolling, dialogs and teardown: the
 // conformance suites.
 import { describe } from "node:test";
@@ -60,7 +60,7 @@ describe("Armindeni", () => {
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.dayIndex]; }), ["lead", 0]);
     await until(p, () => __seen("wife").length === 1, null, 15000);
     const pole = await (await until(p, () => { const s = __pole(); return s && s.lying ? s : false; }, null, 30000)).jsonValue();
-    assert.equal(pole.frame, 6, "bare, no wreath or ribbon yet");
+    assert.equal(pole.frame, 5, "bare, no wreath or ribbon yet");
     assert.equal(await p.evaluate(() => T.decor("armindeni-wheat").length), 1, "young wheat on another card");
     assert.equal(await p.evaluate(() => T.decor("armindeni-branches").length), 0, "no sprigs in the afternoon");
   }, { mode: "window", cfg: cfg(`${ID}:lead`), timeout: 90000 });
@@ -159,19 +159,32 @@ describe("Armindeni", () => {
     await until(p, () => T.decor("armindeni-cloth").length === 0 && __seen("wife").length === 1, null, 30000); // she takes it up
   }, { mode: "window", cfg: cfg(`${ID}:after`), ...forced(0.1), timeout: 90000 });
 
-  h.test("3 May: the pole wilts; only the villager comes, the wheat on the pole's card", async (p) => {
+  h.test("3 May: the pole stands green; only the villager comes, treads the earth firm at its foot and crouches at the wheat on its card", async (p) => {
     await install(p);
-    await until(p, () => { const s = __pole(); return s && s.frame === 5; }, null, 15000);
+    await until(p, () => { const s = __pole(); return s && !s.lying && s.frame === 0; }, null, 15000);
     const same = await p.evaluate(() => { const w = T.decor("armindeni-wheat")[0], b = T.decor("armindeni-pole")[0]; return !!w && !!b && Math.abs(__rect(w).bottom - __rect(b).bottom) < 6; });
     assert.ok(same, "the wheat stands on the pole's card");
     await until(p, () => __seen("villager").length === 1, null, 20000);
-    const others = await p.evaluate(async () => {
-      let n = 0;
-      const t0 = performance.now();
-      while (performance.now() - t0 < 8000) { n += __seen("wife").length + __seen("fiddler").length; await new Promise((r) => setTimeout(r, 100)); }
-      return n;
+    // his whole visit, frame by frame: where he crouches, where he looks up, who else is there
+    const r = await p.evaluate(async () => {
+      const out = { others: 0, crouch: null, look: null, green: true }, t0 = performance.now();
+      while (performance.now() - t0 < 40000 && !(out.crouch != null && out.look != null)) {
+        out.others += __seen("wife").length + __seen("fiddler").length;
+        const s = __pole(), v = __one("villager"), w = T.decor("armindeni-wheat")[0];
+        if (!s || s.lying || s.frame !== 0) out.green = false;
+        if (v && w) {
+          const q = __rect(v), x = q.left + q.width / 2, b = __rect(w);
+          if (__bodyFrame(v) === 10) out.crouch = Math.abs(x - (b.left + b.width / 2));
+          if (__bodyFrame(v) === 9) out.look = Math.abs(x - __poleX());
+        }
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return out;
     });
-    assert.equal(others, 0);
+    assert.equal(r.others, 0);
+    assert.equal(r.green, true, "green all the while");
+    assert.ok(r.crouch != null && r.crouch <= 24, `crouching beside the wheat (${r.crouch} px)`);
+    assert.ok(r.look != null && r.look <= 24, `looking up beside the pole (${r.look} px)`);
   }, { mode: "window", cfg: cfg(`${ID}:after:1`), timeout: 60000 });
 
   h.test("the picnic: the pair sit beside the cloth, one at each end, not over it", async (p) => {

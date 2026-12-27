@@ -62,7 +62,7 @@ export const spriteScales = () => {
   return out;
 };
 
-// In the page: play Christmas's day and watch every frame until Santa has
+// In the page: play the night of Christmas Eve (the mock's own hour) and watch every frame until Santa has
 // walked and the sleigh has crossed (the window goes on; it is stopped here).
 export const christmas = (p) => p.evaluate(async ({ spriteScalesSrc }) => {
   const spriteScales = eval(spriteScalesSrc);
@@ -72,7 +72,7 @@ export const christmas = (p) => p.evaluate(async ({ spriteScalesSrc }) => {
   const cards = T.cards(), vw = innerWidth, vh = innerHeight;
   const q = (n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
   const out = { walk: [], offCard: [], outside: [], sleigh: [], hits: new Map(), scales: new Map(), frames: [], visited: new Set() };
-  wb.playSeasonal("craciun-ro:day:1");
+  wb.playSeasonal("craciun-ro:day:0");
   const t0 = performance.now();
   let last = t0, n = 0, sleighSeen = false, flight = 0;
   const legs = new Map();

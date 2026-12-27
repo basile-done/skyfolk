@@ -128,7 +128,7 @@ const CALLS = Object.freeze({
   "weihnachten-de": chain("weihnachten-de", { wreath: { wreathLit: true }, door: { opened: true } }),
 });
 const RENAME = Object.freeze({
-  "armindeni-ro": { carry: (p) => (p.sprigsGrow ? "sprigs" : "carry"), pass: (p) => (p.sprigsGrow ? "sprigs" : "carry"), feast: (p, ctx) => (ctx.phase === "night" ? "nightrest" : p.dew ? "dew" : "feast"), home: "fold", wait: "wilt" },
+  "armindeni-ro": { carry: (p) => (p.sprigsGrow ? "sprigs" : "carry"), pass: (p) => (p.sprigsGrow ? "sprigs" : "carry"), feast: (p, ctx) => (ctx.phase === "night" ? "nightrest" : p.dew ? "dew" : "feast"), home: "fold" },
   "caretos-pt": { scrollHome: "home", outDoor: "out", knockOut: "out", run2: "run", visitIn: "visit", leapIn: "visit", lastRound: "visit", glow: "lamps", gathering: "scroll", pegQuiet: "rest" },
   "dia-da-espiga-pt": { hora: "hour" },
   "dierendag-nl": { wake: "treats", home: "dinner" },
@@ -147,7 +147,7 @@ const RENAME = Object.freeze({
   "pao-por-deus-pt": { dough: "knead", leaves: "knead", hang: "bags", home: "lastdoor" },
   "paques-fr": { calm: (p, ctx) => (ctx.part !== "lead" || ctx.daysToDay < 2 ? "empty" : p.belfry === I("paques-fr").BELLS ? "bells" : "away"), leave: "away", return: "back", basket: "hunt" },
   "pasen-nl": { dry: "paint", watch: "hide", breakfast: "loaf", basket: "hunt", evening: "hare", night: "hare" },
-  "paste-ro": { paint: (p) => (p.characters ? "paint" : "quiet"), knock: (p) => (p.characters ? "knock" : "table"), "hunt-night": "huntNight" },
+  "paste-ro": { paint: (p) => (p.characters ? "paint" : "quiet"), knock: (p) => (!p.characters ? "table" : p.presents ? "gifts" : "knock") },
   "premier-mai-fr": { home: "glass", stall: "seller", last: "lastSprig" },
   "prvi-maj-rs": { pitch: (p) => (p.goIn ? "tent" : "pitch"), neighbours: (p) => (p.goIn ? "tent" : "pitch"), feast: (p, ctx) => (ctx.dayIndex >= 1 ? "slow" : "feast"), quiet: "camp", pack: "strike", home: "strike" },
   "sambra-oilor-ro": { build: "fold", eve: (p) => (p.eve === "gate" ? "eve" : "fire"), meal: (p) => (p.quiet ? "supper" : "meal"), pasture: (p) => (p.beat === "camp" ? "camp" : "pasture") },
@@ -162,8 +162,8 @@ const RENAME = Object.freeze({
 const ADAPT = Object.freeze({
   // hand map: one scene for the window, the cat with the fireflies, while the show fits (plan's beat); none otherwise
   "fireflies": (ctx) => (I("fireflies").plan(ctx).beat ? "cat" : null),
-  // hand map: the eve's show, Santa, then the dancers of the day (and the far sleigh going home on the 26th)
-  "craciun-ro": (ctx) => { const p = I("craciun-ro").plan(ctx); return p.show === "dancers" ? [...p.team.filter((w) => w === "capra" || w === "ursul"), ...(p.far ? ["home"] : [])] : p.show; },
+  // hand map: the plan names its scene "show"
+  "craciun-ro": (ctx) => I("craciun-ro").plan(ctx).show,
   // hand map: the plan's parts (making, the bed, the nod, the raft) by day
   "caloianul-ro": (ctx) => { const p = I("caloianul-ro").plan(ctx); return p.making ? "make" : p.raft ? (ctx.part === "after" ? "pie" : "float") : p.nod ? "wait" : p.bed ? "lay" : undefined; },
   // hand map: the scene, and on the day the phase's beat (extra) in its place
@@ -191,8 +191,8 @@ const ADAPT = Object.freeze({
   },
   // hand map: the table's scene; the litter crosses once a window, then the boats (play: P.scene "cross" with st.crossed)
   "senhora-da-agonia-pt": (ctx) => { const k = I("senhora-da-agonia-pt").plan(ctx).scene; return k === "cross" ? ["cross", "boats"] : { nightdrum: "parade", stencil: "lay", tidy: "watch" }[k] || k; },
-  // hand map: the hives, the cloud on the eve, the chariot and the shared honey, the scorch, the hives taken away
-  "sf-ilie-ro": (ctx) => { const p = I("sf-ilie-ro").plan(ctx); return ctx.part === "lead" ? (p.cloud ? "cloud" : "bees") : ctx.part === "day" ? ["chariot", ...(p.share ? ["honey"] : [])] : p.scorch ? "trail" : "away"; },
+  // hand map: the hives, the cloud on the eve, the chariot, the apples to church by day and the shared honey, the scorch, the hives taken away
+  "sf-ilie-ro": (ctx) => { const p = I("sf-ilie-ro").plan(ctx); return ctx.part === "lead" ? (p.cloud ? "cloud" : "bees") : ctx.part === "day" ? ["chariot", ...(p.church ? ["apples"] : []), ...(p.share ? ["honey"] : [])] : p.scorch ? "trail" : "away"; },
   // hand map: no verdict at night; the look on the first day, again on the second
   "sretenje-rs": (ctx) => { const p = I("sretenje-rs").plan(ctx); return p.verdict === "none" ? "night" : p.entry === "second" ? "again" : "look"; },
   // hand map: the furrow, the gate's poles on the eve, the procession and the dance, the poles home
@@ -201,8 +201,8 @@ const ADAPT = Object.freeze({
   "unu-iunie-ro": (ctx) => { const p = I("unu-iunie-ro").plan(ctx); return ctx.part === "lead" ? p.kite : ctx.part === "day" ? "play" : p.show.includes("fetch") ? ["after", "fetch"] : "after"; },
 });
 const HAND = Object.freeze({
-  // hand map: sceneFor(ctx, pass), the part's two scenes taking turns from one pass to the next
-  "boboteaza-ro": (ctx) => ({ scenes: [1, 2].map((pass) => I("boboteaza-ro").sceneFor(ctx, pass)), turns: true }),
+  // hand map: sceneFor(ctx, pass), one scene or two taking turns from one pass to the next
+  "boboteaza-ro": (ctx) => ({ scenes: [...new Set([1, 2].map((pass) => I("boboteaza-ro").sceneFor(ctx, pass)))], turns: true }),
   // hand map: play() by part; the eve by eveBeat, the day's chase (the tiptoe gag only in fog), the afterglow by afterFood
   "ignat-ro": (ctx) => { const { eveBeat, afterFood } = I("ignat-ro"); return ctx.part === "lead" ? eveBeat(ctx) : ctx.part === "day" ? "chase" : afterFood(ctx); },
   // hand map: play(); Friday's toss, Saturday's meadow; on Sunday a group's ride and the phase's
@@ -223,25 +223,25 @@ const HAND = Object.freeze({
     if (ctx.part === "day") return troupePlan(ctx).members.includes("mut") ? ["dance", "mut"] : "dance";
     return ctx.dayIndex >= 1 ? "rest" : "leave";
   },
-  // hand map: play(); the garlic by day on the eve, the wolf from dusk (spooky), and on the second
-  // day of the lead-up the first ghost after it (night); the day's night of the wolves and its wheat by day; the afterglow by day
+  // hand map: leadPlan (the dish filled, then standing; the garlic on the evening of the 29th; the wolf in the dark)
+  // and play(); the day's night of the wolves and its wheat by day; the afterglow by day
   "sf-andrei-ro": (ctx) => {
-    const { spooky } = I("sf-andrei-ro");
-    if (ctx.part === "lead") return !spooky(ctx) ? "garlic" : ctx.dayIndex > 0 ? ["wolf", "night"] : "wolf";
+    const { spooky, leadPlan } = I("sf-andrei-ro");
+    if (ctx.part === "lead") { const p = leadPlan(ctx); return p.garlic ? ["garlic", "wolf"] : p.wolf === "dark" ? "wolf" : p.dish === "fill" ? "earth" : "waiting"; }
     if (ctx.part === "day") return spooky(ctx) ? "night" : "wheat";
     return ctx.dayIndex >= 1 ? "goodbye" : "sprouts";
   },
   // hand map: one scene for the whole window (the header comment: built in eight steps, melting when the snow stops)
   "snowman": () => "build",
-  // hand map: play(); the walk, the candles (candleTime: dusk and night on the eve and the day), the ship, the
-  // quiet evening of the day (quiet), the days after
-  "sf-maria-ro": (ctx) => { const { candleTime, quiet } = I("sf-maria-ro"); return quiet(ctx) ? "evening" : candleTime(ctx) ? "candles" : { lead: "walk", day: "ship", after: "after" }[ctx.part]; },
-  // hand map: play(); the bunting strung on the eve, the hora with the fly-past by day and the fireworks
-  // at night (skyShow), the sagging bunting, then the last pennant (buntingPlan's lone)
+  // hand map: play(); the walk, the candles (candleTime: dusk and night on the eve and the day), the ship
+  // and the change of hats (dayScene), the quiet evening of the day (quiet), the days after
+  "sf-maria-ro": (ctx) => { const { candleTime, quiet } = I("sf-maria-ro"); return quiet(ctx) ? "evening" : candleTime(ctx) ? "candles" : { lead: "walk", day: ["ship", "hat"], after: "after" }[ctx.part]; },
+  // hand map: play(); the bunting strung on the eve, the quiet walk in the small hours, the hora with the
+  // fly-past by day and the fireworks in the evening (skyShow), the sagging bunting, then the last pennant (buntingPlan's lone)
   "ziua-nationala-ro": (ctx) => {
     const { skyShow, buntingPlan } = I("ziua-nationala-ro");
     if (ctx.part === "lead") return "bunting";
-    if (ctx.part === "day") return skyShow(ctx) === "fireworks" ? "fireworks" : "hora";
+    if (ctx.part === "day") return { fireworks: "fireworks", quiet: "quiet" }[skyShow(ctx)] || "hora";
     return buntingPlan(ctx).lone ? "last" : "sag";
   },
 });

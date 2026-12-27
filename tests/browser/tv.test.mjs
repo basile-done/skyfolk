@@ -464,16 +464,16 @@ describe("the television profile", () => {
     // The same for the shows whose things on the cards came in from above:
     // the New Year clock (the midnight family's), Weihnachten's corner things,
     // and the corner things and the ball's pole of the other New Year shows
-    // settle in place from their foot (settleIn, #124). Anul Nou's fountains'
-    // sparks and the clock's strike, particles in the decorations' own group,
-    // are held under the line like the show's own (#123). Each show's
+    // settle in place from their foot (settleIn, #124). The clock's
+    // strike, particles in the decorations' own group, is held under the
+    // line like the show's own (#123). Each show's
     // self-test part and weather, one row of cards under the strip, every
     // frame sampled from before its decorations appear until the show ends
     // (or 180 s), and it must have ended by then. Every show is checked so on
     // one row of cards in keep-clear-shows.test.mjs (split over the shards by
     // show, at full speed); here each page runs six times slower and the file
     // runs whole in one shard, so only these: Anul Nou (the midnight family's
-    // clock and the fountains, found here), Weihnachten's corner things and
+    // clock, found here), Weihnachten's corner things and
     // New Year's ball and pole (the fireworks family). Jour de l'An, Oud en
     // Nieuw, Passagem de Ano and Silvester (the same corner things) are left
     // to keep-clear-shows.test.mjs.

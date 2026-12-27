@@ -3,7 +3,7 @@
 // eve, bunting goes up, a paper boat), the day (the brig on
 // the waves with gulls, sailors on the cards, flowers and grapes; calm heat:
 // towed; fog: a lighthouse and only ripples; night: lanterns, flowers laid,
-// the ship far off) and the afterglow (the bunting comes down, a hat hung up,
+// the ship far off; the straw hat changed for the cap) and the afterglow (the bunting comes down,
 // swallows on a wire, the walkers go home right to left). Scrolling, dialogs
 // and teardown: the conformance suites.
 import { describe } from "node:test";
@@ -95,11 +95,24 @@ describe("Sfânta Maria", () => {
     assert.ok(d.flags >= 2 && d.flags <= 6 && d.offering === 1 && d.imgs === 3, JSON.stringify(d));
   }, { mode: "window", cfg: cfg(`${ID}:day`), timeout: 90000 });
 
-  h.test("the day, second sequence: two sailors play tug-of-war across the gap between two cards", async (p) => {
+  h.test("the day, third sequence: two sailors play tug-of-war across the gap between two cards", async (p) => {
     await until(p, () => {
       const s = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="sailor"]')];
       return s.length === 2 && s[0].querySelector(":scope > div:not(.sq)");
-    }, null, 60000);
+    }, null, 90000);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run.pass), 3);
+  }, { mode: "window", cfg: cfg(`${ID}:day`), timeout: 120000 });
+
+  // the frame the hat post shows: 0 the cap waits, 1 both, 2 the straw hat hangs
+  const post = (p) => p.evaluate(() => { const i = T.decor("hat-post")[0] && T.decor("hat-post")[0].querySelector("img"); return i ? Math.abs(Math.round(new DOMMatrix(getComputedStyle(i).transform).m41 / i.parentNode.offsetWidth)) : null; });
+  h.test("the day, second sequence: a man hangs his straw hat on the post and leaves in the fur cap", async (p) => {
+    await until(p, () => T.decor("hat-post").length === 1, null, 15000);
+    assert.equal(await post(p), 0, "the cap waits");
+    await onCard(p, "hatman", 60000);
+    const look = () => p.evaluate(() => { const S = sfTest.season("sf-maria-ro").internals.sprites(), i = document.querySelector('#skyfolk-show [data-sf-actor="hatman"] img.st'); return i && ["man", "man0", "manCap"].find((k) => S[k].url === i.src); });
+    assert.equal(await look(), "man", "he comes in his straw hat");
+    await until(p, () => { const i = document.querySelector('#skyfolk-show [data-sf-actor="hatman"] img.st'); return i && i.src === sfTest.season("sf-maria-ro").internals.sprites().manCap.url; }, null, 20000);
+    assert.equal(await post(p), 2, "the straw hat hangs on the post");
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.pass), 2);
   }, { mode: "window", cfg: cfg(`${ID}:day`), timeout: 120000 });
 
@@ -159,10 +172,12 @@ describe("Sfânta Maria", () => {
     assert.ok(ship < 60, `far off: ${ship} px`);
     assert.equal(await p.evaluate(() => document.querySelector('#skyfolk-show [data-sf-actor="brig"] img.st').src === sfTest.season("sf-maria-ro").internals.sprites().shipFar.url), true);
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="gull"]').length), 0);
+    assert.equal(await post(p), 2, "the straw hat already hangs on the post");
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="pilgrim"] img.st')].some((i) => i.src === sfTest.season("sf-maria-ro").internals.sprites().manCap.url)), "the man in his cap");
     await until(p, () => T.decor("laid-flowers").length >= 1, null, 40000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "night", temperature: 20 }), timeout: 90000 });
 
-  h.test("afterglow, first day: a sailor takes the bunting down card by card; a straw hat on a card corner; swallows arrive on a wire; the paper boat", async (p) => {
+  h.test("afterglow, first day: a sailor takes the bunting down card by card; no hat is hung up; swallows arrive on a wire; the paper boat", async (p) => {
     await until(p, () => T.decor("flags").length >= 2, null, 15000);
     const n0 = await p.evaluate(() => T.decor("flags").length);
     await onCard(p, "sailor", 20000);
@@ -170,17 +185,17 @@ describe("Sfânta Maria", () => {
     // down (taken down by him, not cleared at the end of the window).
     await until(p, (n0) => { const r = sfTest.SHOW.run, f = r && r.sm && r.sm.flags; return f && f.data.down.size >= 1 && T.decor("flags").length < n0; }, n0, 30000);
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.pass), 1, "the first pass took bunting down");
-    const d = await p.evaluate(() => ({ hat: T.decor("hat").length, boat: T.decor("paper-boat").length, birds: T.decor("swallows").map((b) => b.querySelectorAll(".sm-bird").length) }));
-    assert.ok(d.hat === 1 && d.boat === 1 && d.birds.length === 1 && d.birds[0] >= 2, JSON.stringify(d));
+    const d = await p.evaluate(() => ({ hat: T.decor("hat").length + T.decor("hat-post").length, boat: T.decor("paper-boat").length, birds: T.decor("swallows").map((b) => b.querySelectorAll(".sm-bird").length) }));
+    assert.ok(d.hat === 0 && d.boat === 1 && d.birds.length === 1 && d.birds[0] >= 2, JSON.stringify(d));
   }, { mode: "window", cfg: cfg(`${ID}:after`), timeout: 90000 });
 
-  h.test("afterglow, second day: no bunting; more swallows on the wire; the walkers leave the monastery and go home right to left, the hat put away", async (p) => {
+  h.test("afterglow, second day: no bunting; more swallows on the wire; the walkers leave the monastery and go home right to left, the man in his cap", async (p) => {
     await until(p, () => T.decor("swallows").length === 1, null, 15000);
     assert.equal(await p.evaluate(() => T.decor("flags").length), 0);
     assert.ok(await p.evaluate(() => T.decor("swallows")[0].querySelectorAll(".sm-bird").length >= 5));
     assert.equal(await p.evaluate(() => T.decor("monastery").length), 1);
     await onCard(p, "pilgrim", 20000);
-    assert.equal(await p.evaluate(() => document.querySelector('#skyfolk-show [data-sf-actor="pilgrim"] img.st').src === sfTest.season("sf-maria-ro").internals.sprites().man0.url), true);
+    assert.equal(await p.evaluate(() => document.querySelector('#skyfolk-show [data-sf-actor="pilgrim"] img.st').src === sfTest.season("sf-maria-ro").internals.sprites().manCap.url), true);
     const w = await watchWalkers(p, -1, 6000);
     assert.ok(w.seen >= 1 && w.back <= 3, JSON.stringify(w));
   }, { mode: "window", cfg: cfg(`${ID}:after:1`), timeout: 90000 });

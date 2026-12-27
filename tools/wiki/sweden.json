@@ -1,0 +1,124 @@
+{
+  "intro": "Sweden's public holidays are set by law. Among the days listed here they include Good Friday, Easter Monday, Ascension Day, the National Day, Midsummer Day, All Saints' Day, Christmas Day, Boxing Day and New Year's Day. Midsummer and Christmas are celebrated above all on the eve, though it is the days after that are legal holidays.",
+  "when": {
+    "advent-se": "The four Sundays before Christmas Day. The first falls between 27 November and 3 December.",
+    "kraftskiva-se": "Parties are held on any evening in August, but most people still begin eating crayfish in the first week. The dates below are the first Wednesday of August, which was the legal opening day from 1982 until the ban ended in 1994 (before 1982 it was 7 August at five in the afternoon).",
+    "medeltidsveckan-se": "Eight days from the Sunday of week 31 to the Sunday of week 32, as Swedish calendars number the weeks (2 to 9 August 2026)."
+  },
+  "public_text": {
+    "advent-se/a2": "One source (the museum) describes a paper star lit from inside and hung in the window, said to stand for the star of Bethlehem.",
+    "cortegen-se/a1": "In Göteborg, on Walpurgis Eve, the students of the technical university ride through the city on floats and self-moving machines they have built themselves.",
+    "knutmasso-se/a1": "In Gimo in Uppland, on the evening of St Knut's day, people parade along the main street in masks and costumes they have built themselves, some pulling carts.",
+    "medeltidsveckan-se/a1": "During the medieval week, knights on horseback ride in tournaments before a crowd outside the town wall of Visby.",
+    "fruntimmersveckan-se/a1": "Fruntimmersveckan, the week of women's name days, is said always to bring rain. \"Margareta is crying\", people said when it rained on the 20th.",
+    "samernas-nationaldag-se/a1": "On the Sámi national day the Sámi flag is raised.",
+    "sista-april-se/a3": "One source (the university) says a choir sings spring songs on the library steps straight after the caps, and another sings at the castle bell at nine in the evening."
+  },
+  "replace": [
+    {
+      "id": "knutmasso-se",
+      "from": "(Uppland (Gimo, Östhammar, Österbybruk))",
+      "to": "(Uppland)"
+    },
+    {
+      "id": "jokkmokks-marknad-se",
+      "from": "(Lappland (Jokkmokk))",
+      "to": "(Lappland)"
+    },
+    {
+      "id": "cortegen-se",
+      "from": "(Västergötland (Göteborg))",
+      "to": "(Västergötland)"
+    },
+    {
+      "id": "sista-april-se",
+      "from": "(Uppland (Uppsala))",
+      "to": "(Uppland)"
+    },
+    {
+      "id": "martensafton-se",
+      "from": "Skåne (Skåne)",
+      "to": "Skåne"
+    },
+    {
+      "id": "gavlebocken-se",
+      "from": "(Gästrikland (Gävle))",
+      "to": "(Gästrikland)"
+    },
+    {
+      "id": "samernas-nationaldag-se",
+      "from": "Sápmi; kept by Sámi everywhere in Sweden (Sápmi in Sweden: Lappland, Norrbotten, Västerbotten, Jämtland, Härjedalen)",
+      "to": "Kept by Sámi everywhere in Sweden; the Swedish part of Sápmi is Lappland, Norrbotten, Västerbotten, Jämtland and Härjedalen"
+    },
+    {
+      "id": "samernas-nationaldag-se",
+      "from": "After the flag, ",
+      "to": "After the flag is raised, "
+    },
+    {
+      "id": "fettisdagen-se",
+      "from": "a luxury eaten only now",
+      "to": "a luxury eaten only at this time"
+    },
+    {
+      "id": "pask-se",
+      "from": "Maundy Thursday is two days before the first main day.",
+      "to": "Maundy Thursday is two days before Easter Saturday."
+    },
+    {
+      "id": "pask-se",
+      "from": "eggs are painted, as they were once dyed",
+      "to": "eggs are painted, and were once dyed"
+    },
+    {
+      "id": "midsommar-se",
+      "from": ", so the eve is the first main day",
+      "to": ""
+    },
+    {
+      "id": "midsommar-se",
+      "from": "; the frog song first appeared in a songbook then (one source for the decade: the museum; Wikipedia gives 1922).",
+      "to": ". The museum says the frog song first appeared in a songbook in that decade; Wikipedia gives 1922."
+    },
+    {
+      "id": "midsommar-se",
+      "from": "for most people both came only in the 20th century (one source: the museum; Wikipedia dates new potatoes with herring to the 1920s).",
+      "to": "the museum says that for most people both came only in the 20th century, and Wikipedia dates new potatoes with herring to the 1920s."
+    },
+    {
+      "id": "kraftskiva-se",
+      "from": "; the evening hour of the old premiere, five in the afternoon, is on Wikipedia alone",
+      "to": ""
+    },
+    {
+      "id": "lucia-se",
+      "from": "The white gown is said to stand for the saint's purity and the red sash for her martyrdom (one source for gown and sash: Wikipedia).",
+      "to": "One source (Wikipedia) says the white gown stands for the saint's purity."
+    },
+    {
+      "id": "jul-se",
+      "from": "After the afternoon's television the jultomte comes",
+      "to": "On Christmas Eve the jultomte comes"
+    },
+    {
+      "id": "paskbrasa-se",
+      "from": "general",
+      "to": "a general word for it"
+    },
+    {
+      "id": "samernas-nationaldag-se",
+      "from": "The Sámi flag is raised and the anthem, Sámi soga lávlla, is sung.",
+      "to": "The Sámi flag is raised, and one source says the anthem, Sámi soga lávlla, is sung."
+    }
+  ],
+  "allow": [
+    "mors-dag-se/summary",
+    "mors-dag-se/a1",
+    "fars-dag-se/summary",
+    "fars-dag-se/a1"
+  ],
+  "source_title": {
+    "s271": "Jokkmokks marknad, 4 to 6 February 2027",
+    "s300": "Holidays and Observances in Sweden, 2027 to 2031"
+  }
+}

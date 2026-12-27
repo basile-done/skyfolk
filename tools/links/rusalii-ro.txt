@@ -1,6 +1,6 @@
 Friday: one dancer practises | rusalii-ro:lead:0,sunny,afternoon,warm,24
-Saturday: the flag is planted | rusalii-ro:lead:1,sunny,afternoon,warm,24
-Sunday, sunny: the full troupe | rusalii-ro:day:0,sunny,afternoon,warm,24
+Saturday: the flag is planted, a pole with a red kerchief at the tip | rusalii-ro:lead:1,sunny,afternoon,warm,24
+Sunday, sunny: the full troupe, garlic and wormwood at their belts | rusalii-ro:day:0,sunny,afternoon,warm,24
 Monday: the Mut tags along | rusalii-ro:day:1,sunny,afternoon,warm,24
 Sunday, rain: they dance anyway | rusalii-ro:day:0,rainy,afternoon
 Sunday, wind: ribbons stream | rusalii-ro:day:0,windy,afternoon

@@ -64,6 +64,8 @@ describe("unu-iunie-ro", () => {
 
   h.test("the day in the rain: puddles, no bubbles; the chalk washes away; the girls under umbrellas, one jumping in the puddles", async (p) => {
     await until(p, () => T.decor("puddles").length >= 1 && T.decor("chalk").length >= 1, null, 15000);
+    // the puddles lie in the cards, from the top edge down
+    assert.ok(await p.evaluate((id) => sfTest.DECOR.list.filter((d) => d.id === id).every((d) => d.boxes.size > 0 && [...d.boxes.values()].every((b) => b.y === Math.round(b.card.top) && b.h <= 8)), "puddles"));
     assert.equal(await p.evaluate(() => T.decor("bubble-boy").length), 0);
     await until(p, (s) => document.querySelector(s + ' img[data-look="umbrella"]'), GIRL, 15000);
     assert.equal(await p.evaluate((s) => !!document.querySelector(s + " .kr"), GIRL), false, "the kite stays home");

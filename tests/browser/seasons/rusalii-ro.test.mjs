@@ -120,7 +120,7 @@ describe("Rusalii", () => {
     assert.equal(await count(p, "calusar"), 4, "four dancers on a phone");
   }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:day:1`), timeout: 90000 });
 
-  h.test("rain: they dance on in wet costumes (dark ribbons, the cloth clinging to the pole)", async (p) => {
+  h.test("rain: they dance on in wet costumes (dark ribbons, the kerchief clinging to the pole)", async (p) => {
     await onCard(p, "calusar", 20000);
     const r = await p.evaluate(() => {
       const S = sfTest.season("rusalii-ro").internals.sprites(), src = (n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"] img.st`).getAttribute("src");

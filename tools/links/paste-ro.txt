@@ -1,13 +1,14 @@
-Good Friday: eggs turn red, no characters | paste-ro:lead:0,cloudy,afternoon
-Saturday: painting eggs, cozonac rises | paste-ro:lead:1,sunny,afternoon
-Sunday: knocking eggs, the lamb | paste-ro:day:0,sunny,morning,mild,12
-Monday, morning: egg hunt by sight | paste-ro:day:1,sunny,morning,mild,12
-Monday, dusk: eggs glint, slower hunt | paste-ro:day:1,cloudy,dusk
-Monday, night: hare sleeps, eggs glow | paste-ro:day:1,clear-night,night
-Tuesday, rain: eggs under the cards, umbrella | paste-ro:day:2,rainy,morning
-Hunt in fog: he bumps into the eggs | paste-ro:day:1,fog,morning
-Hunt in snow | paste-ro:day:1,snowy,morning,freezing,-8
-Hunt in heat: burdock-leaf sunshade | paste-ro:day:1,sunny,afternoon,hot,33
-Hunt in wind: ears stream back | paste-ro:day:1,windy,afternoon
-Wednesday: nap by the full basket | paste-ro:after:0,sunny,afternoon
+Holy Thursday: eggs turn red, no characters | paste-ro:lead:0,cloudy,afternoon
+Good Friday: red eggs lie still, a cozonac rises, no characters | paste-ro:lead:1,cloudy,afternoon
+Saturday: painting eggs by the baked cozonac | paste-ro:lead:2,sunny,afternoon
+Sunday, small hours: the light carried home | paste-ro:day:0,clear-night,night,rising
+Sunday, dawn: the hare leaves small presents | paste-ro:day:0,sunny,dawn,mild,12
+Sunday, morning: the presents lie there, children knock eggs, the lamb | paste-ro:day:0,sunny,morning,mild,12
+Monday, morning: the grandmother and a child knock eggs, the hen | paste-ro:day:1,sunny,morning,mild,12
+Monday, night: the table, the lamb asleep | paste-ro:day:1,clear-night,night
+Tuesday, rain: knocking eggs under umbrellas | paste-ro:day:2,rainy,morning
+Monday in snow: knocking eggs, breath and footprints | paste-ro:day:1,snowy,morning,freezing,-8
+Monday in heat: burdock-leaf sunshades | paste-ro:day:1,sunny,afternoon,hot,33
+Sunday, dawn, wind: the hare's ears stream back | paste-ro:day:0,windy,dawn
+Wednesday: nap by the empty basket, shells | paste-ro:after:0,sunny,afternoon
 Thursday: hare and lamb walk off | paste-ro:after:1,sunny,afternoon

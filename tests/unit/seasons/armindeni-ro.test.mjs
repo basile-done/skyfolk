@@ -45,7 +45,8 @@ describe("Armindeni on the calendar: the eve 30 April, the day 1 May, afterglow 
     assert.deepEqual(pick("armindeni-ro:after:1"), ["after", 1]);
     assert.equal(S.name, "Armindeni");
     assert.equal(S.snowCaps, true);
-    assert.deepEqual(S.region, ["nationwide"]);
+    assert.deepEqual(S.region, ["Transilvania", "Banat", "Bucovina", "Moldova"]);
+    assert.equal(T.holidayKind(S), "regional", "its 1 May belongs to these regions, not the whole country");
   });
 });
 
@@ -96,8 +97,16 @@ describe("the story", () => {
     assert.deepEqual(a0b.who, ["fiddler", "villager"]);
     const a1 = I.plan(ctx("after", 1));
     assert.deepEqual([a1.scene, a1.who, a1.wheat, a1.cloth, a1.pole], ["wait", ["villager"], "pole", null, "up"]);
-    assert.equal(I.poleFrame(ctx("after", 1)), I.POLE_WILT);
-    assert.equal(I.sprigFrame(ctx("after", 1)), 3);
+  });
+  test("2 and 3 May: the pole stands, as green as on the day, in every weather, band and phase; the sprigs too", () => {
+    for (const i of [0, 1]) for (const [family, condition] of [...Object.entries(FAMILIES), ["partly", "windy"]]) for (const band of BANDS) for (const phase of PHASES) {
+      const c = ctx("after", i, { family, condition, band, phase }), at = `${i} ${condition} ${band} ${phase}`;
+      assert.equal(I.plan(c).pole, "up", at);
+      assert.equal(I.poleFrame(c), I.poleFrame({ ...c, part: "day", dayIndex: 0 }), at);
+      assert.equal(I.sprigFrame(c), I.sprigFrame({ ...c, part: "day", dayIndex: 0 }), at);
+    }
+    assert.equal(I.poleFrame(ctx("after", 1)), 0, "fresh on 3 May");
+    assert.equal(I.poleFrame(ctx("after", 0, { band: "hot" })), 0, "fresh in the heat");
   });
   test("exceptional weather: the calm minimum (the pole, the sprigs, the villager walking by)", () => {
     for (const [part, i] of BEATS) {
@@ -135,7 +144,7 @@ describe("weather and temperature", () => {
     const header = src.slice(src.indexOf("// Weather:"), src.indexOf("// ---- art"));
     assert.match(header.replace(/\/\/ /g, "").replace(/\s+/g, " "), /the villager, his wife and the fiddler carry the shared blue umbrellas/);
   });
-  test("the pole's frame: lying on the eve and before the raise; snow, storm, rain, frost, wilt, wind, in that order", () => {
+  test("the pole's frame: lying on the eve and before the raise; snow, storm, rain, frost, wind, in that order", () => {
     const f = (extra, part = "day", i = 0, up = true) => I.poleFrame(ctx(part, i, extra), up);
     assert.equal(f({}, "lead"), I.POLE_LYING);
     assert.equal(f({}, "day", 0, false), I.POLE_LYING);
@@ -145,12 +154,10 @@ describe("weather and temperature", () => {
     assert.equal(f({ family: "rain", condition: "rainy" }), 2);
     assert.equal(f({ family: "rain", condition: "rainy", band: "freezing" }), 2, "rain before frost");
     assert.equal(f({ band: "freezing" }), 4, "frost when freezing without snow");
-    assert.equal(f({ family: "snow", condition: "snowy" }, "after", 1), 3, "snow before wilt");
-    assert.equal(f({}, "after", 1), I.POLE_WILT);
-    assert.equal(f({ band: "hot" }, "after", 0), I.POLE_WILT, "a hot 2 May wilts it already");
+    assert.equal(f({ family: "snow", condition: "snowy" }, "after", 1), 3);
     assert.equal(f({}, "after", 0), 0);
     assert.equal(f({ condition: "windy", family: "partly" }), 1);
-    assert.equal(f({ condition: "windy", family: "partly" }, "after", 1), I.POLE_WILT, "wilt before wind");
+    assert.equal(f({ condition: "windy", family: "partly" }, "after", 1), 1);
   });
   test("the pole sways only in wind: about ±3° windy, ±8° in a storm; not at all wet or in a breeze", () => {
     const deg = (c) => { const s = I.poleSway(c); return s && T.TOOLKIT.WIND_SWAY[s.wind].deg * s.k; };
@@ -159,7 +166,7 @@ describe("weather and temperature", () => {
     assert.ok(Math.abs(deg(ctx("day", 0, { condition: "windy" })) - 3) < 1e-9);
     assert.ok(Math.abs(deg(ctx("day", 0, { family: "storm", condition: "lightning-rainy" })) - 8) < 1e-9);
   });
-  test("the corner sprigs: snow, frost, wilt, fresh", () => {
+  test("the corner sprigs: snow, frost, fresh", () => {
     assert.equal(I.sprigFrame(ctx("day", 0, { family: "snow", band: "freezing" })), 1);
     assert.equal(I.sprigFrame(ctx("day", 0, { band: "freezing" })), 2);
     assert.equal(I.sprigFrame(ctx("day", 0)), 0);
@@ -223,11 +230,11 @@ describe("sprite data", () => {
     assert.deepEqual(size(I.VILLAGER), [14, 20]);
     assert.deepEqual(size(I.WIFE), [14, 20]);
     assert.deepEqual(size(I.FIDDLER), [16, 20]);
-    assert.equal(I.VILLAGER.length, 10, "walk, jump, slip, push, sit, stoop, look up");
+    assert.equal(I.VILLAGER.length, 11, "walk, jump, slip, push, sit, stoop, look up, crouch");
     assert.equal(I.WIFE.length, 10, "and her hands up, empty (raising and holding the pole)");
     assert.equal(I.FIDDLER.length, 9);
     for (const [k, v] of Object.entries(I.FR)) for (const [name, fs] of [["villager", I.VILLAGER], ["wife", I.WIFE], ["fiddler", I.FIDDLER]]) {
-      if (name !== "villager" && k === "look") continue;
+      if (name !== "villager" && (k === "look" || k === "crouch")) continue;
       assert.ok(v < fs.length, `${name}: ${k} (${v})`);
     }
   });
@@ -272,16 +279,15 @@ describe("sprite data", () => {
     assert.ok(!/[eGb]/.test(I.WIFE[I.WIFE_LIFT].join("")), "the lift: no branch");
     assert.equal(I.WIFE[I.WIFE_LIFT][3][12], "s", "her hand raised at column 12");
   });
-  test("the pole: 11 × 28 (56 px tall, it fits a platform's room), seven frames; the trunk two columns brown with a light edge; ribbon and wreath on, but not on the eve", () => {
+  test("the pole: 11 × 28 (56 px tall, it fits a platform's room), six frames; the trunk two columns brown with a light edge; ribbon and wreath on, but not on the eve", () => {
     assert.deepEqual(size(I.POLE), [11, 28]);
-    assert.equal(I.POLE.length, 7);
+    assert.equal(I.POLE.length, 6);
     for (const f of I.POLE) for (let y = 13; y < 26; y++) assert.ok(/bl/.test(f[y]), `trunk at row ${y}`);
     assert.ok(I.POLE[0].join("").includes("r") && I.POLE[0].join("").includes("y"), "ribbon and flowers");
     assert.ok(!/[ryh]/.test(I.POLE[I.POLE_LYING].join("")), "bare on the eve");
     assert.ok(I.POLE[3].slice(0, 3).join("").includes("n"), "snow on the tuft");
     assert.ok(I.POLE[4].slice(0, 3).join("").includes("f"), "frost on the tuft");
-    assert.ok(I.POLE[I.POLE_WILT].slice(0, 9).join("").includes("q") && !I.POLE[I.POLE_WILT].slice(0, 7).join("").includes("e"), "wilted");
-    assert.ok((I.POLE[I.POLE_WILT].slice(0, 9).join("").match(/[qG]/g) || []).length < (I.POLE[0].slice(0, 9).join("").match(/[eG]/g) || []).length, "fewer leaves");
+    for (const f of I.POLE) assert.ok((f.slice(0, 9).join("").match(/[eG]/g) || []).length >= 25, "a full green tuft on every frame");
   });
   test("the cloth carries a jug with wine, cheese, two cups and wormwood: nothing else (no grill, no meat)", () => {
     const f = I.CLOTH[0].join("");
@@ -293,7 +299,7 @@ describe("sprite data", () => {
     assert.deepEqual(size([I.POLE_CARRIED]), [30, 6]);
     assert.deepEqual(size([I.POLE_HAND]), [7, 24]);
     assert.deepEqual(size(I.SPRIG), [7, 10]);
-    assert.equal(I.SPRIG.length, 4);
+    assert.equal(I.SPRIG.length, 3);
     assert.deepEqual(size(I.OX), [20, 12]);
     assert.equal(I.OX.length, 3);
     assert.notDeepEqual(I.OX[0], I.OX[1], "it chews");
@@ -308,6 +314,14 @@ describe("sprite data", () => {
 });
 
 describe("content", () => {
+  test("the text names the regions, not the whole country, and gives the ribbon no colour; the pole does not wilt in it", () => {
+    const text = readFileSync(new URL("../../../src/about/armindeni-ro.json", import.meta.url), "utf8"), about = JSON.parse(text);
+    for (const r of S.region) assert.ok(about.summary.includes(r), r);
+    assert.ok(!/nationwide|everywhere|all over Romania/i.test(text));
+    assert.match(about.scenes.raise, /ribbon/);
+    assert.ok(!/\bred\b/.test(about.scenes.raise), "no colour");
+    assert.ok(!/wilt/i.test(text));
+  });
   test("the show's source names no saint and no drinking day", () => {
     const src = readFileSync(new URL("../../../src/seasons/armindeni-ro.js", import.meta.url), "utf8");
     for (const w of ["Ieremia", "Jeremiah", "bețiv", "betiv"]) assert.ok(!src.includes(w), w);

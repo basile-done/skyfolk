@@ -1,5 +1,8 @@
-Lead-up day 1: the girl hangs garlic | sf-andrei-ro:lead:0,cloudy,morning
-Eve, clear night: wolf howls, first ghost | sf-andrei-ro:lead:1,clear-night,night
+28 Nov, morning: the girl fills a dish with earth, no garlic | sf-andrei-ro:lead:0,cloudy,morning
+28 Nov, dusk: a dark wolf along the bottom, no garlic | sf-andrei-ro:lead:0,cloudy,dusk
+29 Nov, morning: the dish of earth, a grey wolf trots by, nothing hangs yet | sf-andrei-ro:lead:1,cloudy,morning
+29 Nov, dusk: the girl hangs garlic, a first ghost swerves | sf-andrei-ro:lead:1,cloudy,dusk
+29 Nov, clear night: two braids up and more follow, the wolf howls, the first ghost | sf-andrei-ro:lead:1,clear-night,night
 The day, morning: sowing wheat | sf-andrei-ro:day,cloudy,morning
 The day, clear night: wolves and ghosts | sf-andrei-ro:day,clear-night,night
 The day, fog at night: more, fainter ghosts | sf-andrei-ro:day,fog,night

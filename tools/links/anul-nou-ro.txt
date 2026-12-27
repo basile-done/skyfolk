@@ -1,13 +1,17 @@
-29 Dec: bell and whip | anul-nou-ro:lead:0,cloudy,afternoon
-30 Dec: the little plough | anul-nou-ro:lead:1,snowy,afternoon,freezing,-8
-31 Dec by day: Plugușorul | anul-nou-ro:day:0,cloudy,afternoon
-31 Dec, dusk: rockets set up | anul-nou-ro:day:0,cloudy,dusk
-Midnight, clear: fireworks | anul-nou-ro:day:0,clear-night,night
-Midnight, rain: some rockets fizzle | anul-nou-ro:day:0,rainy,night
-Midnight, fog: soft glows | anul-nou-ro:day:0,fog,night
-Midnight, storm: no fireworks, the rockets stay in their bottles | anul-nou-ro:day:0,lightning-rainy,night
+29 Dec: a boy with a bell and a boy with a whip; the sorcova gets its first paper flower | anul-nou-ro:lead:0,cloudy,afternoon
+30 Dec, snow: a boy pulls the little plough, the bell boy behind him; a furrow in the snow | anul-nou-ro:lead:1,snowy,afternoon,freezing,-8
+31 Dec by day: Plugușorul, the plough, the bell and the whip; the finished sorcova on a card | anul-nou-ro:day:0,cloudy,afternoon
+31 Dec, nightfall: a drummer, the goat and the bear dance on the cards; then Plugușorul with the buhai | anul-nou-ro:day:0,cloudy,dusk
+31 Dec, nightfall, snow: the goat and the bear with snow on them | anul-nou-ro:day:0,snowy,dusk,freezing,-8
+31 Dec, nightfall, rain: umbrella for the drummer, the bear shakes the drops off | anul-nou-ro:day:0,rainy,dusk
+Midnight, clear: the clock strikes, the town's fireworks, a child with a sparkler | anul-nou-ro:day:0,clear-night,night,rising:0
+Midnight, rain: some of the town's rockets fizzle | anul-nou-ro:day:0,rainy,night,rising:0
+Midnight, fog: the bursts are soft glows | anul-nou-ro:day:0,fog,night,rising:0
+Midnight, storm: no fireworks, the child with the sparkler under an umbrella | anul-nou-ro:day:0,lightning-rainy,night,rising:0
 After midnight: the fireworks go on, the clock past twelve | anul-nou-ro:day:1,clear-night,night,rising:1
-1 Jan, morning: Sorcova and confetti | anul-nou-ro:day:1,sunny,morning
+1 Jan, morning: a girl taps the cards with the sorcova, paper flowers and confetti | anul-nou-ro:day:1,sunny,morning
 1 Jan, wind: confetti blows away | anul-nou-ro:day:1,windy,morning
-2 Jan: sweeping up | anul-nou-ro:after:0,cloudy,morning
-3 Jan: the last of it | anul-nou-ro:after:1,cloudy,morning
+1 Jan, afternoon: no sorcova, its flowers on the cards; two children toss paper up | anul-nou-ro:day:1,sunny,afternoon
+1 Jan, evening: a child with one last sparkler among the confetti | anul-nou-ro:day:1,clear-night,night,rising:0
+2 Jan: a girl sweeps up; a hat, a glass and a burnt-out sparkler | anul-nou-ro:after:0,cloudy,morning
+3 Jan: the last of it, no glass | anul-nou-ro:after:1,cloudy,morning
