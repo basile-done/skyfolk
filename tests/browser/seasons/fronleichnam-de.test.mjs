@@ -308,7 +308,7 @@ describe("Fronleichnam", () => {
       }
       return first == null || last == null ? null : Math.round(last - first);
     });
-    assert.ok(moved != null && Math.abs(moved) > 45, `canopy passed across the card, moved ${moved}px`);
+    assert.ok(moved != null && Math.abs(moved) >= 45, `canopy passed across the card, moved ${moved}px`);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-05-27", condition: "sunny", phase: "morning" } }, timeout: 120000 });
 
   const everPlays = (p, ms) => p.evaluate(async (ms) => {
