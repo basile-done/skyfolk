@@ -1,0 +1,389 @@
+{
+  "intro": "The labour law gives these days off: 1 January, the first Monday of February (Constitution Day), the third Monday of March (Benito Juárez), 1 May, 16 September, the third Monday of November (Revolution Day) and 25 December. There is also 1 October every six years, for the handover of the presidency, and election days.",
+  "when": {
+    "dia-de-muertos-mx": "1 and 2 November every year. By common reckoning, 1 November is for children who have died and 2 November for adults. The altar goes up in the days before, in some homes from 25, 27 or 28 October, and comes down from 3 November.",
+    "fiesta-grande-mx": "8 to 23 January every year. UNESCO gives 4 to 23 January, and one source says the children's Parachicos go out on the 4th. One source says the adult Parachicos dance on 15, 17, 18, 20, 22 and 23 January.",
+    "carnaval-de-mazatlan-mx": "The six days before Ash Wednesday, Thursday to Shrove Tuesday: 4 to 9 February in 2027.",
+    "carnaval-de-veracruz-mx": "The four parade days, Saturday to Shrove Tuesday before Ash Wednesday: 14 to 17 February in 2026, with the first parade of 2027 on Saturday 6 February. The whole carnival runs longer: it opens on Tuesday 2 February in 2027 and ends on Ash Wednesday (18 February 2026, 10 February 2027). The committee sets the dates each year, and held the 2025 carnival in summer, 26 June to 2 July. The dates below follow the usual rule before Lent; if the committee moves the carnival again, they will not hold.",
+    "brinco-del-chinelo-mx": "The three days before Ash Wednesday, Sunday to Shrove Tuesday, as in Tlayacapan, where the dance began: 15 to 17 February in 2026. Each town of Morelos has its own carnival dates, from January to late March (Yautepec the weekend after Ash Wednesday, 20 to 23 February 2026). The dates below follow Tlayacapan.",
+    "carnaval-de-tlaxcala-mx": "Carnival Sunday to Shrove Tuesday. In the old custom the main days were the \"Sunday of entry\" and Carnival Tuesday, and the state capital's 2026 programme ran from an opening parade on Thursday 12 February to Tuesday 17 February. Each troupe keeps its own calendar, with a repeat a week later (the octava), a closing (the remate) and, in some towns, dates running to the week after Holy Week. The dates below do not cover every town's own dates.",
+    "samaritana-mx": "The fourth Friday of Lent, which is 23 days before Easter Sunday.",
+    "dia-de-las-flores-mx": "The Friday before Palm Sunday, called Viernes de Dolores. The party starts on the Thursday afternoon and runs through the night.",
+    "equinoccio-de-primavera-mx": "20 and 21 March, when people come. The equinox itself fell on 20 March in 2024 and in 2026, and can fall a day earlier or later than these fixed days.",
+    "convite-de-locos-mx": "The first Sunday after 13 June, the day of Saint Anthony of Padua. It was held on Sunday 16 June in 2024, and in 2026 the city listed it for Sunday 14 June. When 13 June is itself a Sunday, as in 2027, the date below is an estimate and may be a week late.",
+    "guelaguetza-mx": "The first Monday after 16 July; it is repeated on the following Monday, called the Octava. When that first Monday is 18 July, both Mondays move a week later, though one source says this was not done in 2005. Dates marked as calculated are an estimate.",
+    "santa-maria-magdalena-mx": "22 July, the saint's day. The feast fills the whole month, from 1 to 31 July.",
+    "tigrada-mx": "15 August, the day of the Virgin of the Assumption, patron of Chilapa. The parade may be a day away from this: in 2016 a report describes it on Sunday 14 August.",
+    "santa-cruz-de-los-milagros-mx": "12 to 15 September each year; the dances fill three days running, ending on the 15th. One source says the street fair ran on to the 16th in 2023.",
+    "fiestas-de-san-francisco-javier-mx": "4 October. The saint honoured is Francis Xavier, whose church day is 3 December, but in this region he is kept on the day of Francis of Assisi. The town's fair around the day is announced each year (26 September to 6 October in 2025).",
+    "hanal-pixan-mx": "31 October to 2 November, three main days: 31 October for children, 1 November for adults, 2 November for all. This is one day earlier than the national count. A farewell meal, the biix or ochavario, follows about eight days later.",
+    "alborada-mx": "The small hours of the Saturday of the weekend nearest to 29 September, the day of Saint Michael the Archangel, the town's patron: it can fall in late September or early October, and was 1 October in 2022. Sources differ: one gives 24 September for 2022, and another says the last weekend of September.",
+    "paseo-del-pendon-mx": "A Sunday shortly before Christmas. The organisers announce the day each year: the parade was held on Sunday 18 December 2016 and Sunday 22 December 2019. The dates below are an estimate, and the real parade can be a week earlier or later.",
+    "desfile-de-primavera-mx": "21 March, the date schools give to the start of spring. Each town or school picks a school day around it: parades were reported on 23 March 2023 and 24 March 2019.",
+    "cinco-de-mayo-mx": "5 May every year, the date of the battle of 1862. Not a day off under the labour law; one source says schools and government offices close.",
+    "dia-de-la-revolucion-mx": "20 November, the date of the 1910 call to arms. The legal day off is the third Monday of November; the parades stay on the 20th. Kindergarten parades are held one or two days earlier.",
+    "fiestas-patrias-mx": "Two main days: the night of 15 September, when the Grito is given, and 16 September, the anniversary itself and the legal day off, which never moves to a Monday.",
+    "noche-que-nadie-duerme-mx": "The night of 14 August into the small hours of 15 August, the feast of the Assumption. The carpets are made on the 14th, and the procession walks over them on the 15th.",
+    "noche-de-muertos-mx": "The night from 1 to 2 November. The vigil begins before midnight on 1 November and runs through the night.",
+    "semana-santa-mx": "Eight days from Palm Sunday to Easter Sunday, with Good Friday and Holy Saturday (Sábado de Gloria) among them. In 2026 the week ran from 29 March to 5 April.",
+    "xantolo-mx": "31 October to 2 November: the children's souls arrive on 31 October, vigils and prayers follow on 1 November and offerings go to the cemeteries on 2 November. One source starts it on 30 October and one speaks of five days. The season closes on 30 November.",
+    "kurhikuaeri-kuinchekua-mx": "1 February, through the night into 2 February. The date is set by the night Orion stands highest. Sources differ on the hours.",
+    "rama-mx": "The nine evenings from 16 to 24 December, the same nights as the Posadas. One source says it can go on until 2 February.",
+    "virgen-de-la-soledad-mx": "18 December. The main act is at midnight as the 18th begins; dances, music and fireworks at the basilica start on the days before.",
+    "muerteada-mx": "The night of 1 November into 2 November: the comparsa sets out on the evening of the 1st and ends the next morning or later that day. One magazine speaks of eighteen hours without a break. The date does not move with the weekday: it was Thursday 1 November in 2018 and Wednesday 1 November in 2023."
+  },
+  "public_text": {
+    "santos-inocentes-mx/a3": "In the past the fooled lender was sent a little tin tray of miniature toys with the rhyme on a card; sources say hardly anyone does this now.",
+    "fiestas-de-san-francisco-javier-mx/a1": "Pilgrims walk for days across the desert to Magdalena de Kino to keep a promise made to the saint.",
+    "candelaria-mx/a3": "One source says that in farming communities people also take their seed to be blessed and ask for a good harvest.",
+    "guadalupe-mx/a1": "The Mexican birthday song is sung to the Virgin of Guadalupe before the sun is up on 12 December.",
+    "dia-de-reyes-mx/a4": "A ring of sweet bread is shared on 6 January with hot chocolate; each person cuts their own slice."
+  },
+  "replace": [
+    {
+      "id": "viernes-de-dolores-mx",
+      "from": "yet s221, one source",
+      "to": "yet, one source says"
+    },
+    {
+      "id": "samaritana-mx",
+      "from": "the pages read call it",
+      "to": "it is called"
+    },
+    {
+      "id": "samaritana-mx",
+      "from": "the pages read stress",
+      "to": "sources stress"
+    },
+    {
+      "id": "noche-de-muertos-mx",
+      "from": " (title of a 2026 report, s308 calls it Noche de Muertos)",
+      "to": ""
+    },
+    {
+      "id": "bano-de-san-juan-mx",
+      "from": "the pages also call it",
+      "to": "it is also called"
+    },
+    {
+      "id": "candelaria-mx",
+      "from": "one page adds",
+      "to": "one source adds"
+    },
+    {
+      "id": "candelaria-mx",
+      "from": " (one source for the godparent)",
+      "to": ""
+    },
+    {
+      "id": "san-miguel-mx",
+      "from": "one page names",
+      "to": "one source names"
+    },
+    {
+      "id": "alborada-mx",
+      "from": " (one source for that part)",
+      "to": ""
+    },
+    {
+      "id": "samaritana-mx",
+      "from": "; one source says the purple cloth is a Lenten theme (one source)",
+      "to": ""
+    },
+    {
+      "id": "ofrendas-monumentales-mx",
+      "from": "One publisher adds",
+      "to": "One source adds"
+    },
+    {
+      "id": "xantolo-mx",
+      "from": "; one source describes it",
+      "to": ""
+    },
+    {
+      "id": "navidad-mx",
+      "from": ", with a star at the top and the nativity scene at its foot",
+      "to": ", with the nativity scene at its foot"
+    },
+    {
+      "id": "jueves-de-corpus-mx",
+      "from": "jocular name",
+      "to": "a joke name, given by one source"
+    },
+    {
+      "id": "brinco-del-chinelo-mx",
+      "from": "the name used by Wikipedia and UnoTV",
+      "to": ""
+    },
+    {
+      "id": "santa-cruz-de-los-milagros-mx",
+      "from": "as the city's Wikipedia page heads it",
+      "to": ""
+    },
+    {
+      "id": "dia-de-muertos-mx",
+      "from": "a second form of the name given in the first line of",
+      "to": "a second form of the name"
+    },
+    {
+      "id": "dia-de-muertos-mx",
+      "from": " (: «el 1 de noviembre corresponde a Todos los Santos»)",
+      "to": ""
+    },
+    {
+      "id": "noche-de-muertos-mx",
+      "from": "the Purépecha name of the vigil, as spelt in",
+      "to": "the Purépecha name of the vigil"
+    },
+    {
+      "id": "carnaval-de-veracruz-mx",
+      "from": "quema del Mal Humor",
+      "to": ""
+    },
+    {
+      "id": "carnaval-de-veracruz-mx",
+      "from": "entierro de Juan Carnaval",
+      "to": ""
+    },
+    {
+      "id": "dia-del-amor-y-la-amistad-mx",
+      "from": "nationwide, the date used as the name",
+      "to": "the date used as the name"
+    },
+    {
+      "id": "desfile-de-primavera-mx",
+      "from": "nationwide, the school's name for its spring party",
+      "to": "the school's name for its spring party"
+    },
+    {
+      "id": "dia-del-nino-mx",
+      "from": "nationwide, the form used by authorities",
+      "to": "the form used by authorities"
+    },
+    {
+      "id": "dia-de-la-santa-cruz-mx",
+      "from": "nationwide, the name for the builders' half of the day",
+      "to": "the name for the builders' half of the day"
+    },
+    {
+      "id": "dia-de-las-madres-mx",
+      "from": "nationwide, the date used as the name",
+      "to": "the date used as the name"
+    },
+    {
+      "id": "dia-de-muertos-mx",
+      "from": "1 November: the day for children who have died, the \"little angels\"",
+      "to": "1 November, the day for children who have died, the \"little angels\""
+    },
+    {
+      "id": "dia-de-muertos-mx",
+      "from": "2 November: the day for adults who have died",
+      "to": "2 November, the day for adults who have died"
+    },
+    {
+      "id": "dia-de-la-revolucion-mx",
+      "from": "nationwide, the date used as the name",
+      "to": "the date used as the name"
+    },
+    {
+      "id": "dia-de-la-revolucion-mx",
+      "from": "nationwide, the parade",
+      "to": "the parade"
+    },
+    {
+      "id": "feria-de-reyes-mx",
+      "from": "Tizimín, in the east of the state of Yucatán.",
+      "to": "Tizimín, in the east of the state of Yucatán"
+    },
+    {
+      "id": "fiesta-grande-mx",
+      "from": "Chiapa de Corzo, on the Grijalva river.",
+      "to": "Chiapa de Corzo, on the Grijalva river"
+    },
+    {
+      "id": "candelaria-de-tlacotalpan-mx",
+      "from": "Tlacotalpan, on the Papaloapan river.",
+      "to": "Tlacotalpan, on the Papaloapan river"
+    },
+    {
+      "id": "candelaria-de-tlacotalpan-mx",
+      "from": "Candlemas, 2 February: the dawn song and the outing on the river",
+      "to": "Candlemas, 2 February, the dawn song and the outing on the river"
+    },
+    {
+      "id": "carnaval-de-mazatlan-mx",
+      "from": "Mazatlán: the malecón and the Olas Altas seafront.",
+      "to": "Mazatlán: the malecón (seafront promenade) and the Olas Altas seafront"
+    },
+    {
+      "id": "carnaval-de-mazatlan-mx",
+      "from": "Thursday: the King of Joy is crowned",
+      "to": "Thursday, the King of Joy is crowned"
+    },
+    {
+      "id": "carnaval-de-mazatlan-mx",
+      "from": "Friday: the Queen of the Floral Games",
+      "to": "Friday, the Queen of the Floral Games"
+    },
+    {
+      "id": "carnaval-de-mazatlan-mx",
+      "from": "Saturday: the Queen of the Carnival, and the firework show over the bay",
+      "to": "Saturday, the Queen of the Carnival, and the firework show over the bay"
+    },
+    {
+      "id": "carnaval-de-mazatlan-mx",
+      "from": "Sunday: the first parade",
+      "to": "Sunday, the first parade"
+    },
+    {
+      "id": "carnaval-de-mazatlan-mx",
+      "from": "Monday: the children's day",
+      "to": "Monday, the children's day"
+    },
+    {
+      "id": "carnaval-de-mazatlan-mx",
+      "from": "Shrove Tuesday: the second parade",
+      "to": "Shrove Tuesday, the second parade"
+    },
+    {
+      "id": "carnaval-de-veracruz-mx",
+      "from": "The city of Veracruz and Boca del Río.",
+      "to": "The city of Veracruz and Boca del Río"
+    },
+    {
+      "id": "carnaval-de-veracruz-mx",
+      "from": "Saturday: the first parade",
+      "to": "Saturday, the first parade"
+    },
+    {
+      "id": "carnaval-de-veracruz-mx",
+      "from": "Shrove Tuesday: the last parade",
+      "to": "Shrove Tuesday, the last parade"
+    },
+    {
+      "id": "carnaval-de-tlaxcala-mx",
+      "from": "The city of Tlaxcala and villages across the state.",
+      "to": "The city of Tlaxcala and villages across the state"
+    },
+    {
+      "id": "cinco-de-mayo-mx",
+      "from": "nationwide, the anniversary",
+      "to": "the anniversary"
+    },
+    {
+      "id": "convite-de-locos-mx",
+      "from": "San Miguel de Allende.",
+      "to": "San Miguel de Allende"
+    },
+    {
+      "id": "guelaguetza-mx",
+      "from": "Oaxaca city, on the Cerro del Fortín.",
+      "to": "Oaxaca city, on the Cerro del Fortín"
+    },
+    {
+      "id": "santa-maria-magdalena-mx",
+      "from": "Xico, near Xalapa.",
+      "to": "Xico, near Xalapa"
+    },
+    {
+      "id": "noche-que-nadie-duerme-mx",
+      "from": "Huamantla.",
+      "to": "Huamantla"
+    },
+    {
+      "id": "tigrada-mx",
+      "from": "Chilapa de Álvarez.",
+      "to": "Chilapa de Álvarez"
+    },
+    {
+      "id": "huey-atlixcayotl-mx",
+      "from": "Atlixco, on the hill of San Miguel.",
+      "to": "Atlixco, on the hill of San Miguel"
+    },
+    {
+      "id": "romeria-de-zapopan-mx",
+      "from": "Guadalajara and Zapopan.",
+      "to": "Guadalajara and Zapopan"
+    },
+    {
+      "id": "hanal-pixan-mx",
+      "from": "31 October: the souls of children are received",
+      "to": "31 October, the souls of children are received"
+    },
+    {
+      "id": "hanal-pixan-mx",
+      "from": "1 November: the souls of adults",
+      "to": "1 November, the souls of adults"
+    },
+    {
+      "id": "xantolo-mx",
+      "from": "31 October: the souls of children arrive",
+      "to": "31 October, the souls of children arrive"
+    },
+    {
+      "id": "xantolo-mx",
+      "from": "2 November: offerings are carried to the cemeteries",
+      "to": "2 November, offerings are carried to the cemeteries"
+    },
+    {
+      "id": "noche-de-muertos-mx",
+      "from": "the night of 1 November: the vigil at the graves",
+      "to": "the night of 1 November, the vigil at the graves"
+    },
+    {
+      "id": "ofrendas-monumentales-mx",
+      "from": "Huaquechula, near Atlixco.",
+      "to": "Huaquechula, near Atlixco"
+    },
+    {
+      "id": "ofrendas-monumentales-mx",
+      "from": "1 November: the bells at two and the visiting of the altars",
+      "to": "1 November, the bells at two and the visiting of the altars"
+    },
+    {
+      "id": "ofrendas-monumentales-mx",
+      "from": "2 November: the cemetery",
+      "to": "2 November, the cemetery"
+    },
+    {
+      "id": "alumbrada-de-mixquic-mx",
+      "from": "San Andrés Mixquic, borough of Tláhuac.",
+      "to": "San Andrés Mixquic, borough of Tláhuac"
+    },
+    {
+      "id": "alumbrada-de-mixquic-mx",
+      "from": "1 November: offerings for the souls of children",
+      "to": "1 November, offerings for the souls of children"
+    },
+    {
+      "id": "alumbrada-de-mixquic-mx",
+      "from": "2 November, evening: the lighting of the graves",
+      "to": "2 November, evening, the lighting of the graves"
+    },
+    {
+      "id": "virgen-de-la-soledad-mx",
+      "from": "Oaxaca city, at the basilica of the Soledad.",
+      "to": "Oaxaca city, at the basilica of the Soledad"
+    }
+  ],
+  "no_gloss": [
+    "carnaval-de-veracruz-mx/a3",
+    "carnaval-de-veracruz-mx/a4"
+  ],
+  "no_why": {
+    "viernes-de-dolores-mx/a3": "it only repeats the two meanings the custom already gives"
+  },
+  "allow": [
+    "dia-del-nino-mx/a1",
+    "santos-inocentes-mx/a3",
+    "equinoccio-de-primavera-mx/a1/why"
+  ],
+  "source_title": {
+    "s226": "Día de las Mulas en México 2025",
+    "s3": "Computus (table of Easter dates)"
+  },
+  "skip": {
+    "santa-cruz-de-los-milagros-mx/a4": "a rite with one source",
+    "fiesta-grande-mx/a6": "one source; left out unless confirmed"
+  }
+}

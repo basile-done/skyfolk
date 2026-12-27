@@ -1,0 +1,35 @@
+name: Holiday correction
+description: A wiki page gets a holiday wrong, or leaves out something that matters.
+labels: ["holiday correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you, people who keep the day know it best. An accepted correction changes the wiki page first, then the show if it draws or says the same thing. The page shows whether the show has caught up.
+  - type: input
+    id: page
+    attributes:
+      label: Wiki page
+      description: Filled in when you come from the page's own link.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong or missing
+      description: Copy the sentence, or say which part of the page or of the show you mean.
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What it should say
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: How do you know
+      description: A link to a page that says so helps most. "I grew up there" helps too; please say which town or region.
+    validations:
+      required: true

@@ -1,0 +1,72 @@
+{
+  "intro": "Bank holidays differ between the four nations. All four have 1 January, Good Friday, the Early May bank holiday, Christmas Day and Boxing Day. Easter Monday is a bank holiday in England, Wales and Northern Ireland but not in Scotland, which has 2 January and St Andrew's Day, while Northern Ireland has St Patrick's Day.",
+  "when": {
+    "pancake-day-gb": "Shrove Tuesday, the day before Ash Wednesday, 47 days before Easter Sunday; it falls between 3 February and 9 March. Not a day off.",
+    "mothering-sunday-gb": "The fourth Sunday in Lent, three weeks before Easter Sunday. Not the American date in May.",
+    "easter-gb": "Western Easter Sunday and Easter Monday. Good Friday is a bank holiday in all four nations; Easter Monday is one in England, Wales and Northern Ireland but not in Scotland.",
+    "bonfire-night-gb": "5 November. Not a day off. One source says organised displays are sometimes held on the nearest weekend instead when the 5th falls midweek; households and many towns keep the 5th.",
+    "stir-up-sunday-gb": "The last Sunday before Advent, which is the Sunday that falls from 20 to 26 November. About five weeks before Christmas.",
+    "christmas-gb": "25 December (Christmas Day) and 26 December (Boxing Day), both bank holidays in all four nations. When either falls on a weekend the day off moves to the next weekday.",
+    "new-year-gb": "31 December (a working day) and 1 January (a bank holiday in all four nations; the day off moves to Monday when the 1st is at a weekend). Scotland keeps Hogmanay, with 2 January also a holiday.",
+    "burns-night-gb": "25 January, the birthday of the poet Robert Burns. Not a day off. Suppers are held 'on or around' the date, and clubs may pick a nearby evening.",
+    "up-helly-aa-gb": "The last Tuesday of January in Lerwick. The festival has been postponed by one or two weeks three times (1900, 1936, 1965) and cancelled in wartime and in 2021 and 2022, never for weather by the organiser's list. About eleven other Shetland communities hold their own fire festivals between January and March on other dates.",
+    "dydd-gwyl-dewi-gb": "1 March, the anniversary of Saint David's death in 589. Not a bank holiday. The day itself never moves. One source says the parade in St Davids is held on a Saturday.",
+    "mari-lwyd-gb": "Between Christmas and Twelfth Night, 25 December to 6 January. Each party chose its own nights, sometimes several running. The one surviving old party, at Llangynwyd, goes out on New Year's Eve and again on or near 13 January (one source; another says New Year's Day). Revived Maris also appear at festivals through December and January.",
+    "may-day-gb": "1 May. The day off is the Early May bank holiday, the first Monday in May, across the United Kingdom since 1978. Oxford's May Morning is on 1 May itself; some revived festivals (Hastings Jack-in-the-Green) are held on the bank holiday weekend.",
+    "obby-oss-gb": "1 May, in Padstow, Cornwall. One source says that when 1 May is a Sunday the day is held on Monday 2 May; that next happens in 2033.",
+    "flora-day-gb": "8 May; when the 8th is a Sunday or a Monday, the Saturday before (6 May 2028). In Helston, Cornwall.",
+    "cheese-rolling-gb": "The Spring bank holiday, the last Monday in May, at Cooper's Hill, Brockworth, Gloucestershire, from 12 noon. It was held on Whit Monday until 1967.",
+    "horn-dance-gb": "Wakes Monday: the Monday after the first Sunday after 4 September, which falls from 6 to 12 September. In Abbots Bromley, Staffordshire.",
+    "wassail-gb": "17 January, Old Twelfth Night, the date of the old-established wassail at Carhampton in Somerset (and Whimple in Devon). Other orchards wassail on Twelfth Night (5 or 6 January) or on a mid-January date of their own. One source says the Carhampton event usually moves to Saturday 16 January when the 17th is a Sunday, as may happen in 2027.",
+    "haxey-hood-gb": "6 January, Twelfth Day; when the 6th is a Sunday, Saturday 5 January. In Haxey, North Lincolnshire. One source says this last happened in 2019 and next happens in 2030.",
+    "st-georges-day-gb": "23 April. Not a public holiday. The popular day stays on the 23rd. The Church of England moves its own observance to the Monday after the Second Sunday of Easter when the 23rd falls between Palm Sunday and that Sunday: by calculation, that is 24 April in 2028 and 29 April in 2030. One source says scout parades are on the nearest Sunday.",
+    "st-patricks-day-gb": "17 March, a bank holiday in Northern Ireland. In 2029, when the 17th is a Saturday, the day off is Monday 19 March. The saint's day itself stays on the 17th.",
+    "ould-lammas-fair-gb": "The last Tuesday of August and the Monday before it, at Ballycastle, County Antrim. A 1606 charter set the fair for the last Tuesday in August.",
+    "notting-hill-carnival-gb": "The Sunday and Monday of the August bank holiday weekend in Notting Hill, west London: the last Monday in August and the day before.",
+    "braemar-gathering-gb": "The first Saturday of September, at Braemar in Aberdeenshire."
+  },
+  "replace": [
+    {
+      "id": "ould-lammas-fair-gb",
+      "from": "the first fair day (gloss; not a name found on a page read)",
+      "to": "the first fair day"
+    },
+    {
+      "id": "bonfire-night-gb",
+      "from": "nationwide",
+      "to": "Great Britain"
+    },
+    {
+      "id": "notting-hill-carnival-gb",
+      "from": " (London)",
+      "to": ""
+    },
+    {
+      "id": "hogmanay-gb",
+      "from": "Wikipedia heads its section 'Ne'erday'",
+      "to": "one source calls it 'Ne'erday'"
+    },
+    {
+      "id": "mari-lwyd-gb",
+      "from": "the museum's translation;",
+      "to": "one translation;"
+    },
+    {
+      "id": "obby-oss-gb",
+      "from": "a wide round frame covered in black",
+      "to": "a wide black frame"
+    }
+  ],
+  "public_text": {
+    "christmas-gb/a3": "The Christmas pudding is topped with a sprig of holly, doused in warm brandy, lit and carried to the table in flames.",
+    "st-andrews-day-gb/a1": "A ceilidh is an evening of traditional Scottish dancing at which the band talks everyone through the steps.",
+    "mari-lwyd-gb/a1": "The Mari Lwyd is a horse's skull decorated with ribbons, carried on a pole by a man hidden under a white sheet."
+  },
+  "no_why": {
+    "pancake-day-gb/a1": "it repeats the custom's text",
+    "pancake-day-gb/a3": "it repeats the custom's text",
+    "halloween-gb/a2": "it repeats the custom's text",
+    "hogmanay-gb/a4": "it repeats the custom's text",
+    "stir-up-sunday-gb/a2": "it repeats the custom's text"
+  }
+}

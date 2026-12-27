@@ -1,0 +1,166 @@
+{
+  "intro": "The legal holidays are 1 January, Easter Monday, 1 May, 8 May, Ascension, Whit Monday, 14 July, 15 August, 1 November, 11 November and 25 December. Only 1 May is a compulsory day off. Alsace-Moselle (Bas-Rhin, Haut-Rhin, Moselle) adds 26 December and, in communes with a Protestant church or a shared church, Good Friday. The overseas departments, Saint-Barthélemy and Saint-Martin add a day for the abolition of slavery, and French Polynesia sets its own list.",
+  "public_text": {
+    "omelette-de-bessieres/a2": "One source, a reporter, counted about a hundred volunteers in yellow and white cracking the eggs, and a pile of shells a metre high.",
+    "touloulou/a1": "The Touloulou, queen of the carnival of French Guiana, is masked from head to toe. She chooses her partner at the Saturday ball, and he may not refuse.",
+    "olentzero/a1": "Olentzero, the charcoal burner, comes down from the mountain on Christmas Eve with good news."
+  },
+  "replace": [
+    {
+      "id": "braderie-de-lille",
+      "from": " Checked: 5 and 6 September 2026, 4 and 5 September 2027, 2 and 3 September 2028.",
+      "to": ""
+    },
+    {
+      "id": "braderie-de-lille",
+      "from": "Open edge: three sources",
+      "to": "Three sources"
+    },
+    {
+      "id": "braderie-de-lille",
+      "from": "The streets of central Lille. (Lille (Nord))",
+      "to": "The streets of central Lille (Nord)"
+    },
+    {
+      "id": "fete-des-meres",
+      "from": " Checked: 30 May 2027 and 28 May 2028. In 2029, 2030 and 2031 the last Sunday of May is not Pentecost, so the plain rule holds; the exception needs core support for later years.",
+      "to": ""
+    },
+    {
+      "id": "fete-des-meres",
+      "from": "across France. (nationwide)",
+      "to": "across France"
+    },
+    {
+      "id": "toussaint",
+      "from": ": Monday 1 November 2027 in the official list",
+      "to": ""
+    },
+    {
+      "id": "toussaint",
+      "from": "stalls and markets. (nationwide)",
+      "to": "stalls and markets"
+    },
+    {
+      "id": "toussaint",
+      "from": "le jour des Morts; la fête des morts",
+      "to": "la fête des morts"
+    },
+    {
+      "id": "gayant",
+      "from": ", which confirms \"after\", not \"on or after\"",
+      "to": ""
+    },
+    {
+      "id": "saint-jean",
+      "from": "The ashes guard against",
+      "to": "The ashes are said to guard against"
+    },
+    {
+      "id": "flamme-du-canigou",
+      "from": "so its date floats",
+      "to": "so its date varies"
+    },
+    {
+      "id": "sainte-catherine",
+      "from": "; that is a fair, not the custom",
+      "to": ""
+    },
+    {
+      "id": "fete-des-lumieres",
+      "from": "The city of Lyon. (Rhône (Lyon))",
+      "to": "The city of Lyon (Rhône)"
+    },
+    {
+      "id": "schieweschlawe",
+      "from": "Alsatian: \"disc striking\"",
+      "to": "Alsatian for \"disc striking\""
+    },
+    {
+      "id": "rommelbootzennaat",
+      "from": " a reader's comment on",
+      "to": ", according to one reader's comment"
+    },
+    {
+      "id": "saint-nicolas",
+      "from": ", or for grown-up tastes a little mirabelle brandy",
+      "to": ""
+    },
+    {
+      "id": "touloulou",
+      "from": "the inventory sheet says",
+      "to": "one source says"
+    },
+    {
+      "id": "vingt-deux-me",
+      "from": " (see fet-kaf)",
+      "to": ""
+    },
+    {
+      "id": "fet-kaf",
+      "from": "(one publisher)",
+      "to": "(one source)"
+    },
+    {
+      "id": "matarii-i-nia",
+      "from": ", in place of 29 June",
+      "to": ""
+    },
+    {
+      "id": "matarii-i-nia",
+      "from": "; the calendar fixes it, so no star calculation is needed",
+      "to": ""
+    },
+    {
+      "id": "mi-careme",
+      "from": "dressed in red and black: black in mourning for Vaval, the carnival king, and red for the carnival that will come next year.",
+      "to": "dressed in red and black. By one artist's account, the black is mourning for Vaval, the carnival king, and the red is for the carnival that will come next year."
+    },
+    {
+      "id": "noel-provencal",
+      "from": "les treize desserts (calenos)",
+      "to": "les treize desserts, or calenos"
+    },
+    {
+      "id": "olentzero",
+      "from": " (as written in the cultural institute's text)",
+      "to": ""
+    },
+    {
+      "id": "saint-jean",
+      "from": " (not checked on a page read)",
+      "to": ""
+    },
+    {
+      "id": "saint-nicolas",
+      "from": ", which the card does not need",
+      "to": ""
+    },
+    {
+      "id": "saint-martin",
+      "from": "The fixed date is a stand-in: each town",
+      "to": "Each town"
+    },
+    {
+      "id": "saint-martin",
+      "from": "away from the card's",
+      "to": "away from the date given here"
+    }
+  ],
+  "no_why": {
+    "flamme-du-canigou/a2": "it is about the politics of the first summit fire",
+    "gayant/a3": "the custom already says the kiss is said to protect a child's eyes; the reason dwells on the squint"
+  },
+  "no_gloss": [
+    "vaval/a2"
+  ],
+  "allow": [
+    "fete-des-meres/a1"
+  ],
+  "source_title": {
+    "s89": "HOTTE, subst. fém. (Trésor de la Langue Française informatisé)",
+    "s93": "Père Noël",
+    "s97": "Quelles sont les décorations du sapin de Noël ? (Pierre Guernier, 2016, updated 25 Nov 2020)",
+    "s99": "Pourquoi une étoile au sommet du sapin en France (16 June 2026)"
+  }
+}

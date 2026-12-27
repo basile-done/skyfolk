@@ -1,0 +1,159 @@
+{
+  "page": {
+    "dia-de-reyes-us": "Dia-de-Reyes-Kings-Ring"
+  },
+  "when": {
+    "arbor-day": "National Arbor Day is the last Friday in April. A number of states keep their own Arbor Day at another time to suit their planting season, from January and February in the south to May in the far north. Nebraska, where it began, kept 10 April at first and then 22 April, the founder's birthday, from 1885.",
+    "juneteenth": "19 June, a federal holiday; when it falls on a weekend the day off moves to the Friday or Monday. Local festivals are often held on the nearest weekend.",
+    "christmas-us": "25 December. The federal day off moves to Friday when the 25th is a Saturday and to Monday when it is a Sunday.",
+    "patriots-day": "The third Monday in April in Massachusetts and Maine, a legal holiday there since 1969; before that it was 19 April, the anniversary itself. Some commemorations still keep 19 April (the park's dawn salute and its evening vigil), and four other states name 19 April.",
+    "farolitos": "Christmas Eve, 24 December, from dusk.",
+    "diwali-us": "The new-moon night between the Hindu months of Ashvin and Kartik, in October or November. The festival runs five days around it; the dates below are the main day. They follow an Indian almanac for New Delhi: in North America the day can fall one day earlier in some years.",
+    "passover-us": "From sunset on the eve of 15 Nisan in the Hebrew calendar. The festival runs eight days. The dates below are the days of the first two evenings, when the seders are held; the second seder is kept outside Israel.",
+    "slaviq-us": "7 January, Christmas on the Julian calendar, and the days after. Starring lasts several days.",
+    "bonfires-on-the-levee-us": "24 December, lit at 7 p.m. In 2023 officials moved the lighting to 23 December for a forecast of heavy rain; a drought burn ban can cancel it.",
+    "nowruz-us": "The day of the March equinox, which in United States time zones falls on 19 or 20 March. The holiday period is counted as thirteen days.",
+    "eid-al-fitr-us": "1 Shawwal by the Fiqh Council of North America's calculated calendar. Communities that wait for a local sighting may keep another day ('the actual date may vary among countries and Muslim communities').",
+    "st-urhos-day": "16 March, the day before St. Patrick's Day. The day itself is when people wear the colours and greet each other; the town festivals are held on the weekend nearest it. The first verses, of 1956, named 24 May."
+  },
+  "replace": [
+    {
+      "id": "dia-de-los-muertos",
+      "from": "the day for children who have died (said of Mexico)",
+      "to": "in Mexico, the day for children who have died"
+    },
+    {
+      "id": "dia-de-los-muertos",
+      "from": "the day for adults who have died (said of Mexico)",
+      "to": "in Mexico, the day for adults who have died"
+    },
+    {
+      "id": "dia-de-los-muertos",
+      "from": ", two main days.",
+      "to": "."
+    },
+    {
+      "id": "kwanzaa",
+      "from": ", seven main days.",
+      "to": "."
+    },
+    {
+      "id": "maine-maple-sunday-us",
+      "from": " Offset 0 is the Saturday.",
+      "to": ""
+    },
+    {
+      "id": "memorial-day",
+      "from": " (5 U.S.C. 6103)",
+      "to": ""
+    },
+    {
+      "id": "memorial-day",
+      "from": "It began after the Civil War as Decoration Day",
+      "to": "It began as Decoration Day"
+    },
+    {
+      "id": "memorial-day",
+      "from": " taken from a poem of the First World War",
+      "to": " taken from a poem"
+    },
+    {
+      "id": "memorial-day",
+      "from": " among soldiers' graves in Flanders",
+      "to": " among soldiers' graves"
+    },
+    {
+      "id": "patriots-day",
+      "from": " (the park's dawn salute and its evening vigil)",
+      "to": ""
+    },
+    {
+      "id": "patriots-day",
+      "from": "One programme describes an evening walk by candle lantern to the North Bridge at Concord, where the names of those who died on 19 April 1775 are read.",
+      "to": "There is an evening walk by candle lantern to the North Bridge at Concord."
+    },
+    {
+      "id": "patriots-day",
+      "from": "One programme describes Bedford's pole capping: a tall wooden pole",
+      "to": "At Bedford's pole capping, a tall wooden pole"
+    },
+    {
+      "id": "patriots-day",
+      "from": "The bloodiest fighting",
+      "to": "The heaviest fighting"
+    },
+    {
+      "id": "purim-us",
+      "from": "2027 and 2030 in the sample years",
+      "to": "2027 and 2030"
+    },
+    {
+      "id": "purim-us",
+      "from": "noisemaker also spelled",
+      "to": "noisemaker; also spelled"
+    },
+    {
+      "id": "purim-us",
+      "from": "sending of portions Yiddish",
+      "to": "sending of portions; Yiddish"
+    },
+    {
+      "id": "rosh-hashanah-us",
+      "from": "2027 and 2030 in the sample years",
+      "to": "2027 and 2030"
+    },
+    {
+      "id": "passover-us",
+      "from": "on the eve of the eve",
+      "to": "on the night before the seder"
+    },
+    {
+      "id": "sukkot-us",
+      "from": "; outside Israel the first two days are",
+      "to": ""
+    },
+    {
+      "id": "three-kings-day",
+      "from": " (one museum source)",
+      "to": ""
+    },
+    {
+      "id": "st-josephs-day-us",
+      "from": " This is the tupa-tupa.",
+      "to": ""
+    },
+    {
+      "id": "labor-day-carnival-us",
+      "from": " (New York, Caribbean American communities)",
+      "to": ", New York (Caribbean American communities)"
+    },
+    {
+      "id": "slaviq-us",
+      "from": "Slaviq is Orthodox Christmas in Alaska, on 7 January.",
+      "to": "Slaviq is Orthodox Christmas as Alaska Native villages keep it, on 7 January."
+    }
+  ],
+  "no_why": {
+    "slaviq-us/a1": "it repeats the custom's text",
+    "southern-new-years-day-us/a1": "it repeats the custom's text",
+    "southern-new-years-day-us/a2": "it repeats the custom's text",
+    "maine-maple-sunday-us/a1": "it repeats the custom's text"
+  },
+  "no_gloss": [
+    "mardi-gras/a1",
+    "mardi-gras/a3",
+    "april-fools-day-us/a1"
+  ],
+  "allow": [
+    "mothers-day/summary"
+  ],
+  "public_text": {
+    "april-fools-day-us/a1": "The oldest trick of 1 April is the fool's errand: someone, often the newest at work, is sent to fetch a thing that does not exist.",
+    "guadalupe-us/a1": "Las Mañanitas, the serenade, is sung to Our Lady of Guadalupe at midnight or before dawn on her day, often with mariachis.",
+    "purim-us/a1": "When the Book of Esther is read on Purim, everyone sounds these rattles to drown out the villain's name.",
+    "purim-us/a2": "The three-cornered pastries of Purim are filled with poppy seeds, fruit or chocolate.",
+    "sukkot-us/a1": "Families build a booth for the week of Sukkot; its roof of branches must give shade and still let the stars show.",
+    "st-josephs-day-us/a1": "A St. Joseph altar has three tiers of breads, sweets and fruit with the saint at the top. It is built to ask a favour or to give thanks, and opened to everyone on his day.",
+    "st-urhos-day/a2": "St. Urho is the hero of a tall tale made up by Finnish Americans in Minnesota in the 1950s: with a great shout he drove the grasshoppers out of Finland and saved the grapes."
+  }
+}
