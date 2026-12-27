@@ -1,12 +1,14 @@
-21 Dec: one caroller with the star | craciun-ro:lead:0,snowy,afternoon,freezing,-8
-22 Dec: two carollers, lights on the tree | craciun-ro:lead:1,cloudy,afternoon
-23 Dec: three carollers, at night | craciun-ro:lead:2,clear-night,night
-24 Dec by day: carollers, star on the tree | craciun-ro:day:0,cloudy,afternoon
-24 Dec at dusk: Santa takes over | craciun-ro:day:0,snowy,dusk,freezing,-8
-Carollers in rain: star under plastic | craciun-ro:lead:2,rainy,afternoon
-25 Dec, snowy night: Santa, sleigh, gifts | craciun-ro:day:1,snowy,night,freezing,-8
-25 Dec, freezing and clear: Santa slips | craciun-ro:day:1,sunny,morning,freezing,-8
-25 Dec, heat: sunglasses | craciun-ro:day:1,sunny,afternoon,hot,33
-26 Dec: Capra and the drummer | craciun-ro:after:0,cloudy,afternoon
-27 Dec: Capra and Ursul | craciun-ro:after:1,snowy,afternoon,freezing,-8
-28 Dec: Ursul | craciun-ro:after:2,cloudy,dusk
+21 Dec: two children carry the fir home | craciun-ro:lead:0,snowy,afternoon,freezing,-8
+22 Dec: covrigi set out to cool, the fir tied up on a card | craciun-ro:lead:1,cloudy,afternoon
+23 Dec, night: cozonac and the box of baubles | craciun-ro:lead:2,clear-night,night
+24 Dec, morning: carollers, lights on the tree | craciun-ro:day:0,cloudy,morning
+24 Dec at dusk: carollers, the star on the tree | craciun-ro:day:0,snowy,dusk,freezing,-8
+24 Dec, rain: carollers under umbrellas, baubles on the tree | craciun-ro:day:0,rainy,afternoon
+24 Dec, snowy night: Moș Crăciun, sleigh, presents left | craciun-ro:day:0,snowy,night,freezing,-8
+25 Dec, small hours, freezing: Moș Crăciun slips | craciun-ro:day:1,clear-night,night,freezing,-8,rising:1
+25 Dec, morning: the presents opened | craciun-ro:day:1,sunny,morning
+25 Dec, afternoon: the Steaua and a singer | craciun-ro:day:1,sunny,afternoon
+26 Dec, rain: the Steaua under plastic, a singer, a drummer | craciun-ro:day:2,rainy,afternoon
+26 Dec, fog: the star glows | craciun-ro:day:2,fog,morning
+27 Dec: four with the Steaua, they sing to little Ștefan | craciun-ro:day:3,snowy,afternoon,freezing,-8
+27 Dec, night: the star glows, the last evening | craciun-ro:day:3,clear-night,night

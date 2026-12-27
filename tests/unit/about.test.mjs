@@ -162,8 +162,8 @@ const RENAME = Object.freeze({
 const ADAPT = Object.freeze({
   // hand map: one scene for the window, the cat with the fireflies, while the show fits (plan's beat); none otherwise
   "fireflies": (ctx) => (I("fireflies").plan(ctx).beat ? "cat" : null),
-  // hand map: the eve's show, Santa, then the dancers of the day (and the far sleigh going home on the 26th)
-  "craciun-ro": (ctx) => { const p = I("craciun-ro").plan(ctx); return p.show === "dancers" ? [...p.team.filter((w) => w === "capra" || w === "ursul"), ...(p.far ? ["home"] : [])] : p.show; },
+  // hand map: the plan names its scene "show"
+  "craciun-ro": (ctx) => I("craciun-ro").plan(ctx).show,
   // hand map: the plan's parts (making, the bed, the nod, the raft) by day
   "caloianul-ro": (ctx) => { const p = I("caloianul-ro").plan(ctx); return p.making ? "make" : p.raft ? (ctx.part === "after" ? "pie" : "float") : p.nod ? "wait" : p.bed ? "lay" : undefined; },
   // hand map: the scene, and on the day the phase's beat (extra) in its place

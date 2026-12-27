@@ -7,8 +7,9 @@ import { harness } from "./lib/browser.mjs";
 import { only, rhythm } from "./lib/helpers.mjs";
 
 const h = harness();
-// A day outside Crăciun's lead-up, so the show plays its day part with Santa
-// whatever the date the tests run on (#143).
+// A day outside Crăciun, so nothing but the forced part plays, whatever the
+// date the tests run on (#143). In the show Moș Crăciun comes only at night;
+// here his own scene is played by day too, for every look he can have.
 const NOV = "2026-11-28T10:00:00";
 const CASES = [
   ["rainy afternoon", { condition: "rainy", phase: "afternoon", band: "cool" }, { acc: "umbrella", glow: false, hurry: false, slip: 0 }],
@@ -34,7 +35,9 @@ describe("weather looks", { concurrency: 4 }, () => {
   for (const [name, pv, want] of CASES) h.test(`look: ${name}`, async (p) => {
     const r = await p.evaluate(async (pv) => {
       wb.setPreview(pv);
-      wb.playSeasonal("craciun-ro:day:1");
+      const s0 = sfTest.season("craciun-ro");
+      s0.play = (run, ctx) => s0.internals.santaShow(run, ctx, { show: "santa" }, {});
+      wb.playSeasonal("craciun-ro:day:0");
       await T.until(() => T.santa(), 10000, 10);
       const s = T.santa(), looks = [...s.querySelectorAll("img")].map((i) => i.dataset.look).filter(Boolean), glow = !!s.querySelector(".glow");
       const st = s.querySelector("img.st"), pos = [];
@@ -73,7 +76,7 @@ describe("weather looks", { concurrency: 4 }, () => {
   for (const [band, want] of [["hot", true], ["cool", false]]) h.test(`look: the carollers ${want ? "sweat" : "do not sweat"} (${band})`, async (p) => {
     const r = await p.evaluate(async (band) => {
       wb.setPreview({ condition: "sunny", phase: "afternoon", band });
-      wb.playSeasonal("craciun-ro:lead");
+      wb.playSeasonal("craciun-ro:day:0");
       const shown = () => [...T.stage().querySelectorAll('[data-sf-actor="caroller"],[data-sf-actor="steaua"]')].some((a) => +getComputedStyle(a).opacity > 0.5);
       if (!(await T.until(shown, 20000, 50))) return { shown: false };
       const drop = () => [...T.stage().querySelectorAll(":scope > .pt")].some((e) => getComputedStyle(e).backgroundColor === "rgb(154, 208, 255)");

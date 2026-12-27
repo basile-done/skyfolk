@@ -20,10 +20,10 @@ describe("the effective date (_date)", () => {
     test(`YYYY-MM-DD is a local calendar date at noon (TZ=${tz})`, () => {
       process.env.TZ = tz;
       try {
-        for (const [s, d] of [["2026-12-20", 20], ["2026-12-21", 21], ["2026-12-28", 28], ["2026-12-29", 29]]) {
+        for (const [s, d] of [["2026-12-20", 20], ["2026-12-21", 21], ["2026-12-27", 27], ["2026-12-28", 28]]) {
           const v = date(s);
           assert.deepEqual([v.getFullYear(), v.getMonth(), v.getDate(), v.getHours()], [2026, 11, d, 12], s);
-          assert.equal(xmas(v), d >= 21 && d <= 28, s);
+          assert.equal(xmas(v), d >= 21 && d <= 27, s);
         }
         const ny = date("2027-01-01");
         assert.deepEqual([ny.getFullYear(), ny.getMonth(), ny.getDate()], [2027, 0, 1]);

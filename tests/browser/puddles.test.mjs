@@ -294,12 +294,12 @@ describe("puddles: with snow caps, other decorations and characters", () => {
   // particles in the puddles' body colour.
   const santaPass = (p, temperature, ms) => p.evaluate(async ([temperature, ms]) => {
     sfTest.SHOW.FIRST = 1e9; sfTest.SHOW.stop();
-    wb.setPreview({ condition: "cloudy", temperature, puddles: 4 });
+    wb.setPreview({ condition: "cloudy", temperature, puddles: 4, phase: "night", rising: false });
     await T.until(() => T.puddles().length && T.decorSettled(), 30000);
     const cols = Object.values(sfTest.PUD_PAL).map((x) => x.p).map((h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`);
     const splash = () => [...document.querySelectorAll("#skyfolk-show .pt")].filter((e) => cols.includes(getComputedStyle(e).backgroundColor));
     const z = { decor: +getComputedStyle(document.getElementById("skyfolk-decor")).zIndex };
-    wb.playSeasonal("craciun-ro:day:1");
+    wb.playSeasonal("craciun-ro:day:0");
     let first = [], santa = 0;
     const t0 = performance.now();
     while (performance.now() - t0 < ms && !first.length) { first = splash(); if (T.santa()) santa++; await T.sleep(30); }

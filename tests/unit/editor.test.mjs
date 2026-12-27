@@ -803,7 +803,7 @@ describe("the rows", () => {
     assert.equal(row("rusalii-ro", 2026, 12, 1).state, "inherited");
     assert.equal(row("rusalii-ro", 2026, 12, 1, { shows: { holidays: { "rusalii-ro": false } }, versions: { "shows.holidays": 9 } }).state, "inherited", "a setting an update reset reads as its default");
     for (const s of SEASONS) assert.equal((P.holidayRows({}, DAY.num(2026, 12, 1), "en").find((r) => r.id === s.id) || P.everydayRows({}).find((r) => r.id === s.id)).fresh, T.newIn(s), s.id);
-    assert.deepEqual(row("craciun-ro", 2026, 12, 1).parts, ["lead", "day", "after"]);
+    assert.deepEqual(row("craciun-ro", 2026, 12, 1).parts, ["lead", "day"]);
     const dusk = T.makeSeason({ id: "zz-dusk", date: T.DATE.fixed(9, 9), parts: { day: { phases: ["dusk", "night"] } } });
     assert.equal(P.partOff(dusk, "day", "morning"), "the day: from dusk", "a part that cannot play now says why");
     assert.equal(P.partOff(dusk, "day", "night"), null);
