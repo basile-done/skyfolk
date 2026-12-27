@@ -7,7 +7,7 @@ export default function (K) {
 "use strict";
 const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, castPass, defineSeason, dots, evening, firstBox, follow, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, line, mirror, onLeg, out, propDrop, propSet, puff, px, route, routeVia, shown, smallHours, snowTop, stamp, stretchLeg, sweat, tint, treeOn, upperCards } = K;
 { // the show's own code
-// kerst-nl: Kerst, the Dutch Christmas, 25–26 Dec (lead-up 24 Dec: a parent carries the Christmas box from work over the cards, sets it down and opens it, tins and jars beside it, and the tree with its spike glows from dusk; 25 Dec the table laid by day and the long dinner by candlelight from dusk; 26 Dec a visit through a front door by day and the second dinner in the evening; 27 Dec the tree still up; 28 Dec the bare tree carried out, needles falling behind)
+// kerst-nl: Kerst, the Dutch Christmas, 24–26 Dec (24 Dec: a parent carries the Christmas box from work over the cards, sets it down and opens it, tins and jars beside it, and the tree with its spike glows from dusk; 25 Dec the table laid by day and the long dinner by candlelight from dusk; 26 Dec a visit through a front door by day and the second dinner in the evening; 27 Dec the tree still up; 28 Dec the bare tree carried out, needles falling behind)
 //
 // Every card is a house. Only what the sources record (their ids in the
 // show's research notes): two Christmas days, the 24th a working day (s1,
@@ -20,7 +20,7 @@ const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, castPass, defineSeas
 // named on the table. The candles are steady, their glow still.
 //
 // The story, by part and phase (plan() decides; the unit tests pin it down):
-//   lead, 24 Dec: by day the box (carried, set down, opened); at dusk and in
+//   day, 24 Dec: by day the box (carried, set down, opened); at dusk and in
 //     the evening the tree (the pair stops by it, the box opened on its
 //     card); in the small hours the tree.
 //   day, 25 Dec: in the small hours (still the Eve's night) the tree; by day
@@ -112,8 +112,8 @@ const KN_TREE = { topper: [".r.", ".r.", "yry"], lightColours: ["y", "#fff1c0", 
 // box, table, door: the frame the thing of the day shows as the sequence starts (-1: not there yet).
 function plan(ctx) {
   const eve = evening(ctx), small = smallHours(ctx), day = !eve && !small;
-  if (ctx.part === "lead") return day ? { scene: "box", box: -1 } : small ? { scene: "tree" } : { scene: "tree", box: 1 };
-  if (ctx.part === "day" && !ctx.dayIndex) return small ? { scene: "tree" } : day ? { scene: "laying", table: 0 } : { scene: "dinner", table: 2 };
+  if (ctx.part === "day" && !ctx.dayIndex) return day ? { scene: "box", box: -1 } : small ? { scene: "tree" } : { scene: "tree", box: 1 };
+  if (ctx.part === "day" && ctx.dayIndex === 1) return small ? { scene: "tree" } : day ? { scene: "laying", table: 0 } : { scene: "dinner", table: 2 };
   if (ctx.part === "day") return day ? { scene: "visit", door: 0 } : { scene: "dinner", table: 2 };
   return ctx.dayIndex ? { scene: "out", bare: true } : { scene: "tree" };
 }
@@ -322,11 +322,12 @@ defineSeason({
   id: "kerst-nl",
   name: "Kerst",
   since: "0.2.8",
+  version: 2,
   aka: ["Kerstmis"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["netherlands"],
-  date: DATE.fixed(12, 25, 12, 26),
+  date: DATE.fixed(12, 24, 12, 26), // the 24th is a main day: it takes turns with other calendars' Christmas Eve
   region: "nationwide",
-  parts: { lead: { days: 1 }, after: { days: 2 } },
+  parts: { lead: { days: 0 }, after: { days: 2 } },
   snowCaps: true,
   play: kerst,
   art: ART,

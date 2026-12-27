@@ -1,4 +1,4 @@
-// christmas-gb: Christmas in the United Kingdom, 25–26 Dec (lead-up 24 Dec: the tree indoors, mince pies by day, a child hangs a long stocking by the fireplace at dusk and in the evening Father Christmas, in a long green fur-trimmed robe and a ring of holly, fills it; 25 Dec: the full stocking, two people pull crackers across the dinner table and paper crowns, a small gift and a slip fall out, the pudding carried in with a low blue flame, mince pies; 26 Dec: a slow day of crowns askew, leftovers and a walk)
+// christmas-gb: Christmas in the United Kingdom, 24–26 Dec (24 Dec: the tree indoors, mince pies by day, a child hangs a long stocking by the fireplace at dusk and in the evening Father Christmas, in a long green fur-trimmed robe and a ring of holly, fills it; 25 Dec: the full stocking, two people pull crackers across the dinner table and paper crowns, a small gift and a slip fall out, the pudding carried in with a low blue flame, mince pies; 26 Dec: a slow day of crowns askew, leftovers and a walk)
 //
 // Every card is a room of the house. What the research records (its ids in
 // the show's research notes): the cracker pulled by two across the dinner
@@ -14,7 +14,7 @@
 // pudding's flame is a still blue glow under it.
 //
 // The story, by part and phase (plan() decides; the unit tests pin it down):
-//   lead, 24 Dec: small hours and morning the tree; afternoon mince pies
+//   day, 24 Dec: small hours and morning the tree; afternoon mince pies
 //     carried to the table; dusk the stocking hung; evening Father Christmas.
 //   day, 25 Dec: small hours (still the Eve's night) Father Christmas; dawn
 //     and morning the full stocking; afternoon the crackers; dusk the
@@ -201,14 +201,14 @@ const XG_TREE = { topper: "none", lightColours: ["y", "#fff1c0", "r"], baubles: 
 function plan(ctx) {
   const eve = evening(ctx), small = smallHours(ctx), dusk = ctx.phase === "dusk", noonish = ctx.phase === "afternoon";
   const P = (scene, o = {}) => ({ scene, table: null, hearth: null, crown: "", ...o });
-  const second = (ctx.part === "day" && ctx.dayIndex > 0) || ctx.part === "after";
+  const theEve = ctx.part === "day" && !ctx.dayIndex; // 24 Dec, the first main day
+  const second = (ctx.part === "day" && ctx.dayIndex > 1) || ctx.part === "after";
   if (second) {
     const crown = "Askew";
     if (small) return P("tree", { crown });
     return noonish ? P("walk", { crown }) : P("leftovers", { table: 0, crown });
   }
-  if (ctx.part === "lead") {
-    const theEve = !(ctx.daysToDay >= 2);
+  if (ctx.part === "lead" || theEve) {
     if (!theEve || small) return P("tree", theEve ? { hearth: 0 } : {});
     if (dusk) return P("hang", { hearth: 0 });
     if (eve) return P("visit", { hearth: 1 });
@@ -552,10 +552,11 @@ defineSeason({
   id: "christmas-gb",
   name: "Christmas (United Kingdom)",
   since: "0.3.4",
+  version: 2,
   cultures: ["uk"],
-  date: DATE.fixed(12, 25, 12, 26),
+  date: DATE.fixed(12, 24, 12, 26), // the Eve is a main day: it takes turns with other calendars' Christmas Eve
   region: "nationwide",
-  parts: { lead: { days: 1 }, after: { days: 0 } },
+  parts: { lead: { days: 0 }, after: { days: 0 } },
   snowCaps: true,
   play: christmasGb,
   art: ART,

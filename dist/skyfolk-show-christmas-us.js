@@ -7,7 +7,7 @@ export default function (K) {
 "use strict";
 const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, defineSeason, dots, edgeStrip, evening, firstBox, follow, followTrail, fr, frameHtml, giftArt, giftsUnder, lampsLit, lazyArt, out, px, rise, sleighPass, smallHours, snowTop, stamp, sweat, tint, trailPose, treeOn, upperCards } = K;
 { // the show's own code
-// christmas-us: Christmas in the United States, 25 Dec (lead-up 23 Dec: cakes cool and the lights along the houses come on at dusk while a family walks round to see them; 24 Dec: a child hangs the stockings at each fireplace and cookies and milk wait by the tree, then from dusk Santa walks the roofs, fills the stockings, eats a cookie and flies off in his sleigh dropping gifts; the day: full stockings, a tricycle and a toy wagon by the tree, a child riding or pulling one over the cards; the lights again in the evening)
+// christmas-us: Christmas in the United States, 24 and 25 Dec (lead-up 23 Dec: cakes cool and the lights along the houses come on at dusk while a family walks round to see them; 24 Dec: a child hangs the stockings at each fireplace and cookies and milk wait by the tree, then from dusk Santa walks the roofs, fills the stockings, eats a cookie and flies off in his sleigh dropping gifts; 25 Dec: full stockings, a tricycle and a toy wagon by the tree, a child riding or pulling one over the cards; the lights again in the evening)
 //
 // Every card is a house. Only what the sources record (their ids in the
 // show's research notes): the baking (s35), the strings of coloured
@@ -26,7 +26,7 @@ const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, brin
 //     on a card; the parent carries a cake tin, the child follows with the
 //     mixing bowl); at dusk and in the evening the lights (the parent and
 //     the child stroll over the cards to look at them).
-//   lead, 24 Dec: by day the stockings (the plate of cookies and milk by
+//   day, 24 Dec: by day the stockings (the plate of cookies and milk by
 //     the tree; the child hangs two stockings at each fireplace it passes: the
 //     sleigh family's bringerPass, fireplaces bare → hung); from dusk Santa
 //     (the stockings hung; Santa fills them, hung → full; the plate is eaten
@@ -190,10 +190,11 @@ const presents = (taken) => ["trike", "wagon", "gift", "gift", "plate"].filter((
 function plan(ctx, n = 0) {
   const eve = evening(ctx), small = smallHours(ctx);
   // stockings: what every fireplace shows as the sequence starts (null: none yet)
-  if (ctx.part === "lead" && (ctx.daysToDay || 2) >= 2) return { scene: eve ? "lights" : "baking", stockings: null, under: [] };
-  if (ctx.part === "lead" && small) return { scene: "baking", stockings: null, under: [] };
-  if (ctx.part === "lead" && !eve) return { scene: "stockings", stockings: BARE, under: ["plate"], plate: 0 };
-  if ((eve && ctx.part === "lead") || small) return { scene: "santa", stockings: HUNG, under: ["plate"], plate: 0 };
+  const eveDay = ctx.part === "day" && !ctx.dayIndex; // 24 Dec, the first main day
+  if (ctx.part === "lead") return { scene: eve ? "lights" : "baking", stockings: null, under: [] };
+  if (eveDay && small) return { scene: "baking", stockings: null, under: [] };
+  if (eveDay && !eve) return { scene: "stockings", stockings: BARE, under: ["plate"], plate: 0 };
+  if (eveDay || small) return { scene: "santa", stockings: HUNG, under: ["plate"], plate: 0 };
   if (eve) return { scene: "lights", stockings: FULL, under: presents(null), plate: 1 };
   const toy = weatherOf(ctx).storm || n % 2 ? "wagon" : "trike";
   return { scene: "morning", stockings: FULL, under: presents(null), plate: 1, toy };
@@ -321,10 +322,11 @@ defineSeason({
   id: "christmas-us",
   name: "Christmas",
   since: "0.2.8",
+  version: 2,
   cultures: ["usa"],
-  date: DATE.fixed(12, 25),
+  date: DATE.fixed(12, 24, 12, 25), // the Eve is a main day: it shares 24 Dec with the regional shows of that day
   region: "nationwide",
-  parts: { lead: { days: 2 }, after: { days: 0 } },
+  parts: { lead: { days: 1 }, after: { days: 0 } },
   snowCaps: true,
   play: christmasUs,
   art: ART,

@@ -539,7 +539,7 @@ hash form; Home Assistant sometimes rewrites the query.
 1. Pick the season and beat (`<id>`, `<id>:lead|day|after`, plus a day index)
    and, if you like, the weather, the time of day and a temperature.
 2. Open, for example:
-   - `http://homeassistant.local/<dashboard>/<view>#sf_preview=craciun-ro:day` (Santa, live weather)
+   - `http://homeassistant.local/<dashboard>/<view>#sf_preview=craciun-ro:day:1` (Santa, live weather)
    - `http://homeassistant.local/<dashboard>/<view>#sf_preview=paste-ro:day:1,snowy,night,-5`
    - `http://homeassistant.local/<dashboard>/<view>#sf_preview=sf-andrei-ro:lead:1,dusk,force`
      (`force`: plays even with animations switched off on the device, for example a desktop with animations turned off)

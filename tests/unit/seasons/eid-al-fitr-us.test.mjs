@@ -20,6 +20,18 @@ describe("Eid al-Fitr on the calendar", () => {
       assert.deepEqual([at(-1), at(0), at(1)], [[], ["day"], []], y);
     }
   });
+  test("the written dates (2026 to 2046) are the Umm al-Qura calendar's, and the show keeps them in a browser without that calendar", () => {
+    const { INTL_CAL } = T.CALENDAR, own = T.DATE.islamic(10, 1), days = (r, y) => r.occ(y).map((o) => T.DAY.iso(o.start));
+    assert.ok(INTL_CAL.of("islamic-umalqura"), "this Node carries the calendar");
+    for (let y = 2026; y <= 2050; y++) assert.deepEqual(days(S.date, y), days(own, y), `${y}`);
+    const was = INTL_CAL.made.get("islamic-umalqura");
+    INTL_CAL.made.set("islamic-umalqura", null);
+    try {
+      const bare = T.DATE.islamic(...S.date.how.slice(1));
+      for (let y = 2026; y <= 2046; y++) assert.ok(bare.occ(y).length >= 1, `${y}: a date`);
+      assert.deepEqual(days(bare, 2027), ["2027-03-09"]);
+    } finally { INTL_CAL.made.set("islamic-umalqura", was); }
+  });
   test("the facts", () => {
     assert.deepEqual(S.date.how.slice(0, 3), ["islamic", 10, 1]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);

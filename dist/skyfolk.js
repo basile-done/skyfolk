@@ -4023,10 +4023,11 @@ function cast(run, tied, o = {}) {
   return C;
 }
 // A scene's script stops (halted, the window over) by throwing STOP:
-// $(p) throws it when p resolves false (→ true otherwise); safe(f) runs f()
+// $(p) throws it when p resolves false, else → what p gave (true, or a
+// picture C.toss kept); safe(f) runs f()
 // (or awaits a promise) and turns STOP into false, other errors go on.
 const STOP = Object.freeze({ stop: true });
-const $ = async (p) => { if (!(await p)) throw STOP; return true; };
+const $ = async (p) => { const v = await p; if (!v) throw STOP; return v; };
 const safe = (f) => new Promise((ok) => ok(typeof f === "function" ? f() : f)).catch((e) => { if (e === STOP) return false; throw e; });
 // A scene of several actors: script(C, legs, cards) on a route from o.side
 // (o.cards, o.pad) or o.legs; legs null without cards; a STOP it throws
@@ -5303,8 +5304,8 @@ function beatCtx(o, b) {
 // tried again at later looks, with growing gaps and a slightly different
 // address each time (a browser keeps a failed import); after a few failures,
 // not again until the next day or a reload. A file that is not valid code
-// or throws while it loads is caught like any show error: that show stays off for the page's
-// life. Every show file states the exact version it was built with; the core
+// or throws while it loads is caught: that show stays off for the page's
+// life, and so does one that throws while it plays (LOADER.crashed). Every show file states the exact version it was built with; the core
 // refuses another version (one console line), plays no show from it and
 // keeps the sky. A show's painted sprites are released when it stops being
 // the current one.
@@ -5371,6 +5372,13 @@ const LOADER = {
     this.told.add(key);
     console.warn(`${NAMES.log}: ${text}`);
   },
+  // A show's own code threw while it played (SHOW.play): off for the page's
+  // life (an entry and its show alike: one code), said once with the reason.
+  crashed(s, e) {
+    const id = s.show || s.id;
+    this.st(id).off = "broken";
+    this.once(`crashed ${id}`, `the show ${id} stopped with an error (${(e && e.message) || e}); it stays off until the page is reloaded, the sky and the other shows go on`);
+  },
   // Waiting for a retry (true), or may this file be asked for now?
   waiting(st, now) {
     if (st.fails > this.RETRY.length) {
@@ -5386,7 +5394,7 @@ const LOADER = {
     return Promise.resolve()
       .then(() => this.importer(url(st.tries++)))
       .then((m) => m, (e) => {
-        if (e instanceof SyntaxError) { st.off = "broken"; return null; } // fetched but not valid code: like a show that throws
+        if (e instanceof SyntaxError) { st.off = "broken"; return null; } // fetched but not valid code
         st.fails++;
         st.day = DAY.of(new Date(now));
         st.next = now + (this.RETRY[st.fails - 1] || 0);
@@ -5437,7 +5445,7 @@ const LOADER = {
       m.default(Object.assign({}, kit(), ...fams.map((f) => this.helpers.get(f)), { defineSeason: (spec) => { if (!spec || spec.id !== s.id) throw new Error(`${file} defines ${spec && spec.id}`); return defineSeason(spec); } }));
       if (!s.loaded) throw new Error(`${file} defined no show`);
     } catch (e) {
-      st.off = "broken"; // like any show error: silent, and off for this page
+      st.off = "broken"; // silent, and off for this page
       ART_MADE.length = 0; // art its file made before it threw is no other show's
       return false;
     }
@@ -5693,8 +5701,9 @@ const SHOW = {
   // lets it play, and the phase of the day (a show plays each phase its own
   // way: Christmas Eve's Santa from dusk). "" when nothing is due. The raw
   // weather is not in it: a change of weather that leaves the same show due
-  // changes nothing.
-  due(o, b = seasonFor(o)) {
+  // changes nothing. Among shows that take turns, one that is off for the
+  // page's life (it crashed, its file is broken) is passed over.
+  due(o, b = seasonFor(o, undefined, (s) => !LOADER.st(s.show || s.id).off)) {
     if (!b) return "";
     const ctx = seasonCtx(o);
     return [b.id, b.part, b.dayIndex, phaseOk(b, ctx) ? "on" : "off", ctx.phase].join("|");
@@ -5781,7 +5790,11 @@ const SHOW = {
       do await pick.season.play(run, run.ctx());
       while (!run.dead && Date.now() < end && (await run.sleep(2000 + Math.random() * 1000)) && Date.now() < end && (forced || this.still(run)));
     } catch (e) {
-      // a show must never break the dashboard
+      // A show must never break the dashboard, nor be started again and
+      // again: off until a reload. Not an error once the window was stopped or
+      // its card left the page (there is nothing left to measure), nor a
+      // scene's own stop.
+      if (!run.dead && SkyfolkCard._live.has(owner) && e !== STOP) LOADER.crashed(pick.season, e);
     }
     if (!run.dead) await run.finish();
     run.kill();

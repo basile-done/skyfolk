@@ -743,10 +743,11 @@ function cast(run, tied, o = {}) {
   return C;
 }
 // A scene's script stops (halted, the window over) by throwing STOP:
-// $(p) throws it when p resolves false (→ true otherwise); safe(f) runs f()
+// $(p) throws it when p resolves false, else → what p gave (true, or a
+// picture C.toss kept); safe(f) runs f()
 // (or awaits a promise) and turns STOP into false, other errors go on.
 const STOP = Object.freeze({ stop: true });
-const $ = async (p) => { if (!(await p)) throw STOP; return true; };
+const $ = async (p) => { const v = await p; if (!v) throw STOP; return v; };
 const safe = (f) => new Promise((ok) => ok(typeof f === "function" ? f() : f)).catch((e) => { if (e === STOP) return false; throw e; });
 // A scene of several actors: script(C, legs, cards) on a route from o.side
 // (o.cards, o.pad) or o.legs; legs null without cards; a STOP it throws

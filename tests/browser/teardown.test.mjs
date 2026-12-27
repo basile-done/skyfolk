@@ -30,7 +30,7 @@ describe("teardown", () => {
   h.test("reduced motion: no caps, no show, playSeasonal() false; the sky is painted without CSS animation", async (p) => {
     await p.waitForTimeout(2500);
     const r = await p.evaluate(async () => ({
-      v: await wb.playSeasonal("craciun-ro"), caps: !!T.capsEl(), stage: !!T.stage(),
+      v: await wb.playSeasonal("craciun-ro:day:1"), caps: !!T.capsEl(), stage: !!T.stage(),
       layer: !!T.layer(), anim: getComputedStyle(T.layer().querySelector(".l")).animationName,
     }));
     assert.deepEqual(r, { v: false, caps: false, stage: false, layer: true, anim: "none" });

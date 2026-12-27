@@ -79,7 +79,7 @@ describe("the sky off: what the page keeps", () => {
 
   h.test("reduced motion with the sky off: only the strip", async (p) => {
     await until(p, () => wb.shadowRoot.querySelector("ha-icon").getAttribute("icon") === "mdi:weather-snowy" && T.decorSettled());
-    const r = await p.evaluate(async () => ({ v: await wb.playSeasonal("craciun-ro"), caps: !!T.capsEl(), stage: !!T.stage(), layer: !!T.layer(), vars: document.documentElement.getAttribute("style") || "" }));
+    const r = await p.evaluate(async () => ({ v: await wb.playSeasonal("craciun-ro:day:1"), caps: !!T.capsEl(), stage: !!T.stage(), layer: !!T.layer(), vars: document.documentElement.getAttribute("style") || "" }));
     assert.deepEqual(r, { v: false, caps: false, stage: false, layer: false, vars: "" });
     assert.equal((await strip(p)).icon, "mdi:weather-snowy");
   }, { mode: "window", cfg: OFF, reduced: true });

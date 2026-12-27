@@ -4,8 +4,7 @@
   "days": [
     {
       "match": {
-        "part": "lead",
-        "toDay": 2
+        "part": "lead"
       },
       "title": "23 December: baking and lights",
       "phases": {
@@ -19,8 +18,8 @@
     },
     {
       "match": {
-        "part": "lead",
-        "toDay": 1
+        "part": "day",
+        "day": 0
       },
       "title": "24 December: Christmas Eve",
       "phases": {
@@ -34,7 +33,8 @@
     },
     {
       "match": {
-        "part": "day"
+        "part": "day",
+        "day": 1
       },
       "title": "25 December: Christmas Day",
       "phases": {

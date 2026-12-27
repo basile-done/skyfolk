@@ -1,5 +1,5 @@
-// Christmas in the United Kingdom: the window on the calendar (the Eve, then
-// 25 and 26 Dec), the scene each part and phase plays, where the figures stand
+// Christmas in the United Kingdom: the window on the calendar (24, 25 and 26
+// Dec, all main days), the scene each part and phase plays, where the figures stand
 // on cards of every width, and the sprite and content rules (hands level
 // across the table, what lies on it, Father Christmas's long gown).
 import { test, describe } from "node:test";
@@ -16,12 +16,12 @@ const c = (part, phase, o = {}) => plan({ part, phase, family: "clear", band: "c
 const row = (part, o) => [c(part, "night", { ...o, rising: true }), ...["dawn", "morning", "afternoon", "dusk"].map((p) => c(part, p, o)), c(part, "night", { ...o, rising: false })].map((p) => p.scene);
 
 describe("christmas-gb on the calendar", () => {
-  test("24 Dec the lead-up, 25 and 26 Dec the days, nothing on 23 or 27 Dec, 2026–2035", () => {
+  test("24, 25 and 26 Dec the days, nothing on 23 or 27 Dec, 2026–2035", () => {
     for (let y = 2026; y <= 2035; y++) {
       assert.equal(beat(y, 12, 23), null, `${y} 23`);
-      assert.deepEqual(beat(y, 12, 24), ["christmas-gb", "lead", 0]);
-      assert.deepEqual(beat(y, 12, 25), ["christmas-gb", "day", 0]);
-      assert.deepEqual(beat(y, 12, 26), ["christmas-gb", "day", 1]);
+      assert.deepEqual(beat(y, 12, 24), ["christmas-gb", "day", 0]);
+      assert.deepEqual(beat(y, 12, 25), ["christmas-gb", "day", 1]);
+      assert.deepEqual(beat(y, 12, 26), ["christmas-gb", "day", 2]);
       assert.equal(beat(y, 12, 27), null, `${y} 27`);
     }
   });
@@ -30,23 +30,23 @@ describe("christmas-gb on the calendar", () => {
     assert.deepEqual(S.region, ["nationwide"]);
     const at = (date, cfg = only("christmas-gb")) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };
     assert.deepEqual(at("2027-12-25"), ["christmas-gb", "day"]);
-    assert.deepEqual(at("2027-12-24"), ["christmas-gb", "lead"]);
+    assert.deepEqual(at("2027-12-24"), ["christmas-gb", "day"]);
     assert.equal(at("2027-12-27"), null);
     assert.equal(at("2027-12-25", { seasons: { ...only("christmas-gb").seasons, "christmas-gb": false } }), null);
   });
 });
 
 describe("christmas-gb: the scene per part and phase", () => {
-  test("24 Dec", () => assert.deepEqual(row("lead"), ["tree", "tree", "tree", "pies", "hang", "visit"]));
-  test("25 Dec (the small hours are still the Eve's night)", () => assert.deepEqual(row("day"), ["visit", "stocking", "stocking", "cracker", "pudding", "evening"]));
-  test("26 Dec", () => assert.deepEqual(row("day", { dayIndex: 1 }), ["tree", "leftovers", "leftovers", "walk", "leftovers", "leftovers"]));
-  test("an earlier lead day, should the lead-up grow, has no stocking and no Father Christmas", () => {
-    assert.ok(row("lead", { daysToDay: 2 }).every((s) => s === "tree"));
+  test("24 Dec", () => assert.deepEqual(row("day"), ["tree", "tree", "tree", "pies", "hang", "visit"]));
+  test("25 Dec (the small hours are still the Eve's night)", () => assert.deepEqual(row("day", { dayIndex: 1 }), ["visit", "stocking", "stocking", "cracker", "pudding", "evening"]));
+  test("26 Dec", () => assert.deepEqual(row("day", { dayIndex: 2 }), ["tree", "leftovers", "leftovers", "walk", "leftovers", "leftovers"]));
+  test("a lead-up day, should there be one, has no stocking and no Father Christmas", () => {
+    assert.ok(row("lead").every((s) => s === "tree"));
   });
   test("crowns: none before the crackers, on from dusk on the 25th, askew all the 26th", () => {
-    assert.equal(c("day", "afternoon").crown, "");
-    for (const phase of ["dusk", "night"]) assert.equal(c("day", phase).crown, "Crown");
-    for (const phase of PHASES) assert.equal(c("day", phase, { dayIndex: 1 }).crown, "Askew");
+    assert.equal(c("day", "afternoon", { dayIndex: 1 }).crown, "");
+    for (const phase of ["dusk", "night"]) assert.equal(c("day", phase, { dayIndex: 1 }).crown, "Crown");
+    for (const phase of PHASES) assert.equal(c("day", phase, { dayIndex: 2 }).crown, "Askew");
   });
 });
 

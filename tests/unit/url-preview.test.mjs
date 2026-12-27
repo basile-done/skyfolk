@@ -211,7 +211,7 @@ describe("precedence: URL > setPreview() > YAML", () => {
   });
 
   test("the URL season wins over seasonal_preview; an explicit playSeasonal id over both", () => {
-    const el = card({ seasonal_preview: "craciun-ro:day" }, hass("sunny", { temperature: 10 }));
+    const el = card({ seasonal_preview: "craciun-ro:day:1" }, hass("sunny", { temperature: 10 }));
     assert.equal(T.seasonFor(el).id, "craciun-ro");
     at("?sf_preview=paste-ro:day:0");
     assert.deepEqual([T.seasonFor(el).id, T.seasonFor(el).part], ["paste-ro", "day"]);

@@ -219,7 +219,7 @@ describe("season context", () => {
     const d = new Date(2026, 11, 23, 12), o = { _config: { seasons: X }, _sc: { condition: "snowy", band: "cold", phase: "night" }, _date: () => d };
     const ctx = T.beatCtx(o, T.seasonFor(o));
     assert.deepEqual({ season: ctx.season, kind: ctx.kind, part: ctx.part, dayIndex: ctx.dayIndex, partDays: ctx.partDays, daysToDay: ctx.daysToDay, daysFromDay: ctx.daysFromDay, family: ctx.family, phase: ctx.phase },
-      { season: "craciun-ro", kind: "date", part: "lead", dayIndex: 2, partDays: 4, daysToDay: 2, daysFromDay: 0, family: "snow", phase: "night" });
+      { season: "craciun-ro", kind: "date", part: "lead", dayIndex: 2, partDays: 3, daysToDay: 1, daysFromDay: 0, family: "snow", phase: "night" });
   });
   test("afterNoon: the hour after solar noon from next_noon, else next_midnight − 12 h; stale values roll on; null without a usable value", () => {
     const H = 36e5, noon = Date.UTC(2027, 5, 10, 12, 20), iso = (t) => new Date(t).toISOString();

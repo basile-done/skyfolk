@@ -315,9 +315,10 @@ describe("Sâmbra oilor", () => {
     await until(p, () => window.__flock.at(-1).pet, null, 90000);
     await p.waitForTimeout(600);
     assert.deepEqual(await steady(p), { op: 1, lost: 0 }, "no sheep blinks");
-    const r = await p.evaluate(() => ({ ram: Math.max(...window.__flock.map((o) => o.ram)), notch: window.__flock.find((o) => o.fire !== null)?.fire }));
+    const r = await p.evaluate(() => ({ ram: Math.max(...window.__flock.map((o) => o.ram)), notch: window.__flock.find((o) => o.fire !== null && !o.pet)?.fire }));
     assert.ok(r.ram <= 1, `the shepherd ${r.ram} px over the ram`);
-    // (a walk with firewood instead of the notching: nothing to measure)
+    // (a walk with firewood instead of the notching, one time in three:
+    // nothing to measure, and he first kneels beside the ewe, by the gap)
     assert.ok(r.notch === undefined || r.notch <= 4, `he notches ${r.notch} px past the fire's left edge`);
   }, phone("lead:1", SUNNY));
 

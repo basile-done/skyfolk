@@ -1,7 +1,7 @@
-// craciun-ro: Crăciun, 21–28 Dec: carollers carry the Steaua over the cards, sing and get covrigi, apples and nuts while a fir tree is decorated day by day (21–24); on Christmas Eve night and Christmas Day Santa walks the card tops and his sleigh drops gifts; 26–28 Dec Capra and Ursul dance from card to card with a drummer among the gift wrappings; looks follow the weather; snow caps in snow
+// craciun-ro: Crăciun, 21–28 Dec: carollers carry the Steaua over the cards, sing and get covrigi, apples and nuts while a fir tree is decorated day by day (21–24); on Christmas Eve night and Christmas Day (the two main days) Santa walks the card tops and his sleigh drops gifts; 26–28 Dec Capra and Ursul dance from card to card with a drummer among the gift wrappings; looks follow the weather; snow caps in snow
 //
 // The story, by part (plan() decides, the unit tests pin it down):
-//   lead 21–24 Dec: colindători. Day 0 one child with the Steaua (the
+//   lead 21–23 Dec, and 24 Dec, the first main day: colindători. Day 0 one child with the Steaua (the
 //     carollers' star on a pole, with the small picture that is placed in
 //     its round middle: only a gold frame round a dot of blue, too small to
 //     read, never a scene); day 1 two children; days 2–3 three. They walk
@@ -12,7 +12,7 @@
 //     lights → baubles → the star on top (a sparkle when today's step is
 //     added). On 24 Dec from dusk it is Santa's night: Santa and the sleigh,
 //     as on the day, by the finished tree.
-//   day 25 Dec: Santa on the cards, the sleigh dropping gifts; the finished
+//   day 25 Dec, the second main day: Santa on the cards, the sleigh dropping gifts; the finished
 //     tree stands on its card with the unopened gifts beside it.
 //   after 26–28 Dec: the dancers who go from house to house until New Year,
 //     people in costume: Capra (a dancer under a ribboned cloth, a goat head
@@ -313,12 +313,13 @@ const sprites = lazyArt(ART);
 // Santa's night: 24 Dec from dusk, by the sun: dusk, or a night whose sun is
 // not on its way up (the evening; unknown counts as the evening). The small
 // hours (rising) are still the carollers': the night before.
-const santaNight = (ctx) => ctx.part === "lead" && ctx.dayIndex >= 3 && (ctx.phase === "dusk" || (ctx.phase === "night" && ctx.rising !== true));
+const eveDay = (b) => b.part === "day" && !b.dayIndex; // 24 Dec, the first main day: the carollers' last
+const santaNight = (ctx) => eveDay(ctx) && (ctx.phase === "dusk" || (ctx.phase === "night" && ctx.rising !== true));
 const CAROLLERS = [["star"], ["star", "kid1"], ["star", "kid1", "kid2"], ["star", "kid1", "kid2"]];
 const DANCERS = [["drum", "capra"], ["drum", "capra", "ursul"], ["drum", "ursul"]];
 function plan(ctx) {
-  if (ctx.part === "lead") {
-    const i = Math.max(0, Math.min(3, ctx.dayIndex));
+  if (ctx.part === "lead" || eveDay(ctx)) {
+    const i = eveDay(ctx) ? 3 : Math.max(0, Math.min(2, ctx.dayIndex));
     const base = { tree: i, rewards: i, wraps: false, gifts: false, far: false };
     if (santaNight(ctx)) return { show: "santa", ...base, tree: 3, rewards: 3 };
     return { show: "carols", ...base, team: CAROLLERS[i], stops: i === 0 ? 1 : 2 };
@@ -366,14 +367,15 @@ async function santaShow(run, ctx) {
 
 // ---- decorations: the tree, the rewards, the gifts and the wrappings
 // While the window plays the calendar's beat, the story's decorations leave
-// as soon as the date moves past their part (midnight, a preview date), not
+// as soon as the date moves past their days (midnight, a preview date), not
 // only when the sequence in progress ends; a forced beat keeps them. The
-// lead-up's and the afterglow's leave when the day starts, the day's when it
-// ends.
+// carollers' (21–24 Dec) and the afterglow's leave when 25 Dec starts, its
+// own when it ends.
 function keeper(run) {
   const now = () => { const b = seasonFor(run.owner); return b && b.id === "craciun-ro" ? b : null; };
   const b0 = now(), real = !!b0 && b0.part === run.pick.part && b0.dayIndex === run.pick.dayIndex;
-  return () => { if (!real) return true; const b = now(); return !!b && (b.part === "day") === (b0.part === "day"); };
+  const feast = (b) => b.part === "day" && !eveDay(b); // 25 Dec
+  return () => { if (!real) return true; const b = now(); return !!b && feast(b) === feast(b0); };
 }
 // The tree of this window (the tree family's, on one wide card's top-right
 // corner; made once per window), from stage; data.stage is how far it is
@@ -686,16 +688,17 @@ defineSeason({
   id: "craciun-ro",
   name: "Crăciun",
   since: "0.1.0",
+  version: 2,
   cultures: ["romania"],
-  date: DATE.fixed(12, 25),
+  date: DATE.fixed(12, 24, 12, 25), // the Eve is a main day: it takes turns with other calendars' Christmas Eve
   region: "nationwide",
-  parts: { lead: { days: 4 }, after: { days: 3 } },
+  parts: { lead: { days: 3 }, after: { days: 3 } },
   snowCaps: true,
   play: christmas,
   art: ART,
   selftest: {
     part: "day",
-    weather: { condition: "snowy" },
+    weather: { condition: "snowy", phase: "night", rising: false }, // Santa comes from dusk on the first main day
     caps: true,
     actor: { name: "Santa", select: '[data-sf-actor="santa"]' },
     flyby: { name: "sleigh", select: '[data-sf-actor="sleigh"]' },

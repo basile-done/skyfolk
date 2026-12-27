@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+- A show that crashes while it plays is stopped until the page is reloaded,
+  with one line in the browser's console. Before, it was started again about
+  every 2 seconds, unless breaks were on. The sky and the other shows go on.
+- **Christmas** (United States): 24 December is now a main day, so the
+  stockings and Santa on Christmas Eve take turns with the Bonfires on the
+  Levee and Farolitos for those who follow the whole calendar, and the baking
+  on the 23rd with the bonfires' preparations. Before, those shows always hid
+  it.
+- **Crăciun** (Romania), **Kerst** (Netherlands) and **Christmas** (United
+  Kingdom): 24 December is a main day here too. With several calendars
+  followed, every country's Christmas Eve now has its turn, and Crăciun's
+  carollers also keep theirs on the days before. What each show plays is the
+  same as before. In a preview address or `seasonal_preview`, `:day` now
+  starts with the 24th: write `craciun-ro:day:1`, `kerst-nl:day:1` or
+  `christmas-gb:day:1` for 25 December.
+- **Eid al-Fitr** has its dates (2026 to 2046) also in a browser without the
+  Islamic calendar.
+- **St. Joseph's Day** (Louisiana): the walk to the neighbour's door at dusk
+  no longer breaks off with an error when the breads are set down. In
+  **Maios** the shirt thrown to the doll fades as the doll takes shape.
+- The editor lists `puddles` under "Also set in YAML" when it is set.
+- README: the file sizes, the options without a control in the editor, and
+  what the live self-test does on the page.
+
 ## 0.3.4
 
 Eighteen more shows for the United States calendar (#86):

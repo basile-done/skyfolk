@@ -27,8 +27,8 @@ describe("kerst-nl", () => {
     await seen(p, actor("kid"));
     assert.ok(await p.evaluate((s) => !!document.querySelector(s + ' img[data-look="box"]'), actor("parent")), "the box in the parent's hands");
     await waitFrame(p, "work-box", 1, 90000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.daysToDay]; }), ["lead", 1]);
-  }, { mode: "window", cfg: cfg("lead", "cloudy", "afternoon"), timeout: 120000 });
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.dayIndex]; }), ["day", 0]);
+  }, { mode: "window", cfg: cfg("day", "cloudy", "afternoon"), timeout: 120000 });
 
   h.test("24 Dec at dusk: the tree glows, the box stands opened; the pair walks over the cards", async (p) => {
     await until(p, () => T.decor("tree").length === 1 && T.decor("work-box").length === 1, null, 15000);
@@ -36,7 +36,7 @@ describe("kerst-nl", () => {
     assert.equal(await frameOf(p, "work-box"), 1);
     await seen(p, actor("parent"));
     await seen(p, actor("kid"));
-  }, { mode: "window", cfg: cfg("lead", "clear-night", "dusk"), timeout: 60000 });
+  }, { mode: "window", cfg: cfg("day", "clear-night", "dusk"), timeout: 60000 });
 
   h.test("25 Dec by day: the parent with the plates, the child with the candlesticks; the table is laid", async (p) => {
     await until(p, () => T.decor("table").length === 1, null, 15000);
@@ -45,7 +45,7 @@ describe("kerst-nl", () => {
     assert.ok(await p.evaluate(([a, b]) => !!document.querySelector(a + ' img[data-look="plates"]') && !!document.querySelector(b + ' img[data-look="sticks"]'), [actor("parent"), actor("kid")]));
     await waitFrame(p, "table", 1, 90000);
     assert.equal(await p.evaluate(() => T.decor("table")[0].querySelectorAll(".glow").length), 0, "no flames by day");
-  }, { mode: "window", cfg: cfg("day", "sunny", "morning"), timeout: 120000 });
+  }, { mode: "window", cfg: cfg("day:1", "sunny", "morning"), timeout: 120000 });
 
   h.test("25 Dec in the evening: the candles lit (a still glow), the pair seated at the two ends of the table", async (p) => {
     await until(p, () => T.decor("table").length === 1, null, 15000);
@@ -58,7 +58,7 @@ describe("kerst-nl", () => {
       return pa.includes("-196px") && pb.includes("-168px") && da !== db;
     }, [actor("parent"), actor("kid")], 90000);
     assert.ok(seated);
-  }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 120000 });
+  }, { mode: "window", cfg: cfg("day:1", "clear-night", "night", { rising: false }), timeout: 120000 });
 
   h.test("25 Dec in the evening rain: under umbrellas on the way, put away while they sit at the table", async (p) => {
     await until(p, () => T.decor("table").length === 1, null, 15000);
@@ -70,7 +70,7 @@ describe("kerst-nl", () => {
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')].map((e) => e.style.visibility)), ["hidden", "hidden"], "both put away, seated");
     const r = await umbrellas(p);
     assert.ok(r.shown > 0, `out again as they walk on: ${JSON.stringify(r)}`);
-  }, { mode: "window", cfg: cfg("day", "rainy", "night", { rising: false }), timeout: 150000 });
+  }, { mode: "window", cfg: cfg("day:1", "rainy", "night", { rising: false }), timeout: 150000 });
 
   h.test("26 Dec by day: the front door opens, the pair goes in, the door closes", async (p) => {
     await until(p, () => T.decor("door").length === 1, null, 15000);
@@ -78,8 +78,8 @@ describe("kerst-nl", () => {
     await seen(p, actor("parent"));
     await waitFrame(p, "door", 1, 90000);
     await waitFrame(p, "door", 0, 20000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.dayIndex]; }), ["day", 1]);
-  }, { mode: "window", cfg: cfg("day:1", "rainy", "afternoon"), timeout: 120000 });
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.dayIndex]; }), ["day", 2]);
+  }, { mode: "window", cfg: cfg("day:2", "rainy", "afternoon"), timeout: 120000 });
 
   h.test("28 Dec: the bare tree (no lights) is carried off its card on the parent's shoulder; needles stay where it stood", async (p) => {
     await until(p, () => T.decor("tree").length === 1, null, 15000);
@@ -88,8 +88,8 @@ describe("kerst-nl", () => {
     await until(p, () => T.decor("tree").length === 0 && T.decor("needles").length === 1, null, 10000);
   }, { mode: "window", cfg: cfg("after:1", "clear-night", "night"), timeout: 120000 });
 
-  h.test("on its real dates (26 Dec 2026 is the second day)", async (p) => {
+  h.test("on its real dates (26 Dec 2026 is the second Christmas day)", async (p) => {
     await until(p, () => T.stage(), null, 10000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 1]);
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 2]);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2026-12-26" } } });
 });

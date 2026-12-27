@@ -59,7 +59,7 @@ describe("seasons and dates (fake clock)", () => {
       wb.setPreview({ date: new Date(2026, 11, 24) });
       { const pr = wb.playSeasonal(); out.dateObject = !!T.stage(); T.hide(true); await pr; T.hide(false); }
       wb.setPreview({ date: "2026-12-29" });
-      { const pr = wb.playSeasonal("craciun-ro"); out.forced = !!T.stage(); T.hide(true); out.forcedResult = await pr; T.hide(false); }
+      { const pr = wb.playSeasonal("craciun-ro:day:1"); out.forced = !!T.stage(); T.hide(true); out.forcedResult = await pr; T.hide(false); }
       out.unknown = await wb.playSeasonal("easter");
       return out;
     });
@@ -80,7 +80,7 @@ describe("seasons and dates (fake clock)", () => {
     await p.evaluate(() => wb.setConfig({ entity: "weather.home", seasonal_preview: "easter" }));
     assert.equal(await p.evaluate(() => !!T.stage()), true, "a running window is not stopped by a config change alone");
     assert.equal(await p.evaluate(() => wb.playSeasonal()), false);
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1" } });
 });
 
 describe("scheduler rhythm", () => {
@@ -94,7 +94,7 @@ describe("scheduler rhythm", () => {
     await until(p, () => !!T.stage(), null, SOON);
     const t2 = await p.evaluate(() => Date.now());
     assert.ok(t2 - tEnd < 10000, `the next window ${t2 - tEnd} ms later, no rest`);
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", breaks: false }, timeout: 150000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1", breaks: false }, timeout: 150000 });
 
   h.test("with breaks and the default minutes: windows of ~1 min, then 3 min of rest (fake clock)", async (p) => {
     await until(p, () => !!T.stage(), null, LATER);
@@ -116,7 +116,7 @@ describe("scheduler rhythm", () => {
     await until(p, () => !!T.stage(), null, LATER);
     const t2 = await p.evaluate(() => Date.now());
     assert.ok(t2 - tEnd >= 180000 && t2 - tEnd < 195000, `pause ${t2 - tEnd} ms`);
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", breaks: true }, timeout: 150000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1", breaks: true }, timeout: 150000 });
 
   h.test("windows of 30 s: the window loops (≥2 Santa, ≥2 sleighs), ends after ~30 s; the rest is quiet; the next window after the rest", async (p) => {
     const r = await p.evaluate(async () => {
@@ -155,7 +155,7 @@ describe("scheduler rhythm", () => {
     await until(p, () => !!T.stage(), null, LATER);
     const t2 = await p.evaluate(() => Date.now());
     assert.ok(t2 - tEnd >= 28000 && t2 - tEnd < 34000, `pause ${t2 - tEnd} ms`);
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", ...rhythm(0.5, 0.5) }, timeout: 150000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1", ...rhythm(0.5, 0.5) }, timeout: 150000 });
 
   h.test("tab back mid-window: a fresh window ~1.8 s later; right after a window ended: no replay within the 60 s cool-down", async (p) => {
     await until(p, () => !!T.stage(), null, LATER);
@@ -174,40 +174,40 @@ describe("scheduler rhythm", () => {
     assert.equal(await p.evaluate(() => !!T.stage()), false, "no replay within the cool-down");
     await p.clock.runFor(57000);
     assert.equal(await p.evaluate(() => !!T.stage()), true, "after the cool-down (not the 10 min pause) a window starts");
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", ...rhythm(0.25, 10) }, timeout: 120000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1", ...rhythm(0.25, 10) }, timeout: 120000 });
 
   h.test("playSeasonal() ends a pause at once and resolves true when its window ends", async (p) => {
     await until(p, () => !!T.stage(), null, LATER);
     await p.clock.fastForward(16000);
     await until(p, () => !T.stage(), null, 30000);
-    const now = await p.evaluate(() => { T.pr = wb.playSeasonal("craciun-ro"); return !!T.stage(); });
+    const now = await p.evaluate(() => { T.pr = wb.playSeasonal("craciun-ro:day:1"); return !!T.stage(); });
     assert.equal(now, true, "started at once");
     await p.clock.fastForward(16000);
     const r = await p.evaluate(async () => ({ v: await T.pr, after: !!T.stage() }));
     assert.deepEqual(r, { v: true, after: false });
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", ...rhythm(0.25, 10) }, timeout: 120000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1", ...rhythm(0.25, 10) }, timeout: 120000 });
 
   h.test("playSeasonal() during a window replaces it (one window at a time)", async (p) => {
     await until(p, () => !!T.santa(), null, LATER);
     const r = await p.evaluate(async () => {
       const first = T.stage();
-      const pr = wb.playSeasonal("craciun-ro");
+      const pr = wb.playSeasonal("craciun-ro:day:1");
       return { replaced: T.stage() !== first && !first.isConnected, count: document.querySelectorAll("#skyfolk-show").length, pending: await Promise.race([pr.then(() => "done"), T.sleep(300).then(() => "running")]) };
     });
     assert.deepEqual(r, { replaced: true, count: 1, pending: "running" });
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1" } });
 
   h.test("seasonal: false: no show, no caps; switching it off mid-window stops the show", async (p) => {
     await until(p, () => !!T.stage(), null, LATER);
-    await p.evaluate(() => wb.setConfig({ entity: "weather.home", seasonal_preview: "craciun-ro", seasonal: false }));
+    await p.evaluate(() => wb.setConfig({ entity: "weather.home", seasonal_preview: "craciun-ro:day:1", seasonal: false }));
     await until(p, () => !T.stage() && !T.capsEl(), null, SOON);
     assert.equal(await p.evaluate(() => __count_by("run") + __count_by("caps")), 0);
     await p.waitForTimeout(2500);
     assert.equal(await p.evaluate(() => !!T.stage() || !!T.capsEl()), false);
-  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
+  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1" } });
 
   h.test("two card instances: one show, one caps overlay", async (p) => {
-    await p.evaluate(() => mock.addCard({ seasonal_preview: "craciun-ro" }));
+    await p.evaluate(() => mock.addCard({ seasonal_preview: "craciun-ro:day:1" }));
     const r = await p.evaluate(async () => {
       let maxStage = 0, maxCaps = 0;
       const t0 = performance.now();
@@ -219,7 +219,7 @@ describe("scheduler rhythm", () => {
       return { maxStage, maxCaps, layers: document.querySelectorAll("#skyfolk-layer").length };
     });
     assert.deepEqual(r, { maxStage: 1, maxCaps: 1, layers: 1 });
-  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
+  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1" } });
 });
 
 describe("an idle card reacts at once (fake clock)", () => {

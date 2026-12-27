@@ -127,7 +127,7 @@ describe("sf_preview, sf_season, seasonal_preview and playSeasonal", () => {
       assert.equal(r.season, `${NEW(old)}:lead:1`);
       assert.equal(r.label, `${NEW(old)}:lead:1 · snowy`);
     }
-    assert.equal(P("?sf_preview=CHRISTMAS:day").season, "craciun-ro:day", "any case, as every token");
+    assert.equal(P("?sf_preview=CHRISTMAS:day:1").season, "craciun-ro:day:1", "any case, as every token");
   });
   test("unknown ids and parts are still ignored and said once", () => {
     assert.deepEqual(P("?sf_preview=christmass,snowy").unknown, ["christmass"]);

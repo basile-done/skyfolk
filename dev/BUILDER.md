@@ -581,7 +581,7 @@ Not one command per link. The one-link form is for a token string that is
 not in the file yet:
 
 ```sh
-node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/christmas-night
+node tools/shoot.mjs "craciun-ro:day:1,snowy,night,freezing,-8" /tmp/shots/christmas-night
 node tools/shoot.mjs "unu-iunie-ro:day,windy,afternoon" /tmp/shots/kite 390 3,7,12   # phone width
 ```
 

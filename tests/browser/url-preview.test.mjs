@@ -26,13 +26,13 @@ describe("preview from the page address", () => {
     assert.deepEqual((await pick(p)).slice(0, 2), ["paste-ro", "day"]);
   }, { clock: OCT, mode: "window", query: { sf_preview: "-5,dusk,paste-ro:day:0,rainy" } });
 
-  h.test("hash, with Crăciun's id from before 0.3.0: #sf_preview=christmas:day,sunny,afternoon plays craciun-ro from its own file", async (p) => {
+  h.test("hash, with Crăciun's id from before 0.3.0: #sf_preview=christmas:day:1,sunny,afternoon plays craciun-ro from its own file", async (p) => {
     assert.match(await key(p), /^sunny\|afternoon\|/);
-    assert.equal((await tag(p)).text, "PREVIEW craciun-ro:day · sunny · afternoon");
+    assert.equal((await tag(p)).text, "PREVIEW craciun-ro:day:1 · sunny · afternoon");
     await until(p, () => !!sfTest.SHOW.run, null, LATER);
     assert.deepEqual((await pick(p)).slice(0, 2), ["craciun-ro", "day"]);
     assert.equal(await p.evaluate(() => sfTest.season("christmas") === sfTest.season("craciun-ro") && sfTest.season("craciun-ro").loaded), true);
-  }, { mode: "window", query: { lazy: "1" }, hash: "sf_preview=christmas:day,sunny,afternoon" }); // lazy: no show file loaded before the page asks
+  }, { mode: "window", query: { lazy: "1" }, hash: "sf_preview=christmas:day:1,sunny,afternoon" }); // lazy: no show file loaded before the page asks
 
   h.test("an entry: #sf_preview=test-sundays-rs:day plays its show's code (test-hello's) from the show's file, with the entry's ctx", async (p) => {
     // (the entry's facts are in Serbia's calendar file, which the card loads
@@ -79,19 +79,19 @@ describe("preview from the page address", () => {
     await p.evaluate(() => wb.clearPreview());
     assert.match(await key(p), /^fog\|dawn\|/);
     assert.equal((await tag(p)).text, "PREVIEW paste-ro:day · fog");
-  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro:day", preview: { condition: "rainy", phase: "dawn" } }, query: { sf_preview: "fog,paste-ro:day" } });
+  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro:day:1", preview: { condition: "rainy", phase: "dawn" } }, query: { sf_preview: "fog,paste-ro:day" } });
 
   h.test("reduced motion: nothing plays without force", async (p) => {
     await p.clock.runFor(5000);
     assert.equal(await p.evaluate(() => [!!T.stage(), !!sfTest.SHOW.run].join()), "false,false");
-  }, { clock: OCT, mode: "window", reduced: true, query: { sf_preview: "craciun-ro:day" } });
+  }, { clock: OCT, mode: "window", reduced: true, query: { sf_preview: "craciun-ro:day:1" } });
 
   h.test("reduced motion: force plays anyway (this page only)", async (p) => {
     assert.equal(await p.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
     await until(p, () => !!T.stage(), null, LATER);
     assert.equal((await pick(p))[0], "craciun-ro");
-    assert.equal((await tag(p)).text, "PREVIEW craciun-ro:day · force");
-  }, { mode: "window", reduced: true, query: { sf_preview: "craciun-ro:day,force" } });
+    assert.equal((await tag(p)).text, "PREVIEW craciun-ro:day:1 · force");
+  }, { mode: "window", reduced: true, query: { sf_preview: "craciun-ro:day:1,force" } });
 
   h.test("remembered after a SPA navigation that drops the query; off clears it without a reload", async (p) => {
     await until(p, () => !!sfTest.SHOW.run, null, LATER);
@@ -106,14 +106,14 @@ describe("preview from the page address", () => {
       return new Promise((r) => setTimeout(() => r({ key: T.layer().dataset.key, tag: c.shadowRoot.querySelector(".p").textContent, label: sfTest.urlPreview().label }), 100));
     });
     assert.match(second.key, /^sunny\|afternoon\|/);
-    assert.equal(second.tag, "PREVIEW craciun-ro:day · sunny · afternoon");
-    assert.equal(second.label, "craciun-ro:day · sunny · afternoon");
+    assert.equal(second.tag, "PREVIEW craciun-ro:day:1 · sunny · afternoon");
+    assert.equal(second.label, "craciun-ro:day:1 · sunny · afternoon");
     assert.equal((await pick(p))[0], "craciun-ro");
     await p.evaluate(() => { location.hash = "sf_preview=off"; });
     await until(p, () => wb.shadowRoot.querySelector(".p").hidden && /^snowy\|night\|/.test(T.layer().dataset.key), null, SOON);
     assert.equal(await p.evaluate(() => sfTest.urlPreview()), null);
     assert.equal(await p.evaluate(() => mock.cards()[1].shadowRoot.querySelector(".p").hidden), true, "every card");
-  }, { mode: "window", query: { sf_preview: "craciun-ro:day,sunny,afternoon" } });
+  }, { mode: "window", query: { sf_preview: "craciun-ro:day:1,sunny,afternoon" } });
 
   h.test("sf_selftest owns the page: sf_season picks its season, sf_preview is ignored", async (p) => {
     assert.equal(await p.evaluate(() => sfTest.urlPreview()), null);

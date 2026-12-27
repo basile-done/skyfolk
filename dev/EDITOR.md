@@ -463,7 +463,7 @@ ways out (`vbTip.*` in the text table):
   order (one not above the one before it) get a short note under the
   fields; nothing is refused, the card copes (that band is never used).
 - A line listing the options that are present in the YAML but have no
-  control ("Also set in YAML: `preview`"), so nobody wonders where they
+  control ("Also set in YAML: `puddles`, `preview`"), so nobody wonders where they
   went. They are kept untouched.
 - **"Reset all"** at its end (see below).
 

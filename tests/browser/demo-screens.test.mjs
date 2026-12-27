@@ -102,7 +102,7 @@ describe("the demo look at every screen size", () => {
       assert.equal(m.caps, m.cards, `a cap on every card (${m.cards} cards)`);
       console.log(`# ${s.name}: ${cols.length} ×  ${widest.toFixed(0)} px, ${left.toFixed(0)} px each side; ${m.cards} cards`);
       // Christmas's day: Santa on a card
-      const x = await watch(p, "christmas:day", santaOn, 40000);
+      const x = await watch(p, "christmas:day:1", santaOn, 40000);
       assert.ok(x.ok, "Santa walks onto a card");
       assert.deepEqual(x.hits, [], "Christmas: nothing in the keep-clear zone");
       assert.ok(x.scales > 0, "Christmas: sprites seen");

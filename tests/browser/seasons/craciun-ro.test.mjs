@@ -28,7 +28,7 @@ const treeStage = (p) => p.evaluate(() => { const t = sfTest.SHOW.run && sfTest.
 describe("craciun-ro: the lead-up, the carollers", () => {
   h.test("21 Dec: one child with the Steaua (a small picture in its middle) walks the cards and sings (notes); the bare tree on a card; the card sung at gets a reward", async (p) => {
     await onCard(p, "steaua");
-    assert.deepEqual(await ctxOf(p), ["craciun-ro", "lead", 0, 4, 0]);
+    assert.deepEqual(await ctxOf(p), ["craciun-ro", "lead", 0, 3, 0]);
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="steaua"] img[data-look="steaua"]')), "the star on its pole");
     assert.equal(await p.evaluate(() => document.querySelector('#skyfolk-show [data-sf-actor="steaua"] img[data-look="steaua"]').src === sfTest.season("craciun-ro").internals.sprites().steaua.url), true, "the star with the small picture in its middle");
     await until(p, () => T.decor("xmas-tree").length === 1, null, 10000);
@@ -70,7 +70,7 @@ describe("craciun-ro: the lead-up, the carollers", () => {
 
   h.test("24 Dec at dusk: Santa's night, by the finished tree and the rewarded cards; the sleigh", async (p) => {
     await santaOnCard(p, 15000);
-    assert.deepEqual(await ctxOf(p), ["craciun-ro", "lead", 3, 1, 0]);
+    assert.deepEqual(await ctxOf(p), ["craciun-ro", "day", 0, 0, 0]);
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="steaua"],#skyfolk-show [data-sf-actor="caroller"]').length), 0, "no carollers");
     await until(p, () => sfTest.SHOW.run.xmTree && sfTest.SHOW.run.xmTree.data.stage === 3 && T.decor("xmas-tree").length === 1, null, 10000);
     assert.ok(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="colinde-rewards"] [data-reward]').length >= 2));
@@ -81,7 +81,7 @@ describe("craciun-ro: the lead-up, the carollers", () => {
 describe("craciun-ro: the day", () => {
   h.test("25 Dec: Santa on the cards and the sleigh; the finished tree with the unopened gifts beside it, no rewards or wrappings", async (p) => {
     await santaOnCard(p, 15000);
-    assert.deepEqual(await ctxOf(p), ["craciun-ro", "day", 0, 0, 0]);
+    assert.deepEqual(await ctxOf(p), ["craciun-ro", "day", 1, 0, 0]);
     await until(p, () => T.sleigh(), null, 30000);
     await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-tree-under").length === 1, null, 10000);
     assert.equal(await treeStage(p), 3, "finished at once");
@@ -164,12 +164,14 @@ describe("craciun-ro: the beat follows the clock", () => {
     await until(p, () => !T.decor("xmas-tree").length && !T.decor("gift-wraps").length, null, 3000);
   }, { mode: "window", cfg: cfg("2026-12-28", { condition: "cloudy", phase: "afternoon" }), timeout: 60000 });
 
-  h.test("a window running over midnight 24→25 Dec: the next sequence is the day (fake clock)", async (p) => {
+  h.test("a window running over midnight 24→25 Dec: the next sequence is Christmas Day's, the carollers' rewards gone (fake clock)", async (p) => {
     await until(p, () => T.stage(), null, 8000);
-    const before = await p.evaluate(() => { T.run = sfTest.SHOW.run; return T.run.pick.part; });
-    assert.equal(before, "lead");
+    const before = await p.evaluate(() => { T.run = sfTest.SHOW.run; return [T.run.pick.part, T.run.pick.dayIndex]; });
+    assert.deepEqual(before, ["day", 0]);
+    await until(p, () => T.decor("colinde-rewards").length > 0, null, 15000);
     await p.clock.fastForward(25000);
-    await until(p, () => T.run.pick.part === "day", null, 60000);
-    assert.equal(await p.evaluate(() => sfTest.SHOW.run === T.run && T.run.ctx().part), "day", "the same window, a new beat");
+    await until(p, () => T.run.pick.dayIndex === 1, null, 60000);
+    await until(p, () => !T.decor("colinde-rewards").length, null, 5000);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run === T.run && T.run.ctx().dayIndex), 1, "the same window, a new beat");
   }, { mode: "window", clock: "2026-12-24T23:59:35", cfg: { ...ALONE, breaks: true, play_minutes: 2 }, timeout: 120000 });
 });

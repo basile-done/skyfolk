@@ -679,6 +679,7 @@ describe("the changes", () => {
     assert.equal(e.play_minutes, 99, "the card's limit");
     assert.deepEqual(e.bands, { ...T.SF.BANDS_DEFAULT, cold: 5 });
     assert.deepEqual(P.alsoYaml(CASES[15]), ["preview", "seasonal_preview"]);
+    assert.deepEqual(P.alsoYaml({ puddles: false }), ["puddles"], "no control: listed when set");
     assert.deepEqual(P.alsoYaml(CASES[14]), [], "keys of other tools are kept silently");
   });
 });
@@ -756,7 +757,7 @@ describe("the rows", () => {
     assert.equal(row("mos-nicolae-ro", 2026, 12, 1).next, DAY.num(2026, 12, 6));
     assert.equal(row("mos-nicolae-ro", 2026, 12, 6).next, DAY.num(2026, 12, 6), "on the day: that day");
     assert.equal(row("mos-nicolae-ro", 2026, 12, 7).next, DAY.num(2027, 12, 6), "after the day: next year's");
-    assert.equal(row("craciun-ro", 2026, 12, 30).next, DAY.num(2027, 12, 25));
+    assert.equal(row("craciun-ro", 2026, 12, 30).next, DAY.num(2027, 12, 24));
     assert.equal(row("anul-nou-ro", 2027, 1, 1).next, DAY.num(2026, 12, 31), "its days cross New Year");
     assert.equal(row("anul-nou-ro", 2027, 1, 2).next, DAY.num(2027, 12, 31));
     assert.equal(row("paste-ro", 2027, 1, 1).next, T.CALENDAR.orthodoxEaster(2027));
@@ -771,7 +772,7 @@ describe("the rows", () => {
     assert.equal(m.about, undefined, "what it is comes from the about file, loaded when the row opens");
     assert.equal(T.season("mos-nicolae-ro").about, undefined, "no season carries it");
     assert.deepEqual(m.dates.map((d) => d.replace(/,/g, "").replace(/\s+/g, " ")), ["Lead-up: Fri 4 Dec – Sat 5 Dec 2026 (2 days)", "The day: Sun 6 Dec 2026", "Afterglow: Mon 7 Dec – Tue 8 Dec 2026 (2 days)"]);
-    assert.match(row("craciun-ro", 2026, 12, 1).dates[0], /^Lead-up: .*21.*24 Dec 2026 \(4 days\)$/);
+    assert.match(row("craciun-ro", 2026, 12, 1).dates[0], /^Lead-up: .*21.*23 Dec 2026 \(3 days\)$/);
     assert.equal(row("rusalii-ro", 2027, 1, 1).short, "20 Jun – 21 Jun", "a day part of two days is a range");
     assert.equal(row("caloianul-ro", 2026, 12, 1).sub, "Romania · Regional · Muntenia, Dobrogea");
     assert.equal(row("paste-ro", 2026, 12, 1, { shows: { holidays: { "paste-ro": false } } }).sub, "Romania · National · switched off by you");

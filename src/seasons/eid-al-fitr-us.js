@@ -585,13 +585,22 @@ async function show(run, ctx) {
   await run.sleep(1200);
 }
 
+// The first of Shawwal by the Umm al-Qura calendar, the one the browser
+// carries, written down so that the show has its day also in a browser
+// without that calendar. In other years the browser's decides.
+const TABLE_DATES = {
+  2026: "2026-03-20", 2027: "2027-03-09", 2028: "2028-02-26", 2029: "2029-02-14", 2030: "2030-02-04", 2031: "2031-01-24", 2032: "2032-01-14",
+  2033: ["2033-01-03", "2033-12-23"], 2034: "2034-12-12", 2035: "2035-12-01", 2036: "2036-11-19", 2037: "2037-11-09", 2038: "2038-10-29",
+  2039: "2039-10-19", 2040: "2040-10-07", 2041: "2041-09-27", 2042: "2042-09-16", 2043: "2043-09-05", 2044: "2044-08-24", 2045: "2045-08-14", 2046: "2046-08-04",
+};
+
 defineSeason({
   id: "eid-al-fitr-us",
   name: "Eid al-Fitr",
   since: "0.3.4",
-  version: 2,
+  version: 3,
   cultures: ["usa"],
-  date: DATE.islamic(10, 1),
+  date: DATE.islamic(10, 1, 1, TABLE_DATES),
   region: "Muslim communities nationwide",
   parts: { lead: { days: 0 }, after: { days: 0 } },
   play: show,
@@ -603,5 +612,5 @@ defineSeason({
     actor: { name: "the mother", select: '[data-sf-actor="mum"]' },
     decor: { name: "the house", id: "eid-house", min: 1 },
   },
-  internals: { ART, sprites, GF, KF, HOUSE, TABLE, HUG, WALKS, SCENES, AWAY, sceneOf, plan, houseFrame, whoFor },
+  internals: { ART, sprites, GF, KF, HOUSE, TABLE, HUG, WALKS, SCENES, AWAY, sceneOf, plan, houseFrame, whoFor, TABLE_DATES },
 });

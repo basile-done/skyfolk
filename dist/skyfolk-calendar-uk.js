@@ -5,7 +5,7 @@ export const calendar = "uk";
 export default [
   {"id":"braemar-gathering-gb","name":"Braemar Gathering","date":["nthWeekday",9,6,1,1],"cultures":["uk"],"parts":{"lead":{"days":0},"day":{"phases":["morning","afternoon"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Scotland"],"since":"0.3.4"},
   {"id":"calennig-gb","name":"Calennig","date":["fixed",1,1,1,1],"cultures":["uk"],"parts":{"lead":{"days":0},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Wales"],"since":"0.3.4"},
-  {"id":"christmas-gb","name":"Christmas (United Kingdom)","date":["fixed",12,25,12,26],"cultures":["uk"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.4"},
+  {"id":"christmas-gb","name":"Christmas (United Kingdom)","date":["fixed",12,24,12,26],"cultures":["uk"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.4"},
   {"id":"easter-gb","name":"Easter (United Kingdom)","date":["westernEaster",0,2],"cultures":["uk"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.4"},
   {"id":"halloween-gb","name":"Halloween (United Kingdom)","date":["fixed",10,31,10,31],"cultures":["uk"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Scotland"],"since":"0.3.4"},
   {"id":"hogmanay-gb","name":"Hogmanay","date":["fixed",12,31,1,2],"cultures":["uk"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Scotland"],"since":"0.3.4"},
