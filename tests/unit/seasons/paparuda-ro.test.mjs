@@ -72,7 +72,7 @@ describe("the story", () => {
     const d = I.dressOpts("dancer"), f = I.dressOpts("girl"), b = I.dressOpts("boy"), c = I.dressOpts("child");
     assert.equal(d.umbrella, undefined);
     assert.equal(d.strips.shades, undefined);
-    assert.ok(!d.sweat, "the crown is her shade (and she is about to be soaked)");
+    assert.ok(!d.sweat, "the leaves are her shade (and she is about to be soaked)");
     for (const o of [f, b]) assert.ok(Array.isArray(o.umbrella) && "shades" in o.strips);
     assert.ok(Array.isArray(c.umbrella), "only the dancer, on the day, goes without");
     assert.equal(c.sweat, true);
@@ -158,7 +158,7 @@ describe("sprite data", () => {
   const all = (frames) => frames.map((f) => f.join("")).join("");
   test("sizes and frame counts", () => {
     const want = {
-      child: [14, 18, 10], childLeaf: [14, 18, 10], smock: [16, 20, 10], drips: [16, 20, 10], childSnow: [16, 20, 10],
+      child: [14, 22, 10], childLeaf: [14, 22, 10], smock: [16, 24, 10], smockSnow: [16, 24, 10], drips: [16, 24, 10], childSnow: [16, 24, 10],
       girl: [12, 16, 8], boy: [12, 16, 8], girlSnow: [14, 18, 8], boySnow: [14, 18, 8], shades: [14, 18, 8],
       pail: [6, 6, 3], armful: [7, 6, 1], lamp: [4, 6, 1], woman: [14, 20, 8], man: [14, 20, 8],
       bucket: [7, 7, 6], boz: [9, 14, 4], leaf: [5, 3, 2], ice: [5, 4, 1], splash: [12, 10, 4], raft: [22, 8, 2],
@@ -170,9 +170,9 @@ describe("sprite data", () => {
     }
   });
   test("the overlays sit on the child's outlined grid (one pixel more each side), unringed", () => {
-    for (const k of ["smock", "drips", "childSnow"]) {
+    for (const k of ["smock", "smockSnow", "drips", "childSnow"]) {
       assert.equal(I.ART[k].ring, false, k);
-      assert.deepEqual(size(I.ART[k].frames), [16, 20], k);
+      assert.deepEqual(size(I.ART[k].frames), [16, 24], k);
     }
     assert.match(all(I.DRIPS), /^[.v]*$/, "drips are drops only");
     assert.ok(I.DRIPS.every((f) => f.join("").includes("v")), "dripping on every frame");
@@ -182,19 +182,36 @@ describe("sprite data", () => {
     assert.match(all(I.CHILD), /s/);
     assert.match(all(I.CHILD), /n/, "the white shirt");
   });
-  test("the smock: leaves (e, G, E) from the crown to the knees, the face clear; the hem flares on the whirl", () => {
-    const s = I.SMOCK[0];
-    assert.match(s.join(""), /^[.eGEo]*$/);
-    assert.ok(s.slice(0, 3).join("").includes("E"), "the crown on top");
-    assert.ok(s[I.CHILD[0].findIndex((r) => r.includes("k")) + 1].replace(/[.o]/g, "").length <= 2, "the face stays clear");
-    const width = (f) => Math.max(...f.slice(12, 17).map((r) => r.replace(/^[.o]*|[.o]*$/g, "").length));
-    assert.ok(width(I.SMOCK[6]) >= width(I.SMOCK[0]) + 2, "the hem flares on the whirl");
+  test("the leaves: tied in a knot above the head and hanging down like a cone, no crown; wider all the way down to the knees", () => {
+    I.SMOCK.forEach((s, i) => {
+      assert.match(s.join(""), /^[.eGEoblo]*$/);
+      const hair = I.CHILD[i].findIndex((r) => r.includes("b")) + 1, tie = s.findIndex((r) => r.includes("l"));
+      assert.ok(tie > 0 && tie < hair, `frame ${i}: the tie is above the hair`);
+      assert.ok(s.slice(0, tie).join("").includes("b"), `frame ${i}: the stems stand up above it`);
+      assert.equal(s.slice(tie + 1).join("").replace(/[^bl]/g, ""), "", `frame ${i}: only leaves below it`);
+      const wide = s.slice(tie).map((r) => { const m = r.replace(/o/g, ".").match(/[^.].*[^.]|[^.]/); return m ? m[0].length : 0; }).filter(Boolean);
+      assert.ok(wide[0] <= 2 && Math.max(...wide) >= 13, `frame ${i}: ${wide}`);
+      if (i < 4 || i === 9) wide.slice(1).forEach((w, k) => assert.ok(w >= wide[k] - 1, `frame ${i}: a cone, not a brim (${wide})`)); // 4 to 8: arms up or wide in front of it
+    });
+  });
+  test("the face stays free under the leaves and the white shirt shows: no leaf on skin or an eye (but the nape, from behind: frame 7), and shirt seen in every frame", () => {
+    I.SMOCK.forEach((s, i) => {
+      const f = I.CHILD[i], chest = f.findIndex((r) => r.includes("b")) + 6;
+      const bare = (y, x) => s[y + 1][x + 1] === ".";
+      let shirt = 0;
+      f.forEach((r, y) => [...r].forEach((c, x) => {
+        if ((c === "s" && (i !== 7 || y > chest)) || c === "k") assert.ok(bare(y, x), `frame ${i}: a leaf on skin or an eye at (${x}, ${y})`);
+        if ((c === "n" || c === "w") && y >= chest && bare(y, x)) shirt++;
+      }));
+      assert.ok(shirt >= 6, `frame ${i}: ${shirt} px of shirt`);
+    });
   });
   test("the walk skips: knees high on frames 1 and 3, a pixel up", () => {
-    assert.equal(I.CHILD[0][0], ".".repeat(14));
-    assert.notEqual(I.CHILD[1][0], ".".repeat(14));
-    assert.equal(I.CHILD[1][17], ".".repeat(14));
-    assert.ok(I.CHILD[I.FRAME.whirl][8].startsWith(".s"), "arms wide on the whirl");
+    const h = I.HEADROOM;
+    assert.equal(I.CHILD[0][h], ".".repeat(14));
+    assert.notEqual(I.CHILD[1][h], ".".repeat(14));
+    assert.equal(I.CHILD[1][h + 17], ".".repeat(14));
+    assert.ok(I.CHILD[I.FRAME.whirl][h + 8].startsWith(".s"), "arms wide on the whirl");
   });
   test("the afterglow child keeps one leaf in the hair", () => {
     for (let i = 0; i < 10; i++) assert.equal(I.CHILD_LEAF[i].join("").replace(/[^e]/g, "").length, 1);
