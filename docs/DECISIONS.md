@@ -800,7 +800,7 @@ Every published release becomes an update offer in each user's Home Assistant (a
 - **The page runs the card itself** on a sample dashboard, fed a made-up weather entity: the sky fills the page and the shows play on the sample cards. A row of twenty holidays, each in its own weather, changes the weather of the whole page; left alone it moves on every 30 seconds. Nothing is recorded or drawn for the page, so it cannot show something the card does not do.
 - **No counts.** The page says "hundreds of shows" and "many countries", never a number of shows or calendars and no list of calendars, so that it stays true without being remade. The numbers are in `README.md`.
 - **The same promises as the card:** nothing moves with reduced motion (the page says so), no requests to anywhere but its own files, no fonts or scripts from elsewhere, original pixel art only (the wordmark and the small pictures are drawn for the page).
-- Files: `site/` is the page; `dev/build-site.mjs` copies it together with the shipped files of `dist/` into `_site/` (not committed), and `.github/workflows/pages.yml` publishes that with GitHub Pages when the page or `dist/` changes on `main`.
+- Files: `site/` is the page; `dev/build-site.mjs` copies it together with the shipped files of `dist/` into `_site/` (not committed), and `.github/workflows/pages.yml` publishes that with GitHub Pages **when a release is published** (not a beta), so the site shows the card people have installed, not `main`. The Release workflow starts it for the tag; started by hand without a tag it publishes `main` as it is.
 
 ## Competition and name (November 2026)
 
