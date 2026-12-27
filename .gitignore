@@ -22,3 +22,5 @@ desktop.ini
 dist-dev/
 # pictures and prompts of a review tried locally (tools/README.md, "Reviewing a show from pictures")
 show-review/
+# the website put together by dev/build-site.mjs: never committed
+_site/

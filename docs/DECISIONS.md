@@ -794,6 +794,14 @@ Every published release becomes an update offer in each user's Home Assistant (a
 - **Never re-tag, replace or delete a published release** (the version is the browser's cache key, and users can install older versions); the release workflow fails on an existing tag.
 - **Each release's notes stand alone,** with anything users must do at the top.
 
+## Website (December 2026)
+
+- **One front page, for people who already use Home Assistant** and might want a sky and shows on their dashboard. It links to the wiki for the holidays and has no page per holiday or country: somebody who searches for a holiday is not looking for a dashboard card.
+- **The page runs the card itself** on a sample dashboard, fed a made-up weather entity: the sky fills the page and the shows play on the sample cards. A row of twenty holidays, each in its own weather, changes the weather of the whole page; left alone it moves on every 30 seconds. Nothing is recorded or drawn for the page, so it cannot show something the card does not do.
+- **No counts.** The page says "hundreds of shows" and "many countries", never a number of shows or calendars and no list of calendars, so that it stays true without being remade. The numbers are in `README.md`.
+- **The same promises as the card:** nothing moves with reduced motion (the page says so), no requests to anywhere but its own files, no fonts or scripts from elsewhere, original pixel art only (the wordmark and the small pictures are drawn for the page).
+- Files: `site/` is the page; `dev/build-site.mjs` copies it together with the shipped files of `dist/` into `_site/` (not committed), and `.github/workflows/pages.yml` publishes that with GitHub Pages when the page or `dist/` changes on `main`.
+
 ## Competition and name (November 2026)
 
 - Home Assistant's built-in Marketplace (the former community store) is the store for dashboard cards.

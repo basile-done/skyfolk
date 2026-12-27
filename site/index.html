@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyfolk: a living sky and pixel-art holiday shows for Home Assistant</title>
+<meta name="description" content="Skyfolk is a free dashboard card for Home Assistant. Your real weather becomes a living sky behind your cards, and around holidays small pixel-art folk celebrate on top of them.">
+<meta property="og:title" content="Skyfolk">
+<meta property="og:description" content="A living sky behind your Home Assistant dashboard, and little pixel-art folk who celebrate the holidays on top of your cards.">
+<meta property="og:image" content="https://basile-done.github.io/skyfolk/images/christmas-night.webp">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="Skyfolk">
+    <svg class="wordmark" viewBox="0 0 33 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h4v1h-4zM0 1h1v1h-1zM0 2h1v1h-1zM1 3h3v1h-3zM4 4h1v1h-1zM4 5h1v1h-1zM0 6h4v1h-4zM6 0h1v1h-1zM6 1h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM6 4h2v1h-2zM6 5h1v1h-1zM8 5h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM12 6h3v1h-3zM14 7h1v1h-1zM11 8h3v1h-3zM18 0h2v1h-2zM17 1h1v1h-1zM16 2h4v1h-4zM17 3h1v1h-1zM17 4h1v1h-1zM17 5h1v1h-1zM17 6h1v1h-1zM22 2h2v1h-2zM21 3h1v1h-1zM24 3h1v1h-1zM21 4h1v1h-1zM24 4h1v1h-1zM21 5h1v1h-1zM24 5h1v1h-1zM22 6h2v1h-2zM26 0h1v1h-1zM26 1h1v1h-1zM26 2h1v1h-1zM26 3h1v1h-1zM26 4h1v1h-1zM26 5h1v1h-1zM27 6h1v1h-1zM29 0h1v1h-1zM29 1h1v1h-1zM29 2h1v1h-1zM32 2h1v1h-1zM29 3h1v1h-1zM31 3h1v1h-1zM29 4h2v1h-2zM29 5h1v1h-1zM31 5h1v1h-1zM29 6h1v1h-1zM32 6h1v1h-1z"/></svg>
+  </a>
+  <nav aria-label="Site">
+    <a href="#install">Install</a>
+    <a href="https://github.com/basile-done/skyfolk/wiki">Holidays</a>
+    <a href="https://github.com/basile-done/skyfolk">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="h-hero">
+    <div>
+      <p class="eyebrow">A free dashboard card for Home Assistant</p>
+      <h1 id="h-hero">A living sky behind your dashboard.</h1>
+    </div>
+    <div>
+      <p class="lede">Skyfolk paints your real weather behind your cards. Around the holidays, small pixel-art folk turn up and celebrate on top of them.</p>
+      <p class="cta">
+        <a class="btn primary" href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=basile-done&amp;repository=skyfolk&amp;category=plugin">Add to Home Assistant</a>
+        <a class="btn ghost" href="#install">How to install</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="demo" aria-label="Skyfolk playing on a sample dashboard">
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="strip"><skyfolk-card id="card"></skyfolk-card></div>
+
+      <div class="col">
+        <h3><i class="gi" data-g="sofa"></i>Living room <span>21.6 °C</span></h3>
+        <div class="pair">
+          <div class="tile" style="--c:#f5a623"><i class="ic" data-g="lamp"></i><span><b>Floor lamp</b><small>On · 60 %</small></span></div>
+          <div class="tile" style="--c:#f5a623"><i class="ic" data-g="plug"></i><span><b>TV socket</b><small>On</small></span></div>
+        </div>
+        <div class="panel light" style="--c:#f5a623">
+          <div class="tile bare"><i class="ic" data-g="lamp"></i><span><b>Ceiling light</b><small>On · 80 %</small></span></div>
+          <div class="slider"><i></i></div>
+        </div>
+        <div class="panel media">
+          <div class="cover"></div>
+          <div><small>Living room speaker</small><b>Rainy Day Mix</b><small>Playlist · 4 of 18</small>
+            <div class="keys"><i data-g="prev"></i><i class="play" data-g="pause"></i><i data-g="next"></i></div></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3><i class="gi" data-g="pot"></i>Dining area <span>22.1 °C</span></h3>
+        <div class="pair">
+          <div class="tile"><i class="ic" data-g="lamp"></i><span><b>Worktop lights</b><small>Off</small></span></div>
+          <div class="tile" style="--c:#f5a623"><i class="ic" data-g="cup"></i><span><b>Coffee maker</b><small>On</small></span></div>
+        </div>
+        <div class="panel thermo">
+          <b>Heating</b>
+          <svg viewBox="0 0 200 132" aria-hidden="true"><g fill="none" stroke-width="14" stroke-linecap="round" transform="rotate(135 100 92)"><circle cx="100" cy="92" r="72" stroke="var(--track)" stroke-dasharray="339.300 452.400"/><circle cx="100" cy="92" r="72" stroke="#f26b1d" stroke-dasharray="232 452.400"/></g><text x="100" y="70" text-anchor="middle" font-size="11" fill="#f26b1d">Heating</text><text x="100" y="102" text-anchor="middle" font-size="30" fill="currentColor">22<tspan font-size="13">.0 °C</tspan></text><text x="100" y="122" text-anchor="middle" font-size="11" fill="var(--sub)">21.4 °C now</text></svg>
+        </div>
+        <div class="pair">
+          <div class="tile"><i class="ic" data-g="pane"></i><span><b>Window</b><small>Closed</small></span></div>
+          <div class="tile" style="--c:#2f8fd8"><i class="ic" data-g="pane"></i><span><b>Blinds</b><small>Open · 40 %</small></span></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3><i class="gi" data-g="door"></i>Hallway</h3>
+        <div class="pair">
+          <div class="tile" style="--c:#43a047"><i class="ic" data-g="lock"></i><span><b>Door lock</b><small>Locked</small></span></div>
+          <div class="tile"><i class="ic" data-g="door"></i><span><b>Front door</b><small>Closed</small></span></div>
+        </div>
+        <div class="panel graph">
+          <small>Living room climate</small>
+          <b>21.6 <small>°C</small> <em>46 %</em></b>
+          <svg viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C30 58 50 40 80 36S130 20 160 24s50 30 80 34 40 6 60 2V80H0z" fill="#f26b1d" opacity=".14"/><path d="M0 60C30 58 50 40 80 36S130 20 160 24s50 30 80 34 40 6 60 2" fill="none" stroke="#f26b1d" stroke-width="2"/><path d="M0 44c30-4 50-14 80-18s60-8 90 4 50 22 80 20 30-8 50-12" fill="none" stroke="#2f8fd8" stroke-width="2"/></svg>
+        </div>
+        <div class="pair">
+          <div class="tile" style="--c:#2f8fd8"><i class="ic" data-g="bell"></i><span><b>Door chime</b><small>14 min ago</small></span></div>
+          <div class="tile" style="--c:#43a047"><i class="ic" data-g="shield"></i><span><b>Alarm</b><small>Armed home</small></span></div>
+        </div>
+      </div>
+    </div>
+
+    <noscript>
+      <style>.stage, .now, .rail { display: none; }</style>
+      <img class="still" src="images/christmas-night.webp" alt="Christmas night in the snow on a dashboard: snow falls over snow-capped cards, the sleigh crosses the top, a tree and gifts stand on a card">
+    </noscript>
+
+    <div class="now">
+      <button class="arrow" id="prev" type="button" aria-label="Previous holidays">‹</button>
+      <div aria-live="polite">
+        <p class="playing"><span class="dot"></span><span id="now-name">Twenty holidays, twenty skies</span></p>
+        <p class="about" id="now-about">Pick one below. The whole page takes its weather.</p>
+      </div>
+      <button class="arrow" id="next" type="button" aria-label="More holidays">›</button>
+    </div>
+    <ol class="rail" id="rail" aria-label="Holidays to try"></ol>
+    <p class="motion-note" id="motion-note" hidden>Your device asks for reduced motion, so nothing moves here. Skyfolk does the same on your dashboard.</p>
+  </section>
+
+  <section class="band" aria-labelledby="h-what">
+    <h2 id="h-what">What it does</h2>
+    <div class="four">
+      <article class="card"><i class="px" data-g="px-cloud"></i><h3>The sky is your weather</h3><p>Clouds, rain, snow, fog, stars and storms follow your weather entity, the temperature and the time of day.</p></article>
+      <article class="card"><i class="px" data-g="px-lantern"></i><h3>Holidays come to life</h3><p>Hundreds of small shows play on the card tops: the ball drop at New Year, lantern walks, street markets, bonfires.</p></article>
+      <article class="card"><i class="px" data-g="px-tap"></i><h3>Your cards keep working</h3><p>Characters walk along the cards and hop between them, and every tap still reaches the card underneath.</p></article>
+      <article class="card"><i class="px" data-g="px-check"></i><h3>You choose the holidays</h3><p>Follow one calendar or several, from any country, and switch off any show you do not want.</p></article>
+    </div>
+  </section>
+
+  <section class="band cal" aria-labelledby="h-cal">
+    <div class="card wide">
+      <div>
+        <h2 id="h-cal">Hundreds of shows, from many countries</h2>
+        <p>Pick the holiday calendars of the countries you care about. Each holiday has its story in the wiki, with where its customs come from.</p>
+        <p><a class="link" href="https://github.com/basile-done/skyfolk/wiki">Read about the holidays</a></p>
+      </div>
+      <ul class="facts">
+        <li><b>True to the day.</b> A show follows what people really do on that holiday, from the eve to the day after.</li>
+        <li><b>Different every hour.</b> Dawn, morning, afternoon, dusk and night each have their own scene.</li>
+        <li><b>In your weather.</b> Umbrellas come out in the rain, snow settles on the cards, and the cold changes what people wear.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" id="install" aria-labelledby="h-install">
+    <h2 id="h-install">Install in three steps</h2>
+    <ol class="steps">
+      <li class="card"><span class="n">1</span><h3>Get it from the Marketplace</h3><p>In Home Assistant open <b>Settings → Marketplace</b>, search for <b>Skyfolk</b> and select <b>Install</b>. Then reload your browser.</p></li>
+      <li class="card"><span class="n">2</span><h3>Add the card</h3><p>On a dashboard of your own select <b>Edit dashboard → Add card → By card</b> and pick <b>Skyfolk</b>. Or add the ready-made <b>Skyfolk</b> dashboard.</p></li>
+      <li class="card"><span class="n">3</span><h3>Pick weather and calendars</h3><p>Choose your weather entity and the holiday calendars you like. The ▶ next to a holiday plays its show right away.</p></li>
+    </ol>
+    <p class="cta center">
+      <a class="btn primary" href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=basile-done&amp;repository=skyfolk&amp;category=plugin">Add to Home Assistant</a>
+      <a class="btn ghost" href="https://github.com/basile-done/skyfolk#quick-start">The full guide</a>
+    </p>
+    <p class="fine">Needs Home Assistant 2026.11 or later. There is no YAML to write.</p>
+  </section>
+
+  <section class="band" aria-labelledby="h-quiet">
+    <div class="card wide quiet">
+      <h2 id="h-quiet">Light on your Home Assistant</h2>
+      <ul>
+        <li><b>Nothing added.</b> No new entities, nothing stored, no requests to anywhere else.</li>
+        <li><b>Nothing flashes.</b> No show changes the brightness of the screen.</li>
+        <li><b>Still when asked.</b> With reduced motion on your device nothing plays, and a hidden tab stops everything.</li>
+        <li><b>Free and open.</b> MIT licence, original pixel art, built in the open on GitHub.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><a href="https://github.com/basile-done/skyfolk">GitHub</a><a href="https://github.com/basile-done/skyfolk/wiki">Holiday wiki</a><a href="https://github.com/basile-done/skyfolk/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/basile-done/skyfolk/issues">Report a problem</a></p>
+  <p class="fine">Skyfolk is an independent open-source project and is not part of Home Assistant.</p>
+</footer>
+
+<script type="module" src="site.js"></script>
+</body>
+</html>
