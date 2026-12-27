@@ -83,16 +83,16 @@ describe("things in a hand", { concurrency: 2 }, () => {
     await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
     const r = await p.evaluate(async () => {
       const K = sfTest.TOOLKIT, run = sfTest.SHOW.run, u = K.sharedArt().umbrella, fly = K.sharedArt().firefly, out = {};
-      const C = K.cast(run, false, {}), a = C.actor(u, "probe"), op = (e) => +getComputedStyle(e).opacity;
-      C.swap(a, { ...u, url: `${u.url}#0` });
+      const two = K.paint([0, 1].map(() => Array(20).fill("..rrrrrrrr..")), 2), C = K.cast(run, false, {}), a = C.actor(two, "probe"), op = (e) => +getComputedStyle(e).opacity;
+      C.swap(a, { ...two, url: `${two.url}#0` });
       out.unseen = a.el.fr.querySelectorAll("img").length;
       C.place(a, 400, 300);
-      C.swap(a, { ...u, url: `${u.url}#1` });
+      C.swap(a, { ...two, url: `${two.url}#1` });
       const img = a.strips[0], old = a.old.img, at = (t) => { for (const e of [img, old]) e.getAnimations().filter((x) => x.effect.getKeyframes().some((k) => k.opacity != null)).forEach((x) => { x.pause(); x.currentTime = t; }); return [op(old), op(img)]; };
       out.swap = [20, 100, 190, 300].map(at);
       C.pose(a, 1);
       out.pose = [img.style.transform, old.style.transform];
-      C.pose(a, 3); // the sheet has one frame: the old one stays on what it showed
+      C.pose(a, 3); // the sheet has two frames: the old one stays on what it showed
       out.beyond = old.style.transform;
       a.old.done();
       out.swapped = [a.el.fr.querySelectorAll("img").length, a.strips[0] === img, img.src.endsWith("#1"), op(img)];
