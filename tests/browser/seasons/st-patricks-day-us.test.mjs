@@ -67,6 +67,8 @@ describe("St. Patrick's Day", () => {
   h.test("rain in the afternoon: the band under umbrellas, green puddles on the cards", async (p) => {
     await install(p);
     await until(p, () => T.decor("green-puddles").length >= 1, null, 15000);
+    // the puddles lie in the cards, from the top edge down
+    assert.ok(await p.evaluate((id) => sfTest.DECOR.list.filter((d) => d.id === id).every((d) => d.boxes.size > 0 && [...d.boxes.values()].every((b) => b.y === Math.round(b.card.top) && b.h <= 8)), "green-puddles"));
     await until(p, () => __seen("drummer").some((a) => a.querySelector('[data-look="umbrella"]')) && __seen("piper").some((a) => a.querySelector('[data-look="umbrella"]')), null, 30000);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon", rising: false }), timeout: 90000 });
 

@@ -37,7 +37,8 @@
     **Dragobete**, **Sâmbra oilor** and **Tânjaua de pe Mara** are corrected.
 - Puddles after rain lie in the card: they are drawn down from its top edge,
   like water in a dip, instead of standing on it like small mounds. Ice and
-  the raindrops' ripples follow the same shape.
+  the raindrops' ripples follow the same shape, and so do the puddles of
+  **1 Iunie** (Kindertag) and the green ones of **St. Patrick's Day**.
 - A show that crashes while it plays is stopped until the page is reloaded,
   with one line in the browser's console. Before, it was started again about
   every 2 seconds, unless breaks were on. The sky and the other shows go on.

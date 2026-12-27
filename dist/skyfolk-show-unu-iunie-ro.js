@@ -276,8 +276,9 @@ const CHALK = {
 const CHALK_KINDS = ["sun", "flower", "hopscotch", "rainbow", "heart"];
 const chalkFrames = (k) => [padTo(CHALK[k], Math.max(...CHALK[k].map((r) => r.length)))];
 
-// A puddle on a card top (rain), 14 × 3, two ripple frames.
-const PUDDLE = [["...xxxxxxxx...", ".xxzzxxxxzzxx.", "xxxxxxxxxxxxxx"], ["..xxxxxxxxxx..", ".xzzxxxxxxzzx.", "xxxxxxxxxxxxxx"]];
+// A puddle on a card top (rain), 14 × 3, two ripple frames: the rim on the
+// card's border, the water below it, like the core's.
+const PUDDLE = [["zzzzzzzzzzzzzz", ".xxzzxxxxzzxx.", "...xxxxxxxx..."], ["zzzzzzzzzzzzzz", ".xzzxxxxxxzzx.", "...xxxxxxxx..."]];
 // A melted ice-cream splat, 6 × 2.
 const SPLAT = [[".jjjj.", "jjjjjj"]];
 
@@ -608,7 +609,7 @@ function firefliesFor(run, cards) {
 function puddlesFor(run, spots) {
   const sp = sprites().puddle;
   return run.decorate({
-    id: "puddles", zone: "top", h: sp.h, inset: 0, sink: 3,
+    id: "puddles", zone: "top", h: sp.h, inset: 0, sink: sp.h, // down into the card
     data: { spots },
     pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
     draw(box) {
@@ -908,6 +909,7 @@ defineSeason({
   id: "unu-iunie-ro",
   name: "1 Iunie",
   since: "0.1.0",
+  version: 2,
   aka: ["Ziua Copilului"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(6, 1),
