@@ -9,6 +9,7 @@ storm: he dashes out to the grill and back | unu-mai-ro:day:0,lightning-rainy,af
 snow: nobody sits, mici eaten standing | unu-mai-ro:day:0,snowy,afternoon,freezing,-2
 wind: the smoke drifts, a napkin blows off | unu-mai-ro:day:0,windy,morning,mild,15
 fog: the coals glow | unu-mai-ro:day:0,fog,morning,cool,9
-heat: 35 degrees, shades | unu-mai-ro:day:0,sunny,afternoon,hot,35
+the coast, first in the heat: 35 degrees, shades, the umbrella and the towels, then the camp | unu-mai-ro:day:0,sunny,afternoon,hot,35
 cold: a short meal | unu-mai-ro:day:0,cloudy,afternoon,cold,4
-freezing: the slip-free cold morning, breath, nobody sits | unu-mai-ro:day:0,sunny,morning,freezing,-6
+freezing: a cold morning, breath, nobody sits | unu-mai-ro:day:0,sunny,morning,freezing,-6
+storm at dawn: the grill stands with its lid on | unu-mai-ro:day:0,lightning-rainy,dawn,cool,9
