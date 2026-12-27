@@ -159,7 +159,7 @@ export const FILE_SECONDS = {
   "seasons/ouwe-sunderklaas-nl.test.mjs": 200, "seasons/pinksterbruidjes-nl.test.mjs": 200, "seasons/sint-piter-nl.test.mjs": 200, "seasons/strao-nl.test.mjs": 200,
   "seasons/vloggeln-nl.test.mjs": 200, "seasons/barbaratag-de.test.mjs": 200, "seasons/georgiritt-de.test.mjs": 200, "seasons/johannistag-de.test.mjs": 200,
   "seasons/palmsonntag-de.test.mjs": 200, "seasons/pfingsten-de.test.mjs": 200, "seasons/pfingstritt-de.test.mjs": 200, "seasons/festa-dos-rapazes-pt.test.mjs": 200,
-  "seasons/sao-pedro-pt.test.mjs": 200, "seasons/unu-mai-ro.test.mjs": 200,
+  "seasons/sao-pedro-pt.test.mjs": 200, "seasons/unu-mai-ro.test.mjs": 520,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the

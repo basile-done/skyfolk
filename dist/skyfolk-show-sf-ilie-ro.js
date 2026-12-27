@@ -2,18 +2,19 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.4";
 export const id = "sf-ilie-ro";
-export const helpers = ["fireflies","wind"];
+export const helpers = ["church","doors","fireflies","route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, firefly, flyby, follow, fr, frameHtml, grid, lazyArt, line, out, paint, particle, pickCard, puff, px, safe, setFrame, settleIn, shown, skyFlash, snowTop, stamp, sway, sweat, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blankFirst, byTop, cardPass, castPass, churchRows, clearPath, defineSeason, dots, fadeIn, firefly, firstBox, flyby, follow, fr, frameHtml, grid, groupPass, lazyArt, legDir, line, onLeg, out, paint, particle, pickCard, puff, px, roofSnow, route, routeToCard, safe, setFrame, settleIn, shown, skyFlash, snowTop, stamp, stretchLeg, sway, sweat, throughDoor, wearFrame } = K;
 { // the show's own code
-// sf-ilie-ro: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper checks them with his smoker, a small dark cloud on the eve; 20 Jul: Elijah drives the fire chariot across the sky, a small dark silhouette, often, big and with spark showers in a real storm (his whip arm rising just before the sky's lightning), high and small in fair weather (shading his eyes, looking for clouds), while the beekeeper shares the first honey with a child; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child eats an apple)
+// sf-ilie-ro: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper walks past them in his holiday clothes with a child who helps, a small dark cloud on the eve; 20 Jul: Elijah drives the fire chariot across the sky, a small dark silhouette, often, big and with spark showers in a real storm (his whip arm rising just before the sky's lightning), high and small in fair weather (shading his eyes, looking for clouds), while the beekeeper and the child carry the first apples to a small church and back, the child eats one only then, and the honey is cut; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child helps and eats an apple)
 //
 // Romanian folklore of St Elijah (20 July): he rides across the sky in a
 // chariot of fire; the wheels make the thunder and the lightning chases evil
 // away, so it is the proverbial day of summer storms. It is also the
-// beekeepers' day (the first honey and honeycomb are cut and shared), the
-// first apples and grapes are tasted, and fairs are held in the mountains.
+// beekeepers' day: the new honey is cut from the hives, in the old custom by
+// a man in holiday clothes with a child to help. The first summer apples are
+// taken to church that day and eaten only afterwards.
 // The folk tale is what is shown: the saint driving his chariot, a blazing
 // car drawn by two fiery horses. He is drawn only as a small dark figure
 // back-lit by the flames, standing, the reins in one hand: a silhouette
@@ -21,25 +22,31 @@ const { $, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearP
 // a drawn face would be unwelcome to many. In a storm his whip arm rises
 // just before the sky's own lightning (the card's sky draws the lightning;
 // the whip is dark and makes no light of its own); in fair weather, high
-// and small, he shades his eyes and looks out for clouds. No icon, church or
-// service is shown. The people of the day: a beekeeper (straw hat with a
-// veil, long white shirt) and a child.
+// and small, he shades his eyes and looks out for clouds. The people of the
+// day: a beekeeper in holiday clothes (a black hat with a red band, a dark
+// waistcoat over an embroidered shirt, a red sash) and a child who helps. The
+// church is only a small building on a card: they go in at its door with the
+// apples and come out again; nothing of the blessing and no clergy is shown.
 //
 // The story (ctx.part, ctx.dayIndex; the weather through ctx):
 //   lead 0 (18 Jul)  hives and flowers on two cards, bees flying between them;
-//                    the beekeeper walks the cards with a smoking smoker; on
-//                    every other sequence the child follows
+//                    the beekeeper walks the cards past them, the child
+//                    behind him with an empty jar, ready for the honey
 //   lead 1 (19 Jul)  the same, and a small dark cloud drifts across the sky
 //                    with a far rumble (it wobbles): the bees go in under it
-//   day (20 Jul)     honey jars, honeycomb and a basket of the first apples on
-//                    the cards; Elijah drives the fire chariot across the sky (the bees hide
-//                    in the hive until it has passed); the beekeeper walks the
-//                    cards; then he cuts honeycomb and gives a jar to the child
-//                    (a little scene on a card), or the child walks the cards
-//                    carrying the jar
-//   after 0 / 1      fewer honey jars; on the first day a scorched spark trail
-//                    high in the sky fades away; the beekeeper carries the
-//                    hives away one by one; the child eats an apple (bites)
+//   day (20 Jul)     honey jars and honeycomb on the cards; Elijah drives the
+//                    fire chariot across the sky (the bees hide in the hive
+//                    until it has passed); by day the two carry a basket of
+//                    apples over the cards to a small church, go in, come out,
+//                    and only then the child eats one (at night they walk by
+//                    with the empty jar); then he holds up a honeycomb and the
+//                    child catches the honey in the jar (a little scene on a
+//                    card), or the child walks the cards carrying the jar
+//   after 0 / 1      fewer honey jars, and the basket of apples from church;
+//                    on the first day a scorched spark trail high in the sky
+//                    fades away; the beekeeper carries the hives away one by
+//                    one, the child behind him with a jar of honey; then the
+//                    child eats an apple (bites)
 // Weather: a real storm (lightning) → the chariot rides right on it: twice a
 // sequence, larger, lower, rumbling (its spark trail shakes) and each pass
 // ends in a slow spark shower; the driver raises his whip arm as the sky's
@@ -57,7 +64,7 @@ const { $, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearP
 // ---- art: one string per pixel row ("." = clear); extra colours on top of PAL.
 const ILIE_PAL = {
   ...PAL,
-  H: "#e9c46a", h: "#b98b3a", N: "#d9dee3", // straw hat, straw shade, the veil
+  h: "#b98b3a", N: "#d9dee3", // straw shade, the glass of an empty jar
   F: "#ff8c1a", Y: "#ffd94d", R: "#e0401b", G: "#e8b030", // flames, gold
   M: "#f07a2a", m: "#b9471c", // the fiery horses
   A: "#e0911a", B: "#f8c95a", C: "#f4d67e", W: "#f6ecc9", // honey, its light, wax, apple flesh
@@ -69,50 +76,50 @@ const ILIE_PAL = {
 };
 const HIVE_YELLOW_PAL = { ...ILIE_PAL, U: "#d29a2a", I: "#f2cf6b" };
 
-// The beekeeper, 16 × 22, facing right: straw hat with a red band, a veil of
-// net over his face, long embroidered white shirt, belt, dark trousers.
-// Walk 1–4, jump (arms up), slip (arms out); then three poses for the honey
-// scene: stand, cut (holding up a honeycomb, honey dripping), give (a jar).
+// The beekeeper, 16 × 22, facing right, in his holiday clothes: black hat
+// with a red band, moustache, dark waistcoat open over a white shirt with red
+// embroidery down the front, at the cuffs and the hem, red sash, white
+// trousers, black shoes. Walk 1–4, jump (arms up), slip (arms out); then two
+// poses for the honey scene: stand, cut (holding up a honeycomb).
 const KEEPER_TOP = [
-  ".....HHHHHH.....",
+  ".....kkkkkk.....",
   ".....rrrrrr.....",
-  "..HHHHHHHHHHHH..",
-  "...NNNNNNNNNN...",
-  "...NNsNsNkNsN...",
-  "...NsNsNsNsNN...",
-  "...NNsNsNsNsN...",
-  "....NNNNNNNNN...",
+  "...kkkkkkkkkk...",
+  "....aasssss.....",
+  "....aasskss.....",
+  "....asssssss....",
+  ".....ssaaaa.....",
+  "......ssss......",
+  "....wwwrrwww....",
+  "...wkkwrrwkkw...",
+  "...wkkwrrwkkw...",
+  "...wkkwrrwkkw...",
+  "...rkkwwwwkkr...",
+  "...srrrrrrrrs...",
   "....wwwwwwww....",
-  "...wwwrwwrwww...",
-  "...wwwrwwrwww...",
-  "...wwwrwwrwww...",
-  "...swwwwwwwws...",
-  "....bbbbbbbb....",
-  "....wwwwwwww....",
-  "....aaaaaaaa....",
+  "....rwrwrwrw....",
 ];
 const KEEPER_LEGS = {
-  stride: ["....aaa..aaa....", "...aaa....aaa...", "...aa......aa...", "...aa......aa...", "...aa......aa...", "...bbb.....bbb.."],
-  pass: [".....aaaaaa.....", ".....aaa.aa.....", "......aa.aa.....", "......aa.aa.....", "......aa.aa.....", "......bbb.bbb..."],
-  spread: ["....aaaaaaaa....", "...aaa....aaa...", "..aaa......aaa..", "..aa........aa..", "..aa........aa..", ".bbb........bbb."],
+  stride: ["....www..www....", "...www....www...", "...ww......ww...", "...ww......ww...", "...kk......kk...", "...kkk.....kkk.."],
+  pass: [".....wwwwww.....", ".....www.ww.....", "......ww.ww.....", "......ww.ww.....", "......kk.kk.....", "......kkk.kkk..."],
+  spread: ["....wwwwwwww....", "...www....www...", "..www......www..", "..ww........ww..", "..kk........kk..", ".kkk........kkk."],
 };
 const KEEPER = [
   [...KEEPER_TOP, ...KEEPER_LEGS.stride],
   [...KEEPER_TOP, ...KEEPER_LEGS.pass],
   [...KEEPER_TOP, ...KEEPER_LEGS.stride],
   [...KEEPER_TOP, ...KEEPER_LEGS.pass],
-  [...fr(KEEPER_TOP, { 8: "..s.wwwwwwww.s..", 9: "..swwwrwwrwwws..", 12: "....wwwwwwww...." }), ...KEEPER_LEGS.spread], // jump
-  [...fr(KEEPER_TOP, { 10: ".sswwwrwwrwwwss.", 12: "....wwwwwwww...." }), ...KEEPER_LEGS.spread], // slip
+  [...fr(KEEPER_TOP, { 7: "..s...ssss...s..", 8: "..r.wwwrrwww.r..", 9: "..wwkkwrrwkkww..", 10: "....kkwrrwkk....", 11: "....kkwrrwkk....", 12: "....kkwwwwkk....", 13: "....rrrrrrrr...." }), ...KEEPER_LEGS.spread], // jump
+  [...fr(KEEPER_TOP, { 9: "..wwkkwrrwkkww..", 10: "srw.kkwrrwkk.wrs", 11: "....kkwrrwkk....", 12: "....kkwwwwkk....", 13: "....rrrrrrrr...." }), ...KEEPER_LEGS.spread], // slip
 ];
 const KEEPER_POSE = [
   [...KEEPER_TOP, ...KEEPER_LEGS.pass], // stand
-  [...fr(KEEPER_TOP, { 5: "...NsNsNsNsNNCCC", 6: "...NNsNsNsNsNCAC", 7: "....NNNNNNNNNCCC", 8: "....wwwwwwwwsA..", 12: "...swwwwwwww...." }), ...KEEPER_LEGS.pass], // cut
-  [...fr(KEEPER_TOP, { 9: "...wwwrwwrwww.rn", 10: "...wwwrwwrwwwsAA", 11: "...wwwrwwrwww.AA", 12: "...swwwwwwww.AA." }), ...KEEPER_LEGS.pass], // give
+  [...fr(KEEPER_TOP, { 5: "....asssssss.CCC", 6: ".....ssaaaa..CAC", 7: "......ssss...CCC", 8: "....wwwrrwwwrsA.", 9: "...wkkwrrwkkww..", 10: "...wkkwrrwkk....", 11: "...wkkwrrwkk....", 12: "...rkkwwwwkk....", 13: "...srrrrrrrr...." }), ...KEEPER_LEGS.pass], // cut
 ];
 
 // The child, 12 × 16, facing right: fair hair with a braid, white blouse,
-// red skirt with white dots. Walk 1–4, jump, slip; poses: stand, holding a
-// jar, happy (arms up).
+// red skirt with white dots. Walk 1–4, jump, slip; poses: holding the empty
+// jar, the jar full, happy (arms up, the jar in one hand).
 const CHILD_TOP = [
   "...yyyyy....",
   "..yyyyyyy...",
@@ -140,16 +147,18 @@ const CHILD = [
   [...CHILD_UP, ...CHILD_LEGS.spread], // jump
   [...fr(CHILD_TOP, { 7: ".sswwrrwwss." }), ...CHILD_LEGS.spread], // slip
 ];
+const CHILD_JAR = (a, b) => fr(CHILD_TOP, { 6: "..ywrwwrw.rn", 7: `..swwrrwws${a}`, 8: `...rrrrrr.${b}` });
 const CHILD_POSE = [
-  [...CHILD_TOP, ...CHILD_LEGS.pass], // stand
-  [...fr(CHILD_TOP, { 6: "..ywrwwrw.rn", 7: "..swwrrwwsAA", 8: "...rrrrrr.AA" }), ...CHILD_LEGS.pass], // holding the jar
-  [...CHILD_UP, ...CHILD_LEGS.pass], // happy
+  [...CHILD_JAR("NN", "NN"), ...CHILD_LEGS.pass], // the empty jar held out
+  [...CHILD_JAR("AA", "AA"), ...CHILD_LEGS.pass], // the jar full
+  [...fr(CHILD_UP, { 2: "..yyssks..rn", 3: "..ysssps..AA", 4: "..yy.sss..AA" }), ...CHILD_LEGS.pass], // happy
 ];
 
-// Things held: the smoker (4 × 6), a small honey jar (4 × 5), an apple being
-// eaten (4 × 5: whole, bitten, core), a parasol (13 × 12, shaft in column 6).
-const SMOKER = [[".k..", "kk..", "NNN.", "NlNb", "NlNb", "NNN."]];
-const JAR_SMALL = [["rnrn", "bbbb", "ABAA", "AAAA", ".AA."]];
+// Things held: a small honey jar (4 × 5: full, empty), an apple being eaten
+// (4 × 5: whole, bitten, core), a basket of apples (9 × 7), a parasol
+// (13 × 12, shaft in column 6).
+const JAR_SMALL = [["rnrn", "bbbb", "ABAA", "AAAA", ".AA."], ["rnrn", "bbbb", "NNnN", "NNNN", ".NN."]];
+const BASKET_SMALL = [["...lll...", "..l...l..", ".lPPQPPl.", "lPQPPPQPl", "lbllbllbl", ".lblblbl.", "..lllll.."]];
 const APPLE = [
   ["..ae", "PPPP", "PnPP", "PPPP", ".PP."],
   ["..ae", "PPP.", "PnW.", "PPP.", ".PP."],
@@ -191,6 +200,18 @@ const HONEY = [
   JAR.map((_, i) => row([BASKET, "..", JAR], i)),
   JAR.map((_, i) => row([JAR, "..", COMB, "....."], i)),
 ];
+
+// The small church (churchRows, helper family church: the plain cross on its
+// tower) with a round-topped door in its long wall, dark inside, and the same
+// with snow on its roofs. DOOR_X: the door's middle, in art pixels.
+const CHURCH_PAL = { ...PAL, U: "#f2ead8", V: "#8f4a2e", K: "#4a3628", C: "#c9a23a" };
+const CHURCH_W = 34, CHURCH_H = 32, DOOR_X = 17;
+const CHURCH_ROWS = (() => {
+  const g = churchRows(CHURCH_W, CHURCH_H, { nave: 12 }).map((r) => [...r]);
+  stamp(g, ["UUUUUUUUUUUU", "UUUUbbbbUUUU", "UUUbKKKKbUUU", ...Array(9).fill("UUbKKKKKKbUU")], DOOR_X - 6, CHURCH_H - 12);
+  return out(g);
+})();
+const CHURCH = [CHURCH_ROWS, roofSnow(CHURCH_ROWS, "V", 3)];
 
 // The fire chariot, 50 × 25, facing right: two fiery horses with manes and
 // tails of flame, the gold-rimmed red car with a big spoked wheel and a high
@@ -292,7 +313,7 @@ const ART = {
   keeper: { frames: KEEPER, pal: ILIE_PAL }, keeperPose: { frames: KEEPER_POSE, pal: ILIE_PAL },
   child: { frames: CHILD, pal: ILIE_PAL }, childPose: { frames: CHILD_POSE, pal: ILIE_PAL },
   keeperSnow: { frames: snowTop(KEEPER, { rel: true }), ring: false }, childSnow: { frames: snowTop(CHILD, { rel: true }), ring: false },
-  smoker: { frames: SMOKER, pal: ILIE_PAL }, jar: { frames: JAR_SMALL, pal: ILIE_PAL }, apple: { frames: APPLE, pal: ILIE_PAL }, parasol: { frames: PARASOL, pal: ILIE_PAL },
+  basket: { frames: BASKET_SMALL, pal: ILIE_PAL }, church: { frames: CHURCH, pal: CHURCH_PAL }, jar: { frames: JAR_SMALL, pal: ILIE_PAL }, apple: { frames: APPLE, pal: ILIE_PAL }, parasol: { frames: PARASOL, pal: ILIE_PAL },
   hiveBlue: { frames: HIVE, pal: ILIE_PAL }, hiveYellow: { frames: HIVE, pal: HIVE_YELLOW_PAL },
   flowers: { frames: FLOWERS, pal: ILIE_PAL }, bee: { frames: BEE, ring: false, pal: ILIE_PAL },
   honey: { frames: HONEY, pal: ILIE_PAL },
@@ -341,10 +362,11 @@ const flashWait = (fl, ms) => (fl ? (((fl.in - ms * FLASH_MID) % fl.period) + fl
 // makes a flash of its own.
 // What each part puts on the cards and who comes.
 function plan(ctx) {
-  const P = { hives: 2, honey: [], cloud: false, share: false, scorch: false, carry: false, apple: false, smoker: false };
-  if (ctx.part === "lead") return { ...P, cloud: ctx.dayIndex > 0, smoker: true };
-  if (ctx.part === "day") return { ...P, honey: [0, 1, 0], share: !wet(ctx) };
-  return { ...P, hives: ctx.dayIndex > 0 ? 1 : 2, honey: ctx.dayIndex > 0 ? [2] : [0, 2], scorch: ctx.dayIndex === 0, carry: true, apple: true };
+  const P = { hives: 2, honey: [], cloud: false, share: false, church: false, scorch: false, carry: false, apple: false };
+  if (ctx.part === "lead") return { ...P, cloud: ctx.dayIndex > 0 };
+  // the apples go to church by day; no basket of them stands about before that
+  if (ctx.part === "day") return { ...P, honey: [0, 2, 0], share: !wet(ctx), church: ctx.phase !== "night" };
+  return { ...P, hives: ctx.dayIndex > 0 ? 1 : 2, honey: ctx.dayIndex > 0 ? [1] : [1, 2], scorch: ctx.dayIndex === 0, carry: true, apple: true };
 }
 
 // ---- small helpers
@@ -510,56 +532,123 @@ function shareSpot(cards, vh, apiaryEls, honeyEls) {
 }
 
 // ---- the people on the card tops
-// The beekeeper: an umbrella in rain; in the lead-up his smoker puffs; in the
-// afterglow he carries a hive (o.hive: its sprite and look).
-async function keeperPass(run, ctx, look, side, o = {}) {
-  const S = sprites();
-  const pass = cardPass(run, {
-    sprite: S.keeper, name: "keeper", side, look, speed: 56,
-    dress: (el) => {
-      LOOKS.dress(run, el, look, { umbrella: [8, -12], strips: { snow: S.keeperSnow }, mouth: [6, 14] });
-      if (o.hive) wearFrame(el, o.hive.sp, 10, 18, "hive", o.hive.look);
-      else if (o.smoker) wearFrame(el, S.smoker, 24, 24, "smoker");
-    },
-  });
-  const el = actorNamed(run, "keeper");
-  let n = 0;
-  if (el && o.smoker && !o.hive) follow(run, el, (p) => {
-    if ((n = (n + 1) % 3) === 0) puff(run, p.left + (p.d > 0 ? 27 : p.w - 27), p.top + 25, { n: 2, spread: 8, colour: "#e6e6e6", ms: 900 });
-  }, 150);
-  return pass;
+// Their looks: an umbrella in rain, snow on their heads, the child's parasol
+// in the heat; o.hive: the hive he carries (its sprite and look).
+function dressKeeper(run, el, look, o = {}) {
+  LOOKS.dress(run, el, look, { umbrella: [8, -12], strips: { snow: sprites().keeperSnow }, mouth: [6, 14] });
+  if (o.hive) wearFrame(el, o.hive.sp, 10, 18, "hive", o.hive.look);
 }
-// The child: umbrella in rain, parasol in the heat; carrying a jar, or eating an apple (three bites).
+function dressChild(run, ctx, el, look) {
+  const S = sprites();
+  LOOKS.dress(run, el, look, { umbrella: [2, -18], strips: { snow: S.childSnow }, sweat: !parasol(ctx), mouth: [3, 10] });
+  if (look.acc !== "umbrella" && parasol(ctx)) wearFrame(el, S.parasol, 6, -9, "parasol");
+}
+// Where things are held (px in the body's box): the jar, the apple and the
+// basket in the child's hand, the basket in the beekeeper's.
+const HELD = { jar: [16, 14], apple: [17, 8], basket: [15, 16], keeperBasket: [18, 28] };
+// An apple bitten: frame f of it, crumbs from the child's hand.
+function biteAt(run, el, apple, f) {
+  const p = !run.halted && !run.dead && actorAt(el);
+  if (!p) return;
+  setFrame(apple, sprites().apple, f);
+  puff(run, p.left + (p.d > 0 ? 26 : p.w - 26), p.top + 14, { n: 3, spread: 8, colour: "#f6ecc9", ms: 500 });
+}
+// The beekeeper and, behind him, the child who helps, over the cards together
+// (along the bottom edge without cards). o: hive (he carries it), jar (the
+// child's jar: 0 full, 1 empty), basket (the child carries the apples), legs,
+// stops(C, keeper, child) of groupPass. → the direction they left in.
+const PAIR_GAP = 34;
+async function pairPass(run, ctx, look, side, o = {}) {
+  const S = sprites(), k = look.hurry ? LOOKS.HURRY : 1;
+  let out = side;
+  await castPass(run, { side, legs: o.legs, stand: 1, speed: 58 * k, cycle: 480 / k }, async (C, legs) => {
+    if (legs) out = legDir(legs[legs.length - 1]);
+    const keeper = C.actor(S.keeper, "keeper", { dress: (el) => dressKeeper(run, el, look, o) });
+    const child = C.actor(S.child, "child", { cycle: 420 / k, dress: (el, a) => {
+      dressChild(run, ctx, el, look);
+      if (o.jar != null) wearFrame(el, S.jar, ...HELD.jar, "jar", o.jar);
+      if (o.basket) a.basket = wearFrame(el, S.basket, ...HELD.basket, "basket");
+    } });
+    return groupPass(C, legs, [{ a: keeper }, { a: child }], { side, gap: PAIR_GAP, stand: 1, stops: o.stops ? o.stops(C, keeper, child) : [], slip: look.slip && { frame: 5 } });
+  });
+  return out;
+}
+// The child alone, carrying a jar of honey or eating an apple (bites).
 async function childPass(run, ctx, look, side, o = {}) {
   const S = sprites();
-  let bite = null;
+  let apple = null;
   const pass = cardPass(run, {
     sprite: S.child, name: "child", side, look, speed: 64, cycle: 420,
     dress: (el) => {
-      LOOKS.dress(run, el, look, { umbrella: [2, -18], strips: { snow: S.childSnow }, sweat: !parasol(ctx), mouth: [3, 10] });
-      if (look.acc !== "umbrella" && parasol(ctx)) wearFrame(el, S.parasol, 6, -9, "parasol");
-      if (o.jar) wearFrame(el, S.jar, 16, 14, "jar");
-      if (o.apple) bite = wearFrame(el, S.apple, 17, 8, "apple");
+      dressChild(run, ctx, el, look);
+      if (o.jar) wearFrame(el, S.jar, ...HELD.jar, "jar");
+      if (o.apple) apple = wearFrame(el, S.apple, ...HELD.apple, "apple");
     },
   });
   const el = actorNamed(run, "child");
-  if (el && bite) {
-    for (const [ms, f] of [[2600, 1], [6200, 2]]) run.later(ms, () => {
-      const p = !run.halted && actorAt(el);
-      if (!p) return;
-      setFrame(bite, S.apple, f);
-      puff(run, p.left + (p.d > 0 ? 26 : p.w - 26), p.top + 14, { n: 3, spread: 8, colour: "#f6ecc9", ms: 500 });
-    });
-  }
+  if (el && apple) for (const [ms, f] of [[2600, 1], [6200, 2]]) run.later(ms, () => biteAt(run, el, apple, f));
   return pass;
 }
 
+// ---- the first apples, by day on 20 July: to church, and only then eaten
+// The church on a card with nothing on it, else in the middle of a wide one
+// that has a hive or honey at its ends. → the decoration | null (no room)
+function churchSpot(cards, vh, busy, spot) {
+  const ok = byTop(cards, (c) => c.width >= 140 && c.top < vh * 0.85 && (c.room == null || c.room >= spot.up + 4));
+  return blankFirst(ok.filter((c) => !busy.includes(c.el)), spot)[0] || blankFirst(ok.filter((c) => c.width >= 300), spot)[0] || null;
+}
+function churchFor(run, st) {
+  if (st.church && !st.church.dead) return st.church;
+  const sp = sprites().church, busy = [st.apiary, st.honey].flatMap((d) => (d && !d.dead ? d.data.cards : []));
+  const c = churchSpot(DECOR.forPass(run.owner), innerHeight, busy, { w: sp.w, up: sp.h - 2 });
+  if (!c) return null;
+  const d = run.decorate({
+    id: "church", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el },
+    pick: (cards, q) => cards.filter((k) => k.el === q.data.el),
+    draw: (box) => { box.el.innerHTML = frameHtml(sp, (box.ctx || {}).family === "snow" ? 1 : 0, 0, 0); },
+    grow: (box) => fadeIn(box, 900),
+  });
+  return d.dead ? null : (st.church = d);
+}
+// The two walk to it, the child with the basket; they go in one after the
+// other (what happens inside is not shown) and come out: he has the basket,
+// the child an apple, bites it, and they walk on. Without room for a church
+// they only walk by, and no apple is eaten.
+async function applesPass(run, ctx, look, side, st) {
+  const S = sprites(), d = churchFor(run, st), box = d && firstBox(d), R = box && routeToCard(run, d.data.el, side, { room: 64 });
+  if (!R) return pairPass(run, ctx, look, side, { jar: 1 });
+  const L = R.legs[R.k], dir = legDir(L), door = box.x + (DOOR_X + 1) * 2;
+  stretchLeg(L, door - dir * PAIR_GAP, door + dir * PAIR_GAP, 12); // the route may turn off before the door
+  const action = (C, K, Ch) => safe(async () => {
+    const goIn = async (a, ms) => { await $(C.wait(ms)); return $(throughDoor(C, a, door, false, { L, step: 0, stand: 1 })); };
+    const comeOut = (a) => $(throughDoor(C, a, door, true, { step: 0, d: dir, stand: 1 }));
+    await Promise.all([goIn(K, 250), goIn(Ch, 550)]);
+    Ch.basket.remove();
+    wearFrame(K.el, S.basket, ...HELD.keeperBasket, "basket");
+    const apple = wearFrame(Ch.el, S.apple, ...HELD.apple, "apple");
+    await $(C.wait(1600));
+    await comeOut(Ch);
+    await $(C.walk(Ch, L, onLeg(L, door - PAIR_GAP))); // left of the door: honey stands at a card's right end
+    await comeOut(K);
+    await $(C.walk(K, L, onLeg(L, door + 14))); // out of the doorway
+    st.blessed = true;
+    await $(C.wait(500));
+    biteAt(run, Ch.el, apple, 1);
+    await $(C.wait(1500));
+    biteAt(run, Ch.el, apple, 2);
+    return $(C.wait(900));
+  });
+  return pairPass(run, ctx, look, side, { basket: true, legs: R.legs, stops: (C, K, Ch) => [{ leg: R.k, x: door, action: () => action(C, K, Ch) }] });
+}
+
 // ---- the honey scene: on a card the beekeeper holds up a honeycomb he has
-// cut (honey drips), hands a jar to the child, who hops for joy; they leave.
+// cut, the child catches the dripping honey in the jar and hops for joy; they
+// leave.
 async function share(run, st) {
   if (!(await run.settle(1500))) return false;
   const S = sprites(), K = S.keeperPose, Ch = S.childPose, gap = 4, W = K.w + gap + Ch.w, H = K.h;
-  const spot = shareSpot(DECOR.forDecor(run.owner), innerHeight, st.apiary ? st.apiary.data.cards : [], st.honey ? st.honey.data.cards : []);
+  const church = st.church && !st.church.dead ? st.church.data.el : null;
+  const spot = shareSpot(DECOR.forDecor(run.owner).filter((c) => c.el !== church), innerHeight, st.apiary ? st.apiary.data.cards : [], st.honey ? st.honey.data.cards : []);
   if (!spot) return false;
   const cx = K.w + gap, cy = H - Ch.h;
   const d = run.decorate({
@@ -581,11 +670,11 @@ async function share(run, st) {
   };
   const drip = () => {
     for (const b of d.boxes.values()) for (let i = 0; i < 3; i++) {
-      const p = document.createElement("div"), x = b.x + 30 + i * 2, y = b.y + 18;
+      const p = document.createElement("div"), x = b.x + 30, y = b.y + 18;
       p.className = "pt";
       p.style.background = ILIE_PAL.A;
       d.g.appendChild(p);
-      run.fx(p, [{ transform: `translate(${x}px,${y}px)`, opacity: 1 }, { transform: `translate(${x}px,${y + 14 + i * 4}px) scale(.6)`, opacity: 0 }], { duration: 700 + i * 160, delay: i * 140, easing: "ease-in", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
+      run.fx(p, [{ transform: `translate(${x}px,${y}px)`, opacity: 1 }, { transform: `translate(${x + 5}px,${y - 1}px)`, opacity: 1, offset: 0.4 }, { transform: `translate(${x + 9}px,${y + 9}px) scale(.8)`, opacity: 0.6 }], { duration: 700 + i * 160, delay: i * 140, easing: "ease-in", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
     }
   };
   const hop = () => {
@@ -595,8 +684,8 @@ async function share(run, st) {
     }
   };
   const ok = await run.beats(900,
-    () => { set(1, 0); drip(); }, 900, () => { set(0, 0); }, 350, () => { set(1, 0); drip(); }, 900,
-    () => set(2, 0), 700, () => set(0, 1), 900,
+    () => { set(1, 0); drip(); }, 1000, () => { set(0, 0); }, 350, () => { set(1, 0); drip(); }, 1000,
+    () => set(1, 1), 700, () => set(0, 1), 700,
     () => { set(0, 2); hop(); }, 520, () => hop(), 700, () => set(0, 1), 900);
   if (!d.dead) await DECOR.retire(d);
   return ok;
@@ -684,7 +773,8 @@ function scorch(run) {
 }
 
 // ---- the afterglow: the beekeeper takes a hive off its card (the bees go
-// in first, a puff of dust) and carries it over the card tops.
+// in first, a puff of dust) and carries it over the card tops, the child behind him with a
+// jar of honey.
 async function carryAway(run, ctx, look, side, st) {
   const S = sprites(), d = st.apiary;
   let hv = { sp: S.hiveBlue, look: hiveLook(ctx) };
@@ -699,7 +789,7 @@ async function carryAway(run, ctx, look, side, st) {
     run.later(1500, () => beesOut(d, ctx));
   }
   if (!(await run.settle(1500))) return side;
-  return keeperPass(run, ctx, look, side, { hive: hv });
+  return pairPass(run, ctx, look, side, { hive: hv, jar: 0 });
 }
 
 // ---- the story: one sequence per call
@@ -714,27 +804,28 @@ async function play(run, ctx) {
     st.apiary = apiaryOn(run, ctx, apiary.map((c) => c.el));
     if (P.honey.length) st.honey = honeyOn(run, honey.map((c) => c.el), P.honey);
   }
+  if (st.church && !P.church) { DECOR.retire(st.church); st.church = null; } // night has fallen
   if (ctx.part === "lead") {
-    // Midsummer heat builds: the beekeeper checks the hives with his smoker;
-    // the child comes along every other time; on the eve a dark cloud passes.
+    // Midsummer heat builds: the beekeeper walks past the hives, the child
+    // behind him with an empty jar; on the eve a dark cloud passes.
     const cloud = P.cloud ? run.sleep(rnd(600, 2400)).then((ok) => ok && cloudPass(run, ctx, st)) : null;
-    if (await run.settle(1500)) side = await keeperPass(run, ctx, look, side, { smoker: true });
-    if (!run.dead && st.pass % 2 === 0 && (await run.settle(1500))) await childPass(run, ctx, look, -side);
+    if (await run.settle(1500)) await pairPass(run, ctx, look, side, { jar: 1 });
     if (cloud) await cloud;
     if (!run.dead) await run.sleep(1200);
   } else if (ctx.part === "day") {
     // Sfântul Ilie: the chariot of fire crosses the sky (twice in a real
-    // storm); the beekeeper walks the cards, then shares the first honey.
+    // storm); by day the first apples go to church, once a window, and only
+    // then is one eaten; then the first honey.
     const C = chariotPlan(ctx);
     if (!(await run.sleep(700)) || !(await chariotPass(run, ctx, st))) return;
-    if (await run.settle(1500)) side = await keeperPass(run, ctx, look, side);
+    if (await run.settle(1500)) side = P.church && !st.blessed ? await applesPass(run, ctx, look, side, st) : await pairPass(run, ctx, look, side, { jar: 1 });
     if (run.dead) return;
     if (C.passes > 1 && (!(await run.sleep(rnd(500, 1200))) || !(await chariotPass(run, ctx, st)))) return;
     if (P.share && st.pass % 2 === 1) { if (!(await share(run, st)) && run.dead) return; }
     else if (await run.settle(1500)) await childPass(run, ctx, look, -side, { jar: true });
   } else {
     // The afterglow: honey jars still out; the first day a scorched trail
-    // fades high in the sky; the hives go, one by one; the child eats an apple.
+    // fades high in the sky; the hives go, one by one, the child helping; the child eats an apple.
     if (P.scorch && !st.scorched) { st.scorched = true; scorch(run); }
     side = await carryAway(run, ctx, look, side, st);
     if (run.dead) return;
@@ -746,6 +837,7 @@ defineSeason({
   id: "sf-ilie-ro",
   name: "Sfântul Ilie",
   since: "0.1.0",
+  version: 2,
   cultures: ["romania"],
   date: DATE.fixed(7, 20),
   region: "nationwide",
@@ -757,11 +849,11 @@ defineSeason({
     part: "day",
     weather: { condition: "snowy" },
     caps: true,
-    actor: { name: "the beekeeper", select: '[data-sf-actor="keeper"]' },
+    actor: { name: "the beekeeper's helper", select: '[data-sf-actor="child"]' },
     flyby: { name: "the fire chariot", select: '[data-sf-actor="chariot"]' },
     decor: { name: "honey jars", id: "honey", min: 1 },
   },
-  internals: { ART, ILIE_PAL, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, DRIVER_TOP, POSES, beesFly, hiveLook, parasol, windy, chariotPlan, poseAt, flashWait, FLASH_MID, skyFlash, plan, pickCards, shareSpot, play },
+  internals: { ART, ILIE_PAL, CHURCH, DOOR_X, HELD, churchSpot, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, DRIVER_TOP, POSES, beesFly, hiveLook, parasol, windy, chariotPlan, poseAt, flashWait, FLASH_MID, skyFlash, plan, pickCards, shareSpot, play },
 });
 } // end of the show's own code
 }

@@ -124,7 +124,7 @@
  *   st-nicholas-day-us, st-patricks-day-us, st-urhos-day-us, sternsinger-de,
  *   stir-up-sunday-gb, strao-nl, sukkot-us, sveti-sava-rs, sveti-trifun-rs,
  *   tanjaua-ro, thanksgiving-us, three-kings-day-us, touloulou-fr,
- *   toussaint-fr, tucanijada-rs, unu-iunie-ro, up-helly-aa-gb,
+ *   toussaint-fr, tucanijada-rs, unu-iunie-ro, unu-mai-ro, up-helly-aa-gb,
  *   valentines-day-us, vaskrs-rs, vatertag-de, vaval-fr, vierdaagse-nl,
  *   vingt-deux-me-fr, vinte-e-cinco-de-abril-pt, vloggeln-nl,
  *   vodeni-ponedeljak-rs, vogelhochzeit-de, vrbica-rs, wassail-gb,
@@ -5361,7 +5361,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HALVES, HELD_K, ICONS, INK_HEAVY, INK_ICON, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PERCH_NODES, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, SKY_TAGS, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, better, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, diwali, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, homeFrom, hopOut, imgHtml, inkCost, inkMark, inkSeen, inkText, innermost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, midAutumn, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puddlesOn, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotCost, spotNeed, stamp, steadyGlowHtml, sweat, tint, trailing, turnReach, upperCards, viewRoot, wearFrame, westernEaster, wetOf, windOf, zoneBox });
+const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HALVES, HELD_K, ICONS, INK_HEAVY, INK_ICON, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PERCH_NODES, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, SKY_TAGS, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, better, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, diwali, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, homeFrom, hopOut, imgHtml, inkCost, inkMark, inkSeen, inkText, innermost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, midAutumn, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puddlesOn, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotCost, spotNeed, stamp, steadyGlowHtml, sweat, tint, trailing, turnOf, turnReach, upperCards, viewRoot, wearFrame, westernEaster, wetOf, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

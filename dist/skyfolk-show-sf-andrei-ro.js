@@ -5,9 +5,9 @@ export const id = "sf-andrei-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, frameHtml, grid, keepClear, lazyArt, out, puff, px, rise, setFrame, settleIn, shown } = K;
+const { $, CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, evening, flyby, follow, fr, frameHtml, grid, imgHtml, keepClear, lazyArt, out, puff, px, rise, setFrame, settleIn, shown, smallHours } = K;
 { // the show's own code
-// sf-andrei-ro: Sfântul Andrei, 28 Nov – 2 Dec (lead-up 28–29: a girl hangs garlic on the cards, a wolf about at dusk; 30 Nov: by night wolves run the cards and friendly ghosts shy away from the garlic, by day she sows wheat in a dish; afterglow: the wheat sprouts, a last ghost peeks and leaves)
+// sf-andrei-ro: Sfântul Andrei, 28 Nov – 2 Dec (lead-up 28–29: a girl fills a dish with earth for the wheat, a wolf is about, and on the evening of the 29th she hangs garlic on the cards; 30 Nov: by night wolves run the cards and friendly ghosts shy away from the garlic, by day she sows wheat in a dish; afterglow: the wheat sprouts, a last ghost peeks and leaves)
 //
 // Romanian folklore of St Andrew's (the night of 29–30 November, "the night
 // of the wolves and the spirits"): garlic at doors and windows keeps the
@@ -17,13 +17,18 @@ const { $, CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, d
 // ghosts with pink cheeks that shut their eyes at the garlic.
 //
 // The story (ctx.part, ctx.dayIndex, ctx.phase; the weather through ctx):
-//   lead 0 (28 Nov)  the girl hangs garlic (three bulbs) on up to 3 cards she
-//                    walks on; from dusk a wolf: howling on a card under a
-//                    clear night sky, else a dark shape trotting along the
-//                    bottom edge of the screen
-//   lead 1 (29 Nov)  yesterday's two braids are up; she hangs longer ones (up
-//                    to 6 in all); the wolf; at night a first ghost tries the
-//                    garlic and swerves around it
+//   lead 0 (28 Nov)  by day the girl sets a dish on a card and fills it with
+//                    earth for the wheat, then walks the cards; at dusk and
+//                    night a wolf: howling on a card under a clear night sky,
+//                    else a dark shape trotting along the bottom edge of the
+//                    screen. No garlic yet
+//   lead 1 (29 Nov)  the dish of earth stands on a card. By day she walks the
+//                    cards and a grey wolf trots along the bottom edge;
+//                    nothing hangs yet. In the evening (dusk, and the night
+//                    before solar midnight) she hangs garlic on the cards she
+//                    walks on (up to 6; by night the first two are up), the
+//                    wolf is about and a first ghost tries the garlic and
+//                    swerves around it
 //   day (30 Nov)     dusk and night: the grey and the pale wolf run the card
 //                    tops, 2–3 ghosts drift across, keeping a circle around
 //                    every braid (eyes shut as they pass); a howl under a
@@ -136,14 +141,13 @@ const GIRL_SNOW = (() => {
   return [still, still, still, still, still, still];
 })();
 
-// A garlic braid hung from a nail, 8 × 19: [three bulbs, five bulbs].
+// A garlic braid of five bulbs hung from a nail, 8 × 19.
 const BULB_L = ["..W.....", ".WWW....", "WWVWW...", "WWWWW...", ".QQQ...."];
 const BULB_R = [".....W..", "....WWW.", "...WWVWW", "...WWWWW", "....QQQ."];
 const BRAID_TOP = ["...aa...", "...SS...", "...SS..."];
 const GARLIC = [
-  [...BRAID_TOP, ...fr(BULB_L, { 4: ".QQQS..." }), ...fr(BULB_R, { 0: "...S.W.." }), ...BULB_L.slice(0, 5), "........", "........", "........", "........", "........", "........"].slice(0, 19),
-  [...BRAID_TOP, ...fr(BULB_L, { 4: ".QQQS..." }), ...fr(BULB_R, { 0: "...S.W..", 4: "...SQQQ." }), ...fr(BULB_L, { 4: ".QQQS..." }), ...fr(BULB_R, { 0: "...S.W..", 4: "...SQQQ." }), ...BULB_L].slice(0, 19),
-];
+  ...BRAID_TOP, ...fr(BULB_L, { 4: ".QQQS..." }), ...fr(BULB_R, { 0: "...S.W..", 4: "...SQQQ." }), ...fr(BULB_L, { 4: ".QQQS..." }), ...fr(BULB_R, { 0: "...S.W..", 4: "...SQQQ." }), ...BULB_L,
+].slice(0, 19);
 
 // A friendly ghost, 14 × 13 (a free column each side for the waving arm):
 // [float, float (hem waves), shy (eyes shut, arms up), wave with the arm up,
@@ -175,7 +179,7 @@ GHOST[3] = fr(GHOST[3], { 1: GHOST[3][1].slice(0, 13) + "n", 2: GHOST[3][2].slic
 GHOST[4] = fr(GHOST[4], { 4: GHOST[4][4].slice(0, 13) + "n", 5: GHOST[4][5].slice(0, 13) + "n" });
 const WAVE = [3, 4], PEEK = GHOST.length - 1;
 
-// The wheat dish (strachină), 16 × 12: [bare soil, sown, short sprouts, tall wheat].
+// The wheat dish (strachină), 16 × 12: [earth, sown, short sprouts, tall wheat, empty].
 const DISH = ["MMMMMMMMMMMMMMMM", "UTTTTTTTTTTTTTTU", ".TTyTTTyTTTyTTT.", "..TTTTTTTTTTTT..", "....UUUUUUUU...."];
 const EMPTY = Array(7).fill(".".repeat(16));
 const WHEAT = [
@@ -183,7 +187,9 @@ const WHEAT = [
   [...EMPTY, "MyMMyMMMyMMyMMyM", ...DISH.slice(1)],
   [...EMPTY.slice(0, 4), "..F..F...F..F...", ".FE.FE.F.EF.FE.F", ".E..E..E..E..E..", ...DISH],
   ["..F...F....F....", ".FE..FE.F..EF.F.", ".E.F.E..E.F.E.EF", "FE.E.EF.EFE.FE.E", "E..EFE..E.E.E..E", ".EFE.E.FE.EFE.E.", ".E.E..E.E..E..E.", ...DISH],
+  [...EMPTY, "UTTTTTTTTTTTTTTU", "UUUUUUUUUUUUUUUU", ...DISH.slice(2)],
 ];
+const SOIL = 0, SOWN = 1, SPROUTS = 2, TALL = 3, BARE = 4;
 
 // A breath cloud in the frost, 5 × 3: white with a soft blue-grey outline, so
 // it reads on a white card face as well as on the night sky.
@@ -195,13 +201,21 @@ const ART = {
   wolf: { frames: WOLF, pal: AND_PAL }, wolfPale: { frames: WOLF, pal: PALE_PAL }, wolfShadow: { frames: WOLF, pal: SHADOW_PAL },
   howl: { frames: HOWL, pal: AND_PAL }, note: { frames: NOTE, pal: AND_PAL },
   girl: { frames: GIRL, pal: AND_PAL }, girlSnow: { frames: GIRL_SNOW, ring: false, pal: AND_PAL },
-  garlic: { frames: GARLIC, pal: AND_PAL }, ghost: { frames: GHOST, pal: AND_PAL }, wheat: { frames: WHEAT, pal: AND_PAL },
+  garlic: { frames: [GARLIC], pal: AND_PAL }, ghost: { frames: GHOST, pal: AND_PAL }, wheat: { frames: WHEAT, pal: AND_PAL },
 };
 const sprites = lazyArt(ART);
 
 // ---- small helpers
 const spooky = (ctx) => ctx.phase === "dusk" || ctx.phase === "night";
 const moonlit = (ctx) => ctx.phase === "night" && (ctx.family === "clear" || ctx.family === "partly");
+// The lead-up by day and phase: garlic: it goes up now (the evening of the
+// 29th only, never by day, in the small hours or on the 28th), up: braids
+// already hanging; dish: "fill" (she fills it with earth), "stands", or
+// null; wolf: "dark" (dusk and night), "day" or null; ghost: a first one.
+function leadPlan(ctx) {
+  const eve = ctx.dayIndex > 0, dark = spooky(ctx), garlic = eve && evening(ctx);
+  return { garlic, up: garlic && ctx.phase === "night" ? 2 : 0, dish: eve || evening(ctx) ? "stands" : dark ? null : "fill", wolf: dark ? "dark" : eve ? "day" : null, ghost: garlic };
+}
 const wet = (ctx) => ctx.family === "rain" || ctx.family === "storm";
 const rnd = (a, b) => a + Math.random() * (b - a);
 // One breath cloud from a mouth at (x, y) (viewport px), drifting the way the
@@ -213,22 +227,22 @@ const exhale = (run, x, y, d) => rise(run, run.stage, sprites().breath, x + d * 
 // edge, the braid hanging down the card's face. data.cards: the card elements
 // that carry one (kept by element, so they follow re-measuring).
 function garlicOn(run, ctx) {
-  const sp = sprites().garlic, cards = DECOR.forDecor(run.owner);
-  const long = ctx.part !== "lead" || ctx.dayIndex > 0;
-  // Already up: yesterday's braids on the second lead-up day; on the day
-  // every other card; in the afterglow the first two (the next day: taken down).
+  const sp = sprites().garlic, cards = DECOR.forDecor(run.owner).filter((c) => c.el !== dishOf(run));
+  const lead = ctx.part === "lead";
+  // Already up: on the eve by night the first two; on the day every other
+  // card; in the afterglow the first two (the next day: taken down).
   const ok = (c) => c.width >= 90;
-  const pre = ctx.part === "lead" ? (ctx.dayIndex > 0 ? byTop(cards, ok).slice(0, 2) : [])
+  const pre = lead ? byTop(cards, ok).slice(0, leadPlan(ctx).up)
     : ctx.part === "day" ? byTop(cards, ok).filter((c, i) => i % 3 !== 1).slice(0, 6) // about every other card, both columns on a phone
     : ctx.dayIndex === 0 ? byTop(cards, ok).slice(0, 2) : [];
   const d = run.decorate({
     id: "garlic", zone: "top-right", w: sp.w, h: sp.h, inset: 14, sink: sp.h - 8,
-    data: { cards: pre.map((c) => c.el), fresh: new Set(), long, max: ctx.part === "lead" ? (ctx.dayIndex > 0 ? 6 : 3) : 0 },
+    data: { cards: pre.map((c) => c.el), fresh: new Set(), max: lead ? 6 : 0 },
     pick: (cards, d) => cards.filter((c) => d.data.cards.includes(c.el)),
     draw(box) {
       box.el.style.overflow = "hidden";
       box.el.style.transformOrigin = "50% 7px";
-      box.el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${box.data.long ? -sp.w : 0}px)">`;
+      box.el.innerHTML = imgHtml(sp);
       if (box.data.fresh.delete(box.card.el)) {
         run.fx(box.el, [-28, 16, -9, 5, -2, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 1300, easing: "ease-out" });
         puff(run, box.x + box.w / 2, box.y + 7, { parent: box.el.parentNode, n: 5, spread: 16, colour: "#cfa955" });
@@ -237,6 +251,8 @@ function garlicOn(run, ctx) {
   });
   return d;
 }
+// The card the dish stands on: no braid goes there, it would hang behind the dish.
+const dishOf = (run) => run.sfa.dish && !run.sfa.dish.dead && run.sfa.dish.data.card;
 // Hang one more braid on card c (an entry of DECOR.cards).
 function hang(d, c) {
   if (d.dead || d.data.cards.includes(c.el) || d.data.cards.length >= d.data.max) return false;
@@ -250,7 +266,7 @@ const braids = (run) => (run.sfa.garlic && !run.sfa.garlic.dead ? [...run.sfa.ga
 
 // ---- the girl on the card tops (umbrella in rain, snow on her scarf, a
 // lantern glow at night or in fog, her breath when freezing). With `garlic`,
-// she hangs a braid on each card she walks on, up to the day's number.
+// she hangs a braid on each card she walks on, up to 6 in all.
 async function girlPass(run, ctx, look, side, garlic) {
   const S = sprites();
   const pass = cardPass(run, {
@@ -263,7 +279,7 @@ async function girlPass(run, ctx, look, side, garlic) {
     if (ctx.band === "freezing" && (puffs = (puffs + 1) % 6) === 0) exhale(run, p.x + p.d * 7, p.top + 16, p.d);
     if (!garlic || garlic.dead) return;
     const c = DECOR.cards.find((k) => Math.abs(p.y - (k.top - (k.cap ? 2 : 0))) <= 3 && p.x >= k.l + 10 && p.x <= k.r - 10 && k.width >= 90);
-    if (c) hang(garlic, c);
+    if (c && c.el !== dishOf(run)) hang(garlic, c);
   }, 160);
   return pass;
 }
@@ -351,10 +367,11 @@ async function wolfPass(run, ctx, look, side, pale) {
   return pass;
 }
 
-// ---- a wolf's dark silhouette trotting along the bottom of the screen
-// (fixed to the screen), two warm eyes.
-async function shadowTrot(run, dir) {
-  const sp = sprites().wolfShadow, { w, h } = sp, el = run.actor(sp, "wolf-shadow");
+// ---- a wolf trotting along the bottom of the screen (fixed to the screen):
+// in the dark a silhouette with two warm eyes, by day the grey wolf.
+const TROT_ACTOR = { dark: { name: "wolf-shadow" }, day: { name: "wolf-far" } };
+async function trot(run, dir, light) {
+  const S = sprites(), sp = light === "day" ? S.wolf : S.wolfShadow, { w, h } = sp, el = run.actor(sp, TROT_ACTOR[light].name);
   el.dataset.sfFixed = "";
   if (dir < 0) el.fl.style.transform = "scaleX(-1)";
   const cyc = run.loop(el.querySelector("img.st"), w, 380, 4);
@@ -498,8 +515,8 @@ function ghosts(run, ctx) {
 // ---- a wolf sits on a card and howls at the moon (a decoration: it settles in,
 // howls two or three times with little rings of sound rising, hops off).
 async function howl(run) {
-  const S = sprites(), sp = S.howl, cards = DECOR.forDecor(run.owner);
-  const c = byTop(cards, (k) => k.width >= 100 && k.top < innerHeight * 0.7)[Math.floor(rnd(0, 3))];
+  const S = sprites(), sp = S.howl, cards = DECOR.forDecor(run.owner), dish = run.sfa.dish && run.sfa.dish.data.card;
+  const c = byTop(cards, (k) => k.width >= 100 && k.top < innerHeight * 0.7 && k.el !== dish)[Math.floor(rnd(0, 3))];
   if (!c) return run.sleep(2000);
   const d = run.decorate({
     id: "howl", zone: "centre-top", at: rnd(0.3, 0.7), w: sp.w, h: sp.h, inset: 8, sink: 2, data: { card: c.el, frame: 0 },
@@ -550,33 +567,39 @@ function dishOn(run, c, frame, sower) {
   });
 }
 const setGirl = (d, f) => { d.data.gf = f; DECOR.redraw(d); };
-// A good card for the dish: wide, in the upper part of the screen; one of the top four.
-function dishCard(cards) {
-  const ok = byTop(cards, (c) => c.width >= 150 && c.top < innerHeight * 0.7);
+// A good card for the dish: wide, in the upper part of the screen; one of the
+// top four, without garlic on it (hung: card elements) when there is one.
+function dishCard(cards, hung = []) {
+  const wide = byTop(cards, (c) => c.width >= 150 && c.top < innerHeight * 0.7), free = wide.filter((c) => !hung.includes(c.el)), ok = free.length ? free : wide;
   return ok.length && cards.length >= 2 ? ok[Math.floor(Math.random() * Math.min(4, ok.length))] : null;
 }
 
-// The girl hops onto a card with her dish and sows: arms up, a handful of
-// seed falls into the soil, again; the soil shows the seeds; she hops off.
-async function sow(run) {
+const hungOn = (run) => (run.sfa.garlic && !run.sfa.garlic.dead ? run.sfa.garlic.data.cards : []);
+
+// The girl hops onto a card with her dish and works at it: arms up, a handful
+// falls into the dish, again; the dish shows it; she hops off. SOW: seed into
+// the soil (the day), FILL: earth into the empty dish (two days before).
+const SOW = { from: SOIL, to: SOWN, colour: "#f2c443" }, FILL = { from: BARE, to: SOIL, colour: "#5b3b25" };
+async function tend(run, job) {
   if (!(await run.settle(1500))) return false;
-  const c = dishCard(DECOR.forDecor(run.owner));
-  if (!c) return false;
-  const d = (run.sfa.dish = dishOn(run, c, 0, true)), S = sprites();
+  const old = run.sfa.dish && !run.sfa.dish.dead && run.sfa.dish, c = old ? null : dishCard(DECOR.forDecor(run.owner), hungOn(run));
+  if (!old && !c) return false;
+  const d = old || (run.sfa.dish = dishOn(run, c, job.from, true)), S = sprites();
   if (d.dead) return false;
+  if (old) { Object.assign(old.data, { sower: true, gf: 0 }); DECOR.redraw(old); } // she comes to the dish that stands there
   if (!(await run.sleep(900))) return false;
   for (let k = 0; k < 4 && !d.dead; k++) {
     setGirl(d, 4);
     for (const b of d.boxes.values()) for (let i = 0; i < 5; i++) {
       const p = document.createElement("div"), x0 = b.x + S.girl.w - 6, y0 = b.y + 16, x1 = b.x + S.girl.w + 6 + rnd(0, S.wheat.w - 10), y1 = b.y + b.h - 10;
       p.className = "pt";
-      p.style.background = "#f2c443";
+      p.style.background = job.colour;
       d.g.appendChild(p);
       run.fx(p, [{ transform: `translate(${x0}px,${y0}px)`, opacity: 1 }, { transform: `translate(${(x0 + x1) / 2}px,${y0 - 8}px)`, opacity: 1, offset: 0.35 }, { transform: `translate(${x1}px,${y1}px)`, opacity: 0.9 }], { duration: 650 + i * 70, easing: "ease-in", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
     }
     if (!(await run.sleep(550))) return false;
     setGirl(d, 0);
-    if (k === 1) { d.data.frame = 1; DECOR.redraw(d); }
+    if (k === 1) { d.data.frame = job.to; DECOR.redraw(d); }
     if (!(await run.sleep(650))) return false;
   }
   if (d.dead) return false;
@@ -588,6 +611,13 @@ async function sow(run) {
   d.data.sower = false;
   DECOR.redraw(d);
   return true;
+}
+
+// The dish stands on a card as it is that day, nobody by it.
+async function standDish(run, frame) {
+  if (run.sfa.dish || !(await run.settle(1500))) return;
+  const c = dishCard(DECOR.forDecor(run.owner), hungOn(run));
+  if (c) run.sfa.dish = dishOn(run, c, frame, false);
 }
 
 // ---- a last ghost peeks over a card's top edge (from behind the card: the
@@ -635,20 +665,28 @@ async function play(run, ctx) {
   const look = LOOKS.of(ctx);
   st.pass++;
   let side = st.pass % 2 ? 1 : -1;
-  if (!st.garlic && (ctx.part !== "after" || ctx.dayIndex === 0)) st.garlic = garlicOn(run, ctx);
+  const plan = ctx.part === "lead" ? leadPlan(ctx) : null;
+  if (!st.garlic && (plan ? plan.garlic : ctx.part === "day" || ctx.dayIndex === 0)) st.garlic = garlicOn(run, ctx);
   if (ctx.part === "lead") {
-    // Preparations: she hangs garlic on the cards she walks on; from dusk a
-    // wolf is about (howling on a card under a clear night sky, else a dark
-    // shape trotting along the bottom); on the eve a first ghost tries the garlic.
+    // Preparations: the dish of earth for the wheat; on the evening of the
+    // 29th she hangs garlic on the cards she walks on; a wolf is about
+    // (howling on a card under a clear night sky, else trotting along the
+    // bottom); then a first ghost tries the garlic.
+    if (plan.dish === "fill" && !st.dish) await tend(run, FILL);
+    else if (plan.dish) await standDish(run, SOIL);
+    if (run.dead) return;
     if (await run.settle(1500)) side = await girlPass(run, ctx, look, side, st.garlic);
-    if (!spooky(ctx)) return void (await run.sleep(1500));
+    if (!plan.wolf) return void (await run.sleep(1500));
     if (!(await run.sleep(rnd(800, 1800)))) return;
     if (moonlit(ctx)) await howl(run);
-    else await shadowTrot(run, -side);
-    if (ctx.dayIndex > 0 && (await run.sleep(600))) await drift(run, { dir: side, yv: rnd(25, 45), alpha: ctx.family === "fog" ? 0.5 : 0.85 });
+    else await trot(run, -side, plan.wolf);
+    if (plan.ghost && (await run.sleep(600))) await drift(run, { dir: side, yv: rnd(25, 45), alpha: ctx.family === "fog" ? 0.5 : 0.85 });
   } else if (ctx.part === "day" && spooky(ctx)) {
     // The night of the wolves: two wolves run the card tops, ghosts drift
     // over (keeping clear of the garlic), and under a clear sky a wolf howls.
+    // The dish stands by: earth before the morning, sown by the evening.
+    await standDish(run, smallHours(ctx) ? SOIL : SOWN);
+    if (run.dead) return;
     const g = run.sleep(2500).then((ok) => ok && ghosts(run, ctx));
     if (await run.settle(1500)) side = await wolfPass(run, ctx, look, side, false);
     if ((await run.sleep(rnd(300, 900))) && (await run.settle(1500))) side = await wolfPass(run, ctx, look, -side, true);
@@ -657,16 +695,13 @@ async function play(run, ctx) {
   } else if (ctx.part === "day") {
     // Daytime of St Andrew's: she sows wheat in a dish (it will tell the
     // year's luck), then walks the cards; at dawn a sleepy ghost heads home.
-    if (!st.dish && !(await sow(run)) && run.dead) return;
+    if ((!st.dish || st.dish.data.frame === SOIL) && !(await tend(run, SOW)) && run.dead) return;
     if (ctx.phase === "dawn" && !st.home) { st.home = true; drift(run, { dir: -side, yv: 30, alpha: 0.7, ms: 9000, ampl: 24 }); }
     if (await run.settle(1500)) await girlPass(run, ctx, look, side, null);
   } else {
     // Afterglow: the wheat has sprouted (taller on the second day); a last
     // ghost peeks over a card and leaves; she comes to look at the wheat.
-    if (!st.dish && (await run.settle(1500))) {
-      const c = dishCard(DECOR.forDecor(run.owner));
-      if (c) st.dish = dishOn(run, c, ctx.dayIndex > 0 ? 3 : 2, false);
-    }
+    await standDish(run, ctx.dayIndex > 0 ? TALL : SPROUTS);
     if (run.dead) return;
     if (!st.peeked && (await run.settle(1500))) { st.peeked = true; if (!(await peek(run, ctx)) && run.dead) return; }
     if (await run.settle(1500)) await girlPass(run, ctx, look, side, null);
@@ -677,6 +712,7 @@ defineSeason({
   id: "sf-andrei-ro",
   name: "Sfântul Andrei",
   since: "0.1.0",
+  version: 2,
   cultures: ["romania"],
   date: DATE.fixed(11, 30),
   region: "nationwide",
@@ -691,7 +727,7 @@ defineSeason({
     flyby: { name: "a ghost", select: '[data-sf-actor="ghost"]' },
     decor: { name: "garlic braids", id: "garlic", min: 1 },
   },
-  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, PEEK, WAVE, BREATH, PRINT_GAP, PAW, PRINT_NEAR, PRINT_MAX, addPrints, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, shelterSpot, play },
+  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, PEEK, WAVE, BREATH, PRINT_GAP, PAW, PRINT_NEAR, PRINT_MAX, addPrints, WHEAT, AND_PAL, spooky, moonlit, leadPlan, sprites, ghostPath, SHY_R, dishCard, shelterSpot, play },
 });
 } // end of the show's own code
 }
