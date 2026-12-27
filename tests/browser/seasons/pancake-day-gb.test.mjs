@@ -79,8 +79,8 @@ describe("Pancake Day", () => {
         }
         await new Promise((r) => requestAnimationFrame(r));
       }
-      // the first may come up part way through its flight, the last may be cut short
-      return marks.map((m) => m.slice(1, 4));
+      // the first ones count too; the last may be cut short
+      return marks.map((m) => m.slice(0, 3));
     });
     assert.deepEqual(r.map((m) => m.length), [3, 3]);
     assert.deepEqual(r.map((m) => [...new Set(m.map((x) => x.side))]), [[-1], [1]], "one to the left, one to the right");

@@ -604,7 +604,7 @@ const DECOS = {
       if (rp) rp.style.transform = down ? "none" : "scaleY(0.42)";
       for (let i = 0; i < 2; i++) {
         const el = $q(box, `ring${i}`), p = ((t / 1500) + i * 0.5) % 1;
-        see(el, amp > 0.6 && p < 0.7);
+        see(el, amp > 0.6 && p < 0.7 && t - p * 1500 > 1000); // no mark whose flight began before the bell rang out
         move(el, (i ? p : -p) * 8, -p * 8);
       }
       box.el.dataset.swing = String(k);
