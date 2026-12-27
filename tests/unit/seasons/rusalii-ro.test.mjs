@@ -317,20 +317,41 @@ describe("sprite data", () => {
     const leap = f[I.POSES.calusar.leap];
     assert.deepEqual([pix(leap, 2, 3), pix(leap, 2, 5), pix(leap, 13, 3)], ["s", "n", "s"], "both hands up beside the hat");
   });
-  test("the bearer carries the flag above his head: garlic, wormwood and a red thread at the top, the cloth beside the pole", () => {
+  const HERBS = /[WVx]/; // garlic (cream, a violet streak) and wormwood (grey-green)
+  test("garlic and a sprig of wormwood hang at every dancer's belt, the bearer's and the resting one's too", () => {
+    for (const [kind, frames] of [["hang", I.CAL.hang], ["stream", I.CAL.stream], ["wet", I.CAL.wet], ["bearer", I.BEAR.hang], ["bearer, wind", I.BEAR.stream], ["bearer, wet", I.BEAR.wet], ["rester", I.RESTER]]) {
+      for (const [i, f] of frames.entries()) {
+        const belt = f.findIndex((r) => /r{5}/.test(r) && r.slice(12) !== "rrrr" && f.indexOf(r) > (kind.startsWith("bearer") ? 18 : 5));
+        assert.ok(belt > 0, `${kind} ${i}: a belt`);
+        const herbs = f.map((r, y) => (HERBS.test(r) ? y : -1)).filter((y) => y >= 0);
+        const below = f.slice(belt).join("");
+        assert.ok(below.includes("W") && below.includes("V") && below.includes("x"), `${kind} ${i}: garlic and wormwood`);
+        assert.ok(Math.min(...herbs) >= belt && Math.max(...herbs) <= belt + 3, `${kind} ${i}: at the belt (row ${belt}), rows ${herbs}`);
+      }
+    }
+  });
+  test("the flag: a pole with a kerchief at its tip, no garlic and no wormwood on it, planted or carried", () => {
+    const tops = [...I.PLANTED, ...["hang", "stream", "wet"].flatMap((k) => I.BEAR[k].map((f) => f.slice(0, I.FLAG_TOP_H)))];
+    for (const f of tops) {
+      assert.ok(!HERBS.test(f.join("")), "nothing but the kerchief");
+      const cloth = f.map((r, y) => (r.includes("r") ? y : -1)).filter((y) => y >= 0);
+      assert.ok(cloth[0] <= 2 && cloth[cloth.length - 1] <= 10, `at the tip: rows ${cloth}`);
+      assert.ok(cloth.length >= 6, "big enough to read");
+    }
+  });
+  test("the bearer carries the flag above his head: the kerchief beside the pole", () => {
     for (const k of ["hang", "stream", "wet"]) {
       assert.deepEqual(size(I.BEAR[k]), [16, 34], k);
       assert.equal(I.BEAR[k].length, 10);
     }
-    const f = I.BEAR.hang[0], top = f.slice(1, 5).join("");
-    assert.ok(top.includes("x") && top.includes("n") && top.includes("r"), "wormwood, garlic, the red thread");
+    const f = I.BEAR.hang[0];
     for (let y = 4; y < 30; y++) assert.ok(["b", "s"].includes(f[y][14]) || f[y][14] === "r", `the pole at row ${y}`);
     const duck = I.BEAR.hang[I.POSES.bearer.duck];
     for (let y = 4; y < 30; y++) assert.ok(["b", "s"].includes(duck[y][14]) || duck[y][14] === "r", `ducking, the pole at row ${y}`);
     assert.ok(duck.slice(15, 19).every((r) => !/[^.bneyxr]/.test(r)), "crouched: no head where he stood");
-    assert.notDeepEqual(I.BEAR.hang[0].slice(0, 15), I.BEAR.hang[1].slice(1, 16), "the cloth flutters with the steps");
+    assert.notDeepEqual(I.BEAR.hang[0].slice(0, 15), I.BEAR.hang[1].slice(1, 16), "the kerchief flutters with the steps");
   });
-  test("the planted flag: five cloth frames, the pole down to a mound", () => {
+  test("the planted flag: five kerchief frames, the pole down to a mound", () => {
     assert.equal(I.PLANTED.length, 5);
     assert.deepEqual(size(I.PLANTED), [16, 32]);
     for (const f of I.PLANTED) assert.ok(f.slice(4, 30).every((r) => r[14] === "b"));
