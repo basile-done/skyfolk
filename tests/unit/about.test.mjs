@@ -191,8 +191,8 @@ const ADAPT = Object.freeze({
   },
   // hand map: the table's scene; the litter crosses once a window, then the boats (play: P.scene "cross" with st.crossed)
   "senhora-da-agonia-pt": (ctx) => { const k = I("senhora-da-agonia-pt").plan(ctx).scene; return k === "cross" ? ["cross", "boats"] : { nightdrum: "parade", stencil: "lay", tidy: "watch" }[k] || k; },
-  // hand map: the hives, the cloud on the eve, the chariot and the shared honey, the scorch, the hives taken away
-  "sf-ilie-ro": (ctx) => { const p = I("sf-ilie-ro").plan(ctx); return ctx.part === "lead" ? (p.cloud ? "cloud" : "bees") : ctx.part === "day" ? ["chariot", ...(p.share ? ["honey"] : [])] : p.scorch ? "trail" : "away"; },
+  // hand map: the hives, the cloud on the eve, the chariot, the apples to church by day and the shared honey, the scorch, the hives taken away
+  "sf-ilie-ro": (ctx) => { const p = I("sf-ilie-ro").plan(ctx); return ctx.part === "lead" ? (p.cloud ? "cloud" : "bees") : ctx.part === "day" ? ["chariot", ...(p.church ? ["apples"] : []), ...(p.share ? ["honey"] : [])] : p.scorch ? "trail" : "away"; },
   // hand map: no verdict at night; the look on the first day, again on the second
   "sretenje-rs": (ctx) => { const p = I("sretenje-rs").plan(ctx); return p.verdict === "none" ? "night" : p.entry === "second" ? "again" : "look"; },
   // hand map: the furrow, the gate's poles on the eve, the procession and the dance, the poles home
