@@ -55,7 +55,7 @@ class ShowRun {
     const img = document.createElement("img");
     img.alt = "";
     img.dataset.look = look || "";
-    img.sfWorn = { run: this, sp, x, whole }; // LOOKS.inside puts it away and takes it out where that can be seen
+    img.sfWorn = { run: this, sp, x, y, whole }; // LOOKS.inside puts it away and takes it out where that can be seen
     img.src = sp.url;
     img.width = sp.w * sp.n;
     img.height = sp.h;
@@ -164,7 +164,7 @@ class ShowRun {
   fx(el, kf, opts) {
     if (opts && typeof opts === "object" && opts.delay > 0 && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
     const a = el.animate(this.clear(el, kf), opts), last = Array.isArray(kf) && kf[kf.length - 1];
-    if (last && last.opacity != null) el.sfOut = +last.opacity === 0; // faded out by its show: nothing left to fade as it is removed
+    if (last && last.opacity != null) el.sfOut = +last.opacity === 0 ? a : null; // faded out by its show: nothing left to fade as it is removed
     this._a.add(a);
     a.onfinish = a.oncancel = () => this._a.delete(a);
     return a;

@@ -783,11 +783,12 @@ const sprites = lazyArt(ART);                       // sprites().hero → { url,
   of a show's own fades instead, unless its sprite carries folding frames as `fold`): `LOOKS.dress` puts it in
   any character's hand. The core draws that hand: a fist on the shaft in the figure's own skin, and a sleeve
   in its coat's colour where the shaft stands clear of the body (`heldUmbrella`, read from the sheet's first
-  four frames). Where the figure's own hand is at the shaft or up to five rows under its end in all four, the
+  four frames), level with the shoulder. Where the figure's own hand is at the shaft or up to five rows under its end in all four, the
   fist is there and the shaft reaches down to it; where what the figure carries covers the fist, it goes
   higher up. So place the umbrella with its shaft at the edge of the body, and draw no hand for it. This holds
   for `LOOKS.dress` and `run.wear(…, x, y, "umbrella")`; one drawn into a decoration's HTML needs its hand
-  from the show.
+  from the show. A figure given no `umbrella` place in `LOOKS.dress` (`umbrella: null`) has none while the
+  others in the scene keep theirs: both hands busy, a crown of candles, a hood or a mask.
 - Shared pictures of things (rows; colours from your palette, so name them
   in it): `basilPot(more)` the June saints' basil pot, 9 × 14, three frames
   (0 bare, 1 with its folded paper flag on a stick, 2 the flag and the dome
@@ -1114,7 +1115,8 @@ off with `propDrop` or the picture's own `remove()`, never comes or goes in a
 cut (`inHand`, in the core). A show does nothing for it:
 
 - on a figure that is seen, it fades in over 200 ms, and out when removed;
-  before the figure is on the screen (its dress) it is there at once;
+  before the figure is on the screen (its dress) it is there at once, and
+  what `C.toss` throws is solid from the start (it was in a hand);
 - a removed thing is gone from the page at once, so a scene may look for it;
   a copy marked `data-sf-leaving` stays for the fade;
 - the same picture taken off one place and put on within 26 px in the same
@@ -1124,7 +1126,9 @@ cut (`inHand`, in the core). A show does nothing for it:
   `run.move` before its `remove()` does not come back.
 
 A thing drawn into a figure's frames, or switched with `visibility`,
-`setFrame` or a decoration's redraw, is not covered.
+`setFrame` or a decoration's redraw, is not covered. `C.swap`
+fades between two sheets with the body in the same place in both; where it
+is not, both bodies show for a moment.
 
 ### Props
 

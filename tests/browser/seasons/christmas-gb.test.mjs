@@ -79,13 +79,13 @@ describe("christmas-gb", () => {
       const [a, b] = h.sort((m, n) => m.left - n.left);
       return Math.abs(a.right - b.left) <= 6 && Math.abs(a.top - b.top) <= 1;
     }, null, 45000);
-    // every frame from here to the second crown: no glow, and nothing on the stage fades, brightens or changes colour
+    // every frame from here to the second crown: no glow, and nothing on the stage brightens, changes colour or fades, but for a thing in a hand (dev/SEASONS.md, "Things in a hand")
     await p.evaluate(() => {
       const F = (window.__f = { frames: 0, bad: [] }), stage = document.querySelector("#skyfolk-show");
       const tick = () => {
         F.frames++;
         if (stage.querySelector(".glow")) F.bad.push("glow");
-        for (const a of stage.getAnimations({ subtree: true })) for (const k of a.effect.getKeyframes()) for (const q of ["opacity", "filter", "backgroundColor", "boxShadow"]) if (q in k) F.bad.push(q);
+        for (const a of stage.getAnimations({ subtree: true })) for (const k of a.effect.getKeyframes()) for (const q of ["opacity", "filter", "backgroundColor", "boxShadow"]) if (q in k && !(q === "opacity" && a.effect.target.matches(".fl *, #skyfolk-show > :not(.a)") && a.effect.target.closest(".fl, #skyfolk-show > *").offsetWidth <= 40)) F.bad.push(q);
         if (!F.stop) requestAnimationFrame(tick);
       };
       tick();

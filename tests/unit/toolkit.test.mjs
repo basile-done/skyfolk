@@ -49,6 +49,20 @@ describe("toolkit: the hand on the umbrella", () => {
     assert.equal(K.umbrellaGrip({ frames: [body(null, "S")], pal: { S: "#8a5a3c" } }, 2, -3).skin, "#8a5a3c");
     assert.equal(K.umbrellaGrip({ frames: [body()], pal: { s: "#c68a5e" } }, 2, -3).skin, "#c68a5e");
   });
+  test("an umbrella placed high: the fist is level with the shoulder, not beside the head, with a sleeve to it", () => {
+    const g = K.umbrellaGrip({ frames: [body()] }, 4, -10); // row 13 would be the face
+    assert.deepEqual([fist(g)[0], g.rows], [[8, 19], 22]);
+    assert.ok(sleeve(g).length > 0);
+  });
+  test("a hand at the shaft's end in a later frame only (a pose for the umbrella) is where the fist goes", () => {
+    const f = body();
+    assert.equal(fist(K.umbrellaGrip({ frames: [f, f, f, f, body([10, 13])] }, 2, -3))[0][1], 16);
+  });
+  test("a mask: the skin of the hands, not of the mask; an animal: its own colour", () => {
+    const mask = K.dots(body(null, "M"), [[9, 13, "s"]]), fur = body(null, "k");
+    assert.equal(K.umbrellaGrip({ frames: [mask], pal: { M: "#cf9455" } }, 2, -3).skin, K.PAL.s);
+    assert.equal(K.umbrellaGrip({ frames: [fur.map((r) => r.replace(/[^.]/g, "e"))], pal: { e: "#8c8c90" } }, 2, -3).skin, "#8c8c90");
+  });
 });
 
 describe("toolkit: snowTop", () => {

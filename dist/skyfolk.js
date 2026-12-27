@@ -3033,7 +3033,7 @@ class ShowRun {
     const img = document.createElement("img");
     img.alt = "";
     img.dataset.look = look || "";
-    img.sfWorn = { run: this, sp, x, whole }; // LOOKS.inside puts it away and takes it out where that can be seen
+    img.sfWorn = { run: this, sp, x, y, whole }; // LOOKS.inside puts it away and takes it out where that can be seen
     img.src = sp.url;
     img.width = sp.w * sp.n;
     img.height = sp.h;
@@ -3142,7 +3142,7 @@ class ShowRun {
   fx(el, kf, opts) {
     if (opts && typeof opts === "object" && opts.delay > 0 && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
     const a = el.animate(this.clear(el, kf), opts), last = Array.isArray(kf) && kf[kf.length - 1];
-    if (last && last.opacity != null) el.sfOut = +last.opacity === 0; // faded out by its show: nothing left to fade as it is removed
+    if (last && last.opacity != null) el.sfOut = +last.opacity === 0 ? a : null; // faded out by its show: nothing left to fade as it is removed
     this._a.add(a);
     a.onfinish = a.oncancel = () => this._a.delete(a);
     return a;
@@ -3380,9 +3380,9 @@ function sameThing(run, kind, url, at) {
 // An actor on the screen (placed: not at -999, where run.actor leaves it) and shown.
 const inView = (el) => shown(el) && getComputedStyle(el).transform !== "none" && new DOMMatrixReadOnly(getComputedStyle(el).transform).m41 > -900;
 function inHand(run, node, el) {
-  const off = node.remove, seen = () => !run.dead && node.isConnected && (!el || inView(el));
+  const off = node.remove, gone = () => node.sfOut === true || (node.sfOut && node.sfOut.playState !== "idle"), seen = () => !run.dead && node.isConnected && (!el || inView(el));
   node.remove = () => {
-    if (seen() && !node.sfOut && shown(node) && getComputedStyle(node).visibility !== "hidden") {
+    if (seen() && !gone() && shown(node) && getComputedStyle(node).visibility !== "hidden") {
       const url = urlOf(node), at = middleOf(node), on = sameThing(run, "on", url, at);
       if (on) on.drop();
       else {
@@ -3404,10 +3404,10 @@ function inHand(run, node, el) {
   if (seen()) {
     const url = urlOf(node), at = middleOf(node), left = sameThing(run, "off", url, at);
     if (left) left.drop();
-    else {
+    else if (el) { // (a thing thrown is solid from the start: it was in a hand, or drawn in one)
       const a = run.fx(node, [{ opacity: 0 }, {}], { duration: HAND_MS, easing: "ease-out" }); // to whatever opacity the scene gives it
       run.hands.push({ kind: "on", t: performance.now(), url, at, drop: () => a.cancel() });
-    }
+    } else run.hands.push({ kind: "on", t: performance.now(), url, at, drop() {} });
   }
   return node;
 }
@@ -3420,7 +3420,7 @@ function inHand(run, node, el) {
 const heldArt = new WeakMap();
 function heldUmbrella(body, sp, x, y, row = null) {
   const fold = sp.fold || (sp === sharedArt().umbrella ? sharedArt().umbrellaFold : null);
-  if (!body || !body.from || !fold || !fold.from || !sp.from || sp.from.frames[0].length !== 17 || sp.from.frames[0][16][8] === "." || body.from.k !== sp.from.k) return sp;
+  if (!body || !body.from || (fold && !fold.from) || !sp.from || sp.from.frames[0].length !== 17 || sp.from.frames[0][16][8] === "." || body.from.k !== sp.from.k) return sp;
   let of = heldArt.get(body);
   if (!of) heldArt.set(body, of = new Map());
   const key = `${x},${y},${row}`, had = of.get(key);
@@ -3428,7 +3428,7 @@ function heldUmbrella(body, sp, x, y, row = null) {
   const g = umbrellaGrip(body.from, Math.round(x / sp.from.k), Math.round(y / sp.from.k), row);
   const long = (f) => [...f, ...Array(g.rows - f.length).fill(f[16])]; // the shaft down to a hand lower than its end
   const paintHeld = (s) => paint(s.from.frames.map((f) => dots(long(f), g.cells)), s.from.k, s.from.ring, { ...s.from.pal, H: g.skin, J: g.sleeve });
-  const held = { ...paintHeld(sp), fold: paintHeld(fold), row: g.cells[0][1] };
+  const held = { ...paintHeld(sp), ...(fold ? { fold: paintHeld(fold) } : {}), row: g.cells[0][1] };
   of.set(key, { sp, held });
   return held;
 }
@@ -3438,15 +3438,13 @@ function heldUmbrella(body, sp, x, y, row = null) {
 function gripClear(el, img) {
   const w = img.sfWorn, at = (n, k) => parseFloat(n.style[k]) || 0;
   if (!w || w.sp.row == null || !img.isConnected) return;
-  const k = w.sp.from.k, over = [];
-  for (let n = img.nextElementSibling; n; n = n.nextElementSibling) if (n !== el.fr && n.className !== "glow" && n.dataset.look !== "umbrella") over.push([at(n, "left"), at(n, "top"), at(n, "width") || +n.width || 0, at(n, "height") || +n.height || 0]);
+  const k = w.sp.from.k, over = [], put = (row) => { w.sp = heldUmbrella(el.sfBody, w.whole, w.x, w.y, row); img.src = w.sp.url; img.height = w.sp.h; };
+  if (at(img, "left") !== w.x || at(img, "top") !== w.y) { w.x = at(img, "left"); w.y = at(img, "top"); put(null); } // the show moved it as it put it on
+  for (let n = img.nextElementSibling; n; n = n.nextElementSibling) if (n !== el.fr && n.className !== "glow" && !["umbrella", "hand", "hold"].includes(n.dataset.look)) over.push([at(n, "left"), at(n, "top"), at(n, "width") || +n.width || 0, at(n, "height") || +n.height || 0]);
   const x = at(img, "left") + 9 * k, covered = (row) => { const y = at(img, "top") + (row + 2) * k; return over.some(([l, t, wd, h]) => x >= l && x <= l + wd && y >= t && y <= t + h); };
   if (!covered(w.sp.row)) return;
-  const row = [13, 11, 9, 7].find((q) => q < w.sp.row && !covered(q));
-  if (row == null) return;
-  w.sp = heldUmbrella(el.sfBody, w.whole, w.x, at(img, "top"), row);
-  img.src = w.sp.url;
-  img.height = w.sp.h;
+  const row = [19, 17, 15, 13, 11, 9, 7].find((q) => q < w.sp.row && !covered(q));
+  if (row != null) put(row);
 }
 // Skin: a warm tone, from pale to dark brown.
 const isSkin = (hex) => { const [r, g, b] = SF.hex2rgb(hex); const t = (g - b) / (r - b); return r > g && g > b && r - b > 24 && r > 70 && t > 0.2 && t < 0.7; };
@@ -3464,15 +3462,19 @@ function umbrellaGrip({ frames, pal }, dx, dy, fixed = null) {
   const top = cells.length ? cells[0][1] : 0, neck = top + Math.round((f.length - top) * 0.45), hip = top + Math.round((f.length - top) * 0.7);
   const most = (list) => { const n = new Map(); for (const [, , ch] of list) n.set(ch, (n.get(ch) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1]).map(([ch]) => ch)[0]; };
   const head = cells.filter(([, r, ch]) => r < neck && isSkin(hex(ch))), low = new Set(cells.filter(([, r]) => r >= neck).map(([, , ch]) => ch));
-  const skin = head.some(([, , ch]) => ch === "s") ? "s" : most(head.filter(([, , ch]) => low.has(ch))) || most(head) || "s";
+  // the skin of its hands (the ends of the rows under the neck) before that of the
+  // head, which may be a mask; an animal's is its own colour
+  const ends = cells.filter(([c, r, ch]) => r >= neck && ch === "s" && isSkin(hex(ch)) && !(at(c - 3, r) && at(c + 3, r)));
+  const skin = ends.length || head.some(([, , ch]) => ch === "s") ? "s" : most(head.filter(([, , ch]) => low.has(ch))) || most(head) || most(cells) || "s";
   const torso = cells.filter(([, r, ch]) => r >= neck && r < hip && ch !== skin), sleeve = most(torso) || skin;
   const mid = torso.length ? torso.reduce((n, [c]) => n + c, 0) / torso.length : S, to = mid <= S ? -1 : 1; // the way to the body
   // a hand of its own at the shaft, or up to five rows under its end, in every
-  // step of the walk holds it there (the shaft is drawn down to it); else the
-  // fist is two rows above the shaft's end
-  const walk = frames.slice(0, 4), own = (r) => walk.every((g) => [-1, 0, 1].some((i) => g[r + dy] && g[r + dy][S + i] === skin));
-  const hands = Array.from({ length: 13 }, (_, i) => 9 + i).filter((r) => r + dy >= neck && own(r));
-  const row = fixed != null ? fixed : hands.length ? hands.sort((a, b) => Math.abs(a - 13) - Math.abs(b - 13))[0] : 13, rows = Math.max(17, row + 3);
+  // step of the walk holds it there (the shaft is drawn down to it), or one at
+  // the shaft's end in another frame (a pose made for the umbrella); else the
+  // fist is two rows above the shaft's end, or lower, level with the shoulder
+  const has = (g, r) => [-1, 0, 1].some((i) => g[r + dy] && g[r + dy][S + i] === skin), walk = frames.slice(0, 4), own = (r) => walk.every((g) => has(g, r)) || (r >= 13 && r <= 18 && frames.slice(4).some((g) => has(g, r)));
+  const hands = Array.from({ length: 13 }, (_, i) => 9 + i).filter((r) => r + dy >= neck - 1 && own(r));
+  const row = fixed != null ? fixed : hands.length ? hands.sort((a, b) => Math.abs(a - 13) - Math.abs(b - 13))[0] : Math.max(13, Math.min(21, neck - dy)), rows = Math.max(17, row + 3);
   const out = [[8, row, "H"], [8, row + 1, "H"], [8 - to, row, "H"], [8 - to, row + 1, "H"]], arm = [];
   for (let i = 0; i <= 7; i++) {
     const r = row + dy < neck ? Math.min(15, row + i) : row;
@@ -3516,7 +3518,7 @@ function umbrellaFolds(w, on) {
 // Snow on the head, shades, an umbrella without folding frames: a short fade.
 function wearFades(w, on) {
   if (w.sfFade) return w.sfFade.reverse();
-  const seen = (opacity) => ({ opacity, visibility: "visible" }), done = () => { w.sfFade = null; };
+  const seen = (opacity) => ({ opacity, visibility: "visible" }), done = () => { w.sfFade = w.sfOut = null; };
   w.sfFade = w.sfWorn.run.fx(w, on ? [seen(1), seen(0)] : [seen(0), seen(1)], { duration: 300 });
   w.sfFade.finished.then(done, done);
 }
@@ -4045,6 +4047,7 @@ function cast(run, tied, o = {}) {
     a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
     const f = frame !== -1 ? frame : a.still != null ? a.still : a.carry ? { from: a.carry, n: 2, ms: a.cycle / 2 } : { from: 0, n: a.n, ms: a.cycle };
     [...a.strips, ...(a.old ? [a.old.img] : [])].forEach((img) => {
+      if (a.old && a.old.img === img && (typeof f === "object" ? f.from + f.n : f + 1) * a.w > img.width) return; // a frame the sheet going out has not: it keeps its own
       if (typeof f !== "object") { img.style.transform = `translateX(${-f * a.w}px)`; return; }
       const k = (i) => ({ transform: `translateX(${-i * a.w}px)` });
       img.style.transform = k(f.from).transform;
@@ -4059,13 +4062,14 @@ function cast(run, tied, o = {}) {
     const img = a.strips[0];
     if (img.src === sp.url) return;
     if (a.old) a.old.done();
-    if (inView(a.el) && !C.halted && !run.dead) {
+    if (![...a.el.fr.querySelectorAll("img.st")].some((i) => i !== img && i.src === sp.url) && inView(a.el) && !C.halted && !run.dead) {
       const old = img.cloneNode(true), ms = HAND_MS;
       old.style.transform = getComputedStyle(img).transform;
       old.classList.remove("st");
       delete old.dataset.look;
       old.dataset.sfLeaving = "";
       img.before(old);
+      for (const w of img.getAnimations()) { const kf = w.effect.getKeyframes(); if (w.playState === "running" && kf[0].transform) { const o = run.fx(old, kf, w.effect.getTiming()); o.currentTime = w.currentTime; a.walk.push(o); } } // in step with the walk
       const on = run.fx(img, [{ opacity: 0 }, {}], { duration: ms }), off = run.fx(old, [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: 2 * ms, fill: "forwards" });
       const done = () => { on.cancel(); off.cancel(); old.remove(); if (a.old && a.old.img === old) a.old = null; };
       a.old = { img: old, done };
@@ -4113,8 +4117,8 @@ function cast(run, tied, o = {}) {
   // A picture (frame f of sp) thrown on the stage along arcFrames from `from`
   // to `to` (its bottom centre; o.mid: its centre), lift px, in ms: o.wait ms
   // shown at `from` first (frame o.f0), o.spin degrees turned in flight,
-  // o.attrs. It fades in where it starts and out where it lands, unless it
-  // comes from a hand or goes into one there (inHand). Removed when it lands
+  // o.attrs. It is solid from the start and fades out where it lands, unless
+  // it goes into a hand there (inHand). Removed when it lands
   // (o.keep: left there) and on a halt.
   // → true (o.keep: the element) once landed, false if halted.
   C.toss = async (sp, f, from, to, lift, ms = 700, o = {}) => {

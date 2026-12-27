@@ -79,7 +79,7 @@ describe("things in a hand", { concurrency: 2 }, () => {
     assert.equal(r.kept, 0);
   }, { mode: "window", cfg: XMAS });
 
-  h.test("C.swap: one of the two sheets is always whole; C.toss fades in and out; the umbrella has a hand, higher up when a load covers it", async (p) => {
+  h.test("C.swap: one of the two sheets is always whole; C.toss is solid from the start and fades out; the umbrella has a hand, higher up when a load covers it", async (p) => {
     await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
     const r = await p.evaluate(async () => {
       const K = sfTest.TOOLKIT, run = sfTest.SHOW.run, u = K.sharedArt().umbrella, fly = K.sharedArt().firefly, out = {};
@@ -92,6 +92,8 @@ describe("things in a hand", { concurrency: 2 }, () => {
       out.swap = [20, 100, 190, 300].map(at);
       C.pose(a, 1);
       out.pose = [img.style.transform, old.style.transform];
+      C.pose(a, 3); // the sheet has one frame: the old one stays on what it showed
+      out.beyond = old.style.transform;
       a.old.done();
       out.swapped = [a.el.fr.querySelectorAll("img").length, a.strips[0] === img, img.src.endsWith("#1"), op(img)];
       const flying = () => [...run.stage.children].filter((e) => e.dataset.k === "toss");
@@ -111,8 +113,9 @@ describe("things in a hand", { concurrency: 2 }, () => {
     for (const [o, n] of r.swap) assert.ok(Math.max(o, n) > 0.98, `never see-through: ${o}, ${n}`);
     assert.ok(r.swap[0][1] < 0.3 && r.swap[3][0] < 0.7);
     assert.equal(r.pose[0], r.pose[1], "the old sheet steps with the new");
+    assert.equal(r.beyond, r.pose[1], "never stepped to a frame it has not");
     assert.deepEqual(r.swapped, [1, true, true, 1]);
-    assert.ok(r.start < 0.5);
+    assert.ok(r.start > 0.99, "a thing thrown was in a hand: no fade in");
     assert.equal(r.landed, true);
     assert.deepEqual(r.leaves, [0, 1]);
     assert.deepEqual(r.hand, [13, true, true, true, 3]);
