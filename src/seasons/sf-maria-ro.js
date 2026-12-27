@@ -1,4 +1,4 @@
-// sf-maria-ro: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims walk over the cards to a small white monastery and go in at its gate, lanterns from dusk, and on the eve they set candles in a sand tray by the gate; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers, set their candles by the monastery gate and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers come out of the monastery and go home)
+// sf-maria-ro: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims walk over the cards to a small white monastery and go in at its gate, lanterns from dusk, and on the eve they set candles in a sand tray by the gate; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, a man changes his straw hat for the fur cap at a hat post, flowers and grapes on a card; at dusk the walkers lay flowers, set their candles by the monastery gate and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, swallows gather on a wire, the walkers come out of the monastery and go home)
 //
 // 15 August is two feasts in one: Adormirea Maicii Domnului ("Sfânta Maria
 // Mare"), one of the great days of the Romanian year, and Ziua Marinei, Navy
@@ -28,20 +28,23 @@
 //                      the screen, gulls following; on the cards a sailor waves
 //                      at it, or climbs a card edge like a mast, or two sailors
 //                      play tug-of-war across the gap between two cards.
+//                      In between a man walks up to a wooden hat post on a
+//                      card, hangs his straw hat on it and puts on the fur cap
+//                      that waited there.
 //                      Bunting on up to 6 cards; flowers, basil and a basket of
 //                      grapes on a card.
 //                      At dusk and night, the quiet beat: the walkers cross
 //                      slowly with lanterns, the last one lays flowers on a
 //                      card, each sets a candle by the monastery gate and goes
 //                      in, and the ship passes far off with lit portholes.
-//   after (16–17 Aug)  "after Sfânta Maria the hats are put away": a sailor
-//                      walks the cards and takes the bunting down card by card;
-//                      a straw hat hangs on a card corner; the paper boat is
-//                      still there; swallows gather on a wire on a card top
+//                      In the evening the straw hat hangs on the post and the
+//                      man walks in his cap.
+//   after (16–17 Aug)  a sailor walks the cards and takes the bunting down card
+//                      by card; the paper boat is still there; swallows gather on a wire on a card top
 //                      (more of them on the second day, when they also take off
 //                      together and settle again), and the walkers come out of
 //                      the monastery gate and go home (right to left), the man
-//                      now bare-headed.
+//                      in his cap.
 // Weather: wind fills the sails (the ship is faster) and makes the flags
 // stream; calm heat leaves the sails slack and a rowing boat tows the ship;
 // a storm reefs the sails, the ship heels and pitches, the sailor holds on;
@@ -95,7 +98,8 @@ const WOMAN_LEGS = {
 const WOMAN = walker(WOMAN_BODY, WOMAN_LEGS, B12);
 const WOMAN0 = walker(fr(WOMAN_BODY, { 5: "....rsss....", 6: "...nnnnn....", 7: "..nnrnnnn...", 8: "..nnnnnnns.." }), WOMAN_LEGS, B12);
 // The man: straw hat, white shirt, woven bag (traistă) on his back, a walking
-// stick. MAN0: bare-headed (the hat is put away after the feast).
+// stick. MAN0: bare-headed, between the hat and the cap; MAN_CAP: in the fur
+// cap (from the evening of the feast on).
 const MAN_BODY = [
   ".....tttt...", ".....aaaa...", "....tttttt..", ".....sssk...", ".....ssss...", "......ss....",
   "....nnnnn...", "...nnnnnnn..", "..rnnnnnnsb.", ".rrynnnnn.b.", ".ryrnnnnn.b.", ".rrraaaaa.b.",
@@ -108,6 +112,7 @@ const MAN_LEGS = {
 };
 const MAN = walker(MAN_BODY, MAN_LEGS, B12);
 const MAN0 = walker(fr(MAN_BODY, { 0: B12, 1: ".....aaa....", 2: "....aaaaa..." }), MAN_LEGS, B12);
+const MAN_CAP = walker(fr(MAN_BODY, { 0: "....FFFF....", 1: "....FfFFF...", 2: "....fFFfF..." }), MAN_LEGS, B12);
 // The child: fair hair, blue shirt, a little basket of grapes on the arm.
 const KID_BODY = [
   "...yyyy...", "..yyyyyy..", "..yyssss..", "..ysssks..", "...sssss..", "...uuuu.V.",
@@ -241,7 +246,16 @@ const PAPER_BOAT = ["....n....", "...ngn...", "..nnggn..", "nnnnnnnnn", ".gnnnnn
 const BASKET = ["..VVe...", ".VVVVe..", "VVVVVVe.", "llbllbll", "lbllbllb", ".llbllb.", "..llll.."];
 const BOUQUET = ["......pnp.", "eeeeeepyp.", "..eeeeppyp", "......pnp."];
 const BASIL = [".P.P.", "PEPEP", "EEEEE", ".EEE.", "..e..", "..e..", "..e.."];
-const HAT = ["...tttt....", "..tttttt...", "..aaaaaa...", "ttttttttttt", ".TTTTTTTTT."];
+// The man's straw hat and fur cap as they sit on his head, and the hat post,
+// a crossbar with a peg at each end: [the cap waits, both, the hat hangs].
+const HAT = [".tttt.", ".aaaa.", "tttttt"], CAP = ["FFFF.", "FfFFF", "fFFfF"];
+const HAT_AT = 1, CAP_AT = 10; // their left column on the post
+const POST_FRAME = { cap: 0, both: 1, hat: 2 };
+const HAT_POST = (() => {
+  const bare = [BLK(16), "...b........b...", "...b........b...", ".bbbbbbbbbbbbbb.", ...Array(14).fill(".......ba......."), "....aaaaaaaa...."];
+  const cap = stamp(bare, CAP, CAP_AT, 0);
+  return [cap, stamp(cap, HAT, HAT_AT, 0), stamp(bare, HAT, HAT_AT, 0)];
+})();
 const LIGHTHOUSE = [
   "...kk...", "..kLLk..", "..kLLk..", ".kkkkkk.", "..nnnn..", "..rrrr..", "..rrrr..", "..nnnn..", "..nnnn..",
   ".rrrrrr.", ".rrrrrr.", ".nnnnnn.", ".nnnnnn.", ".rrrrrr.", ".rrrrrr.", "nnnnnnnn", "aaaaaaaa",
@@ -308,6 +322,7 @@ const FLICKER = ["R.", ".."];
 const ART = {
   woman: { frames: WOMAN, pal: SM_PAL }, woman0: { frames: WOMAN0, pal: SM_PAL }, womanSnow: { frames: snowTop(WOMAN, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL },
   man: { frames: MAN, pal: SM_PAL }, man0: { frames: MAN0, pal: SM_PAL }, manSnow: { frames: snowTop(MAN, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL }, man0Snow: { frames: snowTop(MAN0, { maxRow: 4, thick: 2 }), ring: false, pal: SM_PAL },
+  manCap: { frames: MAN_CAP, pal: SM_PAL }, manCapSnow: { frames: snowTop(MAN_CAP, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL },
   kid: { frames: KID, pal: SM_PAL }, kidSnow: { frames: snowTop(KID, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL },
   lantern: { frames: [LANTERN], pal: SM_PAL },
   sailor: { frames: SAILOR, pal: SM_PAL }, sailorRain: { frames: SAILOR, pal: OILSKIN }, sailorCold: { frames: SAILOR, pal: PEACOAT },
@@ -318,7 +333,7 @@ const ART = {
   waves: { frames: [WAVES], ring: false, pal: SM_PAL }, wavesNight: { frames: [WAVES], ring: false, pal: SEA_NIGHT }, wavesFog: { frames: [WAVES], ring: false, pal: SEA_FOG },
   gull: { frames: GULL, pal: SM_PAL }, swallow: { frames: [SWALLOW], pal: SM_PAL }, swallowFly: { frames: SWALLOW_FLY, pal: SM_PAL },
   paperBoat: { frames: [PAPER_BOAT], pal: SM_PAL }, basket: { frames: [BASKET], pal: SM_PAL }, bouquet: { frames: [BOUQUET], pal: SM_PAL }, basil: { frames: [BASIL], pal: SM_PAL },
-  hat: { frames: [HAT], pal: SM_PAL }, lighthouse: { frames: [LIGHTHOUSE], pal: SM_PAL },
+  hat: { frames: [HAT], pal: SM_PAL }, cap: { frames: [CAP], pal: SM_PAL }, hatPost: { frames: HAT_POST, pal: SM_PAL }, lighthouse: { frames: [LIGHTHOUSE], pal: SM_PAL },
   monastery: { frames: [MONASTERY], pal: SM_PAL }, monasterySnow: { frames: [MONASTERY_SNOW], pal: SM_PAL },
   monasteryNight: { frames: [MONASTERY], pal: NIGHT }, monasterySnowNight: { frames: [MONASTERY_SNOW], pal: NIGHT },
   candle: { frames: [CANDLE], ring: false, pal: SM_PAL }, candleShort: { frames: [CANDLE_SHORT], ring: false, pal: SM_PAL },
@@ -359,22 +374,29 @@ function flagPlan(ctx) {
 // The walkers: always the same way on the way there (left to right), home
 // the other way. Who walks: one or two on the first lead-up day, two or three
 // on the second, three on the evening of the day, one or two going home. The
-// woman (who lays the flowers) walks last.
+// woman (who lays the flowers) walks last. The man has his straw hat until
+// the day itself; from its evening on he wears the fur cap.
 const walkDir = (ctx) => (ctx.part === "after" ? -1 : 1);
 function walkersFor(ctx, pass) {
   const odd = pass % 2 === 1;
   if (ctx.part === "lead") return ctx.dayIndex >= 1 ? (odd ? ["man", "kid", "woman"] : ["man", "woman"]) : odd ? ["woman"] : ["man", "woman"];
-  if (ctx.part === "day") return ["man", "kid", "woman"];
-  return odd ? ["man0"] : ["man0", "woman0"];
+  if (ctx.part === "day") return [evening(ctx) ? "manCap" : "man", "kid", "woman"];
+  return odd ? ["manCap"] : ["manCap", "woman0"];
 }
-// The scene on the cards by day: wave at the ship, climb a card edge, or a
-// tug-of-war across a gap (not in a storm: then they hold on).
+// The scene on the cards by day: climb a card edge, the man changes his hat,
+// a tug-of-war across a gap (not in a storm: then they hold on), or wave at
+// the ship.
 function dayScene(ctx, pass) {
-  const k = pass % 3;
+  const k = pass % 4;
   if (k === 1) return "climb";
-  if (k === 2 && windOf(ctx) < 3) return "tug";
+  if (k === 2) return "hat";
+  if (k === 3 && windOf(ctx) < 3) return "tug";
   return "wave";
 }
+// The hat post stands on the day only: by day the cap waits on it, in the
+// evening the straw hat hangs there; none in the small hours, or on any
+// other day.
+const postFrame = (ctx) => (ctx.part !== "day" || smallHours(ctx) ? null : evening(ctx) ? POST_FRAME.hat : POST_FRAME.cap);
 // The swallows on the wire after the day: how many at the start of the
 // window and how many it grows to (one more each sequence); on the second
 // day they also take off together now and then.
@@ -442,11 +464,11 @@ const fromMonastery = (legs, dir, el) => { const way = sameWay(legs, dir); retur
 
 // ---- the cast: several characters on the card tops at once (castPass)
 // The actor names (data-sf-actor) the tests and the self-test look for.
-const ACT = { sailor: { name: "sailor" }, pilgrim: { name: "pilgrim" }, brig: { name: "brig" }, gull: { name: "gull" }, rowboat: { name: "rowboat" } };
+const ACT = { sailor: { name: "sailor" }, pilgrim: { name: "pilgrim" }, hatman: { name: "hatman" }, brig: { name: "brig" }, gull: { name: "gull" }, rowboat: { name: "rowboat" } };
 const legOf = (c) => ({ c, y: c.top - (c.cap ? 2 : 0) });
 
 // ---- dressing the characters
-const LAMP_AT = { woman: [-6, 18], woman0: [-6, 18], man: [22, 18], man0: [22, 18] }; // lantern positions (px in the sprite)
+const LAMP_AT = { woman: [-6, 18], woman0: [-6, 18], man: [22, 18], manCap: [22, 18] }; // lantern positions (px in the sprite)
 function dressWalker(run, S, kind, look, ctx) {
   return (el) => {
     if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, kind === "kid" ? -2 : 4, kind === "kid" ? -26 : -20, "umbrella");
@@ -565,20 +587,17 @@ function laidFlowers(run, S, cardEl, at) {
     grow: (box) => settleIn(run, box, { ms: 600 }),
   });
 }
-// A straw hat hung on a card corner: summer is over.
-function hatDecor(run, S, st) {
-  const sp = S.hat;
-  return run.decorate({
-    id: "hat", zone: "top-right", w: sp.w, h: sp.h, inset: -6, sink: 6, data: { cards: new Set() },
-    pick: claimPick(st, "hat", 1, (c) => c.width >= 100 && c.left + c.width < innerWidth - 8),
-    draw: (box) => {
-      const deg = [1, 2, 6, 9][windOf(box.ctx)];
-      box.el.innerHTML = imgHtml(sp, 0, 0, { style: "transform-origin:85% 40%;transform:rotate(16deg)" });
-      box.el.firstChild.animate([{ transform: `rotate(${16 - deg}deg)` }, { transform: `rotate(${16 + deg}deg)` }], { duration: 1700, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
-    },
-    grow: (box) => box.el.animate([{ transform: "translate(-30px,-40px) rotate(-90deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 900, easing: "cubic-bezier(.3,.7,.4,1)" }),
-  });
+// The hat post on a card; st.hung: the frame it shows.
+function hatPostDecor(run, S, st) {
+  const sp = S.hatPost;
+  return standOn(run, st, "hat-post", sp.w, sp.h, "centre-top", 0.5, (c) => c.width >= 150, (box) => { box.el.innerHTML = frameHtml(sp, st.hung); });
 }
+function hangOn(st, frame) {
+  st.hung = frame;
+  if (st.post && !st.post.dead) DECOR.redraw(st.post);
+}
+// The cards a sailor climbs or pulls on: not the one with the hat post.
+const offPost = (run, cards) => cards.filter((c) => !(run.sm && run.sm.post && !run.sm.post.dead && run.sm.post.boxes.has(c.el)));
 // The monastery on the last card along the walkers' way. data.n candles
 // burn in the tray (fresh: the newest, which fades in). Drawn by night with
 // lit windows, white roofs in snow, dim in fog.
@@ -840,6 +859,40 @@ function pilgrims(run, S, ctx, kinds, dir, lay) {
     }));
   });
 }
+// The change of hats: the man comes to the hat post, hangs his straw hat on
+// the free peg, takes the fur cap from the other, puts it on and goes back
+// the way he came. Once in a window; without a post on a card a sailor waves.
+const HAT_REACH = 34; // px from the post's middle to where he stands
+function changeHat(run, S, ctx, side) {
+  const st = run.sm, box = st.post && !st.post.dead && [...st.post.boxes.values()][0];
+  const c = box && !st.changed && DECOR.forPass(run.owner).find((k) => k.el === box.card.el);
+  const at = (d) => box.x + box.w / 2 - d * HAT_REACH, fits = (d) => at(d) >= c.l + 16 && at(d) <= c.r - 16;
+  const d = c && [side, -side].find(fits);
+  if (!d) return sailorWave(run, S, ctx, side);
+  const x1 = at(d), x0 = d > 0 ? Math.max(c.l + 16, x1 - 110) : Math.min(c.r - 16, x1 + 110), g = { ...legOf(c), x0, x1 };
+  const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1;
+  return castPass(run, { side: d, legs: [g] }, async (C) => {
+    const a = C.actor(S.man, ACT.hatman.name, { speed: 36 * k, cycle: 640 / k, dress: dressWalker(run, S, "man", look, ctx) });
+    const wear = (kind) => { C.swap(a, S[kind]); const sn = a.el.querySelector('img[data-look="snow"]'); if (sn) sn.src = S[`${kind}Snow`].url; };
+    // the bottom middle of a hat on his head and on its peg
+    const head = { x: x1 + d, y: g.y + 2 - a.h + 10 }, peg = (col, w) => ({ x: box.x + (col + 1 + w / 2) * 2, y: box.y + 10 });
+    if (!(await C.drop(a, g, x0, d)) || !(await C.walk(a, g, x1))) return;
+    C.pose(a, 1);
+    if (!(await C.wait(500))) return;
+    st.changed = true;
+    try {
+      wear("man0");
+      if (!(await C.toss(S.hat, 0, head, peg(HAT_AT, HAT[0].length), 12, 600))) return;
+      hangOn(st, POST_FRAME.both);
+      if (!(await C.wait(600))) return;
+      hangOn(st, POST_FRAME.hat);
+      if (!(await C.toss(S.cap, 0, peg(CAP_AT, CAP[0].length), head, 12, 600))) return;
+      wear("manCap");
+    } finally { hangOn(st, POST_FRAME.hat); }
+    if (!(await C.wait(1100)) || !(await C.walk(a, g, x0))) return;
+    await C.exit(a, -d);
+  });
+}
 // A sailor walks the cards and stops to wave at the ship (in a storm: holds on).
 function sailorWave(run, S, ctx, side) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, storm = windOf(ctx) === 3;
@@ -870,7 +923,7 @@ function sailorWave(run, S, ctx, side) {
 // the top, waves, and runs off.
 function sailorClimb(run, S, ctx, side) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1;
-  const c0 = climbable(DECOR.forPass(run.owner), side, innerWidth, innerHeight);
+  const c0 = climbable(offPost(run, DECOR.forPass(run.owner)), side, innerWidth, innerHeight);
   if (!c0) return sailorWave(run, S, ctx, side);
   return castPass(run, { side }, async (C, legs, cards) => {
     const c = cards.find((x) => x.el === c0.el) || c0;
@@ -897,7 +950,7 @@ function sailorClimb(run, S, ctx, side) {
 // and give way in turn; the loser is pulled over the gap, then both cheer.
 function tugOfWar(run, S, ctx, side) {
   const look = LOOKS.of(ctx);
-  const p0 = tugPair(DECOR.forPass(run.owner));
+  const p0 = tugPair(offPost(run, DECOR.forPass(run.owner)));
   if (!p0) return sailorWave(run, S, ctx, side);
   return castPass(run, { side, speed: 60, cycle: 560 }, async (C, legs, cards) => {
     const A = cards.find((x) => x.el === p0.A.el) || p0.A, B = cards.find((x) => x.el === p0.B.el) || p0.B;
@@ -964,13 +1017,16 @@ async function play(run, ctx) {
   const st = run.sm || (run.sm = { claim: new Map() });
   if (ctx.family === "fog" && (!st.light || st.light.dead)) st.light = lighthouseDecor(run, S, st);
   if (st.mon && !st.mon.dead) DECOR.redraw(st.mon); // this sequence's daylight and weather
+  const hung = postFrame(ctx);
+  if (st.post && hung === POST_FRAME.hat && st.hung !== hung) hangOn(st, hung); // evening has come
   if (!st.init) {
     st.init = true;
     const plan = flagPlan(ctx), sw = swallowsFor(ctx);
     st.mon = monasteryDecor(run, S, st); // first: it claims the last card
     if (ctx.part === "day") st.offering = offeringDecor(run, S, st);
     else st.boat = paperBoatDecor(run, S, st);
-    if (ctx.part === "after") { st.hat = hatDecor(run, S, st); st.swallows = swallowsDecor(run, S, st, sw); }
+    if (hung !== null) { st.hung = hung; st.post = hatPostDecor(run, S, st); }
+    if (ctx.part === "after") st.swallows = swallowsDecor(run, S, st, sw);
     if (plan.max) st.flags = flagsDecor(run, S, st, plan);
   }
   if (ctx.part === "lead") {
@@ -983,7 +1039,7 @@ async function play(run, ctx) {
       if (await run.settle(1500)) await pilgrims(run, S, ctx, walkersFor(ctx, pass), walkDir(ctx), true);
     } else if (await run.settle(1500)) {
       const scene = dayScene(ctx, pass);
-      await (scene === "climb" ? sailorClimb : scene === "tug" ? tugOfWar : sailorWave)(run, S, ctx, side);
+      await ({ climb: sailorClimb, hat: changeHat, tug: tugOfWar }[scene] || sailorWave)(run, S, ctx, side);
     }
     await ship;
     return void (await run.sleep(600));
@@ -1008,6 +1064,7 @@ defineSeason({
   id: "sf-maria-ro",
   name: "Sfânta Maria",
   since: "0.1.0",
+  version: 2,
   aka: ["Adormirea Maicii Domnului"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(8, 15),
@@ -1027,8 +1084,8 @@ defineSeason({
     decor: { name: "the signal-flag bunting", id: "flags", min: 1 },
   },
   internals: {
-    ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
-    PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, BEAM, beamRoom, LANTERN, sprites,
+    ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, MAN_CAP, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
+    PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, CAP, HAT_POST, POST_FRAME, postFrame, LIGHTHOUSE, BEAM, beamRoom, LANTERN, sprites,
     MONASTERY, MONASTERY_SNOW, MON_W, MON_H, MON_GATE, MON_TRAY, MON_SLOTS, CANDLE, CANDLE_SHORT, CANDLE_JAR, MON_TOP,
     candleTime, candleKind, lastCard, toMonastery, fromMonastery,
     sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,

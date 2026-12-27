@@ -1,11 +1,12 @@
 13 Aug: the first walkers | sf-maria-ro:lead:0,sunny,afternoon,warm,24
 14 Aug, dusk: lanterns | sf-maria-ro:lead:1,cloudy,dusk
 The day, sunny: the brig, sailors | sf-maria-ro:day,sunny,afternoon,warm,24
+The day: the straw hat is changed for the fur cap at the post (second scene) | sf-maria-ro:day,sunny,morning,warm,22
 The day, wind: full sails | sf-maria-ro:day,windy,afternoon
 The day, calm heat: towed by a rowing boat | sf-maria-ro:day,sunny,afternoon,hot,33
 The day, storm: the ship heels | sf-maria-ro:day,lightning,afternoon
 The day, fog: the lighthouse | sf-maria-ro:day,fog,morning
 The day, rain: oilskins | sf-maria-ro:day,rainy,afternoon
-The day, night: the quiet beat | sf-maria-ro:day,clear-night,night
-16 Aug: bunting down, hat put away | sf-maria-ro:after:0,sunny,afternoon
-17 Aug: swallows gather | sf-maria-ro:after:1,sunny,afternoon
+The day, night: the quiet beat, the hat on the post, the man in his cap | sf-maria-ro:day,clear-night,night
+16 Aug: bunting down | sf-maria-ro:after:0,sunny,afternoon
+17 Aug: swallows gather, the walkers go home | sf-maria-ro:after:1,sunny,afternoon

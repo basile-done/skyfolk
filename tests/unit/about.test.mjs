@@ -233,9 +233,9 @@ const HAND = Object.freeze({
   },
   // hand map: one scene for the whole window (the header comment: built in eight steps, melting when the snow stops)
   "snowman": () => "build",
-  // hand map: play(); the walk, the candles (candleTime: dusk and night on the eve and the day), the ship, the
-  // quiet evening of the day (quiet), the days after
-  "sf-maria-ro": (ctx) => { const { candleTime, quiet } = I("sf-maria-ro"); return quiet(ctx) ? "evening" : candleTime(ctx) ? "candles" : { lead: "walk", day: "ship", after: "after" }[ctx.part]; },
+  // hand map: play(); the walk, the candles (candleTime: dusk and night on the eve and the day), the ship
+  // and the change of hats (dayScene), the quiet evening of the day (quiet), the days after
+  "sf-maria-ro": (ctx) => { const { candleTime, quiet } = I("sf-maria-ro"); return quiet(ctx) ? "evening" : candleTime(ctx) ? "candles" : { lead: "walk", day: ["ship", "hat"], after: "after" }[ctx.part]; },
   // hand map: play(); the bunting strung on the eve, the quiet walk in the small hours, the hora with the
   // fly-past by day and the fireworks in the evening (skyShow), the sagging bunting, then the last pennant (buntingPlan's lone)
   "ziua-nationala-ro": (ctx) => {
