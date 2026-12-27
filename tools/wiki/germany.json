@@ -1,5 +1,236 @@
 {
   "show": {
     "oktoberfest-de": "festzug-muenchen-de"
+  },
+  "when": {
+    "erzgebirge-weihnacht": "From the first Sunday of Advent through Christmas. The lights stand in the windows for about four weeks. The dates below are the first day.",
+    "funkenfeuer": "Funkensonntag, the first Sunday of Lent: 42 days before Easter Sunday, four days after Ash Wednesday. Many villages now burn on the Saturday evening before; a local listing for 2025 has fires on both days.",
+    "brunnenfest-de": "The Saturday before St John's Day (24 June). In 2028 the 24th is itself a Saturday, so the date given for that year is less certain.",
+    "johannisreiten-de": "A Sunday around St John's Day, chosen by the village association. The dates below take the Sunday nearest 24 June and are an estimate: the real day can differ by a week.",
+    "perchten-de": "The Perchtennacht, the night of 5 to 6 January, is the one fixed night. The Kirchseeon group also runs on the Thursdays, Saturdays and Sundays of Advent (up to eleven dates). The dates below are the Perchtennacht.",
+    "chanukka-de": "25 Kislev, for eight days. The first light is lit on the evening before the first day. The dates below are the first day, calculated.",
+    "sommergewinn-de": "The Saturday before Laetare Sunday, when the parade is held. One encyclopaedia says \"the weekend before Laetare\"; the heritage list says the central date is a week before Laetare Sunday, with the parade on the Saturday. The two may differ by a week.",
+    "waeldchestag-de": "The Tuesday after Whitsun. As of 2026, the fair in the city forest runs from the Thursday before to this Tuesday; the day itself is the Tuesday."
+  },
+  "replace": [
+    {
+      "id": "eisheilige",
+      "from": "The rule is older than",
+      "to": "The saying is older than"
+    },
+    {
+      "id": "siebenschlaefer",
+      "from": "say the rule fits best",
+      "to": "say the saying fits best"
+    },
+    {
+      "id": "osterraederlauf",
+      "from": "Popular reading: a Germanic farewell to winter, later made Christian (; s135 says 'soll'). s135 adds that people greeted",
+      "to": "One popular reading is that it was a Germanic farewell to winter, later made Christian. It is also said that people greeted"
+    },
+    {
+      "id": "osterraederlauf",
+      "from": "First written record 21 April 1743, when a church official wanted it banned for noise.",
+      "to": "The first written record is from 21 April 1743, when a church official wanted it banned for noise."
+    },
+    {
+      "id": "zuckerfest",
+      "from": " The card has DATE.islamic with a table of published first days; the table needs the four read dates below.",
+      "to": ""
+    },
+    {
+      "id": "zuckerfest",
+      "from": "The calculated date is used; until",
+      "to": "The date is calculated in advance; until"
+    },
+    {
+      "id": "schwoermontag-de",
+      "from": "(21 July 2025, read in s399)",
+      "to": "(21 July in 2025)"
+    },
+    {
+      "id": "brunnenfest-de",
+      "from": "Wunsiedel (Wunsiedel, Upper Franconia)",
+      "to": "Wunsiedel, Upper Franconia"
+    },
+    {
+      "id": "sommergewinn-de",
+      "from": "Eisenach (Eisenach, Thuringia)",
+      "to": "Eisenach, Thuringia"
+    },
+    {
+      "id": "geissbock-de",
+      "from": "Deidesheim (Deidesheim and Lambrecht, Palatinate)",
+      "to": "Deidesheim and Lambrecht, Palatinate"
+    },
+    {
+      "id": "johannisreiten-de",
+      "from": "Casel (Kózle), town of Drebkau (Casel (Kózle) near Drebkau, Lower Lusatia)",
+      "to": "Casel (Kózle) near Drebkau, Lower Lusatia"
+    },
+    {
+      "id": "perchten-de",
+      "from": "Kirchseeon (Kirchseeon, Upper Bavaria)",
+      "to": "Kirchseeon, Upper Bavaria"
+    },
+    {
+      "id": "pfingstritt-de",
+      "from": "Bad Kötzting (Bad Kötzting, Bavarian Forest)",
+      "to": "Bad Kötzting, Bavarian Forest"
+    },
+    {
+      "id": "schwoermontag-de",
+      "from": "Ulm (Ulm)",
+      "to": "Ulm"
+    },
+    {
+      "id": "waeldchestag-de",
+      "from": "Frankfurt am Main (Frankfurt am Main)",
+      "to": "Frankfurt am Main"
+    },
+    {
+      "id": "georgiritt-de",
+      "from": "Traunstein (Traunstein, Upper Bavaria)",
+      "to": "Traunstein, Upper Bavaria"
+    },
+    {
+      "id": "oktoberfest-de",
+      "from": "Munich, Theresienwiese (Munich)",
+      "to": "Theresienwiese, Munich"
+    },
+    {
+      "id": "friedensfest",
+      "from": "The city of Augsburg only. (Bavaria)",
+      "to": "The city of Augsburg only (Bavaria)"
+    },
+    {
+      "id": "nikolaus",
+      "from": "All of Germany. (nationwide)",
+      "to": "All of Germany"
+    },
+    {
+      "id": "vatertag",
+      "from": "in the east. (nationwide)",
+      "to": "in the east"
+    },
+    {
+      "id": "wolfauslassen-de",
+      "from": "(the Bavarian Forest, above all Rinchnach)",
+      "to": "(the Bavarian Forest)"
+    },
+    {
+      "id": "fronleichnam",
+      "from": " (country block)",
+      "to": ""
+    },
+    {
+      "id": "kirchweih",
+      "from": ", which cannot be computed",
+      "to": ""
+    },
+    {
+      "id": "sommertagszug-de",
+      "from": ", which cannot be computed",
+      "to": ""
+    },
+    {
+      "id": "pfingstritt-de",
+      "from": " (\"alljährlich am Pfingstmontag\")",
+      "to": ""
+    },
+    {
+      "id": "geissbock-de",
+      "from": " (\"jährlich am Pfingstdienstag\")",
+      "to": ""
+    },
+    {
+      "id": "oktoberfest-de",
+      "from": "(18 September 2027, read on the city's page)",
+      "to": "(18 September 2027 on the city's page)"
+    },
+    {
+      "id": "martinstag",
+      "from": "is its own entry",
+      "to": "has its own page"
+    },
+    {
+      "id": "weihnachten",
+      "from": "Advent is its own entry.",
+      "to": "Advent has its own page."
+    },
+    {
+      "id": "georgiritt-de",
+      "from": "this entry is Traunstein's",
+      "to": "this page is about Traunstein's"
+    },
+    {
+      "id": "biikebrennen",
+      "from": " (see t5)",
+      "to": ""
+    },
+    {
+      "id": "osterbrunnen",
+      "from": " (quoting the district's heritage officer)",
+      "to": ", as the district's heritage officer puts it"
+    },
+    {
+      "id": "osterbrunnen",
+      "from": "See a1: thanks for water",
+      "to": "Thanks for water"
+    },
+    {
+      "id": "erster-mai",
+      "from": " Given as what people say.",
+      "to": ""
+    },
+    {
+      "id": "mariae-himmelfahrt",
+      "from": " St John's wort is put in because it is said to keep off melancholy.",
+      "to": ""
+    },
+    {
+      "id": "barbaratag",
+      "from": "nationwide: ",
+      "to": ""
+    },
+    {
+      "id": "walpurgis-harz",
+      "from": "nationwide: ",
+      "to": ""
+    },
+    {
+      "id": "karneval",
+      "from": "nationwide: ",
+      "to": ""
+    },
+    {
+      "id": "siebenschlaefer",
+      "from": "nationwide: ",
+      "to": ""
+    },
+    {
+      "id": "weihnachten",
+      "from": "nationwide: ",
+      "to": ""
+    },
+    {
+      "id": "chanukka-de",
+      "from": "German gloss, nationwide",
+      "to": "in German"
+    }
+  ],
+  "intro": "Only 3 October, the Day of German Unity, is set by federal law; every other public holiday is state law. Nine days are holidays in all sixteen states: 1 January, Good Friday, Easter Monday, 1 May, Ascension Day, Whit Monday, 3 October, and 25 and 26 December. The states add others of their own, such as Epiphany, Corpus Christi, Reformation Day and All Saints' Day.",
+  "public_text": {
+    "biikebrennen/a2": "There are torch processions to the fire.",
+    "johannistag/a3": "People once jumped over the burnt-down fire, alone or hand in hand, for health and a long life.",
+    "vatertag/a2": "The day is first of all a long walk."
+  },
+  "source_title": {
+    "s12": "Brummtopf",
+    "s107": "Wann läutet „es“ endlich? (issue 2017/50, 12 Dec 2017; an excerpt from Guido Fuchs, Heiligabend, Topos Verlag)",
+    "s109": "Wenn das Christkind dreimal klingelt (Heiko Kuschel, 18 Dec 2009)",
+    "s117": "Christmas Eve (tourism page)",
+    "s118": "Christkind: Herkunft und Bräuche (a shop's advice page)",
+    "s173": "Baldachin"
   }
 }

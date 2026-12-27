@@ -25,7 +25,7 @@ if (!input || !out) { console.error("usage: node tools/wiki.mjs <holidays.json> 
 const data = JSON.parse(fs.readFileSync(input, "utf8"));
 const { country } = data;
 const cfgFile = path.join(REPO, "tools", "wiki", `${country.id}.json`);
-const cfg = { when: {}, replace: [], no_gloss: [], no_why: {}, allow: [], page: {}, show: {}, public_text: {}, summary: {}, source_title: {}, ...(fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, "utf8")) : {}) };
+const cfg = { when: {}, replace: [], no_gloss: [], no_why: {}, skip: {}, public_holiday: {}, allow: [], page: {}, show: {}, public_text: {}, summary: {}, source_title: {}, ...(fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, "utf8")) : {}) };
 const shows = new Set(fs.readdirSync(path.join(REPO, "src", "seasons")).map((f) => f.replace(/\.js$/, "")));
 const sources = new Map(data.sources.map((s) => [s.id, s]));
 
@@ -58,7 +58,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const cc = country.iso.toLowerCase();
 const showId = (h) => cfg.show[h.id] ?? (h.id.endsWith(`-${cc}`) ? h.id : `${h.id}-${cc}`);
 const home = country.name.replace(/ /g, "-");
-const page = (h) => `${home}-${cfg.page[h.id] ?? h.names.public.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+const page = (h) => `${home}-${cfg.page[h.id] ?? h.names.public.replace(/đ/g, "dj").replace(/Đ/g, "Dj").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 const where = (h) => {
   const label = h.region_label?.length ? h.region_label.join(", ") : "nationwide";
   return cap(text(h.lives_in && h.lives_in.length < 60 ? `${h.lives_in} (${label})` : label, `${h.id}/where`));
@@ -99,9 +99,9 @@ function holiday(h) {
   // A source of the show's own text: the research's entry for the same
   // address when there is one, else a source of its own.
   const citeUrl = (list) => cite(list.map((s) => {
-    const known = [...sources.values()].find((x) => x.url === s.url);
+    const known = [...sources.values()].find((x) => (s.url ? x.url === s.url : x.publisher === s.publisher && x.title === s.title));
     if (known) return known.id;
-    const id = `about:${s.url ?? s.publisher}`;
+    const id = `about:${s.url ?? [s.publisher, s.title].filter(Boolean).join(": ")}`;
     sources.set(id, { id, title: s.title ?? s.publisher, publisher: s.publisher, url: s.url ?? "" });
     return id;
   }));
@@ -112,7 +112,8 @@ function holiday(h) {
   L.push("| | |", "|---|---|");
   L.push(`| **When** | ${text(cfg.when[h.id] ?? h.date.text, `${h.id}/when`)}${cite(h.date.sources)} |`);
   L.push(`| **Where** | ${where(h)} |`);
-  L.push(`| **Public holiday** | ${h.public_holiday === true ? (h.scope === "regional" ? "Yes, locally" : "Yes") : h.public_holiday === "some_regions" ? "In some regions" : h.public_holiday === "optional" ? "Optional" : "No"} |`);
+  const off = cfg.public_holiday[h.id] ?? h.public_holiday;
+  L.push(`| **Public holiday** | ${off === true ? (h.scope === "regional" ? "Yes, locally" : "Yes") : off === "some_regions" ? "In some regions" : off === "optional" ? "Optional" : "No"} |`);
   if (h.greeting) L.push(`| **Greeting** | ${text(h.greeting.text, `${h.id}/greeting`)} |`);
   const st = status(showId(h));
   L.push(`| **Skyfolk show** | ${has ? `\`${showId(h)}\`, version ${showVersion(showId(h))}` : "Not yet"} |`);
@@ -120,7 +121,7 @@ function holiday(h) {
   L.push(`| **Page version** | ${st.version} |`, "");
 
   L.push("## Customs", "");
-  for (const a of h.actions) {
+  for (const a of h.actions.filter((a) => !(`${h.id}/${a.id}` in cfg.skip))) {
     const at = `${h.id}/${a.id}`;
     let t = text(cfg.public_text[at] ?? a.public_text, at);
     if (a.support !== "two" && !/\bone (source|publisher)\b/i.test(t)) t = `One source says: ${t}`;
@@ -129,7 +130,8 @@ function holiday(h) {
     let head = "";
     if (a.local_name) {
       const gloss = cfg.no_gloss.includes(at) || !a.local_name.gloss ? "" : text(a.local_name.gloss.replace(/^"([^"]*)"$/, "$1").replace(/[()]/g, ""), at);
-      head = `**${cap(text(a.local_name.term, at))}**${gloss ? ` (${gloss})` : ""}. `;
+      const term = text(a.local_name.term, at);
+      if (term) head = `**${cap(term)}**${gloss ? ` (${gloss})` : ""}. `;
     }
     L.push(`- ${head}${t}${cite(a.sources)}`);
     if (a.why && !(at in cfg.no_why) && a.support === "two" && independent(a.why_sources) >= 2) L.push(`  <br>*Why:* ${text(a.why, `${at}/why`)}${cite(a.why_sources)}`);
@@ -140,8 +142,8 @@ function holiday(h) {
 
   const names = [
     ...h.about.day_names.map((n) => [n.local ?? n.name ?? n.gloss, n.local || n.name ? n.gloss : "", n.sources]),
-    ...h.names.also.map((n) => (typeof n === "string" ? { name: n } : n)).filter((n) => !h.about.day_names.some((d) => (d.local ?? d.name ?? d.gloss ?? "").toLowerCase() === n.name.toLowerCase())).map((n) => [n.name, n.where, n.sources, true]),
-  ].filter(([n]) => n && n !== h.names.public || h.about.day_names.length > 1);
+    ...h.names.also.map((n) => (typeof n === "string" ? { name: n } : n)).filter((n) => !h.about.day_names.some((d) => (d.local ?? d.name ?? d.gloss ?? "").toLowerCase().split(/ \(|\)/).some((p) => p === n.name.toLowerCase()))).map((n) => [n.name, n.where, n.sources, true]),
+  ].filter(([n]) => !(`${h.id}/names/${n}` in cfg.skip)).filter(([n]) => n && n !== h.names.public || h.about.day_names.length > 1);
   if (names.length) {
     L.push("## Names", "");
     for (const [n, g, s, other] of names) {
@@ -172,8 +174,8 @@ function holiday(h) {
   cited.forEach((id, i) => {
     const s = sources.get(id);
     const title = (cfg.source_title[id] ?? s.title).replace(/([*_`<>|[\]])/g, "\\$1");
-    const gone = s.reread_failed || !/^https:\/\//.test(s.url);
-    L.push(`${i + 1}. ${s.publisher}: ${gone ? `${title} (page no longer available)` : `[${title}](${s.url.replace(/\(/g, "%28").replace(/\)/g, "%29")})`}`);
+    const link = /^https?:\/\//.test(s.url ?? "");
+    L.push(`${i + 1}. ${s.publisher}: ${s.reread_failed ? `${title} (page no longer available)` : !link ? title : `[${title}](${s.url.replace(/\(/g, "%28").replace(/\)/g, "%29")})`}`);
   });
   L.push("", "---", "", `*In our own words, from the sources above. Something wrong or missing? [Suggest a correction](${REPO_URL}/issues/new?template=holiday_correction.yml&title=${q(`${h.names.public}: `)}&page=${q(`${country.name}: ${h.names.public}`)}). This page is written by a script, so changes made here by hand are lost.*`, "");
   return L.join("\n");
@@ -186,6 +188,11 @@ const plain = (t) => t.replace(/([*_`<>|[\]])/g, "\\$1");
 function onDashboard(id, citeUrl) {
   const a = JSON.parse(fs.readFileSync(path.join(REPO, "src", "about", `${id}.json`), "utf8"));
   const L = ["## On your dashboard", "", `What the show plays on the cards, in the words of the "what's on today" card.${citeUrl(a.sources ?? [])}`, ""];
+  // A day the card gives no title is named here, when there is more than one.
+  const nth = (n) => ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"][n] ?? `${n + 1}th`;
+  const unnamed = ({ part, day }) => (part === "lead" ? "The days before" : part === "after" ? "The days after"
+    : Array.isArray(day) ? `The ${nth(day[0])} to the ${nth(day[1])} day` : `The ${nth(day ?? 0)} day`);
+  if (a.days.length > 1) for (const d of a.days) d.title ??= unnamed(d.match);
   // Neighbouring days with one title are one day here.
   const days = [];
   for (const d of a.days) {
@@ -238,7 +245,7 @@ function countryPage(files) {
   const table = (list) => ["| Holiday | " + year + " | Where | Show |", "|---|---|---|---|",
     ...[...list].sort((a, b) => a.date.sample_dates[year].date.localeCompare(b.date.sample_dates[year].date))
       .map((h) => `| [${text(h.names.public, h.id)}](${files.get(h)})<br>${text(h.names.english, h.id)} | ${dates(h, h.date.sample_dates[year].date)} | ${where(h)} | ${!shows.has(showId(h)) ? "–" : status(showId(h)).due.length ? "☐ update due" : "☑"} |`)];
-  return [`# ${country.name}`, "", `${all.length} holidays and customs, each with its dates, what people do, the reasons the sources give, and the sources themselves. ${made} of them have a Skyfolk show (☑: no correction is waiting for it; ☐: one is).`, "",
+  return [`# ${country.name}`, "", `${all.length} holidays and customs, each with its dates, what people do, the reasons the sources give, and the sources themselves. ${made ? `${made} of them have a Skyfolk show (☑: no correction is waiting for it; ☐: one is).` : "None has a Skyfolk show yet."}`, "",
     ...(cfg.intro ? [text(cfg.intro, "country/intro"), ""] : []),
     "## Kept nationwide", "", ...table(data.national), "", "## Regional and community", "", ...table(data.regional), ""].join("\n");
 }

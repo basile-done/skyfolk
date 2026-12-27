@@ -1,1 +1,181 @@
-{}
+{
+  "intro": "The Labour Code lists thirteen compulsory holidays: 1 January, Good Friday, Easter Sunday, 25 April, 1 May, Corpus Christi, 10 June, 15 August, 5 October, 1 November, and 1, 8 and 25 December. Shrove Tuesday is an optional holiday that depends on contracts, though the State usually gives its staff the day. Each municipality may also keep one holiday of its own, such as 13 June in Lisbon and 24 June in Porto and Braga. The Azores and Madeira add days of their own.",
+  "when": {
+    "passagem-de-ano": "31 December, a working day, and 1 January, a compulsory holiday.",
+    "vinte-e-cinco-de-abril": "25 April, a compulsory holiday.",
+    "maios": "1 May, a compulsory holiday as Labour Day. The dolls are made in the night of 30 April and shown on the 1st.",
+    "caretos": "Carnival Sunday, Monday and Shrove Tuesday in the village of Podence. The organised programme now starts on the Saturday.",
+    "dia-das-amigas": "The third Thursday before Carnival, 66 days before Easter. It is one of four Thursdays of friendship: men friends (73 days before Easter), women friends (66), godfathers (59) and godmothers (52).",
+    "sao-joao": "The night of 23 June into 24 June. The 24th is a municipal holiday in Porto and is kept by 31 municipalities."
+  },
+  "replace": [
+    {
+      "id": "natal",
+      "from": "see a-festa.",
+      "to": "see A Festa."
+    },
+    {
+      "id": "maias",
+      "from": "is fixed to every door",
+      "to": "is fixed to the door"
+    },
+    {
+      "id": "festa-dos-rapazes",
+      "from": "; this entry is Varge's day.",
+      "to": "; the dates here are Varge's."
+    },
+    {
+      "id": "carnaval",
+      "from": "(Easter minus 49 to minus 47)",
+      "to": "(49 to 47 days before Easter)"
+    },
+    {
+      "id": "carnaval",
+      "from": "\"do Bacalhau\" of the Cod in",
+      "to": "also \"do Bacalhau\", \"of the Cod\", in"
+    },
+    {
+      "id": "carnaval",
+      "from": "Friday: the school",
+      "to": "the Friday of the school"
+    },
+    {
+      "id": "dia-da-espiga",
+      "from": ", forty days after Easter",
+      "to": ""
+    },
+    {
+      "id": "dia-da-espiga",
+      "from": "the same",
+      "to": "the same day"
+    },
+    {
+      "id": "reis",
+      "from": "from 1 January: the singing round begins",
+      "to": "the singing round, which begins on 1 January"
+    },
+    {
+      "id": "caretos",
+      "from": "Fat Sunday: the Caretos",
+      "to": "Fat Sunday, when the Caretos"
+    },
+    {
+      "id": "caretos",
+      "from": "Monday night: the mock list",
+      "to": "the Monday night mock list"
+    },
+    {
+      "id": "caretos",
+      "from": "Shrove Tuesday: the carnival figure",
+      "to": "Shrove Tuesday, when the carnival figure"
+    },
+    {
+      "id": "espirito-santo",
+      "from": "These are the foliões, the musicians of the Holy Spirit, who lead",
+      "to": "The foliões, the musicians of the Holy Spirit, lead"
+    },
+    {
+      "id": "espirito-santo",
+      "from": "This is the império, the small house",
+      "to": "The império is the small house"
+    },
+    {
+      "id": "espirito-santo",
+      "from": "Saturday: on several islands",
+      "to": "Saturday, when on several islands"
+    },
+    {
+      "id": "espirito-santo",
+      "from": "a popular name for the same Monday, \"day of the little dove\" (one source)",
+      "to": "one source gives this as a popular name for the Monday of the Holy Spirit, \"day of the little dove\""
+    },
+    {
+      "id": "natal",
+      "from": "; the sprouted grain stood for a good sowing (one source each)",
+      "to": " (one source)"
+    },
+    {
+      "id": "nicolinas",
+      "from": "The old students' own page",
+      "to": "The former students' own page"
+    },
+    {
+      "id": "nicolinas",
+      "from": "29 November: the supper and the procession of the pine",
+      "to": "the supper and procession of the pine on 29 November"
+    },
+    {
+      "id": "nicolinas",
+      "from": "4 December: gifts collected, and the chestnut roast",
+      "to": "the gifts collected and the chestnut roast on 4 December"
+    },
+    {
+      "id": "nicolinas",
+      "from": "5 December: the satirical proclamation",
+      "to": "the satirical proclamation on 5 December"
+    },
+    {
+      "id": "nicolinas",
+      "from": "6 December, Saint Nicholas's day: the little apples",
+      "to": "the little apples, on 6 December, Saint Nicholas's day"
+    },
+    {
+      "id": "maios",
+      "from": "Vila do Bispo, and any female doll",
+      "to": "used in Vila do Bispo, and for any female doll"
+    },
+    {
+      "id": "senhora-da-agonia",
+      "from": "20 August: the procession to the sea",
+      "to": "the procession to the sea on 20 August"
+    },
+    {
+      "id": "santo-antonio",
+      "from": "12 June: weddings by day, troupes and street parties at night",
+      "to": "12 June, with troupes and street parties at night"
+    },
+    {
+      "id": "sao-martinho",
+      "from": "An old rhyme says that at",
+      "to": "An old rhyme has it that at"
+    },
+    {
+      "id": "sao-martinho",
+      "from": "Saint Martin's summer: the mild spell",
+      "to": "Saint Martin's summer, the mild spell"
+    },
+    {
+      "id": "a-festa",
+      "from": "24 December: the last dawn mass",
+      "to": "24 December, with the last dawn mass"
+    },
+    {
+      "id": "madeiro",
+      "from": "24 December: the fire is lit",
+      "to": "24 December, when the fire is lit"
+    },
+    {
+      "id": "passagem-de-ano",
+      "from": "\"the passing of the year\": the night",
+      "to": "\"the passing of the year\", the night"
+    },
+    {
+      "id": "fogaceiras",
+      "from": "20 January: civic parade",
+      "to": "20 January, with a civic parade"
+    },
+    {
+      "id": "festa-das-cruzes",
+      "from": "3 May: procession; municipal holiday",
+      "to": "3 May, with the procession; a municipal holiday"
+    },
+    {
+      "id": "festa-da-coca",
+      "from": "Corpus Christi Thursday: the procession, then",
+      "to": "Corpus Christi Thursday, with the procession and then"
+    }
+  ],
+  "source_title": {
+    "s62": "Report on the fishermen’s procession to the sea (8 August 2019)"
+  }
+}

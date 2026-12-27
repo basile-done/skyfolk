@@ -1,1 +1,214 @@
-{}
+{
+  "intro": "The public holidays off work are 1 and 2 January, 7 January, 15 and 16 February, Orthodox Good Friday to Easter Monday, 1 and 2 May and 11 November. State holidays on which people work are 27 January, 22 April, 9 May, 28 June and 21 October. Some days off depend on faith: the first day of the family slava (Orthodox), 25 December and western Good Friday to Easter Monday (Catholics and other Christians), the first day of each Bajram (Muslims) and Yom Kippur (Jews).",
+  "when": {
+    "nova-godina": "31 December to 2 January. The public holidays are 1 and 2 January; when one falls on a Sunday the next working day is free. The celebrating is on the evening of 31 December, which is a working day.",
+    "duzijanca": "15 August, the Assumption (Velika Gospojina), kept as Dan Dužijance. Another celebration ends on a Sunday in August that is announced each year (9 August in 2026).",
+    "vodeni-ponedeljak": "Easter Monday by the western (Catholic) calendar, which these communities keep. A newspaper also describes the custom on Orthodox Easter Monday \"in some parts of Vojvodina\", without saying who keeps it there.",
+    "tucanijada": "Orthodox Easter Sunday, in the village of Mokrin near Kikinda.",
+    "ramazanski-bajram-novi-pazar": "1 Shawwal, kept for three days. The Islamic Community in Serbia (Mešihat, seat Novi Pazar) announces the day by the takvim, a yearly calendar printed in advance. Muslim employees may take the first day off; in 2025 and 2026 the government also recommended the second day. A takvim is not published more than a year ahead, so the later dates below follow the lists of Turkey's Diyanet and are best read as estimates.",
+    "ramazanski-bajram-beograd": "1 Shawwal, kept for three days. The Islamic Community of Serbia (Rijaset, seat Belgrade) follows its own takvim, a yearly calendar printed in advance. Muslim employees may take the first day off; in 2025 and 2026 the government also recommended the second day. A takvim is not published more than a year ahead, so the later dates below follow the lists of Turkey's Diyanet and are best read as estimates.",
+    "lazarice": "Lazarus Saturday, eight days before Orthodox Easter.",
+    "procka": "Bele poklade, here called Pročka: the last Sunday before Great Lent, 49 days before Orthodox Easter.",
+    "materice": "The third, second and first Sunday before Orthodox Christmas (7 January): Detinjci on 17 to 23 December, Materice on 24 to 30 December, Oci on 31 December to 6 January. In the church calendar Materice is the Sunday of the Forefathers and Oci the Sunday of the Fathers.",
+    "vertep": "6 and 7 January, Christmas Eve and Christmas Day. The national heritage register says only \"during Christmas Holidays\"; an encyclopedia says Christmas Eve and Day, and in another article \"usually\" the Eve."
+  },
+  "replace": [
+    {
+      "id": "bozic-katolicki",
+      "from": "the Hungarian name; not seen in the pages read",
+      "to": "the Hungarian name"
+    },
+    {
+      "id": "uskrs-zapadni",
+      "from": "the Hungarian name; not seen in the pages read",
+      "to": "the Hungarian name"
+    },
+    {
+      "id": "procka",
+      "from": "the first day of Lent; the name is not in the pages read, so say \"Lent begins\"",
+      "to": "the first day of Lent"
+    },
+    {
+      "id": "duzijanca",
+      "from": "the name used in Sombor and nearby villages; search result only, not read",
+      "to": "said to be the name used in Sombor and nearby villages"
+    },
+    {
+      "id": "lilanje",
+      "from": "(one source, the Ethnographic Institute's glossary, as quoted)",
+      "to": "(one source, quoting the Ethnographic Institute's glossary)"
+    },
+    {
+      "id": "tucanijada",
+      "from": "a world championship",
+      "to": "a \"world championship\""
+    },
+    {
+      "id": "sveti-trifun",
+      "from": "in some parts of Serbia one source",
+      "to": "in some parts of Serbia, by one source"
+    },
+    {
+      "id": "nova-godina",
+      "from": "One source, one family: presents wait",
+      "to": "One source tells of a family where presents wait"
+    },
+    {
+      "id": "bozic-katolicki",
+      "from": "One source (two reports of one broadcaster):",
+      "to": "One source:"
+    },
+    {
+      "id": "srpska-nova-godina",
+      "from": "One source (two papers carry the same text):",
+      "to": "One source:"
+    },
+    {
+      "id": "lazarice",
+      "from": "One publisher: the costumes",
+      "to": "One source: the costumes"
+    },
+    {
+      "id": "vaskrs",
+      "from": "One publisher, two ethnologists:",
+      "to": "One source, quoting two ethnologists:"
+    },
+    {
+      "id": "vodeni-ponedeljak",
+      "from": "ends with a toast, a song and a round dance",
+      "to": "ends with a song and a round dance"
+    },
+    {
+      "id": "bogojavljenje",
+      "from": "Hristos se javi! — Vaistinu se javi!",
+      "to": "Hristos se javi! Reply: Vaistinu se javi!"
+    },
+    {
+      "id": "bozic",
+      "from": "Hristos se rodi! — Vaistinu se rodi!",
+      "to": "Hristos se rodi! Reply: Vaistinu se rodi!"
+    },
+    {
+      "id": "vaskrs",
+      "from": "Hristos vaskrse! — Vaistinu vaskrse!",
+      "to": "Hristos vaskrse! Reply: Vaistinu vaskrse!"
+    },
+    {
+      "id": "nova-godina",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "bozic",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "srpska-nova-godina",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "bogojavljenje",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "sveti-sava",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "sretenje",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "vrbica",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "vaskrs",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "prvi-maj",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "djurdjevdan",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "vidovdan",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "ivanjdan",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "dan-primirja",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "nikoljdan",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "osmi-mart",
+      "from": " (Serbia)",
+      "to": ""
+    },
+    {
+      "id": "duzijanca",
+      "from": " (Northern Bačka)",
+      "to": ""
+    },
+    {
+      "id": "vertep",
+      "from": " (Srem)",
+      "to": ""
+    }
+  ],
+  "summary": {
+    "vidovdan": "Vidovdan, 28 June, is a solemn day of memory in Serbia. Its folk customs are quiet and tied to sight: a herb called vidovčica is left in water overnight and the household washes its faces with it in the morning, for healthy eyes. Nobody works the fields, the house is aired, and handwork begun on the day is said to last."
+  },
+  "no_why": {
+    "procka/a1": "it says no reason is given, and describes the masks rather than the wedding",
+    "dan-primirja/a2": "repeats the reason given under the custom above",
+    "djurdjevdan/a4": "repeats the custom's own words",
+    "djurdjevdan/a5": "repeats the custom's own words",
+    "materice/a5": "repeats the reason given under the first custom",
+    "materice/a6": "repeats the reason given under the first custom",
+    "sveti-trifun/a2": "repeats the reason given under the custom above"
+  },
+  "source_title": {
+    "s76": "Lazarus Saturday marked in Štrpce: girls in traditional costumes visit homes and sing Lazarice songs",
+    "s99": "Običaji od davnina kojih se ne smemo odreći (28 Apr 2019)",
+    "s101": "Danas slavimo Vaskrs! Ove običaje morate da ispunite (12 Apr 2026)",
+    "s102": "Danas je Vaskršnji ponedeljak (13 Apr 2026; credited to Kurir)",
+    "s107": "Ko je zapravo Deda Mraz? (31 Dec 2016)",
+    "s108": "Kako je Sveti Nikola postao Deda Mraz (31 Dec 2022)",
+    "s121": "Bajram namaz - obaveštenje za vernike",
+    "s138": "2028 yılı dini günler takvimi (third-party copy)",
+    "s137": "2026 dini günler listesi",
+    "s59": "Vasilica",
+    "about:A regional news site": "News report"
+  },
+  "public_holiday": {
+    "nova-godina": true,
+    "bozic": true,
+    "sretenje": true,
+    "vaskrs": true,
+    "prvi-maj": true
+  }
+}
