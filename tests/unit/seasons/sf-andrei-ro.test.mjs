@@ -69,6 +69,26 @@ describe("the story's choices", () => {
     assert.equal(I.moonlit({ phase: "dusk", family: "clear" }), false);
     assert.equal(I.moonlit({ phase: "night", family: "fog" }), false);
   });
+  // every phase of a day, the night split at solar midnight
+  const PHASES = [["small", "night", true], ["dawn", "dawn", true], ["morning", "morning", true], ["afternoon", "afternoon", false], ["dusk", "dusk", false], ["night", "night", false]];
+  const lead = (dayIndex) => Object.fromEntries(PHASES.map(([k, phase, rising]) => [k, I.leadPlan({ part: "lead", dayIndex, phase, rising, family: "cloudy", band: "cool" })]));
+  test("garlic goes up on the evening of 29 November only: never on the 28th, by day or in the small hours", () => {
+    const on = (d) => Object.entries(lead(d)).filter(([, p]) => p.garlic).map(([k]) => k);
+    assert.deepEqual(on(0), [], "28 November: none");
+    assert.deepEqual(on(1), ["dusk", "night"], "29 November: from dusk");
+    assert.deepEqual([lead(1).dusk.up, lead(1).night.up], [0, 2], "none up at dusk, the first two by night");
+    for (const p of [...Object.values(lead(0)), ...Object.values(lead(1))]) {
+      assert.equal(p.ghost, p.garlic, "the first ghost comes with the garlic");
+      if (!p.garlic) assert.equal(p.up, 0);
+    }
+  });
+  test("28 November: the dish is filled with earth by day and stands from dusk; it stands all of the 29th; a wolf by day on the 29th and in the dark on both", () => {
+    const get = (d, k) => Object.values(lead(d)).map((p) => p[k]);
+    assert.deepEqual(get(0, "dish"), [null, "fill", "fill", "fill", "stands", "stands"]);
+    assert.deepEqual(get(1, "dish"), Array(6).fill("stands"));
+    assert.deepEqual(get(0, "wolf"), ["dark", null, null, null, "dark", "dark"]);
+    assert.deepEqual(get(1, "wolf"), ["dark", "day", "day", "day", "dark", "dark"]);
+  });
   test("a ghost keeps its distance from every garlic braid, and shuts its eyes once per braid it passes", () => {
     const garlic = [{ x: 300, y: 200 }, { x: 700, y: 210 }];
     const { pts, shy } = I.ghostPath({ x: -20, y: 205 }, { x: 1020, y: 205 }, garlic, 10, 0, 80);
@@ -174,10 +194,9 @@ describe("sprite data", () => {
     assert.equal(I.GIRL_SNOW.length, 6);
     for (const f of I.GIRL_SNOW) { assert.deepEqual(size(f), [16, 20]); assert.equal(ink(f, /[^.n]/g), 0, "only snow"); }
   });
-  test("garlic: two braids of 8 × 19, the second day's longer", () => {
-    assert.equal(I.GARLIC.length, 2);
-    for (const f of I.GARLIC) assert.deepEqual(size(f), [8, 19]);
-    assert.ok(ink(I.GARLIC[1], /W/g) > ink(I.GARLIC[0], /W/g));
+  test("garlic: one braid of 8 × 19", () => {
+    assert.deepEqual(size(I.GARLIC), [8, 19]);
+    assert.ok(ink(I.GARLIC, /W/g) >= 40);
   });
   test("ghost: 6 frames of 14 × 13 (float, float, shy, wave up, wave out, peek last)", () => {
     assert.equal(I.GHOST.length, 6);
@@ -204,12 +223,13 @@ describe("sprite data", () => {
     assert.notEqual(breath.pal.o, I.AND_PAL.o, "a soft outline that reads on a white card");
     assert.equal(breath.pal.n.toLowerCase().slice(0, 3), "#f4");
   });
-  test("the wheat dish grows: bare, sown, short sprouts, tall wheat", () => {
-    assert.equal(I.WHEAT.length, 4);
+  test("the wheat dish: bare soil, sown, short sprouts, tall wheat, and empty before the earth goes in", () => {
+    assert.equal(I.WHEAT.length, 5);
     for (const f of I.WHEAT) assert.deepEqual(size(f), [16, 12]);
     assert.ok(ink(I.WHEAT[1], /y/g) > ink(I.WHEAT[0], /y/g), "sown: seeds in the soil");
     const green = I.WHEAT.map((f) => ink(f, /[EF]/g));
     assert.deepEqual(green.slice(0, 2), [0, 0]);
     assert.ok(green[3] > green[2] && green[2] > 0, "taller on the second day");
+    assert.equal(ink(I.WHEAT[4], /[MEF]/g), 0, "empty: no soil, nothing green");
   });
 });

@@ -223,11 +223,11 @@ const HAND = Object.freeze({
     if (ctx.part === "day") return troupePlan(ctx).members.includes("mut") ? ["dance", "mut"] : "dance";
     return ctx.dayIndex >= 1 ? "rest" : "leave";
   },
-  // hand map: play(); the garlic by day on the eve, the wolf from dusk (spooky), and on the second
-  // day of the lead-up the first ghost after it (night); the day's night of the wolves and its wheat by day; the afterglow by day
+  // hand map: leadPlan (the dish filled, then standing; the garlic on the evening of the 29th; the wolf in the dark)
+  // and play(); the day's night of the wolves and its wheat by day; the afterglow by day
   "sf-andrei-ro": (ctx) => {
-    const { spooky } = I("sf-andrei-ro");
-    if (ctx.part === "lead") return !spooky(ctx) ? "garlic" : ctx.dayIndex > 0 ? ["wolf", "night"] : "wolf";
+    const { spooky, leadPlan } = I("sf-andrei-ro");
+    if (ctx.part === "lead") { const p = leadPlan(ctx); return p.garlic ? ["garlic", "wolf"] : p.wolf === "dark" ? "wolf" : p.dish === "fill" ? "earth" : "waiting"; }
     if (ctx.part === "day") return spooky(ctx) ? "night" : "wheat";
     return ctx.dayIndex >= 1 ? "goodbye" : "sprouts";
   },
