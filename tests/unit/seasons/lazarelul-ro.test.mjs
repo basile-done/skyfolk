@@ -4,6 +4,7 @@
 // girls stand in the coil, and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { T, card } from "../env.mjs";
 
 const S = T.season("lazarelul-ro");
@@ -49,7 +50,7 @@ describe("Lăzărelul on the calendar: lead-up Friday, the Saturday, afterglow S
     assert.deepEqual(pick("lazarelul-ro:after"), ["after", 0]);
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Lăzărelul");
-    assert.deepEqual(S.region, ["Dobrogea"]);
+    assert.deepEqual(S.region, ["Muntenia", "Dobrogea"]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 1]);
     assert.notEqual(S.defaultOn, false);
   });
@@ -265,8 +266,34 @@ describe("sprite data", () => {
     const lit = (f) => f.join("").replace(/\./g, "").length;
     for (let i = 1; i < 4; i++) assert.ok(lit(I.BASKET[i]) >= lit(I.BASKET[i - 1]), "the basket fills");
   });
-  test("content: nothing named for a bride, a veil, the figure of the songs, a candle or willow", () => {
-    for (const k of Object.keys(I.ART)) assert.ok(!/bride|veil|lazar|candle|willow|saint|cross|icon/i.test(k), k);
+  test("one girl is dressed as a bride: a long white veil and a white dress, no other girl; as tall as her place in the line", () => {
+    const count = (f, ch) => f.join("").split(ch).length - 1;
+    for (const [i, frames] of I.GIRL.entries()) for (const f of frames) {
+      if (i === I.BRIDE) {
+        assert.ok(count(f, "V") >= 25, "a veil big enough to read");
+        const rows = f.map((r, y) => (r.includes("V") ? y : -1)).filter((y) => y >= 0);
+        assert.ok(rows[rows.length - 1] - rows[0] >= 13, "from the crown to the skirt's hem");
+      } else assert.equal(count(f, "V"), 0, `girl ${i}`);
+    }
+    assert.equal(I.FEST_PAL[I.BRIDE].S, "#ffffff");
+    assert.ok(I.FEST_PAL.every((p, i) => i === I.BRIDE || p.S !== "#ffffff"));
+  });
+  test("the bride is in every chain: every part but the quiet Sunday, every phase, weather and screen width", () => {
+    for (const part of ["lead", "day"]) for (const phase of PHASES) for (const family of FAMILIES) for (const width of [390, 700, 1280]) {
+      const p = I.plan(ctx(part, 0, { phase, family }), Math.random, width);
+      assert.equal(p.girls.filter((g) => g === I.BRIDE).length, 1, `${part} ${phase} ${family} ${width}`);
+      assert.equal(p.arrive.filter((g) => g === I.BRIDE).length, 1, `${part} ${phase} ${family} ${width}`);
+    }
+  });
+  test("the text: the bride and both regions are in it; the custom is not tied to dawn or evening", () => {
+    const about = JSON.parse(readFileSync(new URL("../../../src/about/lazarelul-ro.json", import.meta.url), "utf8"));
+    const text = [about.summary, ...Object.values(about.scenes)].join(" ");
+    assert.match(about.summary, /Muntenia and Dobrogea/);
+    assert.match(about.summary, /dressed as a bride/);
+    assert.doesNotMatch(text, /\b(dawn|dusk|evening)\b/i);
+  });
+  test("content: nothing named for the figure of the songs, a candle or willow", () => {
+    for (const k of Object.keys(I.ART)) assert.ok(!/lazar|candle|willow|saint|cross|icon/i.test(k), k);
     assert.equal(S.selftest.actor.select, '[data-sf-actor="buianciu"]');
   });
 });

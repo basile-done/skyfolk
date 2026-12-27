@@ -1,8 +1,11 @@
-// lazarelul-ro: Lăzărelul (the Saturday before Florii, Orthodox Easter − 8; Dobrogea, Tulcea) with the girls' chain dance (lead-up Friday, the rehearsal in everyday dress: the girls sort themselves by height, try the coil and tangle, then the chain has its beads and the leader her kerchief while the festive dress airs on a clothes line; the day: in bright dress and beads the line of girls, the tallest in front with a basket, winds along the card tops to a yard gate, coils in front of the host, sings and leaves with an egg, flour or a coin; they gather and sort themselves at dawn, walk home at dusk and share the gifts out evenly by one lantern at night; afterglow Sunday, Florii itself: the dress drying on the line and the basket empty on the home cloth, two girls walk by quietly)
+// lazarelul-ro: Lăzărelul (the Saturday before Florii, Orthodox Easter − 8; Muntenia and Dobrogea) with the girls' chain dance, one of them dressed as a bride (lead-up Friday, the rehearsal in everyday dress: the girls sort themselves by height, try the coil and tangle, then the chain has its beads and the leader her kerchief while the festive dress airs on a clothes line; the day: in bright dress and beads the line of girls, the tallest in front with a basket, winds along the card tops to a yard gate, coils in front of the host, sings and leaves with an egg, flour or a coin; they gather and sort themselves at dawn, walk home at dusk and share the gifts out evenly by one lantern at night; afterglow Sunday, Florii itself: the dress drying on the line and the basket empty on the home cloth, two girls walk by quietly)
 //
-// A small story over three days (the folk custom of Izvoarele only: no saint,
-// no folk hero of the songs, no bride, no church, no candles or willow; the
-// songs are plain music notes):
+// A small story over three days (the folk custom only: no saint, no folk
+// hero of the songs, no church, no candles or willow; the songs are plain
+// music notes). The second girl of the line is the Lăzărița, the one dressed as a
+// bride: a long white veil with silver tinsel, on the day over a white dress
+// and with a wreath of flowers, at the rehearsal over her everyday dress; a
+// child in a festive costume who does what the others do, in every chain:
 //   lead   (Fri)  the rehearsal in everyday dress, by phase. Dawn: the girls
 //                 arrive out of order and hop past each other until the
 //                 heights step down. Morning, afternoon: they try the coil,
@@ -43,12 +46,16 @@ const LZ_PAL = {
   Z: "#6e665c", // the shawl's crossing
   x: "#6f7f95", // everyday skirt
   i: "#cfc8b8", // everyday apron
+  V: "#dce6f5", // the bride's veil
+  T: "#8fa3c2", // its silver tinsel
 };
 // Role letters in the girls' frames, mapped per art entry: S skirt, A apron,
 // H hem, N necklace, M its middle bead, B belt, F hair flower, Y its centre.
 const roles = (s, a, h, n, mid, b, f, y) => ({ ...LZ_PAL, S: LZ_PAL[s], A: LZ_PAL[a], H: LZ_PAL[h], N: LZ_PAL[n], M: LZ_PAL[mid], B: LZ_PAL[b], F: LZ_PAL[f], Y: LZ_PAL[y] });
-const SKIRTS = [["r", "y", "n"], ["e", "r", "y"], ["m", "u", "n"], ["u", "y", "r"], ["j", "e", "n"], ["y", "r", "e"]]; // skirt, apron, hem
+const BRIDE = 1; // the girl dressed as a bride: second in the line, so in the shortest chain too
+const SKIRTS = [["r", "y", "n"], ["n", "w", "T"], ["m", "u", "n"], ["u", "y", "r"], ["j", "e", "n"], ["y", "r", "e"]]; // skirt, apron, hem
 const FEST_PAL = SKIRTS.map(([s, a, h]) => roles(s, a, h, "y", "r", "y", "f", "y"));
+Object.assign(FEST_PAL[BRIDE], { B: LZ_PAL.T });
 const PLAIN_PAL = roles("x", "i", "x", "s", "s", "b", "a", "a");
 
 // The six girls, 12 px wide, girl0 the tallest (the leader). Rows per girl:
@@ -69,19 +76,18 @@ const FEET = { w0: [[3, 4], [8, 9]], w1: [[5, 6], [7, 8]], w2: [[4, 5], [9, 10]]
 function girl(i, pose, layer = "body") {
   const R = rowsOf(i), pts = [], dn = pose === "get" ? 1 : 0;
   const P = (x, y, c) => pts.push([x, y + dn, c]), Hl = (a, b, y, c) => { for (let x = a; x <= b; x++) P(x, y, c); };
-  const { hr, br, kr, hy, ny, by, bl, ky, sy, x0 } = R;
+  const { hr, br, kr, hy, ny, by, bl, ky, sy, x0 } = R, bride = i === BRIDE;
   if (layer === "body") {
     if (hr === 2) { Hl(4, 7, 0, "a"); Hl(3, 8, 1, "a"); } else Hl(3, 8, 0, "a");
-    P(2, hr - 1, "F"); P(3, hr - 1, "Y"); // a flower at the back of the head
+    if (!bride) { P(2, hr - 1, "F"); P(3, hr - 1, "Y"); } // a flower at the back of the head
     for (let y = hy; y < hy + 4; y++) { Hl(3, 4, y, "a"); Hl(5, 8, y, "s"); }
     P(5, hy, "a"); P(7, hy + 1, "k");
     if (pose === "sing") P(7, hy + 3, "d");
     const end = pose === "jump" ? ny + 1 : ny + 3; // the braid down the back, a ribbon at its end (lifted in a jump)
-    for (let y = hy + 1; y < end; y++) P(2, y, "a");
-    P(pose === "jump" ? 1 : 2, end, "r");
+    if (!bride) { for (let y = hy + 1; y < end; y++) P(2, y, "a"); P(pose === "jump" ? 1 : 2, end, "r"); }
     P(5, ny, "N"); P(6, ny, "M"); P(7, ny, "N");
     for (let y = by; y < bl; y++) Hl(x0, 8, y, "w");
-    if (br >= 2) P(x0 + 1, by + 1, "r"); // a stitch on the sleeve
+    if (br >= 2 && !bride) P(x0 + 1, by + 1, "r"); // a stitch on the sleeve
     if (pose === "sing") { P(9, by, "w"); P(9, by + 1, "w"); P(9, by + 2, "s"); }
     else if (pose === "slip") { Hl(9, 10, by, "w"); P(11, by - 1, "s"); P(x0 - 1, by, "w"); P(x0 - 2, by - 1, "s"); }
     else if (pose === "get") { Hl(9, 10, by, "w"); P(11, by, "s"); }
@@ -91,8 +97,9 @@ function girl(i, pose, layer = "body") {
       const t = kr > 1 ? r / (kr - 1) : 1, w = Math.round(2 * t) + (pose === "jump" && r === kr - 1 ? 1 : 0);
       const sh = (pose === "w1" || pose === "w3") && r === kr - 1 ? 1 : 0, y = ky + r;
       Hl(x0 - w + sh, 8 + w + sh, y, r === kr - 1 ? "H" : "S");
-      if (r < kr - 1) Hl(6, 8, y, r === kr - 3 ? "r" : r === kr - 2 ? "n" : "A"); // the apron with two stripes
+      if (r < kr - 1) Hl(6, 8, y, bride ? "A" : r === kr - 3 ? "r" : r === kr - 2 ? "n" : "A"); // the apron with two stripes
     }
+    if (bride) veil(P, Hl, R, pose);
     if (pose === "jump" || pose === "get") { Hl(4, 5, sy, "k"); Hl(7, 8, sy, "k"); } // tucked or bent: shoes only
     else for (const [k, [a, b]] of FEET[pose].entries()) { P(k ? a : b, sy, "w"); Hl(a, b, sy + 1, "k"); }
   } else if (layer === "kerchief") {
@@ -109,6 +116,16 @@ function girl(i, pose, layer = "body") {
     P(7, hy + 1, "k"); P(8, hy + 1, "k");
   }
   return layer === "body" ? dots(blank(12, R.H), pts) : dots(blank(14, R.H + 2), pts, 1, 1);
+}
+// The bride's veil: from the crown down her back to the hem, wider as it
+// falls (it lifts in a jump), silver tinsel on it, a wreath of flowers in front.
+function veil(P, Hl, { hr, hy, ny, ky, sy }, pose) {
+  const end = pose === "jump" ? sy - 2 : sy;
+  Hl(3, 6, 0, "V");
+  Hl(2, 4, hr - 1, "V");
+  for (let y = hy; y < end; y++) Hl(y < ny ? 1 : 0, y < ny ? 3 : y < ky ? 3 : 2, y, "V");
+  for (let y = hy + 1; y < end; y++) P(y % 4 < 2 ? 1 : 2, y, "T");
+  for (let x = 4; x <= 8; x++) P(x, hr - 1, x % 2 ? "Y" : "F");
 }
 const GIRL = [0, 1, 2, 3, 4, 5].map((i) => POSES.map((p) => girl(i, p)));
 const overlay = (layer, i) => POSES.map((p) => girl(i, p, layer));
@@ -410,6 +427,7 @@ async function chain(run, S, ctx, P, o) {
 // (an umbrella only for every second girl, snow on the head, shades).
 function dressGirl(run, S, P, look, el, m, o) {
   const g = m.g;
+  if (g === BRIDE) el.dataset.lz = "bride";
   if (P.shawl) run.wear(el, S[`shawl${g}`], null, null, "shawl");
   if (P.beads) run.wear(el, S[`beads${g}`], null, null, "beads");
   if (g === 0 && P.kerchief) {
@@ -798,9 +816,10 @@ defineSeason({
   id: "lazarelul-ro",
   name: "Lăzărelul",
   since: "0.2.2",
+  version: 2,
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-8), // the Saturday before Florii
-  region: "Dobrogea",
+  region: ["Muntenia", "Dobrogea"],
   // Lead-up: one rehearsal day (Friday). Afterglow: one quiet day (Sunday),
   // the dress drying and the basket empty. That Sunday is Florii's main day,
   // so with both on it plays only for anyone who switches Florii off; and
@@ -818,7 +837,7 @@ defineSeason({
     decor: { name: "the yard gates", id: "yards", min: 1 },
   },
   internals: {
-    LZ_PAL, FEST_PAL, PLAIN_PAL, SKIRTS, LAY, GIRL, HOST, HOST_SNOW, BASKET, FR, ART, sprites, rowsOf, girl, overlay,
+    LZ_PAL, BRIDE, FEST_PAL, PLAIN_PAL, SKIRTS, LAY, GIRL, HOST, HOST_SNOW, BASKET, FR, ART, sprites, rowsOf, girl, overlay,
     plan, beatOf, foldsOf, chainSize, arrival, pathOf, stopOn, coilRoom, GAP_FRONT, FORCE,
   },
 });
