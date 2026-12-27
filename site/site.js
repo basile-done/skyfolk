@@ -142,11 +142,18 @@ function show(i) {
   rail.scrollTo({ left: b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2, behavior: still.matches ? "auto" : "smooth" });
   demo.classList.toggle("paused", !auto);
   clearTimeout(timer);
-  if (still.matches) return;
+  // Nothing plays with reduced motion or in a hidden tab (the card refuses
+  // both); coming back to the page starts this holiday again (below).
+  if (still.matches || document.hidden) return;
   // The show's own window is longer than a visitor waits: while the page
   // plays by itself the next holiday comes after RUN seconds; a holiday the
-  // visitor picked plays on and starts again when its window ends.
-  card.playSeasonal(s.show).then(() => { if (mine === round && !auto) show(at); });
+  // visitor picked plays on and starts again when its window ends. Always
+  // after a pause, never at once: a show that cannot play ends at once, and
+  // starting it again at once would never let the page breathe.
+  card.playSeasonal(s.show).catch(() => false).then((played) => {
+    if (mine !== round || auto) return;
+    timer = setTimeout(() => { if (mine === round) show(at); }, played ? 2000 : 10000);
+  });
   if (auto) timer = setTimeout(() => show(at + 1), RUN * 1000);
 }
 
@@ -174,3 +181,4 @@ show(start);
 arrows();
 dark.addEventListener("change", () => weather(SCENES[at]));
 still.addEventListener("change", () => { $("motion-note").hidden = !still.matches; show(at); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(timer); else show(at); });
