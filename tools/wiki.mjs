@@ -25,7 +25,7 @@ if (!input || !out) { console.error("usage: node tools/wiki.mjs <holidays.json> 
 const data = JSON.parse(fs.readFileSync(input, "utf8"));
 const { country } = data;
 const cfgFile = path.join(REPO, "tools", "wiki", `${country.id}.json`);
-const cfg = { when: {}, replace: [], no_gloss: [], no_why: {}, source_title: {}, ...(fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, "utf8")) : {}) };
+const cfg = { when: {}, replace: [], no_gloss: [], no_why: {}, allow: [], page: {}, show: {}, public_text: {}, summary: {}, source_title: {}, ...(fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, "utf8")) : {}) };
 const shows = new Set(fs.readdirSync(path.join(REPO, "src", "seasons")).map((f) => f.replace(/\.js$/, "")));
 const sources = new Map(data.sources.map((s) => [s.id, s]));
 
@@ -47,17 +47,20 @@ function status(id) {
 const NOTE = /\bs\d{1,3}\b|\b(the|a|this) (show|card)\b|sample dates?|pages? read\b|not found|not sourced|nothing sourced|maintainer|researcher|not drawn|completion pass|\bthe rule\b/i;
 const usedFixes = new Set();
 function text(t, where) {
-  let r = String(t).trim();
+  // "(s12, s40)", "(after 1945, s20)", "(s221, one source)": the numbers go,
+  // the page has its own.
+  let r = String(t).trim().replace(/\(s\d+(?:, s\d+)*(?:, )?/g, "(").replace(/(?:[,;] ?s\d+)+(?=[,;)])/g, "").replace(/ ?\(\)/g, "").replace(/,? s\d+(?:, s\d+)*$/, "");
   cfg.replace.forEach((f, i) => { if (where.startsWith(`${f.id}/`) && r.includes(f.from)) { r = r.replace(f.from, f.to); usedFixes.add(i); } });
-  if (NOTE.test(r)) problems.push(`${where}: research note in "${r}"`);
+  if (NOTE.test(r) && !cfg.allow.includes(where)) problems.push(`${where}: research note in "${r}"`);
   return r.replace(/([*_`<>|[\]])/g, "\\$1");
 }
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const cc = country.iso.toLowerCase();
-const showId = (h) => (h.id.endsWith(`-${cc}`) ? h.id : `${h.id}-${cc}`);
-const page = (h) => `${country.name}-${h.names.public.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+const showId = (h) => cfg.show[h.id] ?? (h.id.endsWith(`-${cc}`) ? h.id : `${h.id}-${cc}`);
+const home = country.name.replace(/ /g, "-");
+const page = (h) => `${home}-${cfg.page[h.id] ?? h.names.public.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 const where = (h) => {
-  const label = h.region_label.length ? h.region_label.join(", ") : "nationwide";
+  const label = h.region_label?.length ? h.region_label.join(", ") : "nationwide";
   return cap(text(h.lives_in && h.lives_in.length < 60 ? `${h.lives_in} (${label})` : label, `${h.id}/where`));
 };
 
@@ -70,6 +73,12 @@ const span = (iso, days, wd) => {
   return `${!wd && a.getUTCMonth() === b.getUTCMonth() ? a.getUTCDate() : fmt(a, o)} to ${fmt(b, o)}`;
 };
 
+// The main days of one year. Several weekdays before a date (the Sundays of
+// Advent) are a week apart, from the first.
+const dates = (h, iso, wd) => (h.date.rule.type === "weekdays_before"
+  ? h.date.rule.nths.map((_, i) => fmt(D(iso, 7 * i), { ...(wd && !i ? { weekday: "long" } : {}), day: "numeric", month: "long" })).join(", ")
+  : span(iso, h.date.rule.days ?? 1, wd));
+
 // A reason needs two independent publishers; with one, the custom is
 // described and not explained.
 const independent = (ids) => new Set(ids.map((i) => sources.get(i)).filter((s) => s && s.counts !== false && !s.derived_from).map((s) => s.publisher)).size;
@@ -79,7 +88,8 @@ const q = (s) => encodeURIComponent(s).replace(/\(/g, "%28").replace(/\)/g, "%29
 function holiday(h) {
   const cited = [];
   const cite = (ids) => {
-    const n = [...new Set(ids)].map((id) => {
+    // A page seen only in a search result was not read: it is not cited.
+    const n = [...new Set(ids)].filter((id) => sources.get(id)?.read !== "S").map((id) => {
       if (!sources.has(id)) problems.push(`${h.id}: unknown source ${id}`);
       if (!cited.includes(id)) cited.push(id);
       return cited.indexOf(id) + 1;
@@ -96,14 +106,13 @@ function holiday(h) {
     return id;
   }));
   const L = [];
-  const days = h.date.rule.days ?? 1;
   const has = shows.has(showId(h));
-  L.push(`# ${text(h.names.public, `${h.id}/name`)}`, "", `**${text(h.names.english, `${h.id}/english`)}** · [${country.name}](${country.name})`, "");
-  L.push(text(h.about.summary, `${h.id}/summary`) + cite(h.about.sources), "");
+  L.push(`# ${text(h.names.public, `${h.id}/name`)}`, "", `**${text(h.names.english, `${h.id}/english`)}** · [${country.name}](${home})`, "");
+  L.push(text(cfg.summary[h.id] ?? h.about.summary, `${h.id}/summary`) + cite(h.about.sources), "");
   L.push("| | |", "|---|---|");
   L.push(`| **When** | ${text(cfg.when[h.id] ?? h.date.text, `${h.id}/when`)}${cite(h.date.sources)} |`);
   L.push(`| **Where** | ${where(h)} |`);
-  L.push(`| **Public holiday** | ${h.public_holiday === true ? (h.scope === "regional" ? "Yes, locally" : "Yes") : h.public_holiday === "some_regions" ? "In some regions" : "No"} |`);
+  L.push(`| **Public holiday** | ${h.public_holiday === true ? (h.scope === "regional" ? "Yes, locally" : "Yes") : h.public_holiday === "some_regions" ? "In some regions" : h.public_holiday === "optional" ? "Optional" : "No"} |`);
   if (h.greeting) L.push(`| **Greeting** | ${text(h.greeting.text, `${h.id}/greeting`)} |`);
   const st = status(showId(h));
   L.push(`| **Skyfolk show** | ${has ? `\`${showId(h)}\`, version ${showVersion(showId(h))}` : "Not yet"} |`);
@@ -113,13 +122,13 @@ function holiday(h) {
   L.push("## Customs", "");
   for (const a of h.actions) {
     const at = `${h.id}/${a.id}`;
-    let t = text(a.public_text, at);
+    let t = text(cfg.public_text[at] ?? a.public_text, at);
     if (a.support !== "two" && !/\bone (source|publisher)\b/i.test(t)) t = `One source says: ${t}`;
     // The text was written to follow a scene ("This is Luilak: before dawn…").
     t = t.replace(/^(?:This is|These are) [^:.]{1,60}: (.)/, (_, c) => c.toUpperCase());
     let head = "";
     if (a.local_name) {
-      const gloss = cfg.no_gloss.includes(at) ? "" : text(a.local_name.gloss.replace(/^"([^"]*)"$/, "$1").replace(/[()]/g, ""), at);
+      const gloss = cfg.no_gloss.includes(at) || !a.local_name.gloss ? "" : text(a.local_name.gloss.replace(/^"([^"]*)"$/, "$1").replace(/[()]/g, ""), at);
       head = `**${cap(text(a.local_name.term, at))}**${gloss ? ` (${gloss})` : ""}. `;
     }
     L.push(`- ${head}${t}${cite(a.sources)}`);
@@ -130,13 +139,13 @@ function holiday(h) {
   if (has) L.push(...onDashboard(showId(h), citeUrl));
 
   const names = [
-    ...h.about.day_names.map((n) => [n.local, n.gloss, n.sources]),
-    ...h.names.also.filter((n) => !h.about.day_names.some((d) => d.local.toLowerCase() === n.name.toLowerCase())).map((n) => [n.name, n.where, n.sources, true]),
-  ].filter(([n]) => n !== h.names.public || h.about.day_names.length > 1);
+    ...h.about.day_names.map((n) => [n.local ?? n.name ?? n.gloss, n.local || n.name ? n.gloss : "", n.sources]),
+    ...h.names.also.map((n) => (typeof n === "string" ? { name: n } : n)).filter((n) => !h.about.day_names.some((d) => (d.local ?? d.name ?? d.gloss ?? "").toLowerCase() === n.name.toLowerCase())).map((n) => [n.name, n.where, n.sources, true]),
+  ].filter(([n]) => n && n !== h.names.public || h.about.day_names.length > 1);
   if (names.length) {
     L.push("## Names", "");
     for (const [n, g, s, other] of names) {
-      const note = text(g, `${h.id}/names`).replace(/^nationwide( |$)/, "").replace(/^\((.*)\)$/, "$1").replace(/ \((.*)\)$/, ", $1");
+      const note = text(g ?? "", `${h.id}/names`).replace(/^nationwide( |$)/, "").replace(/^\((.*)\)$/, "$1").replace(/ \((.*)\)$/, ", $1");
       L.push(`- **${text(n, `${h.id}/names`)}**${!note ? "" : other ? ` (${note})` : `: ${note}`}${cite(s ?? [])}`);
     }
     L.push("");
@@ -145,12 +154,13 @@ function holiday(h) {
   const y = Object.entries(h.date.sample_dates);
   // A plain fixed date needs no calendar; every other date worked out from
   // its rule alone is marked.
-  const calc = (v) => h.date.rule.type !== "fixed" && !/^s\d+$/.test(v.checked);
+  const calc = (v) => h.date.rule.type !== "fixed" && !/^(s\d+(, )?)+$|^published$/.test(v.checked);
   L.push("## Dates", "", "| Year | Date |", "|---|---|");
-  for (const [yr, v] of y) L.push(`| ${yr} | ${span(v.date, days, true)}${calc(v) ? " \\*" : ""} |`);
+  for (const [yr, v] of y) L.push(`| ${yr} | ${dates(h, v.date, true)}${calc(v) ? " \\*" : ""} |`);
   L.push("");
+  if (h.date.rule.starts_evening_before) L.push("It begins on the evening before the first date.", "");
   if (y.some(([, v]) => calc(v))) L.push("\\* Calculated from the rule, not checked against a published calendar.", "");
-  const calendars = [...new Set(y.map(([, v]) => v.checked).filter((c) => /^s\d+$/.test(c)))];
+  const calendars = [...new Set(y.filter(([, v]) => !calc(v)).flatMap(([, v]) => `${v.checked} ${v.source ?? ""}`.match(/\bs\d+\b/g) ?? []))];
   if (calendars.length) L.push(`${y.some(([, v]) => calc(v)) ? "The other dates are" : "Dates"} checked against a published calendar or programme.${cite(calendars)}`, "");
 
   if (st.list.length) {
@@ -223,11 +233,11 @@ function onDashboard(id, citeUrl) {
 
 function countryPage(files) {
   const all = [...data.national, ...data.regional];
-  const year = Object.keys(all[0].date.sample_dates)[0];
+  const year = "2027";
   const made = all.filter((h) => shows.has(showId(h))).length;
   const table = (list) => ["| Holiday | " + year + " | Where | Show |", "|---|---|---|---|",
     ...[...list].sort((a, b) => a.date.sample_dates[year].date.localeCompare(b.date.sample_dates[year].date))
-      .map((h) => `| [${text(h.names.public, h.id)}](${files.get(h)})<br>${text(h.names.english, h.id)} | ${span(h.date.sample_dates[year].date, h.date.rule.days ?? 1)} | ${where(h)} | ${!shows.has(showId(h)) ? "–" : status(showId(h)).due.length ? "☐ update due" : "☑"} |`)];
+      .map((h) => `| [${text(h.names.public, h.id)}](${files.get(h)})<br>${text(h.names.english, h.id)} | ${dates(h, h.date.sample_dates[year].date)} | ${where(h)} | ${!shows.has(showId(h)) ? "–" : status(showId(h)).due.length ? "☐ update due" : "☑"} |`)];
   return [`# ${country.name}`, "", `${all.length} holidays and customs, each with its dates, what people do, the reasons the sources give, and the sources themselves. ${made} of them have a Skyfolk show (☑: no correction is waiting for it; ☐: one is).`, "",
     ...(cfg.intro ? [text(cfg.intro, "country/intro"), ""] : []),
     "## Kept nationwide", "", ...table(data.national), "", "## Regional and community", "", ...table(data.regional), ""].join("\n");
@@ -239,7 +249,7 @@ for (const h of [...data.national, ...data.regional]) {
   if ([...files.values()].includes(f)) problems.push(`two pages named ${f}`);
   files.set(h, f);
 }
-const pages = [[country.name, countryPage(files)], ...[...files].map(([h, f]) => [f, holiday(h)])];
+const pages = [[home, countryPage(files)], ...[...files].map(([h, f]) => [f, holiday(h)])];
 cfg.replace.forEach((f, i) => { if (!usedFixes.has(i)) problems.push(`tools/wiki/${country.id}.json: "${f.from}" no longer occurs`); });
 const ids = new Set([...files.keys()].map(showId));
 for (const id of Object.keys(corrections)) if (id.endsWith(`-${cc}`) && !ids.has(id)) problems.push(`corrections: no page for ${id}`);
