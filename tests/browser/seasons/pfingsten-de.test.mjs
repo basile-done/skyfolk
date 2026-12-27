@@ -58,6 +58,72 @@ describe("Pfingsten", () => {
     assert.equal(await p.evaluate(() => __ribboned("pfingsten-stand")), true);
   }, { mode: "window", cfg: cfg(`${ID}:lead`, { phase: "afternoon" }), timeout: 150000 });
 
+  h.test("Saturday afternoon on a phone: the ribbons fade onto the birch while the bunch fades from her hand", async (p) => {
+    await install(p);
+    await p.evaluate(() => {
+      const shade = (e) => { let o = 1; for (; e && e !== document.body; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+      window.__fade = { bunch: 0, birch: 0, gone: false };
+      let bunch = null;
+      const look = () => {
+        bunch = bunch || document.querySelector('#skyfolk-show [data-sf-actor="lass"] [data-look="bunch"]');
+        if (bunch && !bunch.isConnected) __fade.gone = true;
+        else if (bunch) {
+          const o = shade(bunch), birches = T.decor("pfingsten-stand").flatMap((d) => [...d.querySelectorAll(".birch")]);
+          if (o > 0.05 && o < 0.95) {
+            __fade.bunch++;
+            if (birches.length === 2 && birches.every((b) => { const s = shade(b); return s > 0.05 && s < 0.95; })) __fade.birch++;
+          }
+        }
+        if (!__fade.gone) requestAnimationFrame(look);
+      };
+      look();
+    });
+    await until(p, () => __fade.gone, null, 90000);
+    const f = await p.evaluate(() => __fade);
+    assert.ok(f.bunch > 0, "the bunch is seen half faded");
+    assert.ok(f.birch > 0, "with the bare birch going and the ribboned one coming");
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(`${ID}:lead`, { phase: "afternoon", condition: "partlycloudy" }), timeout: 150000 });
+
+  // the walks alternate: one leaves at the right edge, the next at the left
+  h.test("Saturday morning on a phone, both ways: nothing of the carried birch stays at the edge once he has leapt off", async (p) => {
+    await install(p);
+    await p.evaluate(() => {
+      window.__left = {};
+      const look = () => {
+        const lad = document.querySelector('#skyfolk-show [data-sf-actor="lad"]'), c = lad && lad.querySelector('[data-look="carried"]');
+        if (c && __seen("lass").length && !lad.getAnimations().length) {
+          const a = __rect(lad), r = __rect(c), side = a.right <= 0 ? -1 : a.left >= innerWidth ? 1 : 0;
+          if (side) __left[side] = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await until(p, () => 1 in __left && -1 in __left, null, 150000);
+    assert.deepEqual(await p.evaluate(() => __left), { 1: 0, "-1": 0 }, "px of the birch still on the screen, by edge");
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(`${ID}:lead`, { phase: "morning" }), timeout: 180000 });
+
+  h.test("Sunday afternoon on a phone: the two on the cloth cover no text of the cards", async (p) => {
+    await install(p);
+    await until(p, () => __pose("lass") === 9 && __pose("lad") === 9 && T.decor("pfingsten-cloth").length === 1, null, 90000);
+    const hit = await p.evaluate(() => {
+      const texts = [], range = document.createRange();
+      const walk = (n) => {
+        for (const k of n.childNodes) {
+          if (k.nodeType === 3 && k.data.trim()) { range.selectNodeContents(k); for (const r of range.getClientRects()) if (r.width > 1) texts.push([k.data.trim(), r]); }
+          else if (k.nodeType === 1 && !/^(style|script)$/i.test(k.tagName) && !/^skyfolk-/.test(k.id)) { if (k.shadowRoot) walk(k.shadowRoot); walk(k); }
+        }
+      };
+      walk(document.body);
+      // the figure's own pixels: a sitting one fills the lower 34 px of its box
+      return ["lass", "lad"].flatMap((name) => {
+        const a = __rect(__seen(name)[0]), body = { left: a.left + 4, right: a.right - 4, top: a.bottom - 34, bottom: a.bottom };
+        return texts.filter(([, r]) => r.left < body.right && r.right > body.left && r.top < body.bottom && r.bottom > body.top).map(([t]) => `${name}: ${t}`);
+      });
+    });
+    assert.deepEqual(hit, []);
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(`${ID}:day`, { phase: "afternoon" }), timeout: 150000 });
+
   h.test("Saturday night: the young man stands the birch beside the door, and there it stays in the next window", async (p) => {
     await install(p);
     await until(p, () => T.decor("pfingsten-door").length === 1, null, 15000);

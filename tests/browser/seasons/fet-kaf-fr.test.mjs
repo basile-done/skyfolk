@@ -130,7 +130,7 @@ describe("fet-kaf-fr", () => {
     await install(p);
     await until(p, () => __figs("singer").length === 1, null, 20000);
     assert.equal(await p.evaluate(() => T.decor("kf-kabar")[0].querySelectorAll('[data-look="umbrella"]').length), 4);
-    const seen = await watch(p, 6000), n = 9; // the frames blown by the wind follow the nine others
+    const seen = await watch(p, 6000), n = 11; // the frames blown by the wind follow the eleven others
     assert.ok(seen.ring.some((f) => f % n === 8) && seen.ring.some((f) => f % n === 7), `they sing under them: ${seen.ring}`);
   }, { mode: "window", cfg: cfg({ condition: "lightning-rainy", phase: "dusk", rising: false, temperature: 22 }), timeout: 90000 });
 
@@ -138,9 +138,24 @@ describe("fet-kaf-fr", () => {
     await install(p);
     await until(p, () => __figs("singer").length === 1, null, 20000);
     const seen = await watch(p, 5000);
-    assert.ok(seen.ring.includes(5) && seen.ring.includes(6), `they fan themselves: ${seen.ring}`);
+    assert.ok([5, 6, 9, 10].every((f) => seen.ring.includes(f)), `they fan themselves: ${seen.ring}`);
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-look="shades"]').length), 0);
   }, { mode: "window", cfg: cfg({ ...NIGHT, temperature: 34, humidity: 60 }), timeout: 90000 });
+
+  h.test("hot on a phone: a fan stays in its hand through every call and answer", async (p) => {
+    await install(p);
+    await until(p, () => __figs("ring").some((el) => [5, 6].includes(__frame(el))), null, 30000);
+    const r = await p.evaluate(async () => {
+      const fans = new Set(), others = new Set();
+      for (let t = 0; t < 9000; t += 100) {
+        __figs("ring").forEach((el, i) => (i % 2 ? others : fans).add(__frame(el) % 11));
+        await __sleep(100);
+      }
+      return { fans: [...fans].sort((a, b) => a - b), others: [...others].sort((a, b) => a - b) };
+    });
+    assert.deepEqual(r.fans, [5, 6, 9, 10], "a fan in every moment");
+    assert.ok(r.others.includes(1) && r.others.includes(2), `the others clap: ${r.others}`);
+  }, { mode: "window", query: { demo: "home" }, viewport: PHONE, cfg: cfg({ ...NIGHT, temperature: 34, humidity: 60 }), timeout: 90000 });
 
   h.test("hot at dawn: the walker with a fan", async (p) => {
     await install(p);

@@ -114,16 +114,17 @@ const wide = (f) => f.map((r) => `..${r}..`);
 const FANS = [[".cic.", "cicic", "cicic", ".ccc.", "..a..", ".xx.."], [".cic.", "cicic", "cicic", ".ccc."]];
 const fanned = (f, k) => stamp(f, FANS[k], 10, k ? 2 : 0);
 const body = (who, heads = HEAD) => [...heads[who.hair], ...ARMS.down, ...LOWER[who.lower]];
-// Everyone of the ring, whichever way they stand or sit, has the same nine
+// Everyone of the ring, whichever way they stand or sit, has the same eleven
 // frames: 0 at rest, 1 the answer with the hands together, 2 with the hands
 // apart (mouth open in both), 3 swaying to one side, 4 the call (one arm
-// open), 5–6 a hand fan, 7–8 one hand at an umbrella (8 singing).
-const RING_FRAMES = 9;
+// open), 5–6 a hand fan, 7–8 one hand at an umbrella (8 singing), 9–10 the
+// hand fan with the mouth open (the answer of those who keep fanning).
+const RING_FRAMES = 11;
 const swayed = (f) => f.map((r, y) => (y < 13 ? `.${r}`.slice(0, r.length) : r));
 function frontFrames(who) {
   const f = body(who), w = wide(f), mouth = (g) => over(g, 4, [`${g[4].slice(0, 7)}M${g[4].slice(8)}`]);
   const fan = wide(over(f, 6, ARMS.fan)), hold = wide(over(f, 6, ARMS.hold));
-  return [w, mouth(over(w, 6, CLAP[0])), mouth(over(w, 6, CLAP[1])), swayed(w), mouth(over(w, 6, CALLING)), fanned(fan, 0), fanned(fan, 1), hold, mouth(hold)];
+  return [w, mouth(over(w, 6, CLAP[0])), mouth(over(w, 6, CLAP[1])), swayed(w), mouth(over(w, 6, CALLING)), fanned(fan, 0), fanned(fan, 1), hold, mouth(hold), mouth(fanned(fan, 0)), mouth(fanned(fan, 1))];
 }
 // The sides of the ring, in profile, looking in (to the right).
 const SIDEARMS = {
@@ -140,7 +141,7 @@ const SIDELOWER = {
 function sideFrames(who) {
   const f = [...SIDEHEAD[who.hair], ...SIDEARMS.down, ...SIDELOWER[who.lower]], arms = (k) => wide(over(f, 6, SIDEARMS[k]));
   const w = wide(f), mouth = (g) => over(g, 4, [`${g[4].slice(0, 9)}M${g[4].slice(10)}`]), apart = mouth(arms("apart"));
-  return [w, mouth(arms("clap")), apart, swayed(w), apart, fanned(arms("fan"), 0), fanned(arms("fan"), 1), w, mouth(w)];
+  return [w, mouth(arms("clap")), apart, swayed(w), apart, fanned(arms("fan"), 0), fanned(arms("fan"), 1), w, mouth(w), mouth(fanned(arms("fan"), 0)), mouth(fanned(arms("fan"), 1))];
 }
 // The near side of the ring: sitting on the ground, seen from behind, 15 × 12:
 // at rest the arms hang; in the answer the elbows come out.
@@ -149,7 +150,7 @@ function backFrames(who) {
   const f = sit(["....JJJJJJJ....", "...JJJJJJJJJ...", "...J.JJJJJ.J...", "...x.JJJJJ.x..."]);
   const clap = sit(["....JJJJJJJ....", "..JJJJJJJJJJJ..", ".JJJJJJJJJJJJJ.", ".....JJJJJ....."]), apart = sit(["....JJJJJJJ....", "..JJJJJJJJJJJ..", "..JJ.JJJJJ.JJ..", ".....JJJJJ....."]);
   const sway = f.map((r, y) => (y < 10 ? `.${r}`.slice(0, r.length) : r));
-  return [f, clap, apart, sway, apart, f, f, f, f];
+  return [f, clap, apart, sway, apart, f, f, f, f, f, f];
 }
 // A dancer's four steps: hips and arms to one side, up, to the other, up.
 function danceFrames(who) {
@@ -307,14 +308,15 @@ const TABLE = (() => {
 // People who taste, turned to the stall (in profile, looking right): a blue
 // bowl of food held out at the chest, a light spoon. Frames: 0 holding it, 1
 // a spoonful to the mouth, 2 a nod, 3 one hand at an umbrella behind them.
+// While the spoon is not at the mouth it stands in the bowl.
 const BOWL = [".ppp.", "vvvvv", ".vvv."];
 function tasterFrames(who) {
   const f = over([...SIDEHEAD[who.hair], ...SIDEARMS.down, ...SIDELOWER[who.lower]], 6, ["....JJJJ...", "...JJJJJ...", "...JJJJJ...", "...JJJJxx..", "...JJJJJ..."]);
-  const bowl = (g) => stamp(wide(g), BOWL, 10, 7);
+  const bowl = (g) => stamp(wide(g), BOWL, 10, 7), rest = (g) => stamp(bowl(g), [".n", "n."], 13, 5);
   const spoon = bowl(over(f, 6, ["....JJJJ.xx", "...JJJJJxx.", "...JJJJJ...", "...JJJJxx..", "...JJJJJ..."]));
   const nod = ["...........", ...f.slice(0, 5), ...f.slice(6)];
   const held = bowl(over(f, 7, [".xJJJJJJ...", "xx.JJJJJ..."]));
-  return [bowl(f), stamp(spoon, ["n..", ".n."], 10, 4), bowl(nod), held];
+  return [rest(f), stamp(spoon, ["n..", ".n."], 10, 4), rest(nod), stamp(held, [".n", "n."], 13, 5)];
 }
 
 // ---- the art: one sheet per person and role, and the snow it may wear
@@ -519,11 +521,12 @@ const TICK = 420;
 const beatOf = (t) => [1, 0, 2, 0][t % 4];
 // What somebody of the ring does on beat t (i: which one). While the singer
 // calls: sways, fans themselves (every second one, in the heat) or holds an
-// umbrella. Then all answer and clap together, or sing under the umbrella.
+// umbrella. Then all answer: they clap together, or sing under the umbrella,
+// or, with a fan in the hand, sing and go on fanning.
 function ringFrame(t, i, o = {}) {
   const call = t % 8 < 4;
   if (o.umbrella) return call ? 7 : 8;
-  if (o.fan && i % 2 === 0 && call) return 5 + (t % 2);
+  if (o.fan && i % 2 === 0) return (call ? 5 : 9) + (t % 2);
   return call ? ((t + i) % 2 ? 3 : 0) : 1 + (t % 2);
 }
 async function kabar(X) {
@@ -652,6 +655,7 @@ defineSeason({
   name: "Fèt Kaf",
   aka: ["20 désanm", "Fête réunionnaise de la liberté"],
   since: "0.3.4",
+  version: 2,
   cultures: ["france"],
   region: "La Réunion",
   date: DATE.fixed(12, 20),

@@ -8,7 +8,7 @@
 // (The scrolling rule, dialogs, teardown, reduced motion: the conformance suites.)
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only, LATER } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -331,6 +331,62 @@ describe("saint-medard-fr", () => {
     assert.ok(next.every((s) => !s.umbrella && !s.brolly && !s.tucked), "put away");
     assert.notEqual(side(last(next)), side(next[0]), "and on along the edge");
   });
+
+  // What comes and goes does it where it can be seen (the demo dashboard, at
+  // phone width, where the house stands on the first pass).
+  const onPhone = (name, pick, wx, fn) => show(name, fn, { cfg: cfg(pick, wx), query: { demo: "home" }, viewport: PHONE });
+  // Every frame until the watcher is gone, or done(list) says enough: what f() reads.
+  const frames = (p, read, ms = 60000) => p.evaluate(([src, ms]) => new Promise((done) => {
+    const f = new Function(`return (${src})()`), list = [], t0 = performance.now();
+    let seen = false;
+    const step = () => {
+      const a = document.querySelector('#skyfolk-show [data-sf-actor="watcher"]');
+      seen = seen || !!a;
+      const v = f();
+      if (v) list.push({ t: performance.now() - t0, ...v });
+      if ((seen && !a) || performance.now() - t0 > ms) done(list);
+      else requestAnimationFrame(step);
+    };
+    step();
+  }), [read.toString(), ms]);
+
+  onPhone("on the first pass the house fades in with its door shut before the door opens", "day", { condition: "rainy", phase: "morning" }, async (p) => {
+    const list = await frames(p, () => {
+      const box = T.decor("maison")[0];
+      return box ? { op: +getComputedStyle(box).opacity, open: +box.querySelector("[data-house]").dataset.house % 2 === 1 } : null;
+    });
+    assert.ok(list.some((s) => s.op > 0.1 && s.op < 0.9), "half there at some moment");
+    const full = list.findIndex((s) => s.op > 0.99), open = list.findIndex((s) => s.open);
+    assert.ok(full >= 0 && open > full, `the door shut until the house is all there (${full}, ${open})`);
+    assert.ok(list.slice(0, open).every((s) => !s.open) && list[open].op > 0.99);
+  });
+
+  onPhone("the fan fades into the raised hand and out of it", "day", { condition: "sunny", phase: "afternoon", temperature: 33 }, async (p) => {
+    const list = await frames(p, () => {
+      const fan = document.querySelector('#skyfolk-show [data-sf-actor="watcher"] [data-look="fan"]');
+      return { op: fan ? +getComputedStyle(fan).opacity : null };
+    });
+    const ops = list.filter((s) => s.op !== null).map((s) => s.op);
+    const full = ops.findIndex((o) => o > 0.99), end = ops.findLastIndex((o) => o > 0.99);
+    const half = (o) => o > 0.1 && o < 0.9;
+    assert.ok(full >= 0, "all there for a while");
+    assert.ok(ops.slice(0, full).some(half), `faint as it comes: ${ops.slice(0, 4)}`);
+    assert.ok(ops.slice(end + 1).some(half), `faint as it goes: ${ops.slice(-4)}`);
+  });
+
+  for (const [name, wx] of [["rain", { condition: "rainy", phase: "morning" }], ["snow", { condition: "snowy", phase: "morning", temperature: -2 }]]) {
+    onPhone(`in ${name} the umbrella closes over their head by the door before it hangs folded`, "day", wx, async (p) => {
+      const list = await frames(p, () => {
+        const all = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="watcher"] [data-look="umbrella"]')];
+        return { w: all.map((el) => el.getBoundingClientRect().width / el.offsetWidth) };
+      });
+      const up = list.filter((s) => s.w.length);
+      assert.ok(up.length, "the umbrella up");
+      const last = up[up.length - 1];
+      assert.equal(last.w.length, name === "snow" ? 2 : 1);
+      assert.ok(last.w.every((w) => w < 0.7), `narrow just before it is gone: ${last.w}`);
+    });
+  }
 
   show("on its real dates (this show alone): 8 June is the day, 11 June the third after it", async (p) => {
     await until(p, () => T.stage() && sfTest.SHOW.run, null, 15000);

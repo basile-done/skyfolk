@@ -5,7 +5,7 @@ export const id = "saint-jean-fr";
 export const helpers = ["diary","embers","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, EMBER, LOOKS, PAL, WILD, breath, castPass, cell, defineSeason, diaryMark, diaryOf, evening, fadeFrame, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, hl, inkCost, lampsLit, lazyArt, line, nod, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, rise, routeStepIn, routeStepOut, setFrame, shadesAt, shadesOn, shown, snowTop, steadyGlowHtml, tint, wearFrame, windOf } = K;
+const { $, DATE, DECOR, EMBER, LOOKS, PAL, WILD, breath, castPass, cell, defineSeason, diaryMark, diaryOf, evening, fadeFrame, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, hl, inkCost, lampsLit, lazyArt, line, nod, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, rise, routeStepIn, routeStepOut, setFrame, shadesAt, shadesOn, shown, snowTop, steadyGlowHtml, tint, trailing, wearFrame, windOf } = K;
 { // the show's own code
 // saint-jean-fr: Feux de la Saint-Jean, 23–24 Jun (lead-up 22 Jun: villagers carry bundles of sticks to a growing pile on the green; 23 Jun: the last bundle goes on top, at dusk a villager lights the pile, in the evening a ring of dancers hand in hand circles the fire and, once it is low, a couple jumps the embers; 24 Jun: herbs picked in the dew and tied at dawn, cold ashes scattered on the garden in the morning, then the bunch hung at a door beside the grey ring)
 //
