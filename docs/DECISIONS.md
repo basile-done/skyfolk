@@ -803,6 +803,12 @@ Every published release becomes an update offer in each user's Home Assistant (a
 - **The same promises as the card:** nothing moves with reduced motion (the page says so), no requests to anywhere but its own files, no fonts or scripts from elsewhere, original pixel art only (the wordmark and the small pictures are drawn for the page).
 - Files: `site/` is the page; `dev/build-site.mjs` copies it together with the shipped files of `dist/` into `_site/` (not committed), and `.github/workflows/pages.yml` publishes that with GitHub Pages **when a release is published** (not a beta), so the site shows the card people have installed, not `main`. The Release workflow starts it for the tag; started by hand without a tag it publishes `main` as it is.
 
+## The wiki (December 2026)
+
+- **The wiki is about shows, present and possible** (the maintainer, 27 December 2026). It is not a collection of holidays and customs for its own sake. A holiday has a page when it has a show, its own or another holiday's that it plays, or when a show could still come ("Not yet").
+- **A holiday decided against as a show has no page.** It stays in the research, and its id is listed under `no_show` in `tools/wiki/<country>.json`, so that the script leaves it out of the pages, the lists and the counts. When the decision changes, take the id out and run the script again. A holiday nobody has decided about keeps its page.
+- **The pages are written by `tools/wiki.mjs`** and say "calendar", never "country", for a set of holidays (`tools/README.md`, "Wiki pages").
+
 ## Competition and name (November 2026)
 
 - Home Assistant's built-in Marketplace (the former community store) is the store for dashboard cards.
