@@ -235,15 +235,17 @@ const SHARED_ART = {
 };
 const sharedArt = lazyArt(SHARED_ART);
 // Puddles (core/55-puddles.js) by stage, 0 damp mark … 3 large: body p,
-// highlight h, rim q (on the card's border); ice the same with i, n, j.
+// highlight h, rim q; ice the same with i, n, j. Row 0 is the rim, on the
+// card's border; the water lies below it, narrower with depth, as in a dip
+// of the card's top; a highlight never on its outline (on a white card a hole).
 // The ripple: 8 frames, the last 4 clear. Painted flat.
 const PUD_PAL = {
   day: { p: "#5d86b3", h: "#d6ebfa", q: "#3c5f8c", i: "#b4cfe6", j: "#6f8fb3", n: "#ffffff" },
   low: { p: "#6a7fa8", h: "#f7cfae", q: "#40547e", i: "#dcdcea", j: "#8d9cbc", n: "#ffe9d6" },
   night: { p: "#3f6190", h: "#a9bedd", q: "#27416b", i: "#8fa9c8", j: "#4f6b93", n: "#dfe9f7" },
 };
-const PUD_WATER = [["q.qqq.q"], [".pphhhpp.", "qqqqqqqqq"], ["....phhhhpp....", ".ppppppphhpppp.", "qqqqqqqqqqqqqqq"],
-  ["...pphhhhhhhhpppppp....", ".pppppppppphhhpppppppp.", "qqqqqqqqqqqqqqqqqqqqqqq"]];
+const PUD_WATER = [["q.qqq.q"], ["qqqqqqqqq", ".ppphhpp.", "...pppp.."], ["qqqqqqqqqqqqqqq", ".pppphhhhppppp.", "...ppppppppp..."],
+  ["qqqqqqqqqqqqqqqqqqqqqqq", ".ppppphhhhhhpppphhpppp.", "...ppppppphhppppppppp..", "......ppppppppppp......"]];
 const PUD_FRAMES = {
   water: PUD_WATER,
   ice: PUD_WATER.map((f) => f.map((r) => r.replace(/[pqh]/g, (ch) => ({ p: "i", q: "j", h: "n" })[ch]))),

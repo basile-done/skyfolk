@@ -348,6 +348,15 @@ describe("art", () => {
     }
     for (const ch of letters) assert.ok(keys.includes(ch), ch);
     PUD_FRAMES.water.forEach((f, s) => assert.deepEqual(PUD_FRAMES.ice[s].map((r) => r.replace(/[^.]/g, "x")), f.map((r) => r.replace(/[^.]/g, "x")), `stage ${s}`));
+    // a dip, not a mound: the rim on top (the card's border), each row below it narrower
+    const wide = (r) => r.replace(/^\.+|\.+$/g, "").length;
+    for (const f of PUD_FRAMES.water.slice(1)) {
+      assert.match(f[0], /^q+$/);
+      f.slice(1).forEach((r, i) => assert.ok(wide(r) < wide(f[i]) && !r.includes("q"), r));
+      // no highlight on the outline: near white, it would be a hole on a white card
+      f.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "h") for (const n of [r[x - 1], r[x + 1], (f[y + 1] || "")[x]]) assert.ok(n && n !== ".", `${r} at ${x}`); }));
+    }
+    assert.ok(Math.max(...PUD_FRAMES.water.map((f) => f.length * 2)) <= PUD.H, "within the box");
     assert.equal(PUD_FRAMES.ripple.length, 8);
     for (const f of PUD_FRAMES.ripple.slice(4)) assert.ok(f.every((r) => /^\.+$/.test(r)));
   });

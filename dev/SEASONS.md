@@ -1735,7 +1735,8 @@ walking on caps stand in the snow and leave footprints automatically.
 
 ### Puddles
 
-After rain the core puts small puddles on the card tops (weather decor like
+After rain the core puts small puddles on the card tops, drawn down into the
+card from its top edge, at most 8 px (weather decor like
 the snow caps, `data-sf-decor="rain-puddles"`, the lowest group of the
 decoration overlay). You do nothing for them: where your decoration's box
 covers a card top, the puddle under it is not drawn, and it returns when

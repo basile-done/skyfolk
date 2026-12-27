@@ -163,7 +163,7 @@ The pictures come from the project's demo dashboard (an invented home with drawn
 On the dashboard the card itself is a slim weather strip (condition,
 temperature, "feels like"); tapping it opens the weather entity's dialog.
 
-After rain, small puddles stand on the card tops for up to four hours and
+After rain, small puddles lie in the card tops for up to four hours and
 dry as the rain gets older: they fill while it rains (with tiny ripples),
 freeze in the cold, and shrink one size an hour once it stops. To know about
 rain from before the page was opened, the card asks Home Assistant once per

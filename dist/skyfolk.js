@@ -980,15 +980,17 @@ const SHARED_ART = {
 };
 const sharedArt = lazyArt(SHARED_ART);
 // Puddles (core/55-puddles.js) by stage, 0 damp mark … 3 large: body p,
-// highlight h, rim q (on the card's border); ice the same with i, n, j.
+// highlight h, rim q; ice the same with i, n, j. Row 0 is the rim, on the
+// card's border; the water lies below it, narrower with depth, as in a dip
+// of the card's top; a highlight never on its outline (on a white card a hole).
 // The ripple: 8 frames, the last 4 clear. Painted flat.
 const PUD_PAL = {
   day: { p: "#5d86b3", h: "#d6ebfa", q: "#3c5f8c", i: "#b4cfe6", j: "#6f8fb3", n: "#ffffff" },
   low: { p: "#6a7fa8", h: "#f7cfae", q: "#40547e", i: "#dcdcea", j: "#8d9cbc", n: "#ffe9d6" },
   night: { p: "#3f6190", h: "#a9bedd", q: "#27416b", i: "#8fa9c8", j: "#4f6b93", n: "#dfe9f7" },
 };
-const PUD_WATER = [["q.qqq.q"], [".pphhhpp.", "qqqqqqqqq"], ["....phhhhpp....", ".ppppppphhpppp.", "qqqqqqqqqqqqqqq"],
-  ["...pphhhhhhhhpppppp....", ".pppppppppphhhpppppppp.", "qqqqqqqqqqqqqqqqqqqqqqq"]];
+const PUD_WATER = [["q.qqq.q"], ["qqqqqqqqq", ".ppphhpp.", "...pppp.."], ["qqqqqqqqqqqqqqq", ".pppphhhhppppp.", "...ppppppppp..."],
+  ["qqqqqqqqqqqqqqqqqqqqqqq", ".ppppphhhhhhpppphhpppp.", "...ppppppphhppppppppp..", "......ppppppppppp......"]];
 const PUD_FRAMES = {
   water: PUD_WATER,
   ice: PUD_WATER.map((f) => f.map((r) => r.replace(/[pqh]/g, (ch) => ({ p: "i", q: "j", h: "n" })[ch]))),
@@ -2926,14 +2928,14 @@ const PUDDLES = {
   },
   spec() {
     return {
-      id: "rain-puddles", zone: "top", inset: 12, sink: 2, h: PUD.H, all: true, weather: true, under: true,
+      id: "rain-puddles", zone: "top", inset: 12, sink: PUD.H, h: PUD.H, all: true, weather: true, under: true,
       pick(cards, d) {
         const st = (PUDDLES.cur = PUDDLES.state(DECOR.owner)), s = DECOR.clear && DECOR.clear.strip;
         PUDDLES.ripples = 0;
         d.key = st.key;
         for (const c of DECOR.all) delete c.puddles;
         // room under the line, and never on the strip (a strip lower down, cards right under it)
-        return cards.filter((c) => c.room >= PUD.H && !(s && c.top - 6 < s.bottom + KEEP_GAP && c.top + 2 > s.top && c.left + 12 < s.right && c.left + c.width - 12 > s.left));
+        return cards.filter((c) => c.room >= PUD.H && !(s && c.top < s.bottom + KEEP_GAP && c.top + PUD.H > s.top && c.left + 12 < s.right && c.left + c.width - 12 > s.left));
       },
       draw(box) {
         const c = box.card, st = PUDDLES.cur, sp = pudArt[st.pal](), set = st.ice ? "i" : "w", list = [], wet = [];
@@ -2942,15 +2944,15 @@ const PUDDLES = {
         for (const { at, rank } of pudLayout(c.width, pudSeed(c.el))) {
           const stage = pudStage(rank, st.level);
           if (stage < 0) continue;
-          const a = sp[set + stage], x = Math.round(at - a.w / 2), y = PUD.H - a.h, X0 = box.x + x;
-          if (PUDDLES.covered(c.el, X0, X0 + a.w, box.y, box.y + PUD.H)) continue;
-          html += imgHtml(a, x, y, { cls: "pd", attrs: `data-stage="${stage}"${st.ice ? " data-ice" : ""}` });
+          const a = sp[set + stage], x = Math.round(at - a.w / 2), X0 = box.x + x;
+          if (PUDDLES.covered(c.el, X0, X0 + a.w, box.y - 6, box.y + PUD.H)) continue; // also by what stands on the edge above it
+          html += imgHtml(a, x, 0, { cls: "pd", attrs: `data-stage="${stage}"${st.ice ? " data-ice" : ""}` });
           if (!st.ice && stage) wet.push({ x0: X0, x1: X0 + a.w }); // a footstep splashes here
           // drops on large and medium puddles while it rains (not on ice)
           if (st.rain && !st.ice && stage >= 2) for (const rx of stage === 3 ? [4, 12] : [4]) {
             if (PUDDLES.ripples >= PUD.MAX_RIPPLES) break;
             PUDDLES.ripples++;
-            html += frameHtml(sp.ripple, 7, x + rx * 2, y - 2, { cls: "rp" });
+            html += frameHtml(sp.ripple, 7, x + rx * 2, 0, { cls: "rp" });
             list.push({ ms: (1600 + rnd() * 1600) * (st.rain > 1 ? 0.6 : 1), phase: rnd() });
           }
         }
