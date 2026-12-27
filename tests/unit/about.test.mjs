@@ -147,7 +147,7 @@ const RENAME = Object.freeze({
   "pao-por-deus-pt": { dough: "knead", leaves: "knead", hang: "bags", home: "lastdoor" },
   "paques-fr": { calm: (p, ctx) => (ctx.part !== "lead" || ctx.daysToDay < 2 ? "empty" : p.belfry === I("paques-fr").BELLS ? "bells" : "away"), leave: "away", return: "back", basket: "hunt" },
   "pasen-nl": { dry: "paint", watch: "hide", breakfast: "loaf", basket: "hunt", evening: "hare", night: "hare" },
-  "paste-ro": { paint: (p) => (p.characters ? "paint" : "quiet"), knock: (p) => (p.characters ? "knock" : "table"), "hunt-night": "huntNight" },
+  "paste-ro": { paint: (p) => (p.characters ? "paint" : "quiet"), knock: (p) => (!p.characters ? "table" : p.presents ? "gifts" : "knock") },
   "premier-mai-fr": { home: "glass", stall: "seller", last: "lastSprig" },
   "prvi-maj-rs": { pitch: (p) => (p.goIn ? "tent" : "pitch"), neighbours: (p) => (p.goIn ? "tent" : "pitch"), feast: (p, ctx) => (ctx.dayIndex >= 1 ? "slow" : "feast"), quiet: "camp", pack: "strike", home: "strike" },
   "sambra-oilor-ro": { build: "fold", eve: (p) => (p.eve === "gate" ? "eve" : "fire"), meal: (p) => (p.quiet ? "supper" : "meal"), pasture: (p) => (p.beat === "camp" ? "camp" : "pasture") },

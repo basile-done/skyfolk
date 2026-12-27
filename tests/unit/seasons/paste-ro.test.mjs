@@ -1,18 +1,20 @@
-// Paște: the window on the calendar (Orthodox Easter: lead-up Good Friday
-// and Holy Saturday, the day Sunday–Tuesday, afterglow Wednesday and
-// Thursday), the beat each part plays, how the hunt follows the daylight and
-// the weather, the counts that build up through a day, the egg spots, the
-// eggs, hare and basket taken from the eggs family, and the sprite rules.
+// Paște: the window on the calendar (Orthodox Easter: lead-up Holy Thursday
+// to Holy Saturday, the day Sunday–Tuesday, afterglow Wednesday and
+// Thursday), the beat each part plays (eggs knocked on all three days, the
+// hare's presents on Sunday morning, no egg hunt), who knocks, the weather,
+// the counts that build up through a day, the egg spots, the eggs, hare and
+// basket taken from the eggs family, and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("paste-ro");
 const {
-  ART, EGG_LOOK, HAND_LOOK, PE_BASKET, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, POT, COZONAC, BOWL, FRIENDS, PAIRS, KID_COLOURS,
+  ART, EGG_LOOK, HAND_LOOK, PANNIER, PRESENT, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, ELDER, ELDER_HAND, KID_HAND, POT, COZONAC, BOWL, FRIENDS, PAIRS, ELDER_PAIRS, pairFor, KID_COLOURS,
   WHITE, BLUSH, RED, PAINTED, CRACKED, SHELLS, HOLD, CHEER, SAD, BAKED, DYE_EGGS, eggSprite, handSprite,
   WOMAN, MAN, CHILD, CANDLE, CHURCH, HOUSE, STAND, HANDS, LIT, OUT, CUPPED, JAR, candleAt, easterNight, candlePlan,
-  weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, fillOf, spotsFor, hiddenFrame, bangRise, henRoom, HEN_LAYS,
+  weatherOf, plan, dyedBase, paintedBase, cozonacStage, spotsFor,
 } = S.internals;
 // The eggs family, loaded with the show (dev/SEASONS.md, "Eggs and the hare").
 const E = T.LOADER.helpers.get("eggs");
@@ -26,13 +28,14 @@ const EASTER = { 2026: [4, 12], 2027: [5, 2], 2028: [4, 16], 2029: [4, 8], 2030:
 const PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
 
 describe("Paște on the calendar", () => {
-  test("Good Friday and Saturday lead up; Sunday, Monday, Tuesday are the day; Wednesday and Thursday the afterglow (2026–2035)", () => {
+  test("Holy Thursday, Good Friday and Holy Saturday lead up; Sunday, Monday, Tuesday are the day; Wednesday and Thursday the afterglow (2026–2035)", () => {
     for (const [y, [m, d]] of Object.entries(EASTER)) {
       const at = (k) => { const [yy, mm, dd] = T.DAY.ymd(T.DAY.num(+y, m, d) + k); return beat(yy, mm, dd); };
       assert.equal(T.DAY.weekday(T.DAY.num(+y, m, d)), 0, `${y}: a Sunday`);
-      assert.equal(at(-3), null, `${y}: Thursday before`);
-      assert.deepEqual(at(-2), ["paste-ro", "lead", 0], `${y}: Good Friday`);
-      assert.deepEqual(at(-1), ["paste-ro", "lead", 1]);
+      assert.equal(at(-4), null, `${y}: Wednesday before`);
+      assert.deepEqual(at(-3), ["paste-ro", "lead", 0], `${y}: Holy Thursday`);
+      assert.deepEqual(at(-2), ["paste-ro", "lead", 1], `${y}: Good Friday`);
+      assert.deepEqual(at(-1), ["paste-ro", "lead", 2]);
       assert.deepEqual(at(0), ["paste-ro", "day", 0]);
       assert.deepEqual(at(1), ["paste-ro", "day", 1]);
       assert.deepEqual(at(2), ["paste-ro", "day", 2]);
@@ -42,15 +45,15 @@ describe("Paște on the calendar", () => {
     }
   });
   test("the brief's examples: Sunday 2 May 2027, Sunday 16 April 2028", () => {
-    assert.deepEqual(beat(2027, 4, 30), ["paste-ro", "lead", 0]);
+    assert.deepEqual(beat(2027, 4, 29), ["paste-ro", "lead", 0]);
     assert.deepEqual(beat(2027, 5, 2), ["paste-ro", "day", 0]);
     assert.deepEqual(beat(2027, 5, 4), ["paste-ro", "day", 2]);
     assert.deepEqual(beat(2028, 4, 16), ["paste-ro", "day", 0]);
     assert.deepEqual(beat(2028, 4, 20), ["paste-ro", "after", 1]);
   });
   test("countdown and afterglow counters", () => {
-    const f = T.resolveDate(T.DAY.num(2027, 4, 30), [S]);
-    assert.deepEqual([f.partDays, f.daysToDay], [2, 2]);
+    const f = T.resolveDate(T.DAY.num(2027, 4, 29), [S]);
+    assert.deepEqual([f.partDays, f.daysToDay], [3, 3]);
     const m = T.resolveDate(T.DAY.num(2027, 5, 3), [S]);
     assert.deepEqual([m.partDays, m.dayIndex], [3, 1]);
     const a = T.resolveDate(T.DAY.num(2027, 5, 6), [S]);
@@ -59,8 +62,23 @@ describe("Paște on the calendar", () => {
   test("through the card with the others switched off; seasons: { paste-ro: false } turns it off", () => {
     const at = (date, cfg = only("paste-ro")) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part, b.dayIndex]; };
     assert.deepEqual(at("2027-05-03"), ["paste-ro", "day", 1]);
-    assert.deepEqual(at("2027-05-01"), ["paste-ro", "lead", 1]);
+    assert.deepEqual(at("2027-05-01"), ["paste-ro", "lead", 2]);
     assert.equal(at("2027-05-02", { seasons: { ...only("paste-ro").seasons, "paste-ro": false } }), null);
+  });
+  test("with the other Romanian shows the overlap rule decides: Holy Thursday and Good Friday yield only to Armindeni, whose eve is nearer its day; no other show's day is hidden", () => {
+    const RO = T.SEASONS.filter((x) => x.date && (x.cultures || []).includes("romania")), rest = RO.filter((x) => x !== S);
+    const ids = (n, list) => T.resolveAll(n, list).map((b) => `${b.id}:${b.part}`);
+    for (let y = 2026; y <= 2045; y++) {
+      const e = T.CALENDAR.orthodoxEaster(y);
+      for (const k of [-3, -2, -1]) {
+        const now = ids(e + k, RO), had = ids(e + k, rest);
+        if (had.some((x) => /:day$/.test(x))) assert.deepEqual(now, had, `${y} ${k}: another's main day keeps its date`);
+        else if (!now.includes("paste-ro:lead")) assert.deepEqual(now, ["armindeni-ro:lead"], `${y} ${k}`);
+      }
+      for (const k of [0, 1, 2]) assert.ok(ids(e + k, RO).includes("paste-ro:day"), `${y} ${k}: Easter plays`);
+    }
+    const e27 = T.CALENDAR.orthodoxEaster(2027);
+    assert.deepEqual([-3, -2, -1].map((k) => ids(e27 + k, RO)), [["paste-ro:lead"], ["armindeni-ro:lead"], ["armindeni-ro:day"]], "2027: Thursday 29 April is Paște's, then Armindeni");
   });
   test("snow caps in a late snow (an April season that asks for them)", () => {
     assert.equal(S.snowCaps, true);
@@ -70,29 +88,28 @@ describe("Paște on the calendar", () => {
 });
 
 describe("Paște: the beat per part", () => {
-  const c = (part, dayIndex, phase = "afternoon", o = {}) => plan({ part, dayIndex, partDays: part === "day" ? 3 : 2, phase, family: "clear", band: "mild", condition: "sunny", ...o });
-  test("Good Friday: only the quiet dyeing, never a character, in any weather or light", () => {
-    for (const phase of PHASES) for (const family of ["clear", "rain", "snow", "fog"]) {
-      const p = c("lead", 0, phase, { family });
-      assert.deepEqual([p.scene, p.characters], ["dye", false], `${phase} ${family}`);
-      assert.equal(p.hen, undefined);
-      assert.equal(p.lamb, undefined);
+  const c = (part, dayIndex, phase = "afternoon", o = {}) => plan({ part, dayIndex, partDays: part === "after" ? 2 : 3, phase, family: "clear", band: "mild", condition: "sunny", ...o });
+  test("Holy Thursday: the dyeing; Good Friday: only the quiet rising of the cozonac; never a character, in any weather or light", () => {
+    for (const [i, scene] of [[0, "dye"], [1, "rise"]]) for (const phase of PHASES) for (const family of ["clear", "rain", "snow", "fog"]) {
+      const p = c("lead", i, phase, { family });
+      assert.deepEqual([p.scene, p.characters], [scene, false], `${phase} ${family}`);
+      assert.deepEqual([p.hen, p.lamb, p.presents], [undefined, undefined, undefined]);
     }
   });
   test("Holy Saturday: painting (the grandmother and the child), the hen wanders except at night and in the rain", () => {
-    assert.deepEqual([c("lead", 1).scene, c("lead", 1).characters, c("lead", 1).hen], ["paint", true, true]);
-    assert.equal(c("lead", 1, "afternoon", { family: "rain" }).hen, false);
-    for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(c("lead", 1, phase).scene, "paint", phase);
+    assert.deepEqual([c("lead", 2).scene, c("lead", 2).characters, c("lead", 2).hen], ["paint", true, true]);
+    assert.equal(c("lead", 2, "afternoon", { family: "rain" }).hen, false);
+    for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(c("lead", 2, phase).scene, "paint", phase);
   });
-  test("Easter night: the light is carried home in Sunday's small hours, after the midnight service; Saturday evening and the small hours after Good Friday stay quiet", () => {
+  test("Easter night: the light is carried home in Sunday's small hours, after the midnight service; Saturday evening stays quiet", () => {
     for (const rising of [false, null, undefined, true]) {
-      const p = c("lead", 1, "night", { rising });
+      const p = c("lead", 2, "night", { rising });
       assert.deepEqual([p.scene, p.characters, p.hen], ["paint", false, false], `Holy Saturday's night, rising ${rising}: before the light is given`);
     }
     const sun = c("day", 0, "night", { rising: true });
     assert.deepEqual([sun.scene, sun.characters], ["candles", true], "Sunday's small hours: the walk home");
     for (const rising of [false, null, undefined]) assert.deepEqual([c("day", 0, "night", { rising }).scene, c("day", 0, "night", { rising }).characters], ["knock", false], `Sunday evening or unknown (rising ${rising}): the lamb asleep, no candles`);
-    for (const [part, i] of [["lead", 0], ["lead", 1], ["day", 1], ["day", 2], ["after", 0], ["after", 1]]) for (const rising of [true, false, null]) assert.notEqual(c(part, i, "night", { rising }).scene, "candles", `${part} ${i}`);
+    for (const [part, i] of [["lead", 0], ["lead", 1], ["lead", 2], ["day", 1], ["day", 2], ["after", 0], ["after", 1]]) for (const rising of [true, false, null]) assert.notEqual(c(part, i, "night", { rising }).scene, "candles", `${part} ${i}`);
     for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(easterNight({ part: "day", dayIndex: 0, phase, rising: true }), false, phase);
   });
   test("the candles in the weather: shielded in the rain (hands cupped, the child's in a jam jar); in wind or a storm one goes out and is lit again", () => {
@@ -108,82 +125,71 @@ describe("Paște: the beat per part", () => {
     assert.deepEqual([storm.gust, storm.out, storm.kinds.child], [true, 1, JAR], "in a storm the man's goes out (the jar keeps the child's)");
     for (const p of [dry, wet, windy, storm]) assert.ok(p.out < 0 || p.out >= 1, "a neighbour in front lights it again");
   });
-  test("Sunday: egg knocking and the lamb; at night only the table and the lamb asleep", () => {
-    assert.deepEqual([c("day", 0).scene, c("day", 0).characters, c("day", 0).lamb], ["knock", true, true]);
-    assert.deepEqual([c("day", 0, "night").scene, c("day", 0, "night").characters], ["knock", false]);
-  });
-  test("Monday and Tuesday: the hunt (by night the hare sleeps); the hen lays one more, not in the rain", () => {
-    for (const i of [1, 2]) {
-      assert.deepEqual([c("day", i).scene, c("day", i).hen], ["hunt", true]);
-      assert.equal(c("day", i, "night").scene, "hunt-night");
-      assert.equal(c("day", i, "morning", { family: "rain" }).hen, false);
+  test("Sunday, Monday and Tuesday: egg knocking is the heart in every light of day and every weather; at night only the table and the lamb asleep", () => {
+    for (const i of [0, 1, 2]) {
+      for (const phase of PHASES.slice(0, 4)) for (const family of ["clear", "rain", "snow", "fog", "storm"]) {
+        const p = c("day", i, phase, { family });
+        assert.deepEqual([p.scene, p.characters, p.lamb, p.hen], ["knock", true, true, i > 0 && family !== "rain" && family !== "storm"], `${i} ${phase} ${family}`);
+      }
+      assert.deepEqual([c("day", i, "night").scene, c("day", i, "night").characters, c("day", i, "night").hen], ["knock", false, false]);
     }
+  });
+  test("the hare's presents: set down on Sunday at dawn, there in the morning, at no other time", () => {
+    for (const [part, n] of [["lead", 3], ["day", 3], ["after", 2]]) for (let i = 0; i < n; i++) for (const phase of PHASES) {
+      const want = part === "day" && i === 0 ? { dawn: "leave", morning: "there" }[phase] || null : null;
+      assert.equal(c(part, i, phase).presents || null, want, `${part} ${i} ${phase}`);
+    }
+  });
+  test("nobody hides eggs or hunts for them, on any day, in any light or weather; the about file tells of no hunt", () => {
+    for (const [part, n] of [["lead", 3], ["day", 3], ["after", 2]]) for (let i = 0; i < n; i++) for (const phase of PHASES) for (const family of ["clear", "rain", "fog", "snow"]) assert.ok(!/hunt|hid/.test(c(part, i, phase, { family }).scene), `${part} ${i} ${phase}`);
+    const src = readFileSync(new URL("../../../src/seasons/paste-ro.js", import.meta.url), "utf8");
+    assert.ok(!/eggHunt|hidden: true|below: true/.test(src), "no hunt, no egg tucked away");
+    const about = readFileSync(new URL("../../../src/about/paste-ro.json", import.meta.url), "utf8");
+    assert.ok(!/hunt|hidden|1590|German/i.test(about));
+  });
+  test("who knocks: children on Sunday; the grandmother, striking first, with a child on Monday; both in turn on Tuesday", () => {
+    const seqs = [1, 2, 3, 4, 5, 6, 7, 8], elder = (i) => seqs.map((q) => pairFor(i, q)[0] === "elder");
+    assert.ok(elder(0).every((x) => !x) && elder(1).every((x) => x));
+    assert.deepEqual(elder(2), [true, false, true, false, true, false, true, false]);
+    for (const i of [0, 1, 2]) for (const q of seqs) { const [a, b] = pairFor(i, q); assert.ok(a !== b && b !== "elder" && ART[a] && ART[b], `${i} ${q}`); }
+    for (const i of [0, 1, 2]) assert.ok(new Set(seqs.map((q) => pairFor(i, q).join())).size >= 4, "they change");
+    assert.equal(ELDER_PAIRS.length, PAIRS.length);
   });
   test("afterglow: the nap on Wednesday; on Thursday the farewell (still the nap at night); the lamb only by day", () => {
     assert.deepEqual([c("after", 0).scene, c("after", 0).lamb, c("after", 0).last], ["nap", true, false]);
     assert.deepEqual([c("after", 1).scene, c("after", 1).last], ["farewell", true]);
     assert.deepEqual([c("after", 1, "night").scene, c("after", 1, "night").lamb], ["nap", false]);
   });
-  test("Good Friday: more eggs red as the day goes on, all six by night", () => {
+  test("Holy Thursday: more eggs red as the day goes on, all six by night", () => {
     const v = PHASES.slice(0, 4).map(dyedBase);
     assert.deepEqual([...v].sort((a, b) => a - b), v);
     assert.equal(dyedBase("dawn"), 0);
     assert.ok(dyedBase("dusk") < DYE_EGGS);
     assert.equal(dyedBase("night"), DYE_EGGS);
   });
-  test("Saturday: more eggs painted through the day; the cozonac rises one stage a sequence, baked by night", () => {
+  test("Saturday: more eggs painted through the day; Good Friday: the cozonac rises one stage a sequence, baked by the evening, dough in the small hours", () => {
     const v = PHASES.map(paintedBase);
     assert.deepEqual([...v].sort((a, b) => a - b), v);
     assert.equal(paintedBase("night"), DYE_EGGS);
     assert.deepEqual([1, 2, 3, 4, 5].map((s) => cozonacStage("morning", s)), [0, 1, 2, 3, 3]);
     assert.equal(cozonacStage("afternoon", 1), 1);
-    assert.equal(cozonacStage("night", 1), BAKED);
-  });
-  test("the basket fills over Monday and Tuesday and, as the family's hunt fills it, one egg fuller for each found, up to heaped", () => {
-    assert.equal(basketBase(1, "morning"), 0);
-    assert.ok(basketBase(2, "morning") > basketBase(1, "dusk") - 1);
-    for (const ph of PHASES) assert.ok(basketBase(2, ph) >= basketBase(1, ph), ph);
-    assert.ok(basketBase(2, "dusk") < E.BASKET_FULL, "still eggs to find on Tuesday evening");
-    assert.deepEqual([0, 1, 2, 3, 4].map((n) => fillOf(0, n)), [0, 1, 2, 3, 4]);
-    assert.equal(fillOf(4, 20), E.BASKET_FULL);
+    for (const rising of [false, null]) assert.equal(cozonacStage("night", 1, rising), BAKED);
+    assert.deepEqual([cozonacStage("night", 1, true), cozonacStage("night", 5, true)], [0, 0]);
   });
 });
 
-describe("Paște: the hunt follows the daylight and the weather", () => {
-  const m = (phase, family = "clear", band = "mild", condition = "sunny") => huntMode({ phase, family, band, condition });
-  test("the family's sense of the light: by sight in the morning and afternoon (quick), by the glint at dawn and dusk (slower); in fog by day he comes upon them", () => {
-    for (const ph of ["morning", "afternoon"]) assert.deepEqual([m(ph).sense, m(ph).speed], ["sight", 1]);
-    for (const ph of ["dawn", "dusk"]) {
-      assert.equal(m(ph).sense, "glint");
-      assert.ok(m(ph).speed < m("morning").speed);
-    }
-    assert.deepEqual([m("afternoon", "fog").sense, m("afternoon", "fog").speed < 1], ["near", true]);
-    for (const ph of PHASES.slice(0, 4)) for (const family of ["clear", "fog", "rain", "snow"]) assert.equal(m(ph, family).sense, E.eggSense({ phase: ph, family }), `${ph} ${family}: the family's`);
-  });
-  test("night: asleep; clearly unlike the day", () => {
-    assert.deepEqual([m("night").sense, m("night").speed], ["asleep", 0]);
-  });
-  test("rain: tucked under the bottoms; heat: a rest between finds", () => {
-    assert.equal(m("afternoon", "rain").hide, "below");
-    assert.equal(m("afternoon", "storm").hide, "below");
-    assert.equal(m("night", "rain").hide, "below");
-    assert.equal(m("afternoon").hide, "top");
-    assert.ok(m("afternoon", "clear", "hot").rest > 0);
-    assert.equal(m("afternoon").rest, 0);
-  });
-  test("weather flags: wind only in windy conditions and never in the rain; freezing; snow", () => {
+describe("Paște: the weather", () => {
+  test("weather flags: wind only in windy conditions and never in the rain; wet; hot; night", () => {
     const w = (family, band, condition, phase = "afternoon") => weatherOf({ family, band, condition, phase });
     assert.equal(w("partly", "mild", "windy").wind, true);
     assert.equal(w("partly", "mild", "windy-variant").wind, true);
     assert.equal(w("partly", "mild", "partlycloudy").wind, false);
     assert.equal(w("rain", "mild", "windy").wind, false);
-    assert.equal(w("clear", "freezing", "sunny").freezing, true);
-    assert.equal(w("snow", "cold", "snowy").snow, true);
-    assert.deepEqual([w("clear", "mild", "sunny", "dusk").low, w("clear", "mild", "sunny", "night").night], [true, true]);
+    assert.deepEqual([w("storm", "mild", "lightning").wet, w("clear", "hot", "sunny").hot, w("clear", "mild", "sunny", "night").night], [true, true, true]);
   });
 });
 
-describe("Paște: egg spots and the hare's choice", () => {
+describe("Paște: egg spots", () => {
   const k = (i, width, left = i * 160, top = 120) => ({ el: { id: i }, width, left, top });
   test("spots: the family's (eggSpots), each with its frame and not found; the cards it is told to avoid left free", () => {
     const cards = [k(0, 150), k(1, 320), k(2, 150), k(3, 400)];
@@ -191,34 +197,6 @@ describe("Paște: egg spots and the hare's choice", () => {
     assert.deepEqual(a.map(({ el, frac, i }) => ({ el, frac, i })), E.eggSpots(cards, 6));
     assert.deepEqual(a.map((s) => [s.frame, s.found]), [[RED, false], [RED, false], [-1, false], [-1, false], [-1, false], [-1, false]]);
     assert.ok(spotsFor(cards, 2, [cards[0].el], () => RED).every((s) => s.el !== cards[0].el), "avoids the cards it is told to");
-  });
-  test("the fog's \"!\" over the hare: 16 px of rise with room; less on a card just under the strip, never into the keep-clear zone; none with under 8 px", () => {
-    const h = 14, line = T.KEEP.y;
-    assert.equal(bangRise(line + 200, h), 16);
-    for (let top = line; top < line + 60; top++) {
-      const up = bangRise(top, h);
-      assert.ok(up === 0 || (up >= 8 && up <= 16), `${top}: ${up}`);
-      if (up) assert.ok(top - 2 - h - up >= line, `${top}: its top at the peak (${top - 2 - h - up}) under the line (${line})`);
-    }
-    assert.equal(bangRise(line + 2 + h + 7, h), 0, "7 px of room: no mark");
-    assert.equal(bangRise(line + 2 + h + 10, h), 10);
-    assert.equal(bangRise(100, h, 50), 16, "the line given");
-  });
-  test("the hen lays HEN_LAYS (2) eggs at most, never within an egg's width of another egg there on that card", () => {
-    assert.equal(HEN_LAYS, 2);
-    const a = { id: "a" }, b = { id: "b" }, spots = [{ el: a, cx: 100, frame: WHITE, found: false }, { el: a, cx: 200, frame: RED, found: true }, { el: a, cx: 300, frame: -1, found: false }];
-    assert.equal(henRoom(spots, a, 110, 16), false, "by an egg");
-    assert.equal(henRoom(spots, a, 84, 16), true, "an egg's width away");
-    assert.equal(henRoom(spots, b, 100, 16), true, "another card");
-    assert.equal(henRoom(spots, a, 200, 16), true, "a taken one is not there");
-    assert.equal(henRoom(spots, a, 300, 16), true, "nor one not there yet");
-  });
-  test("hidden eggs: mostly red, some painted", () => {
-    for (const d of [1, 2]) {
-      const f = [0, 1, 2, 3, 4, 5].map((i) => hiddenFrame(i, d));
-      assert.equal(f.filter((x) => x === RED).length, 3);
-      assert.ok(f.every((x) => x === RED || PAINTED.includes(x)));
-    }
   });
 });
 
@@ -236,12 +214,23 @@ describe("Paște: sprites", () => {
     assert.deepEqual([h.k, h.frames[0][0].length, h.frames[0].length, h.pal[E.EGG_LETTERS[0]]], [1, 4, 5, "#d63a33"], "small and red; cracked is frame 1");
     assert.equal(typeof handSprite, "function");
   });
-  test("the hare and his basket are the family's: the plain brown hare, the basket with a red ribbon heaped with red, yellow, blue and blushing eggs", () => {
-    const b = E.basketFrames(PE_BASKET);
-    assert.equal(b.frames.length, E.BASKET_FULL + 1);
-    assert.deepEqual([b.pal.L, b.pal.W, b.pal.R], ["#c99a63", "#8b5a2e", "#d63a33"], "the wicker and the red ribbon");
-    assert.deepEqual(E.BASKET_EGGS.flat().map(([x, y]) => b.frames[E.BASKET_FULL][y][x]).map((ch) => b.pal[ch]), PE_BASKET.eggs, "the eggs heaped in it, as before");
+  test("the basket on the hare's back is the family's with a red ribbon, one more present in it per frame; the presents are boxes with a bow, no eggs", () => {
+    const b = E.basketFrames();
+    assert.deepEqual(PANNIER.frames[0], b.frames[0], "empty: the family's basket");
+    assert.deepEqual([PANNIER.frames.length, PANNIER.wind.length], [PRESENT.length + 1, PRESENT.length + 1]);
+    for (let i = 1; i < PANNIER.frames.length; i++) assert.notDeepEqual(PANNIER.frames[i], PANNIER.frames[i - 1], `${i} presents`);
+    assert.notDeepEqual(PANNIER.wind[0], PANNIER.frames[0], "the ribbon streams");
+    assert.equal(PRESENT.length, 3);
+    assert.deepEqual(size(PRESENT), [8, 7]);
+    assert.equal(new Set(PRESENT.map((f) => f.join())).size, 3);
     assert.equal(LEAF[5][6], "k", "the burdock leaf's stem in column 6");
+  });
+  test("the grandmother knocking: the size of the grandmother, her egg as high as a child's, so the two meet", () => {
+    assert.equal(ELDER.length, 3);
+    assert.deepEqual(size(ELDER), size(GRAN));
+    const up = (rows, y) => (rows + 2) * 2 - y; // px over the foot, on the outlined grid
+    assert.equal(up(ELDER[HOLD].length, ELDER_HAND[HOLD][1]), up(BOY[HOLD].length, KID_HAND[HOLD][1]));
+    assert.equal(ELDER[HOLD][11].slice(10), "ss", "the hand");
   });
   test("the lamb (16 × 13, walk, jump, slip; asleep 16 × 9) is woolly white; the hen is 12 × 11", () => {
     assert.equal(LAMB.length, 6);

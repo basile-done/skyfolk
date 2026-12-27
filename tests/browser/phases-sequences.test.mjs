@@ -23,7 +23,7 @@ const TIED = [
   ["ziua-nationala-ro", "2026-12-01", AFTERNOON, "no night (day b): no fireworks; the fly-past", ["skyShow", null, "flypast"]],
   ["sanziene-ro", "2027-06-24", AFTERNOON, "no dusk or night (day b): no night dance; wreaths tossed on the roofs", ["plan", "scene", "toss"]],
   ["sf-maria-ro", "2027-08-15", AFTERNOON, "no dusk or night (day b): no quiet beat; the day's walkers and ship", ["quiet", null, false]],
-  ["paste-ro", "2027-05-03", N1, "no daylight (day a): no hunt by sight; the hare asleep by his basket", ["plan", "scene", "hunt-night"]],
+  ["paste-ro", "2027-05-03", N1, "no daylight (day a): nobody knocks eggs; the table, the lamb asleep", ["plan", "characters", false]],
 ];
 describe("a part whose phase does not come: the rest plays a whole sequence", () => {
   for (const [id, date, st, what, [fn, key, want]] of TIED) h.test(`${id}, ${date}: ${what}`, async (p) => {
