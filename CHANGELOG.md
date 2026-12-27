@@ -9,11 +9,19 @@
   stockings and Santa on Christmas Eve take turns with the Bonfires on the
   Levee and Farolitos for those who follow the whole calendar, and the baking
   on the 23rd with the bonfires' preparations. Before, those shows always hid
-  it. With another calendar beside it, Christmas Eve now goes before that
-  calendar's lead-up of the day (Crăciun's, Kerst's or the British
-  Christmas's), as every main day does.
+  it.
+- **Crăciun** (Romania), **Kerst** (Netherlands) and **Christmas** (United
+  Kingdom): 24 December is a main day here too. With several calendars
+  followed, every country's Christmas Eve now has its turn, and Crăciun's
+  carollers also keep theirs on the days before. What each show plays is the
+  same as before. In a preview address or `seasonal_preview`, `:day` now
+  starts with the 24th: write `craciun-ro:day:1`, `kerst-nl:day:1` or
+  `christmas-gb:day:1` for 25 December.
 - **Eid al-Fitr** has its dates (2026 to 2046) also in a browser without the
   Islamic calendar.
+- **St. Joseph's Day** (Louisiana): the walk to the neighbour's door at dusk
+  no longer breaks off with an error when the breads are set down. In
+  **Maios** the shirt thrown to the doll fades as the doll takes shape.
 - The editor lists `puddles` under "Also set in YAML" when it is set.
 - README: the file sizes, the options without a control in the editor, and
   what the live self-test does on the page.

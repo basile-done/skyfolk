@@ -45,7 +45,7 @@ test("an old id (before 0.3.0) names its new show: runSelfTest({ season: \"chris
 
 test("seasonDate: a dated season's day this year; for a weather moment a date without a dated season", () => {
   const X = only("craciun-ro", "snowman");
-  assert.equal(seasonDate(T, T.season("craciun-ro"), X, new Date(2026, 10, 29)), "2026-12-25");
+  assert.equal(seasonDate(T, T.season("craciun-ro"), X, new Date(2026, 10, 29)), "2026-12-24");
   assert.equal(seasonDate(T, T.season("snowman"), X, new Date(2026, 10, 29)), "2026-11-29");
   assert.equal(seasonDate(T, T.season("snowman"), X, new Date(2026, 11, 22)), "2026-12-29", "after Christmas's window");
   assert.equal(seasonDate(T, T.season("snowman"), only("snowman"), new Date(2026, 11, 22)), "2026-12-22");

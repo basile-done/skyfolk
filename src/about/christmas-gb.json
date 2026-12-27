@@ -4,7 +4,8 @@
   "days": [
     {
       "match": {
-        "part": "lead"
+        "part": "day",
+        "day": 0
       },
       "title": "24 December: Christmas Eve",
       "phases": {
@@ -26,7 +27,7 @@
     {
       "match": {
         "part": "day",
-        "day": 0
+        "day": 1
       },
       "title": "25 December: Christmas Day",
       "phases": {
@@ -48,7 +49,7 @@
     {
       "match": {
         "part": "day",
-        "day": 1
+        "day": 2
       },
       "title": "26 December: Boxing Day",
       "phases": {

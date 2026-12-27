@@ -72,7 +72,7 @@ export const christmas = (p) => p.evaluate(async ({ spriteScalesSrc }) => {
   const cards = T.cards(), vw = innerWidth, vh = innerHeight;
   const q = (n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
   const out = { walk: [], offCard: [], outside: [], sleigh: [], hits: new Map(), scales: new Map(), frames: [], visited: new Set() };
-  wb.playSeasonal("craciun-ro:day");
+  wb.playSeasonal("craciun-ro:day:1");
   const t0 = performance.now();
   let last = t0, n = 0, sleighSeen = false, flight = 0;
   const legs = new Map();
@@ -208,7 +208,7 @@ export const assertChristmas = (r, s, FRAMES) => {
 // → null, or what differs (JSON).
 export const reducedStill = async (p) => {
   const r = await p.evaluate(async () => {
-    const v = await wb.playSeasonal("craciun-ro:day");
+    const v = await wb.playSeasonal("craciun-ro:day:1");
     await T.sleep(500);
     return { v, stage: !!T.stage(), decor: !!T.capsEl(), layer: !!T.layer(), running: document.getAnimations().filter((a) => a.playState === "running").length };
   });

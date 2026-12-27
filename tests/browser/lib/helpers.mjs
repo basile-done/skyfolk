@@ -1,7 +1,7 @@
 // Small shared helpers for the browser suites.
 import { seasonFiles } from "../../../dev/build.mjs";
 
-export const XMAS = { seasonal_preview: "craciun-ro:day" }; // the day part (Santa); a plain "craciun-ro" follows the real date and would show carollers or dancers on some days
+export const XMAS = { seasonal_preview: "craciun-ro:day:1" }; // the day part (Santa); a plain "craciun-ro" follows the real date and would show carollers or dancers on some days
 // Card config that switches every season of the build off except these, so
 // a test of one season's dates does not depend on which other holidays exist
 // (merge it into cfg: { ...only("craciun-ro"), preview: {...} }).

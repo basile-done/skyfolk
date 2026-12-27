@@ -61,6 +61,15 @@ describe("christmas-us beside the regional shows of Christmas Eve", () => {
     assert.deepEqual([...new Set(seen)].sort(), [BON, ID]);
     assert.ok(seen.every((x, i) => !i || x !== seen[i - 1]), `${seen}`);
   });
+  test("beside another calendar's Christmas, every pair and all four: each has its turn on the 24th, the 23rd is shared with Crăciun's carollers", () => {
+    const C = { romania: "craciun-ro", netherlands: "kerst-nl", uk: "christmas-gb", usa: ID }, keys = Object.keys(C);
+    const pairs = keys.flatMap((a, i) => keys.slice(i + 1).map((b) => [a, b]));
+    for (const g of [...pairs, keys]) {
+      const o = at(24, { cultures: g.map((k) => `${k}/national`) }), seen = new Set(round(o));
+      assert.deepEqual([...seen].sort(), g.map((k) => C[k]).sort(), g.join(" + "));
+    }
+    assert.deepEqual([...new Set(round(at(23, { cultures: ["romania/national", "usa/national"] })))].sort(), [ID, "craciun-ro"]);
+  });
   test("one of them crashed: the other two go on in turn, and what is due never names it (its rest stays whole)", () => {
     const st = T.LOADER.st(ID), was = st.off, o = at(24, { cultures: ["usa"] });
     st.off = "broken";

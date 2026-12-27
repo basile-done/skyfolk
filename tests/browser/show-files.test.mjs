@@ -298,12 +298,12 @@ describe("show files: nothing requested", () => {
 });
 
 describe("show files: a forced show loads its file", () => {
-  h.test("#sf_preview=craciun-ro:day on 28 Nov: Christmas's file is loaded and the show plays", async (p) => {
+  h.test("#sf_preview=craciun-ro:day:1 on 28 Nov: Christmas's file is loaded and the show plays", async (p) => {
     await p.clock.runFor(2500);
     await until(p, () => !!(sfTest.SHOW.run && T.stage()));
     assert.deepEqual(await run(p), { id: "craciun-ro", part: "day", stage: true });
     assert.deepEqual(ids(p), ["craciun-ro"]);
-  }, base({ clock: "2026-11-28T12:00:00", cfg: only("craciun-ro"), hash: "sf_preview=craciun-ro:day" }));
+  }, base({ clock: "2026-11-28T12:00:00", cfg: only("craciun-ro"), hash: "sf_preview=craciun-ro:day:1" }));
 
   h.test("playSeasonal(\"paste-ro\") on 28 Nov: Paște's file is loaded and the show plays", async (p) => {
     await p.clock.runFor(2500);
@@ -328,7 +328,7 @@ describe("show files: a forced show loads its file", () => {
 describe("show files: reduced motion, explicit requests", () => {
   h.test("reduced motion: playSeasonal(\"craciun-ro\") plays nothing and requests nothing", async (p) => {
     await p.clock.runFor(2500);
-    assert.equal(await p.evaluate(() => wb.playSeasonal("craciun-ro")), false);
+    assert.equal(await p.evaluate(() => wb.playSeasonal("craciun-ro:day:1")), false);
     await p.clock.runFor(MIN);
     assert.equal(await run(p), null);
     assert.deepEqual(ids(p), []);
@@ -353,12 +353,12 @@ describe("show files: snow caps and released art", () => {
   }, base({ clock: "2026-11-28T12:00:00", cfg: only("craciun-ro", "snowman") }));
 
   h.test("a show whose painted art was released plays again, painted afresh", async (p) => {
-    await p.evaluate(() => { wb.playSeasonal("craciun-ro:day"); });
+    await p.evaluate(() => { wb.playSeasonal("craciun-ro:day:1"); });
     await until(p, () => !!(sfTest.SHOW.run && T.acts().length));
     await p.evaluate(() => sfTest.SHOW.stop());
     const painted = await p.evaluate(() => { sfTest.LOADER.release(new Set()); return sfTest.season("craciun-ro").arts.some((a) => a.painted()); });
     assert.equal(painted, false, "released");
-    await p.evaluate(() => { wb.playSeasonal("craciun-ro:day"); });
+    await p.evaluate(() => { wb.playSeasonal("craciun-ro:day:1"); });
     await until(p, () => !!(sfTest.SHOW.run && T.acts().length && T.acts()[0].querySelector("img").src.startsWith("data:image/png")));
     assert.ok(await p.evaluate(() => sfTest.season("craciun-ro").arts.some((a) => a.painted())));
     assert.deepEqual(otherErrors(p), []);

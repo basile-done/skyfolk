@@ -151,7 +151,7 @@ describe("live self-test on the mock dashboard", () => {
     assert.match(quick.checks.find((c) => c.id === "motion").detail, /reduce: the show checks are skipped/);
     assert.equal(statuses(quick).actor, "SKIP");
     assert.equal(quick.ok, true, "SKIP is not a failure");
-    const after = await p.evaluate(async () => ({ reduced: sfTest.SHOW.reduced(), play: await wb.playSeasonal("craciun-ro") }));
+    const after = await p.evaluate(async () => ({ reduced: sfTest.SHOW.reduced(), play: await wb.playSeasonal("craciun-ro:day:1") }));
     assert.deepEqual(after, { reduced: true, play: false }, "reduced motion respected again afterwards");
   }, { mode: "window", reduced: true, query: { sf_selftest: "force", sf_season: "craciun-ro" }, timeout: 180000 });
 

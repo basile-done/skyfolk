@@ -5,7 +5,7 @@
     {
       "match": {
         "part": "lead",
-        "toDay": 4
+        "toDay": 3
       },
       "title": "21 December: the first caroller",
       "phases": {
@@ -16,8 +16,8 @@
       "match": {
         "part": "lead",
         "toDay": [
-          2,
-          3
+          1,
+          2
         ]
       },
       "title": "The carollers gather",
@@ -27,8 +27,8 @@
     },
     {
       "match": {
-        "part": "lead",
-        "toDay": 1
+        "part": "day",
+        "day": 0
       },
       "title": "24 December: Christmas Eve",
       "phases": {
@@ -42,7 +42,8 @@
     },
     {
       "match": {
-        "part": "day"
+        "part": "day",
+        "day": 1
       },
       "title": "25 December: Christmas Day",
       "phases": {

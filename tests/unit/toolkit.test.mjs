@@ -615,7 +615,9 @@ describe("toolkit: a point on an actor, a decoration's data and fades", () => {
 describe("toolkit: a scene's stop (STOP, $, safe)", () => {
   test("$: true for a step that went on; a step that resolved false throws STOP", async () => {
     assert.equal(await K.$(Promise.resolve(true)), true);
-    assert.equal(await K.$(1), true, "a plain truthy value");
+    const kept = { el: 1 };
+    assert.equal(await K.$(Promise.resolve(kept)), kept, "what it resolved to: a picture C.toss kept");
+    assert.equal(await K.$(1), 1, "a plain truthy value");
     await assert.rejects(K.$(Promise.resolve(false)), (e) => e === K.STOP);
     await assert.rejects(K.$(null), (e) => e === K.STOP);
   });

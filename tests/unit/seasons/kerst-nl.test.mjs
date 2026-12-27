@@ -1,5 +1,5 @@
-// Kerst, the Dutch Christmas: the window on the calendar (lead-up 24 Dec,
-// the two Christmas days 25–26 Dec, afterglow 27–28 Dec), the scene each day
+// Kerst, the Dutch Christmas: the window on the calendar (24 Dec, the
+// two Christmas days 25–26 Dec, afterglow 27–28 Dec), the scene each day
 // and phase plays (the box from work, the tree, the table laid, the dinner,
 // the visit, the tree carried out), and the sprite and content rules (no
 // gift-bringer, the tree's lights never the fir's green, steady candles).
@@ -15,16 +15,16 @@ const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); re
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const BY_DAY = ["dawn", "morning", "afternoon"];
 const c = (part, phase, o = {}) => plan({ part, phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex: 0, daysToDay: 0, daysFromDay: 0, ...o });
-const DAYS = { 24: ["lead", { daysToDay: 1 }], 25: ["day", {}], 26: ["day", { dayIndex: 1 }], 27: ["after", { daysFromDay: 1 }], 28: ["after", { dayIndex: 1, daysFromDay: 2 }] };
+const DAYS = { 24: ["day", {}], 25: ["day", { dayIndex: 1 }], 26: ["day", { dayIndex: 2 }], 27: ["after", { daysFromDay: 1 }], 28: ["after", { dayIndex: 1, daysFromDay: 2 }] };
 const at = (d, phase, rising = null) => c(DAYS[d][0], phase, { ...DAYS[d][1], rising });
 
 describe("kerst-nl on the calendar", () => {
-  test("lead-up 24 Dec, the two days 25–26 Dec, afterglow 27–28 Dec; nothing on 23 or 29 Dec, 2026–2045", () => {
+  test("three main days 24–26 Dec, afterglow 27–28 Dec; nothing on 23 or 29 Dec, 2026–2045", () => {
     for (let y = 2026; y <= 2045; y++) {
       assert.equal(beat(y, 12, 23), null, `${y} 23`);
-      assert.deepEqual(beat(y, 12, 24), [ID, "lead", 0]);
-      assert.deepEqual(beat(y, 12, 25), [ID, "day", 0]);
-      assert.deepEqual(beat(y, 12, 26), [ID, "day", 1]);
+      assert.deepEqual(beat(y, 12, 24), [ID, "day", 0]);
+      assert.deepEqual(beat(y, 12, 25), [ID, "day", 1]);
+      assert.deepEqual(beat(y, 12, 26), [ID, "day", 2]);
       assert.deepEqual(beat(y, 12, 27), [ID, "after", 0]);
       assert.deepEqual(beat(y, 12, 28), [ID, "after", 1]);
       assert.equal(beat(y, 12, 29), null, `${y} 29`);
@@ -32,7 +32,7 @@ describe("kerst-nl on the calendar", () => {
   });
   test("the counters", () => {
     const r = (d) => T.resolveDate(T.DAY.num(2026, 12, d), [S]);
-    assert.deepEqual([r(24).partDays, r(24).daysToDay, r(26).partDays, r(27).daysFromDay, r(28).daysFromDay], [1, 1, 2, 1, 2]);
+    assert.deepEqual([r(24).partDays, r(24).daysToDay, r(26).partDays, r(27).daysFromDay, r(28).daysFromDay], [3, 0, 3, 1, 2]);
   });
   test("a Dutch show, nationwide, named Kerst, with snow caps; through the card and switched off", () => {
     assert.deepEqual(S.cultures, ["netherlands"]);
@@ -42,7 +42,7 @@ describe("kerst-nl on the calendar", () => {
     const names = T.SEASONS ? T.SEASONS.filter((s) => s.id !== ID).map((s) => s.name) : [];
     assert.ok(!names.includes("Kerst"), "no other show has the name");
     const atCard = (date, cfg = only(ID)) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };
-    assert.deepEqual(atCard("2026-12-24"), [ID, "lead"]);
+    assert.deepEqual(atCard("2026-12-24"), [ID, "day"]);
     assert.deepEqual(atCard("2026-12-26"), [ID, "day"]);
     assert.deepEqual(atCard("2026-12-28"), [ID, "after"]);
     assert.equal(atCard("2026-12-29"), null);

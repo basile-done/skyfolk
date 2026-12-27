@@ -17,10 +17,10 @@ after(() => { if (TZ0 === undefined) delete process.env.TZ; else process.env.TZ 
 // the overlap rules are tested in calendar.test.mjs).
 const beat = (d) => { const b = T.resolveDate(T.DAY.of(d), [XMAS]); return b && [b.id, b.part, b.dayIndex]; };
 
-describe("Christmas on the calendar: lead-up 21–24 Dec, the day 25 Dec, afterglow 26–28 Dec", () => {
+describe("Christmas on the calendar: lead-up 21–23 Dec, the days 24–25 Dec, afterglow 26–28 Dec", () => {
   test("every date from 19 Dec to 1 Jan", () => {
-    const want = { 19: null, 20: null, 21: ["craciun-ro", "lead", 0], 22: ["craciun-ro", "lead", 1], 23: ["craciun-ro", "lead", 2], 24: ["craciun-ro", "lead", 3],
-      25: ["craciun-ro", "day", 0], 26: ["craciun-ro", "after", 0], 27: ["craciun-ro", "after", 1], 28: ["craciun-ro", "after", 2], 29: null, 30: null, 31: null };
+    const want = { 19: null, 20: null, 21: ["craciun-ro", "lead", 0], 22: ["craciun-ro", "lead", 1], 23: ["craciun-ro", "lead", 2], 24: ["craciun-ro", "day", 0],
+      25: ["craciun-ro", "day", 1], 26: ["craciun-ro", "after", 0], 27: ["craciun-ro", "after", 1], 28: ["craciun-ro", "after", 2], 29: null, 30: null, 31: null };
     for (const [d, w] of Object.entries(want)) assert.deepEqual(beat(new Date(2026, 11, +d, 12)), w, `${d} Dec`);
     assert.equal(beat(new Date(2027, 0, 1, 12)), null, "1 Jan");
     assert.equal(beat(new Date(2026, 10, 25, 12)), null, "25 Nov");
@@ -28,7 +28,7 @@ describe("Christmas on the calendar: lead-up 21–24 Dec, the day 25 Dec, afterg
   });
   test("lead-up counts down to the day; the afterglow counts from it", () => {
     const b = T.resolveDate(T.DAY.of(new Date(2026, 11, 22)), [XMAS]);
-    assert.deepEqual([b.partDays, b.daysToDay, b.daysFromDay], [4, 3, 0]);
+    assert.deepEqual([b.partDays, b.daysToDay, b.daysFromDay], [3, 2, 0]);
     const a = T.resolveDate(T.DAY.of(new Date(2026, 11, 28)), [XMAS]);
     assert.deepEqual([a.partDays, a.daysToDay, a.daysFromDay], [3, 0, 3]);
   });
@@ -51,14 +51,14 @@ describe("Christmas on the calendar: lead-up 21–24 Dec, the day 25 Dec, afterg
   test("every year: same window (2026–2040)", () => {
     for (let y = 2026; y <= 2040; y++) {
       assert.equal(beat(new Date(y, 11, 20, 12)), null, `${y}-12-20`);
-      assert.deepEqual(beat(new Date(y, 11, 25, 12)), ["craciun-ro", "day", 0], `${y}-12-25`);
+      assert.deepEqual(beat(new Date(y, 11, 25, 12)), ["craciun-ro", "day", 1], `${y}-12-25`);
       assert.equal(beat(new Date(y, 11, 29, 12)), null, `${y}-12-29`);
     }
   });
   test("seasonal_preview craciun-ro:lead:1 etc. pick that beat; plain craciun-ro uses the date if in the window, else the day", () => {
     const pick = (pv, date) => { const b = T.seasonFor(card({ seasonal_preview: pv, preview: date ? { date } : undefined })); return b && [b.part, b.dayIndex, b.daysToDay]; };
-    assert.deepEqual(pick("craciun-ro:lead:1", "2026-07-01"), ["lead", 1, 3]);
-    assert.deepEqual(pick("craciun-ro:lead:9", "2026-07-01"), ["lead", 3, 1], "index clamped to the part");
+    assert.deepEqual(pick("craciun-ro:lead:1", "2026-07-01"), ["lead", 1, 2]);
+    assert.deepEqual(pick("craciun-ro:lead:9", "2026-07-01"), ["lead", 2, 1], "index clamped to the part");
     assert.deepEqual(pick("craciun-ro:after", "2026-12-22"), ["after", 0, 0]);
     assert.deepEqual(pick("craciun-ro", "2026-12-27"), ["after", 1, 0]);
     assert.deepEqual(pick("craciun-ro", "2026-07-01"), ["day", 0, 0]);
@@ -138,35 +138,35 @@ describe("sprite data", () => {
 // rising (the sun on its way up; at night false is the evening, true the
 // small hours, null unknown). Dawn and morning rise, afternoon and dusk set.
 const at = (part, dayIndex, phase = "afternoon", rising = phase === "dawn" || phase === "morning") => ({
-  part, dayIndex, daysToDay: part === "lead" ? 4 - dayIndex : 0, daysFromDay: part === "after" ? dayIndex + 1 : 0,
-  phase, rising, family: "clear", band: "cold", date: new Date(2026, 11, 21 + (part === "lead" ? dayIndex : part === "day" ? 4 : 5 + dayIndex), 12),
+  part, dayIndex, daysToDay: part === "lead" ? 3 - dayIndex : 0, daysFromDay: part === "after" ? dayIndex + 1 : 0,
+  phase, rising, family: "clear", band: "cold", date: new Date(2026, 11, 21 + (part === "lead" ? dayIndex : part === "day" ? 3 + dayIndex : 5 + dayIndex), 12),
 });
 
 describe("the story: which show on which day (plan)", () => {
-  test("lead-up 21–24 Dec by day: the carollers, a bigger group and more rewarded cards each day; the tree a step further", () => {
+  test("21–24 Dec by day (the lead-up, then the first main day): the carollers, a bigger group and more rewarded cards each day; the tree a step further", () => {
     const want = [[["star"], 0, 1], [["star", "kid1"], 1, 2], [["star", "kid1", "kid2"], 2, 2], [["star", "kid1", "kid2"], 3, 2]];
     want.forEach(([team, stage, stops], i) => {
-      const p = I.plan(at("lead", i));
-      assert.equal(p.show, "carols", `lead ${i}`);
-      assert.deepEqual(p.team, team, `lead ${i}: the troupe`);
-      assert.equal(p.tree, stage, `lead ${i}: the tree's stage`);
-      assert.equal(p.rewards, i, `lead ${i}: cards rewarded on earlier days`);
-      assert.equal(p.stops, stops, `lead ${i}: songs per pass`);
+      const p = I.plan(i < 3 ? at("lead", i) : at("day", 0));
+      assert.equal(p.show, "carols", `${21 + i} Dec`);
+      assert.deepEqual(p.team, team, `${21 + i} Dec: the troupe`);
+      assert.equal(p.tree, stage, `${21 + i} Dec: the tree's stage`);
+      assert.equal(p.rewards, i, `${21 + i} Dec: cards rewarded on earlier days`);
+      assert.equal(p.stops, stops, `${21 + i} Dec: songs per pass`);
       assert.equal(p.team[0], "star", "the star-bearer leads");
     });
   });
   test("24 Dec from dusk is Santa's night (by the finished tree); the small hours' night is still the carollers'", () => {
     for (const [phase, rising] of [["dusk", false], ["night", false], ["night", null]]) {
-      const p = I.plan(at("lead", 3, phase, rising));
+      const p = I.plan(at("day", 0, phase, rising));
       assert.deepEqual([p.show, p.tree, p.rewards], ["santa", 3, 3], `${phase}, rising ${rising}`);
     }
-    for (const [phase, rising] of [["night", true], ["dawn", true], ["morning", true], ["afternoon", false]]) assert.equal(I.plan(at("lead", 3, phase, rising)).show, "carols", `${phase}, rising ${rising}`);
+    for (const [phase, rising] of [["night", true], ["dawn", true], ["morning", true], ["afternoon", false]]) assert.equal(I.plan(at("day", 0, phase, rising)).show, "carols", `${phase}, rising ${rising}`);
     for (let i = 0; i < 3; i++) assert.equal(I.plan(at("lead", i, "dusk")).show, "carols", `lead ${i} at dusk: carollers`);
-    for (const rising of [true, false, null]) assert.equal(I.santaNight({ ...at("lead", 3, "night", rising), date: new Date(2026, 11, 24, rising ? 22 : 3) }), rising !== true, "the clock's hour plays no part");
+    for (const rising of [true, false, null]) assert.equal(I.santaNight({ ...at("day", 0, "night", rising), date: new Date(2026, 11, 24, rising ? 22 : 3) }), rising !== true, "the clock's hour plays no part");
   });
   test("25 Dec: Santa and the sleigh at any time of day; the finished tree at once, the unopened gifts beside it, no rewards or wrappings", () => {
     for (const phase of SF.PHASES) {
-      const p = I.plan(at("day", 0, phase));
+      const p = I.plan(at("day", 1, phase));
       assert.deepEqual([p.show, p.tree, p.done, p.rewards, p.wraps, p.gifts, p.far], ["santa", 3, true, 0, false, true, false], phase);
     }
     assert.ok(I.GIFTS.length === 9 && I.GIFTS.every((r) => r.length === 16), "the gift pile is 16 x 9");

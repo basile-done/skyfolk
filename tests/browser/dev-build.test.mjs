@@ -73,7 +73,7 @@ describe("dev build next to the release build", () => {
     await until(p, ({ dev, rel }) => document.getElementById(rel.layer) && !document.getElementById(dev.layer) && !document.getElementById(`${dev.layer}-style`), { dev: DEV, rel: REL }, SOON);
     await p.evaluate(() => T.sleep(500)); // past the 300 ms teardown grace of the dev card (a page timer: it fires after the grace's, however slow the page)
     // A window of the release card starts at once (playSeasonal sets SHOW.run before it resolves).
-    assert.deepEqual(await p.evaluate(() => { wb.playSeasonal("craciun-ro:day"); const r = sfTest.SHOW.run; return r && [r.owner === wb, r.pick.season.id]; }), [true, "craciun-ro"]);
+    assert.deepEqual(await p.evaluate(() => { wb.playSeasonal("craciun-ro:day:1"); const r = sfTest.SHOW.run; return r && [r.owner === wb, r.pick.season.id]; }), [true, "craciun-ro"]);
     await until(p, ({ id }) => { const s = document.getElementById(id); return s && s.querySelector(":scope > .a"); }, { id: REL.show }, LATER);
     s = await state(p);
     assert.ok(s.rel.layer && s.rel.show, JSON.stringify(s.rel));
@@ -90,7 +90,7 @@ describe("dev build next to the release build", () => {
       await T.sleep(3000);
       return {
         seen: [...window.__devSeen], off: wb2._off, live: sfDevTest.SkyfolkCard._live.size, run: !!sfDevTest.SHOW.run, timer: sfDevTest.SHOW.timer,
-        played: await wb2.playSeasonal("craciun-ro:day"), relLive: sfTest.SkyfolkCard._live.size,
+        played: await wb2.playSeasonal("craciun-ro:day:1"), relLive: sfTest.SkyfolkCard._live.size,
       };
     });
     assert.deepEqual(r, { seen: [], off: true, live: 0, run: false, timer: 0, played: false, relLive: 1 });

@@ -493,7 +493,7 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `midwinterhoorn-nl` | Midwinterhoornblazen (Overijssel, Gelderland): a long wooden horn wetted and blown over a well at dusk, a second blower answering from a far farm; a maker hollows a horn by day | The first Sunday of Advent |
 | `sinterklaas-nl` | Sinterklaas: a shoe by the door with a carrot for the horse, the saint in red on the white horse over the roofs at night, the sack on the step on pakjesavond | 28 Nov – 6 Dec (day 5 Dec) |
 | `ouwe-sunderklaas-nl` | Ouwe Sunderklaas (Noord-Holland): on Texel disguised islanders act out the year's news beside a painted board after dark, then the masks come off; the leftovers the next day | 12–13 Dec (day 12 Dec) |
-| `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 25–26 Dec) |
+| `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 24–26 Dec) |
 | `oud-en-nieuw-nl` | Oud en Nieuw: the queue at the oliebollen stall, the plate on the table, the clock striking twelve, the New Year's dive into the sea | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
 </details>
@@ -623,7 +623,7 @@ ones when you save.
 | `ziua-nationala-ro` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past | 29 Nov – 3 Dec (day 1 Dec) |
 | `mos-nicolae-ro` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
 | `ignat-ro` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
-| `craciun-ro` | Crăciun, Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (day 25 Dec) |
+| `craciun-ro` | Crăciun, Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (days 24–25 Dec) |
 | `anul-nou-ro` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
 | `boboteaza-ro` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
 | `dragobete-ro` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
@@ -778,7 +778,7 @@ ones when you save.
 | `horn-dance-gb` | Abbots Bromley Horn Dance (Staffordshire): six dancers fetch the old reindeer horns from the church, dance in two lines to a melodeon and carry them back | Wakes Monday (the Monday on or after 6 September) |
 | `halloween-gb` | Halloween (Scotland): a turnip lantern carved, dookin' for apples in a basin, guisers who sing or juggle at a door before they are given sweets | 31 Oct |
 | `stir-up-sunday-gb` | Stir-up Sunday: the family stirs the Christmas pudding in turns and makes a wish, then it steams and is set on a shelf until Christmas | The last Sunday before Advent |
-| `christmas-gb` | Christmas: a stocking hung by the fireplace and filled by Father Christmas, crackers and paper crowns at dinner, the pudding carried in with its blue flame, a walk on Boxing Day | 24–26 Dec (days 25–26 Dec) |
+| `christmas-gb` | Christmas: a stocking hung by the fireplace and filled by Father Christmas, crackers and paper crowns at dinner, the pudding carried in with its blue flame, a walk on Boxing Day | 24–26 Dec (days 24–26 Dec) |
 | `hogmanay-gb` | Hogmanay (Scotland): the house swept and a new fire laid before the bells, hands joined in a ring at midnight, a dark-haired first-footer with coal, shortbread and black bun | 31 Dec – 2 Jan |
 
 </details>

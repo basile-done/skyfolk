@@ -57,7 +57,7 @@ describe("christmas-gb", () => {
     assert.equal(await stockingClear(p), 2, "the child and the grown-up");
     const w = await watched(p);
     assert.ok(w.carried >= 40 && w.seen > 20 && !w.off && !w.umb, JSON.stringify(w));
-  }, { mode: "window", cfg: cfg("lead", "rainy", "dusk"), timeout: 90000 });
+  }, { mode: "window", cfg: cfg("day", "rainy", "dusk"), timeout: 90000 });
 
   h.test("24 Dec, a page left open from the afternoon to dusk: the afternoon's table leaves as the stocking is carried in, the fireplace stays", async (p) => {
     await until(p, () => T.decor("table").length === 1 && T.decor("hearth").length === 1, null, 20000);
@@ -68,7 +68,7 @@ describe("christmas-gb", () => {
     assert.equal(await p.evaluate(() => sfTest.SHOW.run === window.__run), true, "the same window");
     await until(p, () => !T.decor("table").length, null, 5000);
     assert.equal(await p.evaluate(() => T.decor("hearth").length), 1, "the fireplace stays");
-  }, { mode: "window", cfg: { ...cfg("lead", "cloudy", "afternoon"), breaks: true, play_minutes: 5 }, timeout: 120000 });
+  }, { mode: "window", cfg: { ...cfg("day", "cloudy", "afternoon"), breaks: true, play_minutes: 5 }, timeout: 120000 });
 
   h.test("25 Dec in the afternoon: both seated, a cracker between them parts, a crown on each head, the toy left on the cloth", async (p) => {
     await until(p, () => T.decor("table").length === 1, null, 15000);
@@ -100,7 +100,7 @@ describe("christmas-gb", () => {
     const f = await p.evaluate(() => { __f.stop = true; return { frames: __f.frames, bad: [...new Set(__f.bad)] }; });
     assert.ok(f.frames > 30, `watched for ${f.frames} frames`);
     assert.deepEqual(f.bad, [], "no flash, no glow");
-  }, { mode: "window", cfg: cfg("day", "rainy", "afternoon"), timeout: 100000 });
+  }, { mode: "window", cfg: cfg("day:1", "rainy", "afternoon"), timeout: 100000 });
 
   h.test("25 Dec at dusk, in the rain: the pudding is carried in on foot and set down with a still blue glow", async (p) => {
     await until(p, () => T.decor("table").length === 1, null, 15000);
@@ -111,21 +111,21 @@ describe("christmas-gb", () => {
     assert.ok(w.seen > 20 && !w.off && !w.umb, `indoors, on the table's card: ${JSON.stringify(w)}`);
     const g = await p.evaluate(() => { const d = T.decor("table")[0], e = d.querySelector(".glow"); return { glow: !!e, moving: d.getAnimations({ subtree: true }).length, prop: document.querySelectorAll('#skyfolk-show [data-look="prop"]').length }; });
     assert.deepEqual(g, { glow: true, moving: 0, prop: 0 });
-  }, { mode: "window", cfg: cfg("day", "rainy", "dusk"), timeout: 60000 });
+  }, { mode: "window", cfg: cfg("day:1", "rainy", "dusk"), timeout: 60000 });
 
   h.test("25 Dec in the small hours: Father Christmas walks to the fireplace and the stocking is filled", async (p) => {
     await until(p, () => T.decor("hearth").length === 1, null, 15000);
     await until(p, (s) => !!document.querySelector(s), actor("father-christmas"), 20000);
     await waitFrame(p, "hearth", 2);
     assert.equal(await stockingClear(p), 1);
-  }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: true }), timeout: 90000 });
+  }, { mode: "window", cfg: cfg("day:1", "clear-night", "night", { rising: true }), timeout: 90000 });
 
   h.test("26 Dec in the rain: a walk under umbrellas", async (p) => {
     await until(p, (s) => !!document.querySelector(s), actor("child"), 20000);
     await until(p, (s) => !!document.querySelector(s), actor("grown"), 5000);
     const r = await umbrellas(p);
     assert.ok(r.shown > 0, JSON.stringify(r));
-  }, { mode: "window", cfg: cfg("day:1", "rainy", "afternoon"), timeout: 60000 });
+  }, { mode: "window", cfg: cfg("day:2", "rainy", "afternoon"), timeout: 60000 });
 
   h.test("25 Dec in the afternoon, no card wide enough for the table: the crackers along the bottom edge, both crowned, nothing left lying", async (p) => {
     await until(p, () => T.stage() && T.cards().length > 4, null, 15000);
@@ -161,10 +161,10 @@ describe("christmas-gb", () => {
     assert.deepEqual([r.child, r.grown], [2, 2], "each bare-headed, then crowned");
     assert.equal(r.left, 2, "the toy and the slip lie on the ground");
     assert.equal(r.after, 0, "and are picked up again");
-  }, { mode: "window", query: { cols: 3, stack: 0 }, cfg: cfg("day", "cloudy", "afternoon"), timeout: 100000 });
+  }, { mode: "window", query: { cols: 3, stack: 0 }, cfg: cfg("day:1", "cloudy", "afternoon"), timeout: 100000 });
 
   h.test("on its real dates (26 Dec 2027 is the second day)", async (p) => {
     await until(p, () => T.stage(), null, 10000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 1]);
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 2]);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-12-26" } } });
 });

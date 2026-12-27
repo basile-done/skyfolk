@@ -22,7 +22,7 @@ import { seen, demoFont } from "./shot-info.mjs";
 
 const DESK = { width: 1280, height: 800 }, PHONE = { width: 390, height: 800 }, WIDE = { width: 1440, height: 900 };
 const HD = { width: 1920, height: 1080 }, PHONE_HD = { width: 390, height: 844 };
-const XMAS = "craciun-ro:day,snowy,night,freezing,-8", DAY = "partlycloudy,afternoon,17";
+const XMAS = "craciun-ro:day:1,snowy,night,freezing,-8", DAY = "partlycloudy,afternoon,17";
 const QUIET = { seasonal: false };
 // name: the docs/images file it would replace (or what it is); show: what the chosen frame must show.
 // The README gallery (design: desktop 1080p and a phone; see tools/README.md, "README screenshots").

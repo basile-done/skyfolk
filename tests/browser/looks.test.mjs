@@ -34,7 +34,7 @@ describe("weather looks", { concurrency: 4 }, () => {
   for (const [name, pv, want] of CASES) h.test(`look: ${name}`, async (p) => {
     const r = await p.evaluate(async (pv) => {
       wb.setPreview(pv);
-      wb.playSeasonal("craciun-ro");
+      wb.playSeasonal("craciun-ro:day:1");
       await T.until(() => T.santa(), 10000, 10);
       const s = T.santa(), looks = [...s.querySelectorAll("img")].map((i) => i.dataset.look).filter(Boolean), glow = !!s.querySelector(".glow");
       const st = s.querySelector("img.st"), pos = [];

@@ -45,6 +45,9 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
       const label = (w) => `${w.condition}, ${w.band}, ${w.phase}`;
       h.test(`${id}:${part}: plays to completion in every family, band and phase and every look-defining weather (${runs.length} runs); no request but show files from the card's folder, and no call to Home Assistant but the one history request, none while playing; no storage; taps pass through; everything removed afterwards`, async (p) => {
         const requests = p.requests; // from before the page loaded (onPage below)
+        // a show that threw while it played (off from then on: LOADER.crashed)
+        const crashes = [];
+        p.on("console", (m) => { if (/stopped with an error/.test(m.text())) crashes.push(m.text()); });
         const info = await setup(p, id);
         assert.ok(info.parts.includes(part), `${part} is one of ${id}'s parts in the page too`);
         const loaded = requests.length; // the page, the card and its show files (the mock preloads them before mockReady)
@@ -110,6 +113,7 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
           return res;
         }, [id, part, runs]);
         assert.equal(out.length, runs.length);
+        assert.deepEqual(crashes, [], `${id}:${part}: the show crashed`);
         // every run checked, then one failure naming each weather that failed
         const bad = [];
         for (const r of out) {
