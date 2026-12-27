@@ -78,6 +78,11 @@ Do **one** of these two:
 - **Or keep the dashboard you have** and add the Skyfolk card to it: open it
   and go to step 3. You don't need a new dashboard for this.
 
+The ready-made way, step by step (the other way is shown in
+[step 3](#3-add-the-skyfolk-card)):
+
+<p align="center"><img src="docs/images/setup-ready-made.webp" width="100%" alt="Animation in six steps: reload the page in your browser; open Settings, then Dashboards; select Add dashboard; choose Skyfolk under Community dashboards; select Create; open Skyfolk in the sidebar. The new dashboard opens in the snow, with a Christmas show on its cards."></p>
+
 The one page that cannot hold added cards, from Skyfolk or anyone else, is
 Home Assistant's new **Overview**. It is the page that opens first in homes set
 up since version 2026.2; older homes keep their old Overview, which does take
@@ -107,6 +112,8 @@ undone, but you can always create another one.
 ### 3. Add the Skyfolk card
 
 Only on a dashboard of your own; the ready-made one already has it.
+
+<p align="center"><img src="docs/images/setup-own-dashboard.webp" width="100%" alt="Animation in seven steps: reload the page in your browser; open your own dashboard and select the pencil; select a plus box to add a card; switch to the By card tab; search for Skyfolk and pick it; choose your holidays and select Save; drag the weather strip to the top and select Done. Snow falls behind the dashboard and a Christmas show plays on its cards."></p>
 
 1. On your dashboard, select **Edit dashboard** (the pencil at the top right;
    on a phone it may be in the **⋮** menu).
