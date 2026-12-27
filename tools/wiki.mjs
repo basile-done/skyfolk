@@ -3,7 +3,10 @@
 //
 //   node tools/wiki.mjs <holidays.json> <output folder>
 //
-// Only the public fields named in this file are read. Sensitivity notes,
+// A holiday with a show also gets what the "what's on today" card says about it
+// (src/about/<id>.json): what plays on the dashboard, day by day.
+//
+// Of the research, only the public fields named in this file are read. Sensitivity notes,
 // about.not_said, wording notes, evidence, the timeline, lengths, scores,
 // and the skipped and unverified lists are never printed. Hand-written
 // wording for a country is in tools/wiki/<country>.json. A text that still
@@ -63,6 +66,15 @@ function holiday(h) {
     }).sort((a, b) => a - b);
     return n.length ? ` <sup>${n.join(", ")}</sup>` : "";
   };
+  // A source of the show's own text: the research's entry for the same
+  // address when there is one, else a source of its own.
+  const citeUrl = (list) => cite(list.map((s) => {
+    const known = [...sources.values()].find((x) => x.url === s.url);
+    if (known) return known.id;
+    const id = `about:${s.url ?? s.publisher}`;
+    sources.set(id, { id, title: s.title ?? s.publisher, publisher: s.publisher, url: s.url ?? "" });
+    return id;
+  }));
   const L = [];
   const days = h.date.rule.days ?? 1;
   const has = shows.has(showId(h));
@@ -91,6 +103,8 @@ function holiday(h) {
     if (a.why && !(at in cfg.no_why) && a.support === "two" && independent(a.why_sources) >= 2) L.push(`  <br>*Why:* ${text(a.why, `${at}/why`)}${cite(a.why_sources)}`);
   }
   L.push("");
+
+  if (has) L.push(...onDashboard(showId(h), citeUrl));
 
   const names = [
     ...h.about.day_names.map((n) => [n.local, n.gloss, n.sources]),
@@ -125,6 +139,58 @@ function holiday(h) {
   });
   L.push("", "---", "", `*In our own words, from the sources above. Something wrong or missing? [Open an issue](https://github.com/basile-done/skyfolk/issues).*`, "");
   return L.join("\n");
+}
+
+const PHASES = [["small", "before dawn"], ["dawn", "dawn"], ["morning", "morning"], ["afternoon", "afternoon"], ["dusk", "dusk"], ["night", "night"]];
+const WEATHER = { partly: "partly cloudy", exceptional: "exceptional weather" };
+const and = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l[0]);
+const plain = (t) => t.replace(/([*_`<>|[\]])/g, "\\$1");
+function onDashboard(id, citeUrl) {
+  const a = JSON.parse(fs.readFileSync(path.join(REPO, "src", "about", `${id}.json`), "utf8"));
+  const L = ["## On your dashboard", "", `What the show plays on the cards, in the words of the "what's on today" card.${citeUrl(a.sources ?? [])}`, ""];
+  // Neighbouring days with one title are one day here.
+  const days = [];
+  for (const d of a.days) {
+    const last = days.at(-1);
+    const day = last && d.title && last.title === d.title ? last : (days.push({ title: d.title, scenes: new Map() }), days.at(-1));
+    for (const [p] of PHASES) {
+      const own = p === "small" && !("small" in d.phases) ? "night" : p;
+      const v = own in d.phases ? d.phases[own] : d.phases.all;
+      for (const s of v ? [v].flat() : []) day.scenes.set(s, (day.scenes.get(s) ?? new Set()).add(p));
+    }
+  }
+  const told = new Map();
+  for (const d of days) {
+    if (d.title) L.push(`### ${plain(d.title)}`, "");
+    const order = (ps) => PHASES.findIndex(([p]) => ps.has(p));
+    // A scene told under an earlier day is not told again: the day points there,
+    // once for each earlier day.
+    const lines = [];
+    for (const [s, ps] of [...d.scenes].sort((x, y) => order(x[1]) - order(y[1]))) {
+      if (!told.has(s)) { told.set(s, d.title ?? ""); lines.push({ ps, says: plain(a.scenes[s]) }); continue; }
+      const from = told.get(s);
+      const same = lines.find((l) => l.from === from);
+      if (same) for (const p of ps) same.ps.add(p);
+      else lines.push({ ps: new Set(ps), from, says: `The same as under "${plain(from)}".` });
+    }
+    for (const { ps, says } of lines) {
+      const names = PHASES.filter(([p]) => ps.has(p)).map(([, n]) => n);
+      L.push(`- **${names.length === PHASES.length ? "All day and night" : cap(and(names))}.** ${says}`);
+    }
+    L.push("");
+  }
+  const weather = new Map();
+  const add = (w, title) => {
+    for (const [k, line] of Object.entries(w ?? {})) {
+      const key = `${title ?? ""}|${line}`;
+      if (!weather.has(key)) weather.set(key, { title, line, on: [] });
+      weather.get(key).on.push(WEATHER[k] ?? k);
+    }
+  };
+  add(a.weather);
+  for (const d of a.days) add(d.weather, d.title);
+  if (weather.size) L.push("### When the weather changes", "", ...[...weather.values()].map((w) => `- **${cap(and(w.on))}${w.title ? ` (${plain(w.title)})` : ""}.** ${plain(w.line)}`), "");
+  return L;
 }
 
 function countryPage(files) {
