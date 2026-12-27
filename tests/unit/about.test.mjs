@@ -236,12 +236,12 @@ const HAND = Object.freeze({
   // hand map: play(); the walk, the candles (candleTime: dusk and night on the eve and the day), the ship, the
   // quiet evening of the day (quiet), the days after
   "sf-maria-ro": (ctx) => { const { candleTime, quiet } = I("sf-maria-ro"); return quiet(ctx) ? "evening" : candleTime(ctx) ? "candles" : { lead: "walk", day: "ship", after: "after" }[ctx.part]; },
-  // hand map: play(); the bunting strung on the eve, the hora with the fly-past by day and the fireworks
-  // at night (skyShow), the sagging bunting, then the last pennant (buntingPlan's lone)
+  // hand map: play(); the bunting strung on the eve, the quiet walk in the small hours, the hora with the
+  // fly-past by day and the fireworks in the evening (skyShow), the sagging bunting, then the last pennant (buntingPlan's lone)
   "ziua-nationala-ro": (ctx) => {
     const { skyShow, buntingPlan } = I("ziua-nationala-ro");
     if (ctx.part === "lead") return "bunting";
-    if (ctx.part === "day") return skyShow(ctx) === "fireworks" ? "fireworks" : "hora";
+    if (ctx.part === "day") return { fireworks: "fireworks", quiet: "quiet" }[skyShow(ctx)] || "hora";
     return buntingPlan(ctx).lone ? "last" : "sag";
   },
 });

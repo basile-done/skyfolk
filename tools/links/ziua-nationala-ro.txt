@@ -1,7 +1,8 @@
 Lead-up day 1: stringing the bunting | ziua-nationala-ro:lead:0,sunny,morning
 Lead-up day 2: more bunting | ziua-nationala-ro:lead:1,sunny,afternoon
 The day, sunny: hora and fly-past | ziua-nationala-ro:day,sunny,afternoon
-The day, night: tricolour fireworks | ziua-nationala-ro:day,clear-night,night
+The day, small hours: quiet, one dancer walks by humming, the pot ready, no fireworks | ziua-nationala-ro:day,clear-night,night,rising,2
+The day, evening: tricolour fireworks | ziua-nationala-ro:day,clear-night,night,rising:0
 The day, fog: only the smoke trails | ziua-nationala-ro:day,fog,morning
 The day, wind: bunting flaps | ziua-nationala-ro:day,windy,afternoon
 The day, rain: shared umbrellas | ziua-nationala-ro:day,rainy,afternoon

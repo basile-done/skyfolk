@@ -1,8 +1,9 @@
 // 1 Decembrie on the mock dashboard: the lead-up (a child strings bunting
 // card by card), the day (the hora on the cards, bunting, the flag child and
-// the pot, the fly-past by day or fireworks at night) and the afterglow (a
-// dancer walks home humming, the last pennant flutters away). Scrolling,
-// dialogs and teardown: the conformance suites.
+// the pot, the fly-past by day or fireworks in the evening, a quiet walk in
+// the small hours) and the afterglow (a dancer walks home humming, the last
+// pennant flutters away). Scrolling, dialogs and teardown: the conformance
+// suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -61,7 +62,7 @@ describe("1 Decembrie", () => {
     assert.deepEqual(smoke.sort(), ["rgb(224, 56, 63)", "rgb(255, 216, 74)", "rgb(58, 111, 208)"]);
   }, { mode: "window", cfg: cfg(`${ID}:day`), timeout: 120000 });
 
-  h.test("the day at night: the fireworks family's volley instead of the fly-past, its bursts in all three colours; the dancers carry a glow", async (p) => {
+  h.test("the evening of the day: the fireworks family's volley instead of the fly-past, its bursts in all three colours; the dancers carry a glow", async (p) => {
     await onCard(p, "hora", 20000);
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="hora"] .glow')));
     await until(p, () => document.querySelector('#skyfolk-show [data-fw="rocket"]'), null, 45000);
@@ -77,7 +78,33 @@ describe("1 Decembrie", () => {
     assert.deepEqual(seen.sort(), ["rgb(255, 224, 102)", "rgb(255, 74, 80)", "rgb(90, 140, 255)"], seen.join(" "));
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="plane"]').length), 0);
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="firework"]').length), 0, "no show-local rockets");
-  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "night" }), timeout: 120000 });
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
+
+  h.test("the small hours of the day: a quiet scene, one dancer walks by with a glow; the pot and the bunting, no hora, no flag child, no fireworks", async (p) => {
+    // whatever plays from the start is noted until the second walk begins
+    await p.evaluate(() => {
+      window.__seen = new Set();
+      window.__walks = 0;
+      let on = false;
+      const look = () => {
+        const s = document.querySelector("#skyfolk-show");
+        if (s) {
+          for (const e of s.querySelectorAll("[data-sf-actor]")) window.__seen.add(e.dataset.sfActor);
+          if (s.querySelector("[data-fw]")) window.__seen.add("fireworks");
+          const w = !!s.querySelector('[data-sf-actor="walker"]');
+          if (w && !on) window.__walks++;
+          on = w;
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await onCard(p, "walker", 20000);
+    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="walker"] .glow')));
+    assert.deepEqual(await p.evaluate(() => [T.decor("pot").length, T.decor("flag-kid").length, T.decor("bunting").length >= 2]), [1, 0, true]);
+    await until(p, () => window.__walks >= 2, null, 60000);
+    assert.deepEqual(await p.evaluate(() => [...window.__seen]), ["walker"]);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "night", rising: true }), timeout: 120000 });
 
   h.test("the day in rain: the dancers share two umbrellas; in snow: snow on their heads and caps on the cards", async (p) => {
     await onCard(p, "hora", 20000);

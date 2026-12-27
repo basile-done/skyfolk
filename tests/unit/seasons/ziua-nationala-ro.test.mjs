@@ -21,8 +21,9 @@ describe("1 Decembrie on the calendar: lead-up 29–30 Nov, the day 1 Dec, after
     assert.equal(beat(2026, 12, 4), null);
     assert.equal(beat(2026, 11, 27), null);
   });
-  test("every year 2026–2040: the day is 1 Dec", () => {
+  test("every year 2026–2040: the day is 1 Dec, the first and last day of the lead-up and the afterglow around it", () => {
     for (let y = 2026; y <= 2040; y++) {
+      assert.deepEqual([beat(y, 11, 28), beat(y, 11, 29), beat(y, 11, 30), beat(y, 12, 2), beat(y, 12, 3)].map((b) => b && b.slice(1)), [null, ["lead", 0], ["lead", 1], ["after", 0], ["after", 1]], `${y}`);
       assert.deepEqual(beat(y, 12, 1), ["ziua-nationala-ro", "day", 0], `${y}`);
       assert.equal(beat(y, 12, 4), null);
     }
@@ -63,11 +64,12 @@ describe("the story", () => {
     assert.equal(I.pennants(300, { ...plan("after", 1), lone: -1 }).length, 0, "then a bare string");
     assert.ok(I.pennants(40, plan("day", 0)).length >= 2, "a narrow card still gets two");
   });
-  test("the sky: fly-past by day, only smoke in fog, fireworks at night", () => {
+  test("the sky: fly-past by day, only smoke in fog, fireworks in the evening's dark, nothing in the small hours", () => {
     assert.equal(I.skyShow({ phase: "afternoon", family: "clear" }), "flypast");
     assert.equal(I.skyShow({ phase: "morning", family: "fog" }), "smoke");
     assert.equal(I.skyShow({ phase: "night", family: "fog" }), "fireworks");
-    assert.equal(I.skyShow({ phase: "night", family: "snow" }), "fireworks");
+    assert.equal(I.skyShow({ phase: "night", family: "snow", rising: false }), "fireworks");
+    for (const family of ["clear", "fog", "rain", "snow", "storm"]) assert.equal(I.skyShow({ phase: "night", family, rising: true }), "quiet", `small hours, ${family}`);
     assert.equal(I.skyShow({ phase: "dusk", family: "rain" }), "flypast");
   });
   test("the fireworks: every burst in two of the flag's colours, all three seen over any three bursts in a row", () => {
