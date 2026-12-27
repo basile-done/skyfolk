@@ -490,6 +490,7 @@ function clothDecor(run, st, S) {
   const sp = S.cloth;
   return run.decorate({
     id: "pfingsten-cloth", zone: "centre-top", at: 0.35, w: sp.w, h: sp.h, inset: 8, sink: 4,
+    reach: { t: 18, l: 14, r: 14 }, // the two who sit on it: the blank spot is theirs too
     data: { cards: new Set() },
     pick: pickOther(st, sp.w + 60),
     draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0); },
@@ -511,7 +512,7 @@ function tieRibbons(run, st) {
   const d = st.stand;
   diaryMark(st.D, "tied");
   if (!d || d.dead || d.data.rib) return;
-  setDecor(d, "rib", 1);
+  fadeFrame(run, d, 1, 600, "rib");
   const box = firstBox(d);
   if (box) for (const colour of ["#d8262c", "#f08a1d", "#3b6fd4"]) puff(run, box.x + TRUNK, box.y + box.h / 2, { n: 2, spread: 22, colour, parent: d.g });
 }
@@ -612,10 +613,17 @@ function lantern(run, st, ctx, side) {
 function carry(run, st, ctx, side) {
   return walkTo(run, st, ctx, side, [{ kind: "lad", body: "laden", o: { carry: "bare" } }, { kind: "lass", o: { bunch: true } }], st.door, null, { speed: 48, gap: 78, route: true });
 }
-const dropLook = (a, name) => { const e = a && a.el.querySelector(`[data-look="${name}"]`); if (e) e.remove(); };
+// What he or she holds fades out where it is (no longer marked as held).
+function dropLook(run, a, name) {
+  const e = a && a.el.querySelector(`[data-look="${name}"]`);
+  if (!e) return;
+  e.removeAttribute("data-look");
+  const gone = () => e.remove();
+  run.fx(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: "ease-in-out", fill: "forwards" }).finished.then(gone, gone);
+}
 // The eve's afternoon: the two tie ribbons on the standing birch.
 function tie(run, st, ctx, side) {
-  const done = (A) => { tieRibbons(run, st); dropLook(A.lass, "bunch"); };
+  const done = (A) => { tieRibbons(run, st); dropLook(run, A.lass, "bunch"); };
   return walkTo(run, st, ctx, side, [
     { kind: "lass", o: { bunch: true }, stop: (g) => at(g, TRUNK + 26) },
     { kind: "lad", stop: (g) => at(g, TRUNK - 26) },
@@ -629,7 +637,7 @@ function tie(run, st, ctx, side) {
 }
 // The night: he brings the birch to the door and stands it beside it.
 function fasten(run, st, ctx, side) {
-  const put = (A) => { dropLook(A.lad, "carried"); showBirch(st); };
+  const put = (A) => { dropLook(run, A.lad, "carried"); showBirch(st); };
   return walkTo(run, st, ctx, side, [{ kind: "lad", body: "laden", o: { carry: "ribboned" }, stop: (g) => at(g, TRUNK - 20) }], st.door, async (C, A) => {
     const a = A.lad;
     C.pose(a, FR.reach, 1);
@@ -742,6 +750,7 @@ defineSeason({
   id: "pfingsten-de",
   name: "Pfingsten",
   since: "0.3.4",
+  version: 2,
   aka: ["Pfingstbaum", "Pfingstbirke"],
   cultures: ["germany"],
   date: DATE.westernEaster(49, 2),
