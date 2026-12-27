@@ -88,11 +88,14 @@ describe("sf-andrei-ro", () => {
       const box = T.decor("howl")[0], rr = __rect(box);
       const onCard = T.cards().some((c) => Math.abs(rr.bottom - (c.t + 2)) < 2.5);
       const notes = await T.until(() => document.querySelectorAll('#skyfolk-decor [data-sf-decor="howl"] .db').length > 1, 5000);
-      return { onCard, notes: !!notes, garlic: T.decor("garlic").length };
+      const cardOf = (b) => { const q = __rect(b), x = q.left + q.width / 2; return T.cards().findIndex((c) => x > c.l && x < c.r && q.top < c.t && q.bottom >= c.t); };
+      const dish = T.decor("wheat")[0];
+      return { onCard, notes: !!notes, garlic: T.decor("garlic").length, dish: !!dish, clear: !dish || !T.decor("garlic").some((b) => cardOf(b) === cardOf(dish)) };
     });
     assert.ok(r.onCard, "sitting on a card top");
     assert.ok(r.notes, "notes rise from the howl");
     assert.ok(r.garlic >= 2 && r.garlic <= 6, `${r.garlic} braids`);
+    assert.ok(r.dish && r.clear, "the dish stands on a card without garlic");
   }, { mode: "window", cfg: cfg("lead:1", { condition: "clear-night", phase: "night" }), timeout: T_OUT });
 
   h.test("lead-up at night under clouds: a dark wolf shape trots along the bottom edge (fixed to the screen)", async (p) => {
@@ -123,9 +126,10 @@ describe("sf-andrei-ro", () => {
         }
         await T.sleep(40);
       }
-      return { coats: [...coats].sort(), ghosts, near, R, fixed, ctx: sfTest.SHOW.run.ctx().part };
+      return { coats: [...coats].sort(), ghosts, near, R, fixed, ctx: sfTest.SHOW.run.ctx().part, dish: T.sfa.dish() };
     });
     assert.equal(r.ctx, "day");
+    assert.ok(r.dish != null, "the dish stands through the night of the wolves");
     assert.deepEqual(r.coats, ["grey", "pale"]);
     assert.ok(r.ghosts >= 2, `${r.ghosts} ghosts at once`);
     assert.ok(r.fixed, "ghosts are fixed to the screen");

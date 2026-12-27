@@ -188,13 +188,16 @@ describe("cards for the scenes", () => {
 
 describe("sprite data", () => {
   const size = (frames) => [frames[0][0].length, frames[0].length];
-  test("characters at Santa's scale: walkers 12 × 20 (the child 10 × 16), six frames for the walk", () => {
-    for (const k of ["WOMAN", "WOMAN0", "MAN", "MAN0", "MAN_CAP"]) { assert.deepEqual(size(I[k]), [12, 20], k); assert.equal(I[k].length, 6, k); }
+  test("characters at Santa's scale: walkers 12 × 20 (the child 10 × 16), six frames for the walk, and the man's arm up at the post", () => {
+    for (const k of ["WOMAN", "WOMAN0", "MAN", "MAN0", "MAN_CAP"]) { assert.deepEqual(size(I[k]), [12, 20], k); assert.equal(I[k].length, k.startsWith("MAN") ? 7 : 6, k); }
     assert.deepEqual(size(I.KID), [10, 16]);
     assert.notDeepEqual(I.WOMAN[0], I.WOMAN0[0], "the flowers are laid down");
     assert.ok(I.WOMAN[0].join("").includes("p") && !I.WOMAN0[0].join("").includes("p"));
     assert.ok(I.MAN[0].join("").includes("t") && !I.MAN0[0].join("").includes("t"), "bare-headed");
-    assert.ok(I.MAN_CAP[0].join("").includes("F") && !I.MAN_CAP[0].join("").includes("t"), "in the fur cap");
+    assert.ok(I.MAN_CAP[0].join("").includes("M") && !I.MAN_CAP[0].join("").includes("t"), "in the fur cap");
+    const wide = (r) => r.replace(/^\.+|\.+$/g, "").length;
+    assert.ok(wide(I.MAN_CAP[1][2]) > wide(I.MAN0[1][2]), "the cap stands out from the head, it is not hair");
+    for (const k of ["MAN", "MAN0", "MAN_CAP"]) assert.ok("s" === I[k][6][2][10] && I[k][1][2][10] === ".", `${k}: the hand up`);
   });
   test("the sailor: 12 × 20, walk, jump, slip, wave, climb, pull and hold-on frames; oilskins and the pea coat only recolour him", () => {
     assert.deepEqual(size(I.SAILOR), [12, 20]);
@@ -238,7 +241,7 @@ describe("sprite data", () => {
     // the hat and the cap: the ones on the man's head and on the post
     for (const [thing, man] of [[I.HAT, I.MAN], [I.CAP, I.MAN_CAP]]) for (const [y, r] of thing.entries()) assert.ok(man[1][y].includes(r.replace(/\./g, "")), `row ${y}: ${r}`);
     const [cap, both, hat] = I.HAT_POST.map((f) => f.slice(0, 3).join(""));
-    assert.deepEqual([cap, both, hat].map((f) => [f.includes("t"), f.includes("F")]), [[false, true], [true, true], [true, false]], "the cap, both, the hat");
+    assert.deepEqual([cap, both, hat].map((f) => [f.includes("t"), f.includes("M")]), [[false, true], [true, true], [true, false]], "the cap, both, the hat");
     assert.deepEqual(size([I.LIGHTHOUSE]), [8, 17]);
     assert.deepEqual(size([I.WAVES]), [16, 8]);
   });

@@ -170,7 +170,7 @@ GHOST[3] = fr(GHOST[3], { 1: GHOST[3][1].slice(0, 13) + "n", 2: GHOST[3][2].slic
 GHOST[4] = fr(GHOST[4], { 4: GHOST[4][4].slice(0, 13) + "n", 5: GHOST[4][5].slice(0, 13) + "n" });
 const WAVE = [3, 4], PEEK = GHOST.length - 1;
 
-// The wheat dish (strachină), 16 × 12: [bare soil, sown, short sprouts, tall wheat, empty].
+// The wheat dish (strachină), 16 × 12: [earth, sown, short sprouts, tall wheat, empty].
 const DISH = ["MMMMMMMMMMMMMMMM", "UTTTTTTTTTTTTTTU", ".TTyTTTyTTTyTTT.", "..TTTTTTTTTTTT..", "....UUUUUUUU...."];
 const EMPTY = Array(7).fill(".".repeat(16));
 const WHEAT = [
@@ -218,7 +218,7 @@ const exhale = (run, x, y, d) => rise(run, run.stage, sprites().breath, x + d * 
 // edge, the braid hanging down the card's face. data.cards: the card elements
 // that carry one (kept by element, so they follow re-measuring).
 function garlicOn(run, ctx) {
-  const sp = sprites().garlic, cards = DECOR.forDecor(run.owner);
+  const sp = sprites().garlic, cards = DECOR.forDecor(run.owner).filter((c) => c.el !== dishOf(run));
   const lead = ctx.part === "lead";
   // Already up: on the eve by night the first two; on the day every other
   // card; in the afterglow the first two (the next day: taken down).
@@ -242,6 +242,8 @@ function garlicOn(run, ctx) {
   });
   return d;
 }
+// The card the dish stands on: no braid goes there, it would hang behind the dish.
+const dishOf = (run) => run.sfa.dish && !run.sfa.dish.dead && run.sfa.dish.data.card;
 // Hang one more braid on card c (an entry of DECOR.cards).
 function hang(d, c) {
   if (d.dead || d.data.cards.includes(c.el) || d.data.cards.length >= d.data.max) return false;
@@ -268,7 +270,7 @@ async function girlPass(run, ctx, look, side, garlic) {
     if (ctx.band === "freezing" && (puffs = (puffs + 1) % 6) === 0) exhale(run, p.x + p.d * 7, p.top + 16, p.d);
     if (!garlic || garlic.dead) return;
     const c = DECOR.cards.find((k) => Math.abs(p.y - (k.top - (k.cap ? 2 : 0))) <= 3 && p.x >= k.l + 10 && p.x <= k.r - 10 && k.width >= 90);
-    if (c) hang(garlic, c);
+    if (c && c.el !== dishOf(run)) hang(garlic, c);
   }, 160);
   return pass;
 }
@@ -556,11 +558,14 @@ function dishOn(run, c, frame, sower) {
   });
 }
 const setGirl = (d, f) => { d.data.gf = f; DECOR.redraw(d); };
-// A good card for the dish: wide, in the upper part of the screen; one of the top four.
-function dishCard(cards) {
-  const ok = byTop(cards, (c) => c.width >= 150 && c.top < innerHeight * 0.7);
+// A good card for the dish: wide, in the upper part of the screen; one of the
+// top four, without garlic on it (hung: card elements) when there is one.
+function dishCard(cards, hung = []) {
+  const wide = byTop(cards, (c) => c.width >= 150 && c.top < innerHeight * 0.7), free = wide.filter((c) => !hung.includes(c.el)), ok = free.length ? free : wide;
   return ok.length && cards.length >= 2 ? ok[Math.floor(Math.random() * Math.min(4, ok.length))] : null;
 }
+
+const hungOn = (run) => (run.sfa.garlic && !run.sfa.garlic.dead ? run.sfa.garlic.data.cards : []);
 
 // The girl hops onto a card with her dish and works at it: arms up, a handful
 // falls into the dish, again; the dish shows it; she hops off. SOW: seed into
@@ -568,10 +573,11 @@ function dishCard(cards) {
 const SOW = { from: SOIL, to: SOWN, colour: "#f2c443" }, FILL = { from: BARE, to: SOIL, colour: "#5b3b25" };
 async function tend(run, job) {
   if (!(await run.settle(1500))) return false;
-  const c = dishCard(DECOR.forDecor(run.owner));
-  if (!c) return false;
-  const d = (run.sfa.dish = dishOn(run, c, job.from, true)), S = sprites();
+  const old = run.sfa.dish && !run.sfa.dish.dead && run.sfa.dish, c = old ? null : dishCard(DECOR.forDecor(run.owner), hungOn(run));
+  if (!old && !c) return false;
+  const d = old || (run.sfa.dish = dishOn(run, c, job.from, true)), S = sprites();
   if (d.dead) return false;
+  if (old) { Object.assign(old.data, { sower: true, gf: 0 }); DECOR.redraw(old); } // she comes to the dish that stands there
   if (!(await run.sleep(900))) return false;
   for (let k = 0; k < 4 && !d.dead; k++) {
     setGirl(d, 4);
@@ -601,7 +607,7 @@ async function tend(run, job) {
 // The dish stands on a card as it is that day, nobody by it.
 async function standDish(run, frame) {
   if (run.sfa.dish || !(await run.settle(1500))) return;
-  const c = dishCard(DECOR.forDecor(run.owner));
+  const c = dishCard(DECOR.forDecor(run.owner), hungOn(run));
   if (c) run.sfa.dish = dishOn(run, c, frame, false);
 }
 
@@ -669,6 +675,9 @@ async function play(run, ctx) {
   } else if (ctx.part === "day" && spooky(ctx)) {
     // The night of the wolves: two wolves run the card tops, ghosts drift
     // over (keeping clear of the garlic), and under a clear sky a wolf howls.
+    // The dish stands by: earth before the morning, sown by the evening.
+    await standDish(run, smallHours(ctx) ? SOIL : SOWN);
+    if (run.dead) return;
     const g = run.sleep(2500).then((ok) => ok && ghosts(run, ctx));
     if (await run.settle(1500)) side = await wolfPass(run, ctx, look, side, false);
     if ((await run.sleep(rnd(300, 900))) && (await run.settle(1500))) side = await wolfPass(run, ctx, look, -side, true);
@@ -677,7 +686,7 @@ async function play(run, ctx) {
   } else if (ctx.part === "day") {
     // Daytime of St Andrew's: she sows wheat in a dish (it will tell the
     // year's luck), then walks the cards; at dawn a sleepy ghost heads home.
-    if (!st.dish && !(await tend(run, SOW)) && run.dead) return;
+    if ((!st.dish || st.dish.data.frame === SOIL) && !(await tend(run, SOW)) && run.dead) return;
     if (ctx.phase === "dawn" && !st.home) { st.home = true; drift(run, { dir: -side, yv: 30, alpha: 0.7, ms: 9000, ampl: 24 }); }
     if (await run.settle(1500)) await girlPass(run, ctx, look, side, null);
   } else {

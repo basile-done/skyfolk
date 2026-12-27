@@ -131,6 +131,8 @@ describe("the story's choices", () => {
       Math.random = () => 0;
       const wide = k(0, 200, 300, 80), narrow = k(320, 150, 120, 80), low = k(0, 700, 300, 80);
       assert.equal(I.dishCard([wide, narrow, low]), wide);
+      const other = { ...wide, el: {} };
+      assert.equal(I.dishCard([{ ...wide, el: 1 }, other], [1]), other, "not the card with the garlic");
       assert.equal(I.dishCard([narrow, low]), null);
       assert.equal(I.dishCard([wide]), null, "fewer than two cards: no card pass either, no dish");
     } finally {

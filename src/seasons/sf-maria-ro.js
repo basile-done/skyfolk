@@ -65,7 +65,7 @@ const SM_PAL = {
   p: "#e8609a", P: "#9a6ad0", V: "#6b3a8c", E: "#2f7a3a", // flowers, lilac, grapes, basil
   C: "#d8ceb0", h: "#7a4a28", H: "#4e2e18", j: "#2e3a4a", L: "#ffd86a", // sail shade, hull, portholes, lamp
   q: "#3d78ad", z: "#8cc4ea", Q: "#2c5f8f", // the sea
-  W: "#f4f1e8", S: "#d4cdbd", f: "#8a7562", F: "#5e4d3e", Y: "#dcc48e", I: "#f3ead0", R: "#ff9a3c", // monastery walls, shingles, sand, wax, flame
+  W: "#f4f1e8", S: "#d4cdbd", f: "#8a7562", F: "#5e4d3e", Y: "#dcc48e", I: "#f3ead0", R: "#ff9a3c", M: "#2a211c", O: "#5b4a3d", // monastery walls, shingles, sand, wax, flame; the fur cap and its curls
 };
 const OILSKIN = { ...SM_PAL, c: "#f2c230", m: "#f2c230", x: "#d39b16", N: "#d39b16", G: "#d39b16" };
 const PEACOAT = { ...SM_PAL, m: "#24345e", x: "#24345e", G: "#e0b040" };
@@ -110,9 +110,15 @@ const MAN_LEGS = {
   C: ["...w...w..b.", "...w....w.b.", "..aa....aab."], tuck: ["...ww.ww..b.", "...aa.aa..b.", B12],
   wide: ["..w.....w.b.", ".w.......wb.", "aa.......ab."],
 };
-const MAN = walker(MAN_BODY, MAN_LEGS, B12);
-const MAN0 = walker(fr(MAN_BODY, { 0: B12, 1: ".....aaa....", 2: "....aaaaa..." }), MAN_LEGS, B12);
-const MAN_CAP = walker(fr(MAN_BODY, { 0: "....FFFF....", 1: "....FfFFF...", 2: "....fFFfF..." }), MAN_LEGS, B12);
+// A seventh frame, REACH: the free arm up, at the hat post.
+const REACH = 6;
+const manOf = (head) => [
+  ...walker(fr(MAN_BODY, head), MAN_LEGS, B12),
+  [...fr(MAN_BODY, { ...head, 2: (head[2] || MAN_BODY[2]).slice(0, 10) + "s.", 3: ".....sssk.n.", 4: ".....ssss.n.", 5: "......ss.nn.", 6: "....nnnnnn.." }), ...MAN_LEGS.B, B12],
+];
+const MAN = manOf({});
+const MAN0 = manOf({ 0: B12, 1: ".....aaa....", 2: "....aaaaa..." });
+const MAN_CAP = manOf({ 0: "....MMMMM...", 1: "...MOMMMOM..", 2: "...MMMOMMM.." });
 // The child: fair hair, blue shirt, a little basket of grapes on the arm.
 const KID_BODY = [
   "...yyyy...", "..yyyyyy..", "..yyssss..", "..ysssks..", "...sssss..", "...uuuu.V.",
@@ -248,8 +254,8 @@ const BOUQUET = ["......pnp.", "eeeeeepyp.", "..eeeeppyp", "......pnp."];
 const BASIL = [".P.P.", "PEPEP", "EEEEE", ".EEE.", "..e..", "..e..", "..e.."];
 // The man's straw hat and fur cap as they sit on his head, and the hat post,
 // a crossbar with a peg at each end: [the cap waits, both, the hat hangs].
-const HAT = [".tttt.", ".aaaa.", "tttttt"], CAP = ["FFFF.", "FfFFF", "fFFfF"];
-const HAT_AT = 1, CAP_AT = 10; // their left column on the post
+const HAT = [".tttt.", ".aaaa.", "tttttt"], CAP = [".MMMMM.", "MOMMMOM", "MMMOMMM"];
+const HAT_AT = 1, CAP_AT = 9; // their left column on the post
 const POST_FRAME = { cap: 0, both: 1, hat: 2 };
 const HAT_POST = (() => {
   const bare = [BLK(16), "...b........b...", "...b........b...", ".bbbbbbbbbbbbbb.", ...Array(14).fill(".......ba......."), "....aaaaaaaa...."];
@@ -862,7 +868,7 @@ function pilgrims(run, S, ctx, kinds, dir, lay) {
 // The change of hats: the man comes to the hat post, hangs his straw hat on
 // the free peg, takes the fur cap from the other, puts it on and goes back
 // the way he came. Once in a window; without a post on a card a sailor waves.
-const HAT_REACH = 34; // px from the post's middle to where he stands
+const HAT_REACH = 27; // px from the post's middle to where he stands
 function changeHat(run, S, ctx, side) {
   const st = run.sm, box = st.post && !st.post.dead && [...st.post.boxes.values()][0];
   const c = box && !st.changed && DECOR.forPass(run.owner).find((k) => k.el === box.card.el);
@@ -882,12 +888,16 @@ function changeHat(run, S, ctx, side) {
     st.changed = true;
     try {
       wear("man0");
+      C.pose(a, REACH);
       if (!(await C.toss(S.hat, 0, head, peg(HAT_AT, HAT[0].length), 12, 600))) return;
       hangOn(st, POST_FRAME.both);
+      C.pose(a, 1);
       if (!(await C.wait(600))) return;
+      C.pose(a, REACH);
       hangOn(st, POST_FRAME.hat);
       if (!(await C.toss(S.cap, 0, peg(CAP_AT, CAP[0].length), head, 12, 600))) return;
       wear("manCap");
+      C.pose(a, 1);
     } finally { hangOn(st, POST_FRAME.hat); }
     if (!(await C.wait(1100)) || !(await C.walk(a, g, x0))) return;
     await C.exit(a, -d);
