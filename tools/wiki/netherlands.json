@@ -1,0 +1,42 @@
+{
+  "intro": "The official holidays are New Year's Day, Good Friday, Easter Sunday and Monday, King's Day (27 April), Liberation Day (5 May), Ascension Day, Whit Sunday and Monday, and 25 and 26 December. No law makes any of them a day off: that depends on the collective agreement or contract. Bonaire, in the Caribbean, keeps its own list, which includes 30 April and 1 May.",
+  "when": {
+    "palmpasen": "Palm Sunday, the Sunday before Western Easter.",
+    "sint-maarten": "11 November, in the evening. One source says that when the 11th is a Sunday, some places send the children round on the Saturday or the Monday instead, as schools and shopkeepers agree locally.",
+    "meierblis": "The evening of 30 April. One source says that when the 30th is a Sunday the fires are lit on Saturday the 29th. In a dry spring the municipality can call the fires off.",
+    "luilak": "The Saturday before Pentecost, from about four or five in the morning.",
+    "pinksterbruidjes": "Whit Sunday, 49 days after Western Easter, from mid-morning to early afternoon.",
+    "midwinterhoorn": "From the first Sunday of Advent until Epiphany, 6 January, mostly at twilight. The dates below are the opening day.",
+    "carbidschieten": "31 December, by day.",
+    "bloemencorso-bollenstreek-nl": "A Saturday in April that the organiser announces each year. Dates marked as calculated are an estimate.",
+    "groningens-ontzet": "28 August. One source says it is kept on 27 August when the 28th is a Sunday.",
+    "strao": "Six Saturdays in a row in February and March, one village each. The dates below are the first ride, in Renesse; those marked as calculated are an estimate.",
+    "sint-piter": "21 February, when he is seen off at the end of the afternoon. He arrives on a Saturday beforehand: in 2027 on 13 February."
+  },
+  "replace": [
+    {
+      "id": "dierendag",
+      "from": "something extra: here, a bone for the dog.",
+      "to": "something extra, such as a bone for the dog."
+    },
+    {
+      "id": "driekoningen",
+      "from": "also named for Limburg",
+      "to": "also reported in Limburg"
+    },
+    {
+      "id": "luilak",
+      "from": "also named for",
+      "to": "also reported in"
+    }
+  ],
+  "no_gloss": [
+    "vloggeln/a1"
+  ],
+  "no_why": {
+    "midwinterhoorn/a1": "it explains the well, which the custom's text does not mention"
+  },
+  "source_title": {
+    "s5": "Statement on the Sinterklaas feast"
+  }
+}
