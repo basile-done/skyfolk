@@ -95,7 +95,7 @@ describe("Boboteaza: the story's beats", () => {
     assert.ok(top({ dayIndex: 0 }) < ice("lead", "freezing", { dayIndex: 1 }) + 1 && top({ dayIndex: 0 }) === ice("lead", "freezing"));
     assert.equal(top({ dayIndex: 1 }), 4);
   });
-  test("ribbons in the mane: none two days before, one on the eve", () => {
+  test("ribbons in the mane: none on 4 January, one before dawn on the 5th", () => {
     assert.deepEqual([I.ribbonsAt({ daysToDay: 2 }), I.ribbonsAt({ daysToDay: 1 })], [0, 1]);
   });
   test("icicles: none at level 0, more with every level, inside the card, the same for the same card", () => {

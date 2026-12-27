@@ -161,16 +161,18 @@ describe("Paște: the beat per part", () => {
     assert.deepEqual([c("after", 1, "night").scene, c("after", 1, "night").lamb], ["nap", false]);
   });
   test("Holy Thursday: more eggs red as the day goes on, all six by night", () => {
-    const v = PHASES.slice(0, 4).map(dyedBase);
+    const v = PHASES.slice(0, 4).map((p) => dyedBase(p));
     assert.deepEqual([...v].sort((a, b) => a - b), v);
     assert.equal(dyedBase("dawn"), 0);
     assert.ok(dyedBase("dusk") < DYE_EGGS);
-    assert.equal(dyedBase("night"), DYE_EGGS);
+    for (const rising of [false, null]) assert.equal(dyedBase("night", rising), DYE_EGGS);
+    assert.equal(dyedBase("night", true), 0, "the small hours: before the work starts");
   });
   test("Saturday: more eggs painted through the day; Good Friday: the cozonac rises one stage a sequence, baked by the evening, dough in the small hours", () => {
-    const v = PHASES.map(paintedBase);
+    const v = PHASES.map((p) => paintedBase(p));
     assert.deepEqual([...v].sort((a, b) => a - b), v);
-    assert.equal(paintedBase("night"), DYE_EGGS);
+    for (const rising of [false, null]) assert.equal(paintedBase("night", rising), DYE_EGGS);
+    assert.equal(paintedBase("night", true), 0, "the small hours: before the work starts");
     assert.deepEqual([1, 2, 3, 4, 5].map((s) => cozonacStage("morning", s)), [0, 1, 2, 3, 3]);
     assert.equal(cozonacStage("afternoon", 1), 1);
     for (const rising of [false, null]) assert.equal(cozonacStage("night", 1, rising), BAKED);

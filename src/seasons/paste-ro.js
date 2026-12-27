@@ -316,11 +316,12 @@ function plan(ctx) {
   }
   return { scene: i === 0 || w.night ? "nap" : "farewell", characters: true, lamb: !w.night, last: i >= (ctx.partDays || 2) - 1, w };
 }
-// Holy Thursday: how many of the six eggs are already red at the start of a window.
+// Holy Thursday: how many of the six eggs are already red at the start of a
+// window (none in the day's own small hours, before the work starts).
 const DYE_EGGS = 6;
-const dyedBase = (phase) => ({ dawn: 0, morning: 1, afternoon: 3, dusk: 4, night: DYE_EGGS })[phase] ?? 1;
-// Holy Saturday: how many of the red eggs are painted already.
-const paintedBase = (phase) => ({ dawn: 0, morning: 1, afternoon: 2, dusk: 4, night: DYE_EGGS })[phase] ?? 1;
+const dyedBase = (phase, rising) => (phase === "night" && rising === true ? 0 : ({ dawn: 0, morning: 1, afternoon: 3, dusk: 4, night: DYE_EGGS })[phase] ?? 1);
+// Holy Saturday: how many of the red eggs are painted already (the same).
+const paintedBase = (phase, rising) => (phase === "night" && rising === true ? 0 : ({ dawn: 0, morning: 1, afternoon: 2, dusk: 4, night: DYE_EGGS })[phase] ?? 1);
 // The cozonac rises through Good Friday, one stage per sequence; baked by
 // the evening (in the day's own small hours it is still dough).
 const cozonacStage = (phase, seq, rising) => (phase === "night" && rising === true ? 0
@@ -753,7 +754,7 @@ async function paste(run, ctx) {
     // blush and turn red, and dry on the cards. Nothing else.
     const pot = potFor(run, w);
     const cards = upperCards(DECOR.forDecor(run.owner));
-    const base = dyedBase(ctx.phase);
+    const base = dyedBase(ctx.phase, ctx.rising);
     const eggs = eggsFor(run, spotsFor(cards, DYE_EGGS, used(run, "pot"), (i) => (i < base ? RED : -1)));
     if (!w.night) steam(run, pot);
     if (!(await run.sleep(2500))) return;
@@ -786,7 +787,7 @@ async function paste(run, ctx) {
     const cards = upperCards(DECOR.forDecor(run.owner));
     const painting = p.characters ? paintingFor(run) : null;
     riseTo(run, tableFor(run, false, used(run, "painting")), BAKED);
-    const base = paintedBase(ctx.phase);
+    const base = paintedBase(ctx.phase, ctx.rising);
     const eggs = eggsFor(run, spotsFor(cards, DYE_EGGS, used(run, "painting", "table"), (i) => (i < base ? PAINTED[i % 3] : RED)));
     if (!(await run.sleep(1200))) return;
     if (painting && !(await paintOne(run, painting, eggs))) return;
