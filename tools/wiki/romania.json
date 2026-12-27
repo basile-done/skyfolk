@@ -349,5 +349,8 @@
     "trifonul-viilor-ro/a5": "repeats the first reason",
     "bozic-ro/a3": "repeats the custom",
     "farsangtemetes-ro/a2": "repeats the custom"
-  }
+  },
+  "no_show": [
+    "csiksomlyoi-bucsu-ro"
+  ]
 }

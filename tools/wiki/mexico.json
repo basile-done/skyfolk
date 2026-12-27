@@ -385,5 +385,8 @@
   "skip": {
     "santa-cruz-de-los-milagros-mx/a4": "a rite with one source",
     "fiesta-grande-mx/a6": "one source; left out unless confirmed"
-  }
+  },
+  "no_show": [
+    "noche-de-muertos-mx"
+  ]
 }

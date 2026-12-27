@@ -29,7 +29,7 @@ if (input === "--home") { frontPage(out); process.exit(0); }
 const data = JSON.parse(fs.readFileSync(input, "utf8"));
 const { country } = data;
 const cfgFile = path.join(REPO, "tools", "wiki", `${country.id}.json`);
-const cfg = { when: {}, replace: [], no_gloss: [], no_why: {}, skip: {}, public_holiday: {}, allow: [], page: {}, show: {}, public_text: {}, summary: {}, source_title: {}, ...(fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, "utf8")) : {}) };
+const cfg = { when: {}, replace: [], no_gloss: [], no_why: {}, no_show: [], skip: {}, public_holiday: {}, allow: [], page: {}, show: {}, public_text: {}, summary: {}, source_title: {}, ...(fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, "utf8")) : {}) };
 const shows = new Set(fs.readdirSync(path.join(REPO, "src", "seasons")).map((f) => f.replace(/\.js$/, "")));
 const sources = new Map(data.sources.map((s) => [s.id, s]));
 
@@ -121,7 +121,7 @@ function holiday(h) {
   L.push(`| **Public holiday** | ${off === true ? (h.scope === "regional" ? "Yes, locally" : "Yes") : off === "some_regions" ? "In some regions" : off === "optional" ? "Optional" : typeof off === "string" ? text(off, `${h.id}/public_holiday`) : "No"} |`);
   if (h.greeting) L.push(`| **Greeting** | ${text(h.greeting.text, `${h.id}/greeting`)} |`);
   const st = status(showId(h));
-  L.push(`| **Skyfolk show** | ${has ? `\`${showId(h)}\`, version ${showVersion(showId(h))}` : "Not yet"} |`);
+  L.push(`| **Skyfolk show** | ${has ? `\`${showId(h)}\`, version ${showVersion(showId(h))}` : cfg.no_show.includes(h.id) ? "None planned" : "Not yet"} |`);
   if (has) L.push(`| **Show up to date** | ${st.due.length ? `☐ Correction not in the show yet: ${st.due.map((c) => issue(c.issue)).join(", ")}` : st.list.length ? "☑ All corrections are in" : "☑ No corrections waiting"} |`);
   L.push(`| **Page version** | ${st.version} |`, "");
 
