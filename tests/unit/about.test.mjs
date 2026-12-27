@@ -128,7 +128,7 @@ const CALLS = Object.freeze({
   "weihnachten-de": chain("weihnachten-de", { wreath: { wreathLit: true }, door: { opened: true } }),
 });
 const RENAME = Object.freeze({
-  "armindeni-ro": { carry: (p) => (p.sprigsGrow ? "sprigs" : "carry"), pass: (p) => (p.sprigsGrow ? "sprigs" : "carry"), feast: (p, ctx) => (ctx.phase === "night" ? "nightrest" : p.dew ? "dew" : "feast"), home: "fold", wait: "wilt" },
+  "armindeni-ro": { carry: (p) => (p.sprigsGrow ? "sprigs" : "carry"), pass: (p) => (p.sprigsGrow ? "sprigs" : "carry"), feast: (p, ctx) => (ctx.phase === "night" ? "nightrest" : p.dew ? "dew" : "feast"), home: "fold" },
   "caretos-pt": { scrollHome: "home", outDoor: "out", knockOut: "out", run2: "run", visitIn: "visit", leapIn: "visit", lastRound: "visit", glow: "lamps", gathering: "scroll", pegQuiet: "rest" },
   "dia-da-espiga-pt": { hora: "hour" },
   "dierendag-nl": { wake: "treats", home: "dinner" },

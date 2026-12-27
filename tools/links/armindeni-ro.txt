@@ -10,5 +10,5 @@
 1 May, heat: picnic in the shade, shades | armindeni-ro:day:0,sunny,afternoon,hot,33
 1 May, night: raised by lantern, the fiddler rests | armindeni-ro:day:0,clear-night,night
 1 May, fog: a glow at the pole's foot | armindeni-ro:day:0,fog,afternoon
-2 May: the fiddler goes home, the cloth is taken up | armindeni-ro:after:0,sunny,afternoon
-3 May: the pole wilts, waiting for the wheat | armindeni-ro:after:1,sunny,afternoon
+2 May: the fiddler goes home, the cloth is taken up | armindeni-ro:after:0,sunny,afternoon,mild,16
+3 May: the pole stands green; he treads its earth firm and holds a hand over the young wheat | armindeni-ro:after:1,sunny,afternoon,mild,16
