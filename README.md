@@ -141,6 +141,8 @@ Add a second card the same way: **Skyfolk: what's on today**. It names
 today's show, and a tap tells the story behind the holiday. Place it anywhere
 on the same page. It has no settings of its own.
 
+<p align="center"><img src="docs/images/setup-whats-on-today.webp" width="100%" alt="Animation in six steps: on the same page, select the pencil; select a plus box to add a card; switch to the By card tab; search for Skyfolk and pick Skyfolk: what's on today; select Save, then Done; tap the card to read about the holiday. A dialog opens with the story behind the Christmas show."></p>
+
 ### Changing something later
 
 Select **Edit dashboard**, then **Edit** on the weather strip. All of
