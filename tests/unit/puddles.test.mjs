@@ -357,6 +357,11 @@ describe("art", () => {
       f.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "h") for (const n of [r[x - 1], r[x + 1], (f[y + 1] || "")[x]]) assert.ok(n && n !== ".", `${r} at ${x}`); }));
     }
     assert.ok(Math.max(...PUD_FRAMES.water.map((f) => f.length * 2)) <= PUD.H, "within the box");
+    // water and ice both show on a white card (contrast of the body to white)
+    const lum = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    for (const pal of Object.values(PUD_PAL)) for (const k of ["p", "i"]) assert.ok(1.05 / (lum(pal[k]) + 0.05) >= 1.8, `${k} ${pal[k]}`);
+    // the ripple's marks all fall on the water of a large and a medium puddle
+    for (const [stage, xs] of [[2, [4]], [3, [4, 12]]]) for (const rx of xs) for (const f of PUD_FRAMES.ripple) f.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") assert.match(PUD_FRAMES.water[stage][y][rx + x], /[ph]/, `stage ${stage}, ${rx + x},${y}`); }));
     assert.equal(PUD_FRAMES.ripple.length, 8);
     for (const f of PUD_FRAMES.ripple.slice(4)) assert.ok(f.every((r) => /^\.+$/.test(r)));
   });
