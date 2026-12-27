@@ -130,7 +130,7 @@ describe("vaval-fr", () => {
       const tops = spots.map((e) => __box(e).top);
       const covered = spots.map((e, i) => { const b = __box(e), c = cards.find((k) => Math.abs(b.bottom - 2 - k.top) < 7 && b.left >= k.l - 1 && b.right <= k.r + 1); return c && Array.isArray(c.ink) ? c.ink.filter((q) => Math.min(b.right, q.r) - Math.max(b.left, q.l) > 1 && Math.min(c.top, q.b) - Math.max(b.top, q.t) > 1).length : -1; });
       for (let t = 0; t < 5000; t += 40) { spots.forEach((e, i) => { const d = tops[i] - __box(e).top; if (d > 1) hop++; if (d > 6) still++; }); await new Promise((r) => setTimeout(r, 40)); }
-      return { street: __seen("dancer").every((a) => { const u = a.querySelector('[data-look="umbrella"]'); return u && u.src === S.umbrella_red.url; }), drummers: __seen("drummer").some((a) => a.querySelector('[data-look="umbrella"]')),
+      return { street: __seen("dancer").every((a) => { const u = a.querySelector('[data-look="umbrella"]'); return u && u.sfWorn.whole === S.umbrella_red; /* as given: the core paints the hand on it */ }), drummers: __seen("drummer").some((a) => a.querySelector('[data-look="umbrella"]')),
         wet: spots.every((e) => e.querySelectorAll("img").length === 1 && wet.has(e.querySelector("img").src)), covered, hop, still };
     });
     assert.deepEqual([r.street, r.drummers, r.wet, r.still], [true, false, true, 0]);
