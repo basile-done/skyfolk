@@ -5,7 +5,7 @@ export const id = "fastnacht-de";
 export const helpers = ["diary","props","route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, PLATFORM_ROOM, WILD, breath, cast, castPass, cell, defineSeason, diaryMark, diaryOf, edgeLeg, evening, fadeIn, fadeOut, frameHtml, grid, groupPass, imgHtml, lazyArt, legDir, line, nod, onCardEl, onLeg, out, ownCard, pen, pickCard, propLeg, propLive, propSet, px, rise, routeVia, shadesOn, shown, snowTop, stamp, sway, sweat, trailSpot, turnReach, wearFrame, westernEaster, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, PLATFORM_ROOM, WILD, breath, cast, castPass, cell, defineSeason, diaryMark, diaryOf, edgeLeg, evening, fadeIn, fadeOut, frameHtml, grid, groupPass, imgHtml, lazyArt, legDir, line, nod, onCardEl, onLeg, out, ownCard, pen, pickCard, propLeg, propLive, propSet, px, rise, routeVia, shadesOn, shown, snowTop, stamp, sway, sweat, trailSpot, trailing, turnReach, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
 // fastnacht-de: Fasnet, the Swabian-Alemannic carnival (Thu–Tue before Ash Wednesday): Wednesday evening the fools announce themselves; Thursday nightshirts wake the town, cakes are fried and the fools' tree raised; Friday–Sunday small (children's carnival at the weekend); Monday the masked line hops with bells; Tuesday the carnival is buried; Ash Wednesday the purses are washed
 //

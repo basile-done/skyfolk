@@ -461,6 +461,15 @@ function hopOut(el, op = +getComputedStyle(el).opacity) {
   return [{ transform: tr, opacity: Math.min(1, op > 0 ? op : 0) }, { transform: `${tr} translateY(-24px)`, opacity: 0 }];
 }
 
+// How far the pictures an actor carries behind its body (in el.fl, facing
+// right: C.wear at x, y, a frameEl box; glows not counted) stick out, px: it
+// leaves the screen that much further, so none of them stays at the edge.
+function trailing(el) {
+  let n = 0;
+  for (const e of (el && el.fl && el.fl.children) || []) if (e !== el.fr && e.className !== "glow" && e.offsetWidth > 0) n = Math.max(n, -e.offsetLeft);
+  return n;
+}
+
 // A character's pass along the card tops (drop in, 3–4 legs, jump off); a
 // scroll, resize or dialog ends it with a hop-out. Without two usable cards:
 // a stroll along the bottom edge. → the direction it left in.
@@ -547,12 +556,13 @@ async function cardPass(run, o) {
         ok = await jump(legs[i].x0, legs[i].y, 30 + Math.abs(legs[i].x0 - x) * 0.15);
         if (ok) land(legs[i]);
       }
-      if (ok && !run.halted) ok = await jump(d > 0 ? vw + w : -w, y + 100, 90);
+      const off = w + trailing(el);
+      if (ok && !run.halted) ok = await jump(d > 0 ? vw + off : -off, y + 100, 90);
     } else {
       // Fallback: the bottom edge, in vw/vh (scrolling changes nothing).
       d = side;
       pose(-1, d);
-      const bottom = (t) => { const u = d > 0 ? t : 1 - t; return { transform: `translate(calc(${u * 100}vw + ${(u - 1) * w}px),calc(100vh - ${h}px))` }; };
+      const past = trailing(el), bottom = (t) => { const u = d > 0 ? t : 1 - t; return { transform: `translate(calc(${u * 100}vw + ${(u - 1) * w + d * t * past}px),calc(100vh - ${h}px))` }; };
       ok = await run.move(el, [bottom(0), bottom(1)], Math.min(16000, ((vw + 2 * w) / SPEED) * 1000));
     }
     if (run.halted && !run.dead) {
@@ -709,12 +719,15 @@ function cast(run, tied, o = {}) {
     if (ok) C.land(a, g);
     return ok;
   };
-  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
+  C.exit = (a, d = a.d) => {
+    const off = a.w + trailing(a.el);
+    return C.jump(a, d > 0 ? C.vw + off : -off, a.y + 100, 90);
+  };
   // Without cards: walk along the bottom edge of the screen, in d, in ms.
   C.stroll = (a, d, ms) => {
-    const at = (u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
+    const at = (u, on = 0) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w) + on}px),calc(100vh - ${a.h}px))` });
     C.pose(a, -1, d);
-    return C.move(a.el, [at(d > 0 ? 0 : 1), at(d > 0 ? 1 : 0)], ms);
+    return C.move(a.el, [at(d > 0 ? 0 : 1), at(d > 0 ? 1 : 0, d * trailing(a.el))], ms);
   };
   // A halt: every move stops where it is (the scene's own, and whatever
   // else animates an actor itself: a path of the show's own), o.halt(C) (a

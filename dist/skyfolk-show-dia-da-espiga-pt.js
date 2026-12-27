@@ -5,7 +5,7 @@ export const id = "dia-da-espiga-pt";
 export const helpers = ["embers","route","spots","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, EMBER, LOOKS, NAMES, PAL, STOP, blank, breath, byTop, cardSpots, cast, castPass, defineSeason, emberFire, evening, fadeIn, firstBox, frameHtml, glowHtml, grid, hl, lazyArt, legDir, legHop, legOnCard, line, mirror, nod, onActor, onCardEl, onLeg, out, ownCard, pen, puff, px, rise, route, routeVia, safe, setDecor, setFrame, shadesAt, shadesOn, shown, skyLook, smallHours, snowTop, spotFrame, stamp, stretchLeg, sway, walkOff, walkRoute, wearFrame, westernEaster, windOf } = K;
+const { $, DATE, DECOR, EMBER, LOOKS, NAMES, PAL, STOP, blank, breath, byTop, cardSpots, cast, castPass, defineSeason, emberFire, evening, fadeIn, firstBox, frameHtml, glowHtml, grid, hl, lazyArt, legDir, legHop, legOnCard, line, mirror, nod, onActor, onCardEl, onLeg, out, ownCard, pen, puff, px, rise, route, routeVia, safe, setDecor, setFrame, shadesAt, shadesOn, shown, skyLook, smallHours, snowTop, spotFrame, stamp, stretchLeg, sway, trailing, walkOff, walkRoute, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
 // dia-da-espiga-pt: Dia da Espiga, the bunch of wheat, olive, poppies and daisies (Western Easter + 39, Portugal; one day: a street seller's basin of bunches at dawn, the gathering in the morning, the still hour after the sun's highest with the birds motionless in their nests, the bell and the new bunch hung behind the door in the afternoon, last year's dry one gone by dusk; in a thunderstorm an olive leaf smoulders in a saucer)
 //

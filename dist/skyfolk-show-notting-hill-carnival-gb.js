@@ -5,7 +5,7 @@ export const id = "notting-hill-carnival-gb";
 export const helpers = ["props"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blankFirst, cast, castPass, cell, defineSeason, evening, fadeIn, firstBox, fr, frameHtml, glowHtml, grid, hl, imgHtml, lazyArt, line, nod, out, pen, propLeg, propLive, propSet, px, rise, shadesAt, shadesOn, sharedArt, shown, snowTop, sweat, tint, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blankFirst, cast, castPass, cell, defineSeason, evening, fadeIn, firstBox, fr, frameHtml, glowHtml, grid, hl, imgHtml, lazyArt, line, nod, out, pen, propLeg, propLive, propSet, px, rise, shadesAt, shadesOn, sharedArt, shown, snowTop, sweat, tint, trailing, wearFrame, windOf } = K;
 { // the show's own code
 // notting-hill-carnival-gb: Notting Hill Carnival (the Sunday and Monday of London's August bank holiday weekend: a steel band rolls along a card on its wheeled rack, children in small feathered headpieces on the Sunday, a band in matching T-shirts on the Monday, and a quiet street early and late)
 //

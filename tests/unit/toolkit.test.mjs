@@ -446,6 +446,32 @@ describe("toolkit: a group on a route", () => {
   });
 });
 
+describe("toolkit: leaving the screen", () => {
+  const scene = () => {
+    const C = K.cast({ dead: false }, true), to = [];
+    C.jump = async (a, x) => { to.push(x); return true; };
+    C.pose = () => {};
+    C.move = async (el, kf) => { to.push(kf.map((k) => k.transform)); return true; };
+    return { C, to };
+  };
+  const actor = (...worn) => { const fr = {}; return { w: 24, h: 38, y: 300, d: 1, el: { fr, fl: { children: [fr, ...worn] } } }; };
+  const birch = { offsetLeft: -40, offsetWidth: 72 }, glow = { className: "glow", offsetLeft: -60, offsetWidth: 76 }, front = { offsetLeft: 20, offsetWidth: 10 };
+  test("exit and stroll go further by what sticks out behind the body, on both sides", () => {
+    const { C, to } = scene(), a = actor(birch, glow, front);
+    C.exit(a, 1);
+    C.exit(a, -1);
+    assert.deepEqual(to.splice(0), [C.vw + 64, -64]);
+    C.stroll(a, 1, 1000);
+    C.stroll(a, -1, 1000);
+    assert.deepEqual(to.map((k) => k[1]), ["translate(calc(100.00vw + 40px),calc(100vh - 38px))", "translate(calc(0.00vw + -64px),calc(100vh - 38px))"]);
+  });
+  test("with nothing behind it (or no element) an actor leaves one body width past the edge", () => {
+    const { C, to } = scene();
+    for (const a of [actor(front, glow), { w: 24, y: 300, d: 1 }]) { C.exit(a, 1); C.exit(a, -1); }
+    assert.deepEqual(to, [C.vw + 24, -24, C.vw + 24, -24]);
+  });
+});
+
 describe("toolkit: drawing on a grid, dark glasses", () => {
   test("grid, px, hl, out: changed in place, outside the grid ignored", () => {
     const g = K.grid(4, 2);
