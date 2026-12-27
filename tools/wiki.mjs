@@ -48,7 +48,7 @@ function status(id) {
   }
   return { list, version: list.length + 1, due: shows.has(id) ? list.filter((c) => c.show === null) : [] };
 }
-const NOTE = /\bs\d{1,3}\b|\b(the|a|this) (show|card)\b|sample dates?|pages? read\b|not found|not sourced|nothing sourced|maintainer|researcher|not drawn|completion pass|\bthe rule\b/i;
+const NOTE = /\bs\d{1,4}\b|\b(the|a|this) (show|card)\b|sample dates?|pages? read\b|not found|not sourced|nothing sourced|maintainer|researcher|not drawn|completion pass|\bthe rule\b/i;
 const usedFixes = new Set();
 function text(t, where) {
   // "(s12, s40)", "(after 1945, s20)", "(s221, one source)": the numbers go,
@@ -65,7 +65,8 @@ const home = country.name.replace(/ /g, "-");
 const page = (h) => `${home}-${cfg.page[h.id] ?? h.names.public.replace(/đ/g, "dj").replace(/Đ/g, "Dj").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 const where = (h) => {
   const label = h.region_label?.length ? h.region_label.join(", ") : "nationwide";
-  return cap(text(h.lives_in && h.lives_in.length < 60 ? `${h.lives_in} (${label})` : label, `${h.id}/where`));
+  const lives = h.lives_in && h.lives_in.length < 60;
+  return cap(text(lives ? `${h.lives_in} (${label})` : label === country.name ? "nationwide" : label, `${h.id}/where`));
 };
 
 const D = (iso, add = 0) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + add); return d; };
@@ -117,7 +118,7 @@ function holiday(h) {
   L.push(`| **When** | ${text(cfg.when[h.id] ?? h.date.text, `${h.id}/when`)}${cite(h.date.sources)} |`);
   L.push(`| **Where** | ${where(h)} |`);
   const off = cfg.public_holiday[h.id] ?? h.public_holiday;
-  L.push(`| **Public holiday** | ${off === true ? (h.scope === "regional" ? "Yes, locally" : "Yes") : off === "some_regions" ? "In some regions" : off === "optional" ? "Optional" : "No"} |`);
+  L.push(`| **Public holiday** | ${off === true ? (h.scope === "regional" ? "Yes, locally" : "Yes") : off === "some_regions" ? "In some regions" : off === "optional" ? "Optional" : typeof off === "string" ? text(off, `${h.id}/public_holiday`) : "No"} |`);
   if (h.greeting) L.push(`| **Greeting** | ${text(h.greeting.text, `${h.id}/greeting`)} |`);
   const st = status(showId(h));
   L.push(`| **Skyfolk show** | ${has ? `\`${showId(h)}\`, version ${showVersion(showId(h))}` : "Not yet"} |`);
@@ -260,7 +261,7 @@ function calendarPage(files) {
   const made = all.filter((h) => shows.has(showId(h))).length;
   const table = (list) => ["| Holiday | " + year + " | Where | Show |", "|---|---|---|---|",
     ...[...list].sort((a, b) => a.date.sample_dates[year].date.localeCompare(b.date.sample_dates[year].date))
-      .map((h) => `| [${text(h.names.public, h.id)}](${files.get(h)})<br>${text(h.names.english, h.id)} | ${dates(h, h.date.sample_dates[year].date)} | ${where(h)} | ${!shows.has(showId(h)) ? "–" : status(showId(h)).due.length ? "☐ update due" : "☑"} |`)];
+      .map((h) => `| [${text(h.names.public, `${h.id}/name`)}](${files.get(h)})<br>${text(h.names.english, `${h.id}/english`)} | ${dates(h, h.date.sample_dates[year].date)} | ${where(h)} | ${!shows.has(showId(h)) ? "–" : status(showId(h)).due.length ? "☐ update due" : "☑"} |`)];
   return [`# ${country.name}`, "", `This calendar has ${all.length} holidays and customs, each with its dates, what people do, the reasons the sources give, and the sources themselves. ${made ? `${made} of them have a Skyfolk show (☑: no correction is waiting for it; ☐: one is).` : "None has a Skyfolk show yet."}`, "",
     ...(cfg.intro ? [text(cfg.intro, "calendar/intro"), ""] : []),
     "## Kept nationwide", "", ...table(data.national), "", "## Regional and community", "", ...table(data.regional), ""].join("\n");
