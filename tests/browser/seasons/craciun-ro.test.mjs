@@ -1,12 +1,13 @@
-// Christmas's story on the mock dashboard, on its real dates (Christmas
-// alone, so other holidays cannot change it): the carollers with the Steaua
-// in the lead-up (a bigger group each day, songs, rewards on the cards, the
-// tree dressed step by step), Santa on Christmas Eve night and on the day,
-// Capra and Ursul with the drummer in the afterglow (gift wrappings, the
-// sleigh far away on the 26th); weather touches (the wet star and umbrellas,
-// the star's glow at night, Santa's slip on the ice); the beat follows the
-// date, also across midnight within a window. (Santa, the sleigh, the gifts and the looks: santa,
-// sleigh-gifts, looks .test.mjs, which also exercise the shared toolkit.)
+// Crăciun's story on the mock dashboard, on its real dates (this show alone,
+// so other holidays cannot change it): the fir carried home and the baking in
+// the lead-up; on 24 Dec the carollers, rewards on the cards and the tree
+// dressed as the day goes on; Moș Crăciun in the night of 24 to 25 Dec; the
+// presents opened on Christmas morning; the Steaua from that afternoon to the
+// 27th, with little Ștefan; weather touches (the wet star and umbrellas, the
+// star's glow, a slip on the ice); the beat follows the date, also across
+// midnight within a window. (The bringer, the sleigh, the gifts and the
+// looks: santa, sleigh-gifts, looks .test.mjs, which also exercise the shared
+// toolkit.)
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -25,70 +26,64 @@ const ctxOf = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return 
 const names = (p) => p.evaluate(() => [...new Set([...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].map((a) => a.dataset.sfActor))].sort());
 const treeStage = (p) => p.evaluate(() => { const t = sfTest.SHOW.run && sfTest.SHOW.run.xmTree; return t && !t.dead ? t.data.stage : null; });
 
-describe("craciun-ro: the lead-up, the carollers", () => {
-  h.test("21 Dec: one child with the Steaua (a small picture in its middle) walks the cards and sings (notes); the bare tree on a card; the card sung at gets a reward", async (p) => {
-    await onCard(p, "steaua");
+const count = (p, name) => p.evaluate((sel) => document.querySelectorAll(sel).length, ACT(name));
+
+describe("craciun-ro: the lead-up, getting ready", () => {
+  h.test("21 Dec: two children carry the fir over the cards; no carollers, no star, no tree", async (p) => {
+    await onCard(p, "fir-bringers");
     assert.deepEqual(await ctxOf(p), ["craciun-ro", "lead", 0, 3, 0]);
-    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="steaua"] img[data-look="steaua"]')), "the star on its pole");
-    assert.equal(await p.evaluate(() => document.querySelector('#skyfolk-show [data-sf-actor="steaua"] img[data-look="steaua"]').src === sfTest.season("craciun-ro").internals.sprites().steaua.url), true, "the star with the small picture in its middle");
-    await until(p, () => T.decor("xmas-tree").length === 1, null, 10000);
-    assert.equal(await treeStage(p), 0, "bare");
-    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="note"]'), null, 30000);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="caroller"]').length), 0, "alone on the first day");
-    await until(p, () => document.querySelector('[data-sf-decor="colinde-rewards"] [data-reward]'), null, 40000);
-  }, { mode: "window", cfg: cfg("2026-12-21", { condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+    assert.deepEqual(await names(p), ["fir-bringers"]);
+    assert.equal(await p.evaluate(() => T.decor("xmas-tree").length), 0);
+  }, { mode: "window", cfg: cfg("2026-12-21", { condition: "sunny", phase: "afternoon" }), timeout: 60000 });
 
-  h.test("23 Dec: three carollers; two cards already rewarded; the tree gets its baubles (stage 1 → 2)", async (p) => {
-    await onCard(p, "caroller");
-    assert.deepEqual((await ctxOf(p)).slice(1, 3), ["lead", 2]);
-    await until(p, () => document.querySelectorAll('#skyfolk-show [data-sf-actor="caroller"]').length === 2 && document.querySelector('#skyfolk-show [data-sf-actor="steaua"]'), null, 15000);
-    assert.ok(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="colinde-rewards"] [data-reward]').length >= 2), "earlier days' rewards");
-    await until(p, () => sfTest.SHOW.run.xmTree && sfTest.SHOW.run.xmTree.data.stage === 2, null, 10000);
-  }, { mode: "window", cfg: cfg("2026-12-23", { condition: "cloudy", phase: "morning" }), timeout: 90000 });
+  h.test("22 Dec: the fir lies on a card; the baker sets a covrig down to cool on a card", async (p) => {
+    await until(p, () => T.decor("fir").length === 1, null, 10000);
+    await onCard(p, "baker");
+    assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="baker"] img[data-look="tray"]')), true, "the tray in the hands");
+    await until(p, () => document.querySelector('[data-sf-decor="colinde-rewards"] [data-reward="covrig"]'), null, 40000);
+    assert.equal(await count(p, "steaua"), 0);
+  }, { mode: "window", cfg: cfg("2026-12-22", { condition: "cloudy", phase: "morning" }), timeout: 90000 });
 
-  h.test("22 Dec in the rain: the Steaua wears its plastic cover, the second child an umbrella", async (p) => {
-    await onCard(p, "caroller");
-    const r = await p.evaluate(() => ({
-      star: [...document.querySelectorAll('#skyfolk-show [data-sf-actor="steaua"] img')].map((i) => i.dataset.look).filter(Boolean),
-      kid: [...document.querySelectorAll('#skyfolk-show [data-sf-actor="caroller"] img')].map((i) => i.dataset.look).filter(Boolean),
-    }));
-    assert.deepEqual(r.star, ["steaua"], "the star, no umbrella");
-    assert.deepEqual(r.kid, ["umbrella"]);
-    assert.equal(await p.evaluate(() => sfTest.SHOW.run.ctx().family), "rain");
-  }, { mode: "window", cfg: cfg("2026-12-22", { condition: "rainy", phase: "afternoon" }), timeout: 60000 });
-
-  h.test("at night the star glows", async (p) => {
-    await onCard(p, "steaua");
-    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="steaua"] .glow')));
-  }, { mode: "window", cfg: cfg("2026-12-22", { condition: "clear-night", phase: "night" }), timeout: 60000 });
-
-  h.test("24 Dec by day: the carollers; the star goes on top of the tree", async (p) => {
-    await onCard(p, "steaua");
-    await until(p, () => sfTest.SHOW.run.xmTree && sfTest.SHOW.run.xmTree.data.stage === 3, null, 10000);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="santa"]').length), 0);
-  }, { mode: "window", cfg: cfg("2026-12-24", { condition: "snowy", phase: "afternoon" }), timeout: 60000 });
-
-  h.test("24 Dec at dusk: Santa's night, by the finished tree and the rewarded cards; the sleigh", async (p) => {
-    await santaOnCard(p, 15000);
-    assert.deepEqual(await ctxOf(p), ["craciun-ro", "day", 0, 0, 0]);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="steaua"],#skyfolk-show [data-sf-actor="caroller"]').length), 0, "no carollers");
-    await until(p, () => sfTest.SHOW.run.xmTree && sfTest.SHOW.run.xmTree.data.stage === 3 && T.decor("xmas-tree").length === 1, null, 10000);
-    assert.ok(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="colinde-rewards"] [data-reward]').length >= 2));
-    await until(p, () => T.sleigh(), null, 30000);
-  }, { mode: "window", cfg: cfg("2026-12-24", { condition: "cloudy", phase: "dusk" }), timeout: 90000 });
+  h.test("23 Dec at night: yesterday's covrigi on two cards, a cozonac today, the box of baubles; still no tree", async (p) => {
+    await until(p, () => document.querySelectorAll('[data-sf-decor="colinde-rewards"] [data-reward="covrig"]').length === 2, null, 10000);
+    await onCard(p, "helper");
+    assert.deepEqual(await names(p), ["baker", "helper"]);
+    await until(p, () => document.querySelector('[data-sf-decor="colinde-rewards"] [data-reward="cozonac"]'), null, 40000);
+    assert.equal(await treeStage(p), null);
+  }, { mode: "window", cfg: cfg("2026-12-23", { condition: "clear-night", phase: "night" }), timeout: 90000 });
 });
 
-describe("craciun-ro: the day", () => {
-  h.test("25 Dec: Santa on the cards and the sleigh; the finished tree with the unopened gifts beside it, no rewards or wrappings", async (p) => {
-    await santaOnCard(p, 15000);
-    assert.deepEqual(await ctxOf(p), ["craciun-ro", "day", 1, 0, 0]);
-    await until(p, () => T.sleigh(), null, 30000);
-    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-tree-under").length === 1, null, 10000);
-    assert.equal(await treeStage(p), 3, "finished at once");
-    assert.deepEqual(await p.evaluate(() => ["colinde-rewards", "gift-wraps"].map((id) => T.decor(id).length)), [0, 0]);
-  }, { mode: "window", cfg: cfg("2026-12-25"), timeout: 90000 });
+describe("craciun-ro: 24 Dec, the eve", () => {
+  h.test("in the morning: three carollers and no star; they sing (notes), a card gets its reward; the tree gets its lights (stage 0 → 1)", async (p) => {
+    await onCard(p, "caroller");
+    assert.deepEqual(await ctxOf(p), ["craciun-ro", "day", 0, 0, 0]);
+    await until(p, () => sfTest.SHOW.run.xmTree && sfTest.SHOW.run.xmTree.data.stage === 1, null, 10000);
+    await until(p, (sel) => document.querySelectorAll(sel).length === 3, ACT("caroller"), 15000);
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="note"]'), null, 30000);
+    assert.equal(await count(p, "steaua"), 0, "the star waits for Christmas Day");
+    await until(p, () => document.querySelector('[data-sf-decor="colinde-rewards"] [data-reward]'), null, 40000);
+  }, { mode: "window", cfg: cfg("2026-12-24", { condition: "sunny", phase: "morning" }), timeout: 90000 });
 
-  h.test("25 Dec, freezing and dry: Santa slips once on the ice (arms out, a wobble), then walks on", async (p) => {
+  h.test("at dusk: still the carollers, no Moș Crăciun; the star goes on top of the tree; two cards rewarded earlier", async (p) => {
+    await onCard(p, "caroller");
+    await until(p, () => sfTest.SHOW.run.xmTree && sfTest.SHOW.run.xmTree.data.stage === 3, null, 10000);
+    assert.ok(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="colinde-rewards"] [data-reward]').length >= 2));
+    assert.equal(await count(p, "santa"), 0);
+  }, { mode: "window", cfg: cfg("2026-12-24", { condition: "snowy", phase: "dusk" }), timeout: 60000 });
+
+  h.test("in the evening: Moș Crăciun by the finished tree, no carollers; the presents lie there once he has passed; the sleigh", async (p) => {
+    await santaOnCard(p, 15000);
+    assert.equal(await count(p, "caroller"), 0);
+    assert.equal(await treeStage(p), 3);
+    assert.equal(await p.evaluate(() => T.decor("xmas-tree-under").length), 0, "nothing there before he has been");
+    await until(p, () => T.decor("xmas-tree-under").length === 1, null, 40000);
+    await until(p, () => T.sleigh(), null, 30000);
+  }, { mode: "window", cfg: cfg("2026-12-24", { condition: "cloudy", phase: "night", rising: false }), timeout: 90000 });
+});
+
+describe("craciun-ro: 25 Dec", () => {
+  h.test("in the small hours, freezing and dry: he passes and slips once on the ice (arms out, a wobble); the presents are there", async (p) => {
+    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-tree-under").length === 1, null, 10000);
     const r = await p.evaluate(async () => {
       await T.until(() => T.santa(), 20000, 10);
       const st = T.santa().querySelector("img.st");
@@ -106,63 +101,58 @@ describe("craciun-ro: the day", () => {
     assert.deepEqual([r.family, r.band], ["clear", "freezing"]);
     assert.equal(r.slips, 1, "one slip in the pass");
     assert.ok(r.rot >= 4, `a wobble (${r.rot} degrees)`);
-  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "sunny", phase: "morning", band: "freezing" }), query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
+  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "clear-night", phase: "night", rising: true, band: "freezing" }), query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
 
-  h.test("25 Dec at dusk: the tree's lights glow softly", async (p) => {
-    await until(p, () => T.decor("xmas-tree").length === 1, null, 10000);
+  h.test("in the morning: two children open the presents (the pile goes, papers lie there) and walk on with their toys; no Moș Crăciun", async (p) => {
+    await until(p, () => T.decor("xmas-tree-under").length === 1, null, 10000);
+    await onCard(p, "caroller");
+    assert.equal(await p.evaluate(() => T.decor("gift-wraps").length), 0, "still wrapped");
+    await until(p, () => T.decor("gift-wraps").length === 2 && !document.querySelector('[data-sf-decor="xmas-tree-under"] [data-under]'), null, 40000);
+    await until(p, () => document.querySelector('#skyfolk-show img[data-look="teddy"]') && document.querySelector('#skyfolk-show img[data-look="ball"]'), null, 5000);
+    assert.deepEqual([await count(p, "santa"), await count(p, "steaua")], [0, 0]);
+  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "sunny", phase: "morning" }), timeout: 90000 });
+
+  h.test("in the afternoon: the Steaua (a small picture in its middle) and a singer; notes; the opened papers; no Moș Crăciun and no sleigh", async (p) => {
+    await onCard(p, "steaua");
+    assert.equal(await p.evaluate(() => document.querySelector('#skyfolk-show [data-sf-actor="steaua"] img[data-look="steaua"]').src === sfTest.season("craciun-ro").internals.sprites().steaua.url), true, "the star with the small picture in its middle");
+    await until(p, () => T.decor("gift-wraps").length === 2 && T.decor("xmas-tree").length === 1, null, 10000);
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="note"]'), null, 30000);
+    assert.deepEqual((await names(p)).filter((x) => x !== "note"), ["singer", "steaua"]);
+    assert.equal(await p.evaluate(() => !!T.sleigh()), false);
+  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "cloudy", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("in the evening: the star and the tree's lights glow", async (p) => {
+    await onCard(p, "steaua");
+    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="steaua"] .glow')));
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="xmas-tree"] .glow').length), 1);
-  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "cloudy", phase: "dusk" }), timeout: 60000 });
-
-  h.test("the date moves from 25 to 26 Dec: the day's tree and gifts leave at once", async (p) => {
-    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-tree-under").length === 1, null, 15000);
-    await p.evaluate(() => wb.setPreview({ date: "2026-12-26", condition: "cloudy", phase: "afternoon" }));
-    await until(p, () => !T.decor("xmas-tree").length && !T.decor("xmas-tree-under").length, null, 3000);
-  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "cloudy", phase: "afternoon" }), timeout: 60000 });
+  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "clear-night", phase: "night", rising: false }), timeout: 60000 });
 });
 
-describe("craciun-ro: the afterglow, the dancers", () => {
-  h.test("26 Dec: Capra and the drummer dance on the cards (the jaw clacks); gift wrappings by the full tree", async (p) => {
-    await onCard(p, "capra");
-    assert.deepEqual(await ctxOf(p), ["craciun-ro", "after", 0, 0, 1]);
-    assert.deepEqual(await names(p).then((n) => n.filter((x) => x !== "note")), ["capra", "drum"]);
-    await until(p, () => T.decor("gift-wraps").length === 2 && T.decor("xmas-tree").length === 1, null, 10000);
-    assert.equal(await treeStage(p), 3);
-    // the jaw: the goat's frame strip steps through the open-mouth frames while it walks or dances
-    const frames = await p.evaluate(async () => {
-      const seen = new Set(), t0 = performance.now();
-      while (performance.now() - t0 < 4000) {
-        const st = document.querySelector('#skyfolk-show [data-sf-actor="capra"] img.st');
-        if (st) seen.add(Math.round(-new DOMMatrix(getComputedStyle(st).transform).m41 / 44));
-        await T.sleep(40);
-      }
-      return [...seen];
-    });
-    assert.ok(frames.length >= 2, `the goat moves between frames (${frames})`);
-  }, { mode: "window", cfg: cfg("2026-12-26", { condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+describe("craciun-ro: 26 and 27 Dec, the second and third day", () => {
+  h.test("26 Dec in the rain: a singer and a drummer with the Steaua, which wears its plastic cover; umbrellas for the free hands; no goat, no bear", async (p) => {
+    await onCard(p, "drum");
+    assert.deepEqual(await ctxOf(p), ["craciun-ro", "day", 2, 0, 0]);
+    assert.deepEqual((await names(p)).filter((x) => x !== "note"), ["drum", "singer", "steaua"]);
+    const worn = (name) => p.evaluate((sel) => [...document.querySelectorAll(`${sel} img`)].map((i) => i.dataset.look).filter(Boolean), ACT(name));
+    assert.deepEqual(await worn("steaua"), ["steaua"], "the star, no umbrella");
+    assert.deepEqual(await worn("singer"), ["umbrella"]);
+    assert.equal(await p.evaluate(() => { const I = sfTest.season("craciun-ro").internals; return document.querySelector('#skyfolk-show img[data-look="steaua"]').src === I.sprites().steauaWet.url; }), true);
+  }, { mode: "window", cfg: cfg("2026-12-26", { condition: "rainy", phase: "afternoon" }), timeout: 60000 });
 
-  h.test("27 Dec: Capra, Ursul and the drummer together", async (p) => {
-    await onCard(p, "ursul");
-    assert.deepEqual((await names(p)).filter((x) => x !== "note"), ["capra", "drum", "ursul"]);
-  }, { mode: "window", cfg: cfg("2026-12-27", { condition: "snowy", phase: "night" }), timeout: 60000 });
-
-  h.test("28 Dec: Ursul and the drummer, no goat; seasonal_preview craciun-ro:after:2 plays it whatever the date", async (p) => {
-    await onCard(p, "ursul");
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.dayIndex, c.daysFromDay]; }), ["after", 2, 3]);
-    assert.deepEqual((await names(p)).filter((x) => x !== "note"), ["drum", "ursul"]);
-  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro:after:2", preview: { condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
-
-  h.test("26 Dec: after the dance the sleigh is seen once, small and far, heading home", async (p) => {
-    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="sleigh-far"]'), null, 60000);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="sleigh"]').length), 0, "not the big one");
-  }, { mode: "window", cfg: cfg("2026-12-26", { condition: "cloudy", phase: "afternoon" }), timeout: 90000 });
+  h.test("27 Dec: four children, little Ștefan with the bell; a card gets a cozonac; two cards had theirs; seasonal_preview craciun-ro:day:3 plays it whatever the date", async (p) => {
+    await onCard(p, "stefan");
+    assert.deepEqual((await names(p)).filter((x) => x !== "note"), ["drum", "singer", "steaua", "stefan"]);
+    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="stefan"] img[data-look="handbell"]')));
+    await until(p, () => document.querySelectorAll('[data-sf-decor="colinde-rewards"] [data-reward="cozonac"]').length >= 3, null, 40000);
+  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro:day:3", preview: { condition: "snowy", phase: "night" } }, timeout: 90000 });
 });
 
 describe("craciun-ro: the beat follows the clock", () => {
-  h.test("the date moves past the afterglow mid-sequence: the tree and the wrappings leave at once", async (p) => {
-    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("gift-wraps").length === 2, null, 15000);
-    await p.evaluate(() => wb.setPreview({ date: "2026-12-29", condition: "cloudy", phase: "afternoon" }));
-    await until(p, () => !T.decor("xmas-tree").length && !T.decor("gift-wraps").length, null, 3000);
-  }, { mode: "window", cfg: cfg("2026-12-28", { condition: "cloudy", phase: "afternoon" }), timeout: 60000 });
+  h.test("the date moves past the last day mid-sequence: the tree and the cards' things leave at once", async (p) => {
+    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("colinde-rewards").length >= 2, null, 15000);
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-28", condition: "cloudy", phase: "afternoon" }));
+    await until(p, () => !T.decor("xmas-tree").length && !T.decor("colinde-rewards").length, null, 3000);
+  }, { mode: "window", cfg: cfg("2026-12-27", { condition: "cloudy", phase: "afternoon" }), timeout: 60000 });
 
   h.test("a window running over midnight 24→25 Dec: the next sequence is Christmas Day's, the carollers' rewards gone (fake clock)", async (p) => {
     await until(p, () => T.stage(), null, 8000);

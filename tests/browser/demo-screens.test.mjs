@@ -7,7 +7,7 @@
 //     than 500 px, the view centred, no horizontal scroll; the weather card
 //     and a sky covering the whole viewport;
 //   - caps on every card;
-//   - Christmas's day: Santa walks onto a card, nothing in the keep-clear zone,
+//   - Christmas Eve at night: Santa walks onto a card, nothing in the keep-clear zone,
 //     sprites at whole CSS pixels per art pixel;
 //   - the snowman (a decoration) built on a card, inside the viewport, clear of
 //     the zone.
@@ -101,8 +101,8 @@ describe("the demo look at every screen size", () => {
       const m = await p.evaluate(() => T.match());
       assert.equal(m.caps, m.cards, `a cap on every card (${m.cards} cards)`);
       console.log(`# ${s.name}: ${cols.length} ×  ${widest.toFixed(0)} px, ${left.toFixed(0)} px each side; ${m.cards} cards`);
-      // Christmas's day: Santa on a card
-      const x = await watch(p, "christmas:day:1", santaOn, 40000);
+      // the night of Christmas Eve: Santa on a card
+      const x = await watch(p, "christmas:day:0", santaOn, 40000);
       assert.ok(x.ok, "Santa walks onto a card");
       assert.deepEqual(x.hits, [], "Christmas: nothing in the keep-clear zone");
       assert.ok(x.scales > 0, "Christmas: sprites seen");

@@ -30,7 +30,8 @@ describe("the table", () => {
       assert.ok(!SEASONS.some((x) => x.id === old), `${old} is no show's own id`);
     }
     const romania = SEASONS.filter((s) => (s.cultures || []).includes("romania")).map((s) => s.id).sort();
-    assert.deepEqual(romania, OLD.map(NEW).sort(), "every Romanian holiday has the -ro form");
+    assert.ok(romania.every((id) => /-ro$/.test(id)), "every Romanian holiday has the -ro form");
+    assert.deepEqual(romania.filter((id) => !OLD.map(NEW).includes(id)), ["unu-mai-ro"], "shows added since 0.3.0 never had an old id");
   });
   test("showId: an old id gives its new one, anything else as it is; showById finds the show", () => {
     for (const old of OLD) {

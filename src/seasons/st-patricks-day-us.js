@@ -182,9 +182,10 @@ const RIVERS = {
   river: {}, riverNight: { V: "#4f6f9a", U: "#2c4466", I: "#1d2f4a" }, riverFog: { V: "#d3dde6", U: "#a9b9c8", I: "#8ea1b3" },
   riverGreen: { V: SP_PAL.M, U: SP_PAL.G, I: SP_PAL.D }, riverGreenNight: { V: "#4f8a5a", U: "#1f5a35", I: "#143d25" }, riverGreenFog: { V: "#cfe6d2", U: "#9fc7a8", I: "#86b090" },
 };
-// A soft green patch on the water behind the boat, 16 × 4; a green puddle, 12 × 3.
+// A soft green patch on the water behind the boat, 16 × 4; a green puddle, 12 × 3
+// (the rim on the card's border, the water below it, like the core's).
 const DYE = ["..MMMMMMMMMMM...", ".MGGGGGGGGGGGGM.", "MGGGGGGGGGGGGGGM", ".MMGGGGGGGGGMM.."];
-const PUDDLE = ["..MMMMMMMM..", ".MGGGGGGGGM.", "..GGGGGGGG.."];
+const PUDDLE = ["DDDDDDDDDDDD", ".GGMMMGGMGG.", "..GGGGGGGG.."];
 
 // The table, 22 × 12, with a cloth: 0 bare, 1 the plate (corned beef and
 // cabbage), 2 the plate and the soda bread. Nothing to drink on it.
@@ -305,7 +306,7 @@ function puddlesOn(X) {
   if (!cards.length) return;
   const els = new Set(cards.map((c) => c.el)), sp = S.puddle;
   st.puddles = run.decorate({
-    id: "green-puddles", zone: "top", h: sp.h, inset: 12, sink: 4, pick: (all) => all.filter((c) => els.has(c.el)),
+    id: "green-puddles", zone: "top", h: sp.h, inset: 12, sink: sp.h, pick: (all) => all.filter((c) => els.has(c.el)),
     draw: (box) => { box.el.innerHTML = [0.2, 0.75].filter((f, i) => i === 0 || box.w >= 200).map((f) => frameHtml(sp, 0, Math.round(f * (box.w - sp.w)), 0, { attrs: "data-puddle" })).join(""); },
     grow: (box) => fadeIn(box, 2000),
   });
@@ -576,6 +577,7 @@ defineSeason({
   id: "st-patricks-day-us",
   name: "St. Patrick's Day",
   since: "0.3.2",
+  version: 2,
   cultures: ["usa"],
   date: DATE.fixed(3, 17),
   region: "nationwide",

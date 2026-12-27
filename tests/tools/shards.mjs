@@ -159,7 +159,7 @@ export const FILE_SECONDS = {
   "seasons/ouwe-sunderklaas-nl.test.mjs": 200, "seasons/pinksterbruidjes-nl.test.mjs": 200, "seasons/sint-piter-nl.test.mjs": 200, "seasons/strao-nl.test.mjs": 200,
   "seasons/vloggeln-nl.test.mjs": 200, "seasons/barbaratag-de.test.mjs": 200, "seasons/georgiritt-de.test.mjs": 200, "seasons/johannistag-de.test.mjs": 200,
   "seasons/palmsonntag-de.test.mjs": 200, "seasons/pfingsten-de.test.mjs": 200, "seasons/pfingstritt-de.test.mjs": 200, "seasons/festa-dos-rapazes-pt.test.mjs": 200,
-  "seasons/sao-pedro-pt.test.mjs": 200,
+  "seasons/sao-pedro-pt.test.mjs": 200, "seasons/unu-mai-ro.test.mjs": 520,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -241,7 +241,7 @@ export const SEASON_SECONDS = {
   "fronleichnam-de": [300, 15, 20], "friedensfest-de": [300, 15, 20],
   "mariae-himmelfahrt-de": [300, 15, 20], "erntedank-de": [300, 15, 20], "leonhardifahrt-de": [300, 15, 20], "rummelpottlaufen-de": [300, 15, 20], "sternsinger-de": [300, 15, 20], "nikolaus-de": [300, 15, 20],
   "sommertagszug-de": [300, 15, 20], "geissbock-de": [300, 15, 20], "brunnenfest-de": [300, 15, 20], "schwoermontag-de": [300, 15, 20], "lambertusfest-de": [300, 15, 20], "festzug-muenchen-de": [300, 15, 20],
-  "kirchweih-de": [300, 15, 20], "martensmann-de": [300, 15, 20], "martinisingen-de": [300, 15, 20], "wolfauslassen-de": [300, 15, 20], "advent-de": [300, 15, 20],
+  "unu-mai-ro": [300, 15, 20], "kirchweih-de": [300, 15, 20], "martensmann-de": [300, 15, 20], "martinisingen-de": [300, 15, 20], "wolfauslassen-de": [300, 15, 20], "advent-de": [300, 15, 20],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one

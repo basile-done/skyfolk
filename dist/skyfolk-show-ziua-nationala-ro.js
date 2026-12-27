@@ -5,9 +5,9 @@ export const id = "ziua-nationala-ro";
 export const helpers = ["fireworks"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, cell, clearPath, defineSeason, flyby, follow, fr, fwRects, fwVolley, imgHtml, keepChoice, keepClear, lazyArt, out, puff, px, rise, rule, settleIn, sharedArt, shown, snowTop, sweat, trailing, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, cell, clearPath, defineSeason, evening, flyby, follow, fr, fwRects, fwVolley, imgHtml, keepChoice, keepClear, lazyArt, out, puff, px, rise, rule, settleIn, sharedArt, shown, smallHours, snowTop, sweat, trailing, windOf } = K;
 { // the show's own code
-// ziua-nationala-ro: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks at night), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
+// ziua-nationala-ro: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks in the evening; a quiet walk before dawn), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
 //
 // A small story over five days:
 //   lead  (29–30 Nov)  a child walks the card tops and strings blue-yellow-red
@@ -19,10 +19,13 @@ const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass
 //                      one card, a pot of beans with sausage on another; a hora
 //                      (3 dancers, or 4 on wide screens) hops onto the cards and
 //                      dances along them in step, then three planes cross the
-//                      sky trailing blue, yellow and red smoke. At night a
-//                      volley of fireworks instead (the fireworks family),
-//                      each burst in two of the three colours, the pair
-//                      changing from burst to burst.
+//                      sky trailing blue, yellow and red smoke. In the
+//                      evening, once it is night, a volley of fireworks
+//                      instead (the fireworks family), each burst in two of
+//                      the three colours, the pair changing from burst to
+//                      burst. In the small hours, before all that, it is
+//                      quiet: the bunting, the pot, and one dancer walking
+//                      along the cards, humming.
 //   after (2–3 Dec)    the bunting sags, with gaps; a dancer walks home humming
 //                      (notes in the three colours). On the second day only one
 //                      bare string with a last pennant is left, and it
@@ -199,9 +202,10 @@ function buntingPlan(ctx) {
   if (ctx.dayIndex >= 1) return { auto: true, max: 1, pre: 0, sag: 9, holes: 0, lone: "mid" }; // the last pennant
   return { auto: true, max: 4, pre: 0, sag: 7, holes: 4, lone: null }; // every 4th pennant gone
 }
-// The sky's beat on the day: fireworks at night, else the fly-past (in fog
-// the planes are hidden and only their smoke shows).
-const skyShow = (ctx) => (ctx.phase === "night" ? "fireworks" : ctx.family === "fog" ? "smoke" : "flypast");
+// The sky's beat on the day: nothing in the small hours (the day is still to
+// come: nobody dances yet either), fireworks once the evening is dark, else
+// the fly-past (in fog the planes are hidden and only their smoke shows).
+const skyShow = (ctx) => (smallHours(ctx) ? "quiet" : ctx.phase === "night" ? "fireworks" : ctx.family === "fog" ? "smoke" : "flypast");
 // Steam from the pot / breath in the air.
 const steams = (ctx) => ["freezing", "cold", "cool"].includes(ctx.band);
 const frosty = (ctx) => ctx.band === "freezing";
@@ -389,7 +393,7 @@ async function smoke(run, sp, path, ms, dir, colour, alpha) {
     if (!(await run.sleep(50))) return;
   }
 }
-// Night: a volley of the fireworks family (it keeps the house rule and the
+// The evening: a volley of the fireworks family (it keeps the house rule and the
 // weather's: glows in fog, fizzles in rain, nothing in a storm). Each burst
 // opens in a pair of the flag's colours, the pair changing from burst to
 // burst, so all three are seen over any three bursts in a row; never over
@@ -474,17 +478,22 @@ async function play(run, ctx) {
     return void (await run.sleep(1200));
   }
   if (ctx.part === "day") {
-    if (!st.kid) {
-      st.kid = flagKidDecor(run, S, () => (st.pot ? st.pot.data.cards : new Set()));
+    const quiet = skyShow(ctx) === "quiet";
+    if (!st.kid && !quiet) st.kid = flagKidDecor(run, S, () => (st.pot ? st.pot.data.cards : new Set()));
+    if (!st.pot) {
       st.pot = potDecor(run, S, () => (st.kid ? st.kid.data.cards : new Set()));
       if (steams(ctx) && !st.pot.dead) steam(run, st.pot);
+    }
+    if (quiet) {
+      if (await run.settle(1500)) await walkerPass(run, S, ctx, side);
+      return void (await run.sleep(1500));
     }
     let d = side;
     if (await run.settle(1500)) d = await horaPass(run, S, ctx, side);
     if (!(await run.sleep(800 + Math.random() * 1200))) return;
     const sky = skyShow(run.ctx());
     if (sky === "fireworks") await fireworks(run, run.ctx(), S, st);
-    else await flypast(run, S, d || 1, sky === "smoke");
+    else if (sky !== "quiet") await flypast(run, S, d || 1, sky === "smoke");
     return;
   }
   // after
@@ -500,6 +509,7 @@ defineSeason({
   id: "ziua-nationala-ro",
   name: "1 Decembrie",
   since: "0.1.0",
+  version: 2,
   aka: ["Ziua Națională"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(12, 1),

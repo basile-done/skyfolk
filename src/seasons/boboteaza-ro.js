@@ -1,21 +1,24 @@
-// boboteaza-ro: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river for the wooden cross (the winner holds it up, the others clap) and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
+// boboteaza-ro: Boboteaza and Sf. Ion, 4–9 Jan (4 Jan: the frost comes, icicles grow under the cards, a villager knocks on the ice and a horse is groomed; 5 Jan, the eve: three children go from house to house and call at the doors; its night: a girl puts basil under her pillow and dreams; 6 Jan: three swimmers race over the cards, dive into the icy river for the wooden cross (the winner holds it up, the others clap) and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion and Ioana wish each other a happy name day, the horses trot; afterglow 8–9: the icicles drip, a swimmer in a blanket sips something hot)
 //
 // The Romanian Epiphany as a folk feast: "gerul Bobotezei" (the hardest frost
 // of the year), the cold-water dive that young men make in many towns, the
-// horse blessing and race (Încuratul cailor), the name day of every Ion and
-// Ioana on 7 January (a playful splash of water for them), basil (busuioc)
-// kept tied with red thread. The people of the custom are drawn: swimmers,
-// riders and horses, villagers. The swimmers race for the small plain
+// horse blessing and race (Încuratul cailor), the children who call
+// "Chiraleisa" from house to house on the eve (drawn as open mouths and music
+// notes, no writing), the basil (busuioc) a girl puts under her pillow in the
+// night of Boboteaza (the evening of the 5th into the small hours of the 6th),
+// the name day of every Ion and Ioana on 7 January. The people of the custom
+// are drawn: swimmers, riders and horses, villagers, children. The swimmers race for the small plain
 // wooden cross floating in the river, as they do in towns all over the
 // country: the first one there holds it up, the others clap, and he carries
 // it home wrapped in his blanket. The cross is never dropped, thrown about or
 // made a joke of; nothing is done to it. The priest and the blessing of the
-// waters stay out (the rite is not acted out): the cross is already floating
+// waters stay out, on the eve too (the rite is not acted out): the cross is already floating
 // when the swimmers dive.
 //
 // Card-tied things: the characters on the card tops (a small cast of several
 // actors at once, castPass, card-tied like cardPass) and the decorations
-// (icicles and frost, the grooming, the basil, the swimmer with the mug).
+// (icicles and frost, the grooming, the house doors, the bed, the swimmer
+// with the mug).
 // Fixed to the screen: the river along the bottom of the viewport on the day
 // (it carries no data-sf-* tag: it is scenery for the dive, removed with it);
 // under a weather strip low on the screen it comes only where the swimmers
@@ -63,7 +66,7 @@ const V_LEGS = {
 const V_JUMP = { 8: "s..ttwwwwtt..s..", 9: ".stttwwwwttts...", 10: "..tttwwwwttt...." };
 const V_SLIP = { 9: "stttwwwwwttts...", 10: "s.tttwwwwttt.s.." };
 const V_LAUGH = { 5: "....ssssskks....", 6: "....sskkkkks....", 7: ".....srrrs......", 9: "s.tttwwwwttt.s..", 10: ".stttwwwwttts..." };
-const V_THROW = { 8: "...ttwwwwttsss..", 9: "..tttwwwwttt..s.", 10: ".stttwwwwttt...." };
+const V_GREET = { 8: "...ttwwwwttsss..", 9: "..tttwwwwttt..s.", 10: ".stttwwwwttt...." };
 const V_BRUSH_UP = { 7: ".....sssss..s...", 8: "...ttwwwwttts...", 9: "..tttwwwwttt....", 10: ".stttwwwwttt...." };
 const V_BRUSH_DN = { 9: "..tttwwwwtttt...", 10: ".stttwwwwttt.s..", 11: "..rrrrrrrrrr.s.." };
 const V_CROUCH = [
@@ -71,35 +74,75 @@ const V_CROUCH = [
   "....ssssskss....", "....sskkkkk.....", "...ttwwwwtt.....", "..tttwwwwtttt...", "..rrrrrrrrrrt...", ".tttttttttt..s..",
   ".www..wwww...s..", ".www...www..ss..", "aaaa...aaaa.....",
 ];
-// 0–3 walk (1 and 3 ride 1 px higher), 4 jump, 5 slip, 6 crouch (knocking on the ice), 7 laugh, 8 throw, 9 stand, 10 brush up, 11 brush down
+// 0–3 walk (1 and 3 ride 1 px higher), 4 jump, 5 slip, 6 crouch (knocking on the ice), 7 laugh, 8 greet (the arm out), 9 stand, 10 brush up, 11 brush down
 const villagerFrames = (top) => [
   [BLK(16), ...top, ...V_LEGS.a], [...top, ...V_LEGS.p], [BLK(16), ...fr(top, { 10: "..tttwwwwttts..." }), ...V_LEGS.b], [...top, ...V_LEGS.p],
   [BLK(16), ...fr(top, V_JUMP), ...V_LEGS.tuck], [BLK(16), ...fr(top, V_SLIP), ...V_LEGS.splay],
-  null, [BLK(16), ...fr(top, V_LAUGH), ...V_LEGS.stand], [BLK(16), ...fr(top, V_THROW), ...V_LEGS.stand], [BLK(16), ...top, ...V_LEGS.stand],
+  null, [BLK(16), ...fr(top, V_LAUGH), ...V_LEGS.stand], [BLK(16), ...fr(top, V_GREET), ...V_LEGS.stand], [BLK(16), ...top, ...V_LEGS.stand],
   [BLK(16), ...fr(top, V_BRUSH_UP), ...V_LEGS.stand], [BLK(16), ...fr(top, V_BRUSH_DN), ...V_LEGS.stand],
 ];
 const VILLAGER = villagerFrames(V_TOP).map((f) => f || V_CROUCH).map((f, i) => (i === 10 ? dots(f, [[13, 6, "b"], [13, 7, "a"], [14, 7, "a"]]) : i === 11 ? dots(f, [[14, 11, "b"], [14, 12, "a"], [15, 12, "a"]]) : f));
-const VF = { walk: 4, jump: 4, slip: 5, crouch: 6, laugh: 7, throw: 8, stand: 9, brushUp: 10, brushDn: 11 };
+const VF = { walk: 4, jump: 4, slip: 5, crouch: 6, laugh: 7, greet: 8, stand: 9, brushUp: 10, brushDn: 11 };
 // Ion on his name day: a sprig of basil in his căciulă.
 const ION = VILLAGER.map((f) => { const top = f.findIndex((r) => r.includes("f")); return dots(f, [[9, top, "e"], [10, top - 1 < 0 ? 0 : top - 1, "e"], [9, top + 1, "p"]]); });
-// The neighbour with the bucket: a red headscarf (basma) and a long skirt.
+// Ioana, whose name day it is too: a red headscarf (basma) and a long skirt.
 const W_TOP = recolour(fr(V_TOP, { 0: "................", 1: ".....rrrr.......", 2: "....rrrrrr......", 3: "...rrrrrrrr.....", 6: "....ssssss......", 7: ".....sssss......" }), [["t", "u"]], [8, 9, 10, 12]);
 const W_SKIRT = {
   a: ["..rrrrrrrrr.....", "..rrrrrrrrrr....", ".aaa......aaa..."], p: ["..rrrrrrrrr.....", "..rrrrrrrrr.....", "..rrrrrrrrrr....", ".....aaaa......."],
   b: ["..rrrrrrrrr.....", "..rrrrrrrrrr....", "..aaa....aaa...."], stand: ["..rrrrrrrrr.....", "..rrrrrrrrrr....", "....aaa.aaa....."],
 };
 const W_SKIRT_ROWS = (rows) => fr(rows, { 11: "..yyyyyyyyyy....", 12: "..rrrrrrrrrr...." });
-const NEIGHBOUR = [
+const IOANA = [
   [BLK(16), ...W_SKIRT_ROWS(W_TOP), ...W_SKIRT.a], [...W_SKIRT_ROWS(W_TOP), ...W_SKIRT.p], [BLK(16), ...W_SKIRT_ROWS(W_TOP), ...W_SKIRT.b], [...W_SKIRT_ROWS(W_TOP), ...W_SKIRT.p],
   [BLK(16), ...W_SKIRT_ROWS(fr(W_TOP, V_JUMP)), ...W_SKIRT.stand], [BLK(16), ...W_SKIRT_ROWS(fr(W_TOP, V_SLIP)), ...W_SKIRT.a],
   [BLK(16), ...W_SKIRT_ROWS(W_TOP), ...W_SKIRT.stand], [BLK(16), ...W_SKIRT_ROWS(fr(W_TOP, { 7: ".....srrs.......", 9: "s.uuuwwwwuuu.s..", 10: ".suuuwwwwuuus..." })), ...W_SKIRT.stand],
   [BLK(16), ...W_SKIRT_ROWS(fr(W_TOP, { 8: "...uuwwwwuusss..", 9: "..uuuwwwwuuu..s.", 10: ".suuuwwwwuuu...." })), ...W_SKIRT.stand], [BLK(16), ...W_SKIRT_ROWS(W_TOP), ...W_SKIRT.stand],
 ].map((f) => recolour(f, [["t", "u"]]));
-// The bucket she carries (6 × 6): 0 upright, 1 tipped forward to pour.
-const BUCKET = ["..kk..", ".k..k.", "uuuuuu", "uvvvvu", "uvvvvu", ".uuuu."];
-const BUCKET_TIP = ["...uu.", "..uvvu", ".uvvvu", "uvvvu.", "uvvu.k", ".uu.k."];
 // A small lantern (5 × 7) on a short handle.
 const LANTERN = ["..k..", ".kkk.", ".kyk.", "kyyyk", "kyyyk", ".kyk.", ".kkk."];
+
+// The children of the eve, 12 × 15, facing right: a black lambskin cap, a red
+// headscarf or a knitted hat; a fir twig in the hand, or a little bell.
+// 0–3 walk (1 and 3 ride 1 px higher), 4 jump, 5 slip, 6–7 call (the mouth
+// open, the hand up; 7 the bell swung), 8 stand.
+const CHILDREN = [
+  { coat: "t", sash: "r", item: "twig", hat: (P, H, y) => { H(3, 7, y, "f"); H(2, 8, y + 1, "f"); H(2, 8, y + 2, "f"); } },
+  { coat: "e", sash: "y", item: "bell", hat: (P, H, y) => { H(3, 7, y, "r"); H(2, 8, y + 1, "r"); H(2, 4, y + 2, "r"); H(5, 8, y + 2, "s"); P(2, y + 3, "r"); P(2, y + 4, "r"); H(3, 5, y + 6, "r"); } },
+  { coat: "u", sash: "k", item: "twig", hat: (P, H, y) => { P(5, y - 1, "n"); H(3, 7, y, "m"); H(2, 8, y + 1, "m"); H(2, 8, y + 2, "n"); } },
+];
+const CH_LEGS = {
+  a: [[[3, 4], [7, 8]], [[2, 3], [8, 9]], [[1, 3], [8, 10]]], p: [[[4, 6]], [[4, 6]], [[4, 7]]], b: [[[3, 4], [6, 7]], [[3, 4], [7, 8]], [[2, 4], [7, 9]]],
+  stand: [[[3, 4], [6, 7]], [[3, 4], [6, 7]], [[3, 4], [6, 8]]], tuck: [[[3, 4], [7, 8]], [], [[3, 4], [7, 8]]], splay: [[[2, 3], [8, 9]], [[1, 2], [9, 10]], [[0, 1], [10, 11]]],
+};
+function childFrame(k, legs, call = 0) {
+  const g = grid(12, 15), [P, H] = pen(g), y = legs === "p" ? 0 : 1, up = call ? 2 : 0;
+  k.hat(P, H, y);
+  for (let j = 3; j <= 5; j++) H(k.item === "bell" ? 3 : 2, 8, y + j, "s");
+  if (k.item !== "bell") P(2, y + 3, "a");
+  P(7, y + 3, "k");
+  if (call) H(6, 7, y + 5, "d");
+  for (let j = 6; j <= 10; j++) H(j > 6 ? 2 : 3, 8, y + j, j === 9 ? k.sash : k.coat);
+  if (k.item === "bell") H(3, 5, y + 6, "r"); // the headscarf's knot
+  P(1, y + 7, k.coat); P(1, y + 8, k.coat); P(1, y + 9, "s");
+  P(9, y + 7 - (up ? 1 : 0), k.coat); P(10, y + 8 - up, "s");
+  const hy = y + 8 - up;
+  if (k.item === "twig") { for (let j = 1; j <= 5; j++) if (hy - j >= 0) { P(10, hy - j, j === 5 ? "e" : "p"); if (j % 2 === 0) { P(9, hy - j, "e"); P(11, hy - j, "e"); } } }
+  else { const dx = call === 2 ? -1 : 0; P(10, hy + 1, "y"); H(9 + dx, 11 + dx, hy + 2, "y"); P(10 + dx, hy + 3, "l"); }
+  if (legs === "p") H(4, 6, 11, "w");
+  CH_LEGS[legs].forEach((row, j) => row.forEach(([a, b]) => H(a, b, 12 + j - (legs === "tuck" && j === 2 ? 1 : 0), j === 2 ? "a" : "w")));
+  return out(g);
+}
+const CHILD = CHILDREN.map((k) => [...["a", "p", "b", "p", "tuck", "splay"].map((l) => childFrame(k, l)), childFrame(k, "stand", 1), childFrame(k, "stand", 2), childFrame(k, "stand")]);
+const CF = { walk: 4, jump: 4, slip: 5, call: 6, ring: 7, stand: 8 };
+// Their call, as a music note.
+const CALL_NOTE = ["..uuu", "..u.u", "..u.u", "..u..", "uuu..", "uuu.."];
+// The house doors, 18 × 20 (houseFront): 0 shut, 1 ajar, 2 open (the woman of
+// the house in a headscarf, empty-handed), 3 she waves.
+const DOOR = [0, 1, 2, 4].map((f) => houseFront(f, { more: (g) => { // no bowl
+  if (f === 2) { hl(g, 9, 11, 12, "Q"); px(g, 12, 12, "k"); px(g, 13, 12, "G"); hl(g, 10, 11, 13, "Q"); px(g, 12, 13, "k"); }
+  if (f === 4) for (const y of [12, 13]) { px(g, 4, y, "G"); px(g, 5, y, "D"); px(g, 6, y, "k"); px(g, 7, y, "Q"); }
+} }));
+const DOOR_PAINT = { ...BB_PAL, X: "#6e5a4a", x: "#8a7562", h: "#f4f0e6", H: "#d6cfbf", B: "#8b9099", G: "#8a5a34", D: "#3d6f8e", Q: "#5b4a7a", q: "#b5403a", v: "#f2d98a", t: "#8b9099", l: "#c99a63" };
 
 // The swimmers, 12 × 17: a knitted hat with a pom-pom (it comes off before the
 // dive), an old-fashioned striped swimsuit (A = their colour), bare arms and
@@ -242,7 +285,47 @@ const SPLASH = [
 ];
 // Basil (busuioc) tied with red thread, 9 × 12.
 const BASIL = [
-  "..L...L..", "..e.L.e..", ".ee.e.ee.", "..pe.ep..", ".eepeeee.", "ee.ppp.ee", "...ppp...", "...rrr...", "...rpr.r.", "...ppp.r.", "..p.p.p..", "..p.p.p..",
+  "..L...L..", "..e.L.e..", ".ee.e.ee.", "..pe.ep..", ".eepeeee.", "ee.ppp.ee", "...ppp...", "...rrr...", "...ppp.r.", "...ppp.r.", "..p.p.p..", "..p.p.p..",
+];
+// The girl and her bed, 32 × 20 (a headboard on the left, a checked quilt):
+// 0 sitting up with the basil in her hand, a red thread on her finger, 1 the
+// pillow lifted and the basil under it, 2 sitting, 3–4 asleep, breathing, the
+// basil's tips showing under the pillow.
+const BASIL_LYING = [".ee.ee..rr", "epepppppp.", ".e.ee..r.."];
+function bedFrame(f) {
+  const g = grid(32, 20), [P, H, V] = pen(g), asleep = f >= 3, up = f === 1 ? 3 : 0;
+  for (const x of [0, 1]) V(x, 8, 19, "b");
+  H(2, 29, 15, "w"); H(2, 29, 16, "x"); H(2, 29, 17, "b");
+  if (f) BASIL_LYING.forEach((row, j) => [...row].forEach((c, x) => { if (c !== ".") P(1 + x, 14 + j - (f === 1 ? 1 : 0), c); }));
+  H(2, 8, 12 - up, "n"); H(2, 9, 13 - up, "n"); H(2, 9, 14 - up, "x");
+  const quilt = (x0, x1, y) => { for (let x = x0; x <= x1; x++) P(x, y, (x + 2 * y) % 5 === 0 ? "c" : "m"); };
+  for (let y = 13; y <= 16; y++) quilt(asleep ? 10 : 12, 29, y);
+  if (asleep) {
+    const b = f === 4 ? 1 : 0;
+    quilt(14, 24, 11 - b); if (b) quilt(12, 27, 11); quilt(11, 29, 12);
+    H(3, 7, 7, "a"); H(2, 8, 8, "a");
+    for (let y = 9; y <= 11; y++) { H(3, 8, y, "s"); P(2, y, "a"); }
+    H(3, 4, 10, "a"); H(6, 7, 10, "a"); // her eyes shut
+    H(9, 10, 11, "a"); P(11, 11, "r"); // the braid
+  } else {
+    quilt(18, 28, 12);
+    for (let y = 9; y <= 12; y++) { H(14, 19, y, "w"); P(19, y, "x"); }
+    H(14, 18, 2, "a"); H(13, 19, 3, "a");
+    for (let y = 4; y <= 7; y++) { H(13, 17, y, "s"); H(18, 19, y, "a"); }
+    P(14, f === 1 ? 6 : 5, "k"); H(15, 17, 8, "s"); V(20, 7, 10, "a"); P(20, 11, "r");
+    if (f === 0) { P(13, 10, "w"); P(12, 10, "w"); P(11, 9, "w"); P(10, 9, "w"); P(9, 9, "s"); P(8, 9, "s"); }
+    if (f === 1) { P(13, 10, "w"); P(12, 11, "w"); P(11, 11, "w"); P(10, 11, "s"); }
+    if (f === 2) { P(13, 10, "w"); P(12, 11, "w"); P(12, 12, "s"); }
+  }
+  for (const x of [30, 31]) V(x, 11, 19, "b");
+  const rows = f === 0 ? stamp(out(g), BASIL, 4, -1) : out(g);
+  return f === 0 ? dots(rows, [[8, 9, "s"], [9, 9, "s"], [9, 10, "r"]]) : rows;
+}
+const BED = [0, 1, 2, 3, 4].map(bedFrame);
+// What she dreams of, 16 × 15: a young man in his cap, in a cloud.
+const DREAM = [
+  ".....nnnnnn.....", "...nnnnnnnnnn...", "..nnnnffffnnnnn.", ".nnnnffffffnnnn.", ".nnnnffffffnnnnn", "nnnnnssssssnnnnn", "nnnnnssksksnnnnn", "nnnnnssssssnnnnn",
+  ".nnnnnssdsnnnnn.", ".nnnttttttttnnn.", "..nnnnnnnnnnnn..", "....nnnnnnnn....", "..nn............", "..nn............", "n...............",
 ];
 // The swimmer sitting on a card in the blanket with a hot mug, 16 × 15
 // (rows 13–14 hang over the front of the card): 0 holding the mug (white
@@ -262,8 +345,11 @@ const SUNBATHE = [[
 const ART = {
   villager: { frames: VILLAGER, pal: BB_PAL }, villagerSnow: { frames: snowTop(VILLAGER, { on: "f" }), ring: false, pal: BB_PAL },
   ion: { frames: ION, pal: BB_PAL }, ionSnow: { frames: snowTop(ION, { on: "f" }), ring: false, pal: BB_PAL },
-  neighbour: { frames: NEIGHBOUR, pal: BB_PAL }, neighbourSnow: { frames: snowTop(NEIGHBOUR, { on: "r" }), ring: false, pal: BB_PAL },
-  bucket: { frames: [BUCKET, BUCKET_TIP], pal: BB_PAL }, lantern: { frames: [LANTERN], pal: BB_PAL },
+  ioana: { frames: IOANA, pal: BB_PAL }, ioanaSnow: { frames: snowTop(IOANA, { on: "r" }), ring: false, pal: BB_PAL },
+  ...Object.fromEntries(CHILD.flatMap((f, i) => [[`child${i}`, { frames: f, pal: BB_PAL }], [`childSnow${i}`, { frames: snowTop(f, { maxRow: 2, rel: true }), ring: false, pal: BB_PAL }]])),
+  callNote: { frames: [CALL_NOTE], pal: BB_PAL }, door: { frames: DOOR, pal: DOOR_PAINT }, doorSnow: { frames: snowTop([DOOR[0]], { maxRow: 1, thick: 2 }), ring: false, pal: BB_PAL },
+  bed: { frames: BED, pal: BB_PAL }, dream: { frames: [DREAM], pal: BB_PAL },
+  lantern: { frames: [LANTERN], pal: BB_PAL },
   ...Object.fromEntries(SUITS.flatMap((k, i) => [
     [`swimHat${i}`, { frames: suit(SWIMMER_HAT, k), pal: BB_PAL }], [`swimBare${i}`, { frames: suit(SWIMMER, k), pal: BB_PAL }],
     [`swim${i}`, { frames: suit(SWIM, k), pal: BB_PAL }], [`hat${i}`, { frames: [suit([SW_HAT], k)[0]], pal: BB_PAL }],
@@ -276,7 +362,7 @@ const ART = {
   ...Object.fromEntries([40, 28, 20, 14].map((w, i) => [`frost${i}`, { frames: [frostTile(w)], ring: false, scale: 1, pal: BB_PAL }])),
   waves: { frames: [WAVES], ring: false, pal: BB_PAL }, wavesIce: { frames: [WAVES_ICE], ring: false, pal: BB_PAL },
   splash: { frames: SPLASH.map((f) => recolour(f, [["q", "Q"], ["z", "q"], ["i", "z"]])), ring: false, pal: BB_PAL }, splashIce: { frames: SPLASH, ring: false, pal: BB_PAL },
-  basil: { frames: [BASIL], pal: BB_PAL }, sit: { frames: SIT, pal: BB_PAL },
+  sit: { frames: SIT, pal: BB_PAL },
   sunbathe: { frames: SUNBATHE.map((f) => recolour(f, [["A", "r"]])), pal: BB_PAL },
 };
 const sprites = lazyArt(ART);
@@ -286,11 +372,15 @@ const sprites = lazyArt(ART);
 // 1 cold (ice, blankets), 0 cool (no ice), -1 a mild winter (relieved
 // swimmers who sunbathe afterwards).
 const chill = (ctx) => ({ freezing: 2, cold: 1, cool: 0 })[ctx.band] ?? -1;
-// Which scene a sequence plays (pass counts from 1; the scenes take turns).
-const SCENES = { lead: ["check", "groom"], day0: ["dive", "race"], day1: ["splash", "trot"], after: ["tea", "stroll"] };
+// Which scenes play when (the scenes of a list take turns, pass counts from
+// 1): the eve by day and in its evening, and the night of Boboteaza, which
+// runs from that evening into the small hours of the 6th.
+const SCENES = { frost: ["check", "groom"], eve: ["call"], basil: ["basil"], day0: ["dive", "race"], day1: ["wish", "trot"], after: ["tea", "stroll"] };
 function sceneFor(ctx, pass) {
-  const key = ctx.part === "day" ? (ctx.dayIndex >= 1 ? "day1" : "day0") : ctx.part === "after" ? "after" : "lead";
-  return SCENES[key][(pass - 1) % 2];
+  let key = "after";
+  if (ctx.part === "lead") key = ctx.dayIndex < 1 || smallHours(ctx) ? "frost" : ctx.phase === "night" ? "basil" : "eve";
+  else if (ctx.part === "day") key = ctx.dayIndex >= 1 ? "day1" : smallHours(ctx) ? "basil" : "day0";
+  return SCENES[key][(pass - 1) % SCENES[key].length];
 }
 // How much ice (0 = none … 4): it grows over the lead-up, holds on the day,
 // shrinks in the afterglow; thicker when freezing; none in a mild winter.
@@ -305,10 +395,8 @@ function iceLevel(ctx) {
 // How far a villager's knock may tighten the frost: one level over the day's,
 // none on the first lead-up day, so 4 Jan never reaches 5 Jan's thicker ice.
 const iceTop = (ctx) => Math.min(4, iceLevel(ctx) + (ctx.part === "lead" && ctx.dayIndex === 0 ? 0 : 1));
-// Ribbons in the groomed horse's mane at the start: none two days before, one on the eve.
+// Ribbons in the groomed horse's mane at the start: none on 4 Jan, one in the small hours of the 5th.
 const ribbonsAt = (ctx) => (ctx.daysToDay <= 1 ? 1 : 0);
-// How many basil sprigs on the cards in the afterglow.
-const basilCount = (ctx) => (ctx.daysFromDay <= 1 ? 2 : 4);
 // Icicles along a card's bottom edge of width W at a level: [{ x, k (0–2: length) }], the same for the same card.
 function icicleRow(W, seed, level) {
   if (level <= 0) return [];
@@ -337,11 +425,12 @@ function climbCard(cards, x, vh, spot) {
 // ---- the cast: several characters on the card tops at once (castPass)
 const PAD = 26; // px from a card's ends
 // The actor names (data-sf-actor) the tests and the self-test look for.
-const ACT = { swimmer: { name: "swimmer" }, rider: { name: "rider" }, villager: { name: "villager" }, ion: { name: "ion" }, neighbour: { name: "neighbour" } };
+const ACT = { swimmer: { name: "swimmer" }, rider: { name: "rider" }, villager: { name: "villager" }, ion: { name: "ion" }, ioana: { name: "ioana" }, child: { name: "child" } };
+const DOORS = { id: "doors" };
 
 // ---- little effects
-// Particles flying from (x0, y0) to (x1, y1) on an arc (the bucket's water,
-// a splash); frozen: white crystals that twinkle and sink slowly.
+// Particles flying from (x0, y0) to (x1, y1) on an arc (a
+// splash); frozen: white crystals that twinkle and sink slowly.
 function spray(run, parent, x0, y0, x1, y1, o = {}) {
   const n = o.n || 10, frozen = !!o.frozen;
   for (let i = 0; i < n; i++) {
@@ -470,14 +559,35 @@ function groomSpot(run, c, at, ribbons) {
 }
 const setData = (d, o) => { if (d && !d.dead) { Object.assign(d.data, o); DECOR.redraw(d); } return true; };
 const hop = (run, d, sel, px = 6, ms = 380) => { for (const b of boxesOf(d)) { const el = b.el.querySelector(sel); if (el) run.fx(el, [{ transform: "translateY(0)" }, { transform: `translateY(${-px}px)`, offset: 0.4 }, { transform: "translateY(0)" }], { duration: ms, easing: "ease-out" }); } return true; };
-// Basil sprigs tied with red thread, on the top-left corners of n cards.
-function basilOn(run, n) {
-  const S = sprites(), cards = DECOR.forDecor(run.owner).filter((c) => c.width >= 120).slice(0, n).map((c) => c.el);
+// The doors of the houses the children call at, on two cards.
+function doorsOn(run, S, st) {
+  if (st.doors && !st.doors.dead) return st.doors;
+  st.doorEls = st.doorEls || new Set();
+  const list = keepChoice(upperCards(DECOR.forDecor(run.owner), 150), st.doorEls, 2);
+  if (!list.length) return null;
+  st.doors = cardSpots(run, DOORS.id, list.map((c) => ({ el: c.el, frac: 0.7, frame: 0 })), {
+    h: S.door.h, sprite: () => S.door,
+    drawn: (box, s) => {
+      const c = run.dead ? box.ctx || {} : run.ctx(), left = s.x0 - box.x, top = box.h - S.door.h;
+      if (lampOn(c)) box.el.insertAdjacentHTML("afterbegin", glowHtml(60, left + S.door.w / 2, top + S.door.h * 0.45));
+      if (c.family === "snow") box.el.insertAdjacentHTML("beforeend", frameHtml(S.doorSnow, 0, left, top));
+    },
+  });
+  return st.doors;
+}
+// The girl's bed on a card, a lantern beside it, and room above the quilt for her dream.
+function bedSpot(run, c) {
+  const S = sprites(), W = S.bed.w + S.lantern.w + 2, H = S.bed.h + 12;
   return run.decorate({
-    id: "basil", zone: "top-left", w: S.basil.w, h: S.basil.h, inset: 8, sink: 4, data: { cards },
-    pick: (cs, d) => cs.filter((c) => d.data.cards.includes(c.el)),
-    draw: (box) => { box.el.innerHTML = frameHtml(S.basil, 0, 0, 0, { cls: "bb-basil" }); },
-    grow: (box) => settleIn(run, box, { ms: 900, delay: box.i * 300 }),
+    id: "bed", zone: "centre-top", at: 0.5, w: W, h: H, inset: 10, sink: 2, data: { card: c.el, f: 0, dream: 0 },
+    pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
+    draw(box) {
+      const x = S.bed.w + 2, dt = box.data;
+      box.el.innerHTML = glowHtml(90, x + S.lantern.w / 2, H - S.lantern.h / 2) + frameHtml(S.lantern, 0, x, H - S.lantern.h)
+        + frameHtml(S.bed, dt.f, 0, H - S.bed.h, { cls: "bb-bed" })
+        + `<div class="bb-dream" style="position:absolute;inset:0;opacity:${dt.dream}">${frameHtml(S.dream, 0, 24, 0)}</div>`;
+    },
+    grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900 }),
   });
 }
 // The swimmer of the day, still in the blanket, with a hot mug on a card
@@ -806,51 +916,131 @@ async function race(run, ctx, S, look, side) {
   });
 }
 
-// ---- Sf. Ion (7 Jan): the name-day splash, then the horses again, relaxed
-async function splash(run, ctx, S, look, side) {
+// ---- the eve (5 Jan): the children from house to house
+// Three children go over the cards; at each door they call, twice (the mouth
+// open, a note rising), the woman of the house opens and waves, they hop and
+// go on. No priest is seen. A storm: they hurry on after one call. Without
+// cards they call in the middle of the bottom edge.
+async function call(run, ctx, S, look, side, st) {
+  const doors = doorsOn(run, S, st), want = new Set(doors ? doors.data.spots.map((s) => s.el) : []), wet = look.acc === "umbrella";
+  const legs = routeVia(run, { side, want, room: 44, max: want.size ? 4 : 3 }), k = look.hurry ? LOOKS.HURRY : 1, gap = wet ? 30 : 24;
+  return castPass(run, { side, legs }, async (C) => {
+    const M = [0, 1, 2].map((i) => {
+      const n = (run.pass + i) % 3, a = C.actor(S[`child${n}`], ACT.child.name, {
+        speed: 72 * k, cycle: 380 / k,
+        dress: (el) => {
+          LOOKS.dress(run, el, look, { umbrella: i % 2 ? null : [-15, -17], strips: { snow: S[`childSnow${n}`] }, mouth: [8, 12] });
+          if (i === 1 && lampOn(ctx)) { run.wear(el, S.lantern, -9, 14, "lantern"); run.glow(el, 90, -3, 23); } // in the hand without an umbrella
+        },
+      });
+      return { a, n };
+    });
+    const shout = async (face) => {
+      for (let t = 0; t < (look.hurry ? 1 : 2); t++) {
+        const m = M[(run.pass + t) % 3];
+        rise(run, run.stage, S.callNote, m.a.x + face * 8, m.a.y - m.a.h - 2, { clear: true, up: 18, ms: 1500 });
+        if (!(await C.hold(M.map((q) => [q.a, [CF.call, CF.ring, CF.call, CF.ring], face]), 900, 225))) return false;
+        M.forEach((q) => C.pose(q.a, CF.stand, face));
+        if (!(await C.wait(300))) return false;
+      }
+      return true;
+    };
+    const visit = (s) => {
+      const face = Math.sign(s.cx - M[0].a.x) || 1;
+      M.forEach((m) => C.pose(m.a, CF.stand, face));
+      return doorStop(C, (f) => spotFrame(doors, s, Math.min(3, f)), {
+        hold: async () => (await C.wait(300)) && (await shout(face)) && spotFrame(doors, s, 1) !== undefined && C.wait(250),
+        after: async () => {
+          if (!(await C.wait(500))) return false;
+          const hops = await Promise.all(M.map((m) => C.jump(m.a, m.a.x, m.a.y, 7, CF.jump, 340)));
+          if (!hops.every(Boolean)) return false;
+          M.forEach((m) => { C.land(m.a); C.pose(m.a, CF.stand, face); });
+          return C.wait(look.hurry ? 200 : 500);
+        },
+        close: 1400,
+      });
+    };
+    let stops = [];
+    if (legs) legs.forEach((L, g) => {
+      const s = doors && doors.data.spots.find((q) => q.el === L.c.el && q.cx != null);
+      if (s) stops.push({ ...lineAt(legs, g, s.cx, 34, 3, gap), action: () => visit(s) });
+    });
+    if (!stops.length) {
+      const L = legs ? legs[0] : edgeLeg(side);
+      stops = [{ leg: 0, x: (L.x0 + L.x1) / 2, action: () => shout(legDir(L)) }];
+    }
+    await groupPass(C, legs, M, { side, gap, formation: "line", beat: "all", stops, stand: CF.stand, slip: look.slip && { who: (m) => m === M[2], min: 90, frame: CF.slip } });
+  });
+}
+// ---- the night of Boboteaza (5 Jan's evening, 6 Jan's small hours): a girl
+// sits up in bed with a sprig of basil, puts it under her pillow, sleeps and
+// dreams of a young man; later on she wakes, looks if it is still there and
+// sleeps again.
+async function basilNight(run, S, st) {
+  const again = !!(st.bed && !st.bed.dead);
+  if (!again) {
+    if (!(await run.settle(1500))) return;
+    const cards = DECOR.forDecor(run.owner), need = S.bed.w + S.lantern.w + 14;
+    const c = pickCard(cards, need, { own: ownCard(run), tall: S.bed.h + 14 });
+    if (!c) { await run.sleep(3000); return; }
+    st.bed = bedSpot(run, c);
+    if (st.bed.dead || !(await run.sleep(1000))) return;
+  }
+  const d = st.bed;
+  const pose = (f) => { d.data.f = f; for (const b of boxesOf(d)) setFrame(b.el.querySelector(".bb-bed"), S.bed, f); return true; };
+  const dream = (v) => {
+    const from = d.data.dream;
+    d.data.dream = v;
+    for (const b of boxesOf(d)) { const el = b.el.querySelector(".bb-dream"); if (el) { el.style.opacity = v; run.fx(el, [{ opacity: from }, { opacity: v }], { duration: 900, easing: "ease-in-out" }); } }
+    return true;
+  };
+  const sleep = async (n) => { for (let i = 0; i < n; i++) { pose(3 + (i % 2)); if (!(await run.sleep(1000))) return false; } return pose(3); };
+  if (again) await run.beats(() => sleep(3), () => pose(2), 900, () => pose(1), 1300, () => pose(2), 800);
+  else await run.beats(1200, () => pose(1), 1500, () => pose(2), 900);
+  await run.beats(() => sleep(2), () => dream(1), () => sleep(6), () => dream(0), () => sleep(2));
+}
+
+// ---- Sf. Ion (7 Jan): the name day, then the horses again, relaxed. Ion and
+// Ioana meet on a card, give each other a hand, laugh and hop, and go home.
+async function wish(run, ctx, S, look, side) {
   const c = chill(ctx);
   return castPass(run, { side }, async (C, legs, cards) => {
     const ion = C.actor(S.ion, ACT.ion.name, { speed: 60, cycle: 480, dress: (el) => dressVillager(run, el, look, ctx, S.ionSnow) });
-    const nb = C.actor(S.neighbour, ACT.neighbour.name, { speed: 60, cycle: 480, dress: (el) => { if (look.acc === "snow") run.wear(el, S.neighbourSnow, null, null, "snow"); if (lampOn(ctx)) run.glow(el, 90, 16, 20); } });
-    const bucket = wearFrame(nb.el, S.bucket, 21, 22, "bucket");
-    if (!legs) { await Promise.all([C.stroll(ion, side, 8000), C.wait(1200).then((ok) => ok && C.stroll(nb, side, 8000))]); return; }
+    // the lantern is Ion's; in rain she has an umbrella of her own
+    const ioana = C.actor(S.ioana, ACT.ioana.name, { speed: 60, cycle: 480, dress: (el) => { if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 9, -14, "umbrella"); else if (look.acc === "snow") run.wear(el, S.ioanaSnow, null, null, "snow"); LOOKS.dress(run, el, look, {}); } });
+    if (!legs) { await Promise.all([C.stroll(ion, side, 8000), C.wait(1200).then((ok) => ok && C.stroll(ioana, side, 8000))]); return; }
     // a card of its own for the scene (not the weather card, not right under it), else the longest leg
     const pc = pickCard(cards, 150, { own: ownCard(run), tall: 44 });
     const g = pc ? { c: pc, x0: side > 0 ? pc.l + PAD : pc.r - PAD, x1: side > 0 ? Math.min(pc.r - PAD, pc.l + PAD + 190) : Math.max(pc.l + PAD, pc.r - PAD - 190), y: pc.top - (pc.cap ? 2 : 0) }
       : legs.reduce((b, l) => (Math.abs(l.x1 - l.x0) > Math.abs(b.x1 - b.x0) ? l : b), legs[0]);
-    const d = Math.sign(g.x1 - g.x0) || side, xn = g.x0 + (g.x1 - g.x0) * 0.8;
-    if (!(await C.drop(nb, g, xn, -d))) return;
-    C.pose(nb, VF.stand, -d);
-    if (!(await C.wait(500)) || !(await C.drop(ion, g, g.x0, d))) return;
-    const stop = (xn - d * 38 - g.x0) * d > 0 ? xn - d * 38 : g.x0;
-    if (!(await C.walk(ion, g, stop))) return;
-    C.pose(ion, VF.stand, d);
-    if (!(await C.wait(450))) return;
-    // the bucket!
-    C.pose(nb, VF.throw, -d);
-    setFrame(bucket, S.bucket, 1);
-    Object.assign(bucket.style, { left: "24px", top: "12px" });
-    const bx = nb.x - d * 16, by = nb.y - 26;
-    spray(run, run.stage, bx, by, ion.x + d * 2, ion.y - 30, { n: 14, spread: 16, lift: 14, frozen: c === 2, every: 18 });
-    if (!(await C.wait(320))) return;
-    C.pose(ion, VF.jump, d);
-    if (!(await C.jump(ion, ion.x - d * 6, ion.y, 14, VF.jump, 360))) return;
-    spray(run, run.stage, ion.x, ion.y - 30, ion.x, ion.y, { n: 6, spread: 18, lift: 0, frozen: c === 2, every: 60 }); // drips
-    if (c === 2) breath(run, ion.x + d * 14, ion.y - 26);
-    setFrame(bucket, S.bucket, 0);
-    Object.assign(bucket.style, { left: "21px", top: "22px" });
-    // both laugh
-    C.pose(ion, VF.laugh, d);
-    C.pose(nb, VF.laugh, -d);
+    const d = Math.sign(g.x1 - g.x0) || side, mid = (g.x0 + g.x1) / 2, near = look.acc === "umbrella" ? 27 : 16;
+    if (!(await C.drop(ioana, g, g.x1, -d))) return;
+    C.pose(ioana, VF.stand, -d);
+    if (!(await C.wait(400)) || !(await C.drop(ion, g, g.x0, d))) return;
+    const met = await Promise.all([C.walk(ion, g, mid - d * near), C.walk(ioana, g, mid + d * near)]);
+    if (!met.every(Boolean)) return;
+    const both = (f) => { C.pose(ion, f, d); C.pose(ioana, f, -d); };
+    both(VF.stand);
+    if (!(await C.wait(300))) return;
+    both(VF.greet); // a hand for each other
+    for (let i = 0; i < 3; i++) {
+      for (const a of [ion, ioana]) run.fx(a.el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(-1px)" }, { transform: "translateY(0)" }], { duration: 300 });
+      if (c === 2 && i === 1) { breath(run, ion.x + d * 10, ion.y - 26); breath(run, ioana.x - d * 10, ioana.y - 26); }
+      if (!(await C.wait(380))) return;
+    }
+    both(VF.laugh);
     for (let i = 0; i < 4; i++) {
-      for (const a of [ion, nb]) run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.04,.94) translateY(1px)" }, { transform: "scale(1,1)" }], { duration: 320, delay: a === nb ? 80 : 0 });
+      for (const a of [ion, ioana]) run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.04,.94) translateY(1px)" }, { transform: "scale(1,1)" }], { duration: 320, delay: a === ioana ? 80 : 0 });
       if (!(await C.wait(360))) return;
     }
-    // Ion shakes the water off and goes on his way, over her head; she the other way
-    run.fx(ion.el.sq, [0, -6, 6, -4, 4, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 500 });
-    puff(run, ion.x, ion.y - 20, { n: 8, spread: 30, colour: c === 2 ? "#ffffff" : "#9ad0ff" });
-    if (!(await C.wait(600))) return;
-    await Promise.all([C.exit(ion, d), C.wait(300).then((ok) => ok && C.exit(nb, -d))]);
+    for (const a of [ion, ioana]) { // a hop for each
+      if (!(await C.jump(a, a.x, a.y, 10, VF.jump, 340))) return;
+      C.land(a, g);
+      C.pose(a, VF.stand, a === ion ? d : -d);
+    }
+    if (!(await C.wait(500))) return;
+    // home, each the way they came
+    await Promise.all([C.walk(ion, g, g.x0).then((ok) => ok && C.exit(ion, -d)), C.walk(ioana, g, g.x1).then((ok) => ok && C.exit(ioana, d))]);
   });
 }
 async function trot(run, ctx, S, look, side) {
@@ -896,14 +1086,13 @@ async function play(run, ctx) {
   const S = sprites(), look = LOOKS.of(ctx);
   run.pass = (run.pass || 0) + 1;
   const side = run.pass % 2 ? 1 : -1, st = run.bb || (run.bb = {});
-  // the window's decorations, made once: the ice (all parts), the basil and the warm-up (afterglow)
+  // the window's decorations, made once: the ice (all parts) and the warm-up (afterglow)
   if (!st.made) {
     st.made = true;
     if (!(await run.settle(1500))) return;
     const lvl = iceLevel(ctx);
     if (lvl > 0) st.ice = iceOn(run, lvl);
     if (ctx.part === "after") {
-      st.basil = basilOn(run, basilCount(ctx));
       const cards = DECOR.forDecor(run.owner), sun = chill(ctx) < 0;
       const cc = cards.length >= 2 ? pickCard(cards, (sun ? S.sunbathe.w : S.sit.w) + 60, { own: ownCard(run), tall: 50 }) : null;
       if (cc) st.tea = teaSpot(run, cc, 0.6, sun);
@@ -912,13 +1101,15 @@ async function play(run, ctx) {
   }
   const scene = sceneFor(ctx, run.pass);
   if (scene === "groom") return groomBeat(run, ctx, S, st);
+  if (scene === "basil") return basilNight(run, S, st);
   if (scene === "tea") return tea(run, ctx, S, st);
   if (scene === "stroll") return strollAfter(run, ctx, S, look, side, st);
   if (!(await run.settle(1500))) return;
   if (scene === "check") return checkIce(run, ctx, S, look, side, st);
   if (scene === "dive") return dive(run, ctx, S, look, side);
   if (scene === "race") return race(run, ctx, S, look, side);
-  if (scene === "splash") return splash(run, ctx, S, look, side);
+  if (scene === "call") return call(run, ctx, S, look, side, st);
+  if (scene === "wish") return wish(run, ctx, S, look, side);
   return trot(run, ctx, S, look, side);
 }
 
@@ -926,6 +1117,7 @@ defineSeason({
   id: "boboteaza-ro",
   name: "Boboteaza",
   since: "0.1.0",
+  version: 2,
   aka: ["Botezul Domnului"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(1, 6, 1, 7),
@@ -936,12 +1128,12 @@ defineSeason({
   art: ART,
   selftest: {
     part: "day",
-    weather: { condition: "snowy" },
+    weather: { condition: "snowy", phase: "afternoon" }, // by day: the small hours of the 6th are the girl's
     caps: true,
     actor: { name: "the swimmers", select: '[data-sf-actor="swimmer"]' },
   },
   internals: {
-    ART, BB_PAL, VILLAGER, VF, ION, NEIGHBOUR, SWIMMER, SWIMMER_HAT, SWF, SWIM, SWIM_FR, SWIM_WET, WAVES, SPLASH, CROSS, CROSS_WRAP, BLANKET, HORSE, GROOM_HORSE, ICICLES, BASIL, SIT,
-    chill, sceneFor, SCENES, iceLevel, iceTop, ribbonsAt, basilCount, icicleRow, climbCard, recolour, sprites,
+    ART, BB_PAL, VILLAGER, VF, ION, IOANA, CHILD, CF, DOOR, BED, DREAM, SWIMMER, SWIMMER_HAT, SWF, SWIM, SWIM_FR, SWIM_WET, WAVES, SPLASH, CROSS, CROSS_WRAP, BLANKET, HORSE, GROOM_HORSE, ICICLES, BASIL, SIT,
+    chill, sceneFor, SCENES, iceLevel, iceTop, ribbonsAt, icicleRow, climbCard, recolour, sprites,
   },
 });

@@ -5,17 +5,18 @@ export const id = "paste-ro";
 export const helpers = ["church","eggs","route"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, HARE_F, HARE_PANNIER, HARE_WALK, KEEP, LOOKS, PAL, SEASONS, actorAt, actorNamed, basketArt, blank, blankFirst, breath, breather, cardPass, castPass, churchRows, defineSeason, dots, edgeLeg, eggArt, eggFrame, eggHunt, eggSense, eggSet, eggSpots, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, groupPass, hareArt, hareDress, hareFrames, imgHtml, lazyArt, line, orthodoxEaster, out, paint, puff, px, rise, routeVia, rule, setFrame, settleIn, sharedArt, shown, snowTop, stamp, steadyGlowHtml, upperCards, wearFrame, zoneBox } = K;
+const { $, DATE, DECOR, HARE_F, LOOKS, PAL, SEASONS, actorAt, actorNamed, basketArt, basketFrames, blank, blankFirst, breath, breather, cardPass, castPass, churchRows, defineSeason, dots, edgeLeg, eggArt, eggFrame, eggSet, eggSpots, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, groupPass, hareArt, hareFrames, harePass, imgHtml, lazyArt, orthodoxEaster, out, paint, puff, px, rise, routeVia, setFrame, settleIn, sharedArt, shown, snowTop, stamp, steadyGlowHtml, upperCards, wearFrame } = K;
 { // the show's own code
-// paste-ro: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Easter night, in Sunday's small hours after the midnight service: villagers carry the candle light home across the cards, one lights the next one's candle, windows warm up one by one, a small church far off with one lit window; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glinting eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
+// paste-ro: Paște, Orthodox Easter Sunday–Tuesday (lead-up Holy Thursday: red eggs dyed and drying, no characters; Good Friday: quiet, the red eggs lie on the cards and a cozonac rises, no characters; Holy Saturday: grandmother and child paint egg patterns by the baked cozonac and a hen wanders; Easter night, in Sunday's small hours after the midnight service: villagers carry the candle light home across the cards, one lights the next one's candle, windows warm up one by one, a small church far off with one lit window; Sunday–Tuesday: red eggs are knocked by daylight, by children on Sunday, by the grandmother and a child on Monday, by both in turn on Tuesday, beside the table with cozonac and red eggs, while a lamb skips or a hen wanders past; on Sunday morning the hare leaves small presents; afterglow Wednesday–Thursday: shells, the hare naps by his empty basket, then walks off with the lamb)
 //
 // Paște is the biggest feast of the Romanian year. This season keeps to the
 // customs of the home and the village and the spring around them: red eggs
-// (dyed on Good Friday, painted with fine patterns, "ouă încondeiate", on
+// (dyed on Holy Thursday, painted with fine patterns, "ouă încondeiate", on
 // Saturday), cozonac rising, new clothes for the children, the light carried
-// home on Easter night, egg knocking ("ciocnitul ouălor") on Sunday, a lamb
-// in the meadow (a cute spring animal, never food), and the newer egg hunt
-// with the Easter hare.
+// home on Easter night, egg knocking ("ciocnitul ouălor") on all three days,
+// the elder striking first, a lamb in the meadow (a cute spring animal,
+// never food), and the Easter hare, who brings children small presents.
+// Nobody hides eggs or looks for them: that is not the custom here.
 //
 // Easter night: people take the light at church at midnight and carry the
 // lit candle home; a candle may go out on the way and is lit again from a
@@ -28,31 +29,25 @@ const { $, BASKET_FULL, DATE, DECOR, HARE_F, HARE_PANNIER, HARE_WALK, KEEP, LOOK
 // light is given at midnight, so it is carried home only after it: in Easter
 // Sunday's small hours (a day starts at solar midnight; the sun rising tells
 // the small hours from the evening). Holy Saturday's evening, before the
-// light is given, keeps the painting scene's quiet night; Saturday's own
-// small hours still belong to Good Friday, which stays the most solemn day:
-// only quiet preparation, no characters. When the card cannot tell the small
-// hours from the evening (no sun entity), no candle walk plays.
+// light is given, keeps the painting scene's quiet night. Good Friday is the
+// most solemn day: only quiet preparation, no characters. When the card
+// cannot tell the small hours from the evening (no sun entity), no candle
+// walk plays.
 //
-// The pot, the eggs, the painting, the table, the knocking pairs, the hidden
-// eggs, the nap, the church and the houses are card decorations
+// The pot, the eggs, the painting, the table, the knocking pairs, the
+// presents, the nap, the church and the houses are card decorations
 // (run.decorate: they fade on scroll and come back where they were); the
-// hen, the lamb and the walk home walk the cards (cardPass, castPass). The
-// eggs, the hare, his basket, the hidden eggs and the hunt are the eggs
-// helper family's (dev/SEASONS.md, "Eggs and the hare"): eggArt, eggsOn
-// and eggSet, eggSpots, eggHunt with the hare dressed by hareDress, and
-// basketArt; the hunt hops from egg to egg, stops, finds, with the same
-// scrolling rule.
-// Weather (the eggs family's rules where it has one: how the eggs are
-// found by the light, their glint, a slip on ice): rain (eggs tucked under
-// card bottoms, the hare under an umbrella, umbrellas for the children; on
-// Easter night umbrellas, a hand cupped round each flame and the child's
-// candle in a jam jar), snow (eggs easy to spot in the snow caps,
-// footprints, snow on heads), fog (the hare comes upon the eggs with a
-// start, and an "!" as he takes one), wind (ears and the basket ribbon
-// stream; on Easter night, and in a storm, one flame goes out and a
-// neighbour lights it again), heat (he rests under a burdock leaf between
-// finds), freezing (breath puffs, a slip), night (animals asleep, the
-// hidden eggs glinting).
+// hen, the lamb, the hare and the walk home walk the cards (cardPass,
+// castPass). The eggs, the hare and his basket are the eggs helper family's
+// (dev/SEASONS.md, "Eggs and the hare"): eggArt, eggsOn and eggSet, eggSpots,
+// basketArt, and harePass, which sets the presents down one by one.
+// Weather: rain (a lid on the pot, umbrellas for those who knock eggs, no
+// hen; on Easter night umbrellas, a hand cupped round each flame and the
+// child's candle in a jam jar), snow (caps on the cards, footprints, snow on
+// heads), wind (the hare's ears and the basket's ribbon stream; on Easter
+// night, and in a storm, one flame goes out and a neighbour lights it
+// again), heat (burdock leaves as sunshades for those who knock eggs),
+// freezing (breath puffs, a slip), night (the table, the lamb asleep).
 
 // ---- art
 const PE_PAL = {
@@ -90,11 +85,20 @@ const WHITE = 0, BLUSH = 1, RED = 2, PAINTED = [3, 4, 5];
 const CRACKED = EGG_LOOK.colours.length + RED, SHELLS = 2 * EGG_LOOK.colours.length + RED; // eggFrame(eggSprite(), RED, "cracked" | "shells")
 const eggSprite = () => eggArt(EGG_LOOK), handSprite = () => eggArt(HAND_LOOK);
 
-// The hare is the family's plain brown hare (hareArt, hareDress; frames
-// HARE_F), and his basket the family's wicker basket with a red ribbon
-// (basketArt: 0 empty … BASKET_FULL heaped; in the wind the ribbon
-// streams), heaped with red, yellow, blue and blushing eggs.
-const PE_BASKET = { eggs: [PAL.r, PAL.r, PAL.y, PAL.y, PAL.u, PAL.u, PAL.r, "#f4a49a", PAL.y, PAL.u] };
+// The hare is the family's plain brown hare (hareArt; frames HARE_F), and
+// his basket the family's wicker basket with a red ribbon (basketArt), empty
+// in the afterglow. On Sunday at dawn he carries it on his back with the
+// presents in it: PANNIER, 11 × 8, one frame per present still there.
+const PANNIER = (() => {
+  const { frames, wind, pal } = basketFrames();
+  const boxes = [[[3, 1, "r"], [4, 1, "y"], [3, 2, "r"], [4, 2, "y"]], [[7, 1, "e"], [8, 1, "r"], [7, 2, "e"], [8, 2, "r"]], [[5, 0, "u"], [6, 0, "n"], [5, 1, "u"], [6, 1, "n"], [5, 2, "u"], [6, 2, "n"]]];
+  const fill = (base) => Array.from({ length: boxes.length + 1 }, (_, n) => dots(base, boxes.slice(0, n).flat()));
+  return { frames: fill(frames[0]), wind: fill(wind[0]), pal };
+})();
+// The presents he leaves: a small box with a ribbon and a bow, 8 × 7, in
+// three colourings (the frames).
+const PRESENT = [["r", "y"], ["e", "r"], ["u", "n"]].map(([box, ribbon]) =>
+  [".oo..oo.", "...oo...", "bbboobbb", "bbboobbb", "oooooooo", "bbboobbb", "bbboobbb"].map((r) => r.replace(/b/g, box).replace(/o/g, ribbon)));
 
 // A burdock leaf held as a sunshade in the heat, 13 × 12 (stem in column 6).
 const LEAF = [
@@ -157,6 +161,15 @@ const GRAN = [
   [...GRAN_UP, ".wwwwwwwwssk", ".waaaaaaww..", ...GRAN_LOW],
   [...GRAN_UP, ".wwwwwwwww..", ".waaaaaawssk", ...GRAN_LOW],
 ];
+// The grandmother knocking eggs, 12 × 18: holding the egg out (0), cheering
+// (1), looking at a cracked egg (2); her hand as high as a child's.
+const ELDER = (() => {
+  const hold = [...GRAN_UP, ".wwwwwwwww..", ".waaaaaawww.", ".aaaaaaaaass", ...GRAN_LOW.slice(1)];
+  const cheer = fr(hold, { 6: "...kkk.sss.s", 7: "..wwwwwwwwww", 10: ".waaaaaaww..", 11: GRAN_LOW[0] });
+  const sad = fr(hold, { 4: "..kkkkssssss", 5: "..kkkksskss.", 10: ".waaaaaawwss", 11: GRAN_LOW[0] });
+  return [hold, cheer, sad];
+})();
+const ELDER_HAND = [[24, 24], [24, 12], [24, 22]]; // as KID_HAND
 // A little table for the painting, 12 × 6.
 const TABLE = ["llllllllllll", "bbbbbbbbbbbb", ".a........a.", ".a........a.", ".a........a.", ".a........a."];
 
@@ -180,11 +193,9 @@ const BAKED = 3;
 // A bowl of red eggs for the table, 14 × 7.
 const BOWL = ["....rr.rr.....", "..rrnrrrnrr...", ".rrrrdrrrrdrr.", "uuuuuuuuuuuuuu", ".wwwwwwwwwwww.", "..wwwwwwwwww..", "....wwwwww...."];
 
-// Small things: the "toc" of two eggs meeting (7 × 7), a sleepy Z (4 × 4),
-// a surprised mark (3 × 7, red, to read over a white card in fog).
+// Small things: the "toc" of two eggs meeting (7 × 7), a sleepy Z (4 × 4).
 const TOC = ["...y...", ".y.y.y.", "..yny..", "yyn.nyy", "..yny..", ".y.y.y.", "...y..."];
 const ZED = ["gggg", "..g.", ".g..", "gggg"];
-const BANG = ["rrr", "rrr", ".r.", ".r.", ".r.", "...", ".r."];
 
 // The lamb and the hare (the family's, unpainted) walking off together,
 // 33 × 16: walk (4), jump, slip.
@@ -257,40 +268,43 @@ const ART = {
   leaf: { frames: [LEAF], pal: PE_PAL },
   lamb: { frames: LAMB, pal: PE_PAL }, lambSleep: { frames: [LAMB_SLEEP], pal: PE_PAL }, hen: { frames: HEN, pal: PE_PAL },
   ...Object.fromEntries(Object.keys(KID_COLOURS).flatMap((k) => [[`boy-${k}`, { frames: BOY, pal: kidPal(k) }], [`girl-${k}`, { frames: GIRL, pal: kidPal(k) }]])),
-  gran: { frames: GRAN, pal: PE_PAL }, table: { frames: [TABLE], pal: PE_PAL }, pot: { frames: POT, pal: PE_PAL },
+  gran: { frames: GRAN, pal: PE_PAL }, elder: { frames: ELDER, pal: PE_PAL }, table: { frames: [TABLE], pal: PE_PAL }, pot: { frames: POT, pal: PE_PAL },
   cozonac: { frames: COZONAC, pal: PE_PAL }, bowl: { frames: [BOWL], pal: PE_PAL },
-  toc: { frames: [TOC], pal: PE_PAL }, zed: { frames: [ZED], pal: PE_PAL }, bang: { frames: [BANG], pal: PE_PAL },
+  toc: { frames: [TOC], pal: PE_PAL }, zed: { frames: [ZED], pal: PE_PAL },
+  present: { frames: PRESENT, pal: PE_PAL }, pannier: { frames: PANNIER.frames, pal: PANNIER.pal }, pannierWind: { frames: PANNIER.wind, pal: PANNIER.pal },
   friends: { frames: FRIENDS, pal: FRIENDS_PAL },
   woman: { frames: WOMAN, pal: PE_PAL }, man: { frames: MAN, pal: PE_PAL }, child: { frames: CHILD, pal: kidPal("green") },
   womanSnow: { frames: snowTop(WOMAN, { rel: true }), ring: false }, manSnow: { frames: snowTop(MAN, { rel: true }), ring: false }, childSnow: { frames: snowTop(CHILD, { rel: true }), ring: false },
   candle: { frames: CANDLE, pal: PE_PAL }, church: { frames: [CHURCH], pal: NIGHT_PAL }, house: { frames: HOUSE, pal: NIGHT_PAL },
 };
 const sprites = lazyArt(ART);
-// Where things go on the hare's outlined grid (px): the basket on his back
-// like a pannier (the family's HARE_PANNIER: the eggs fly over his head
-// into it), the umbrella's and the leaf's top-left (the shaft or stem in
-// his front paw).
-const HARE_UMBRELLA = [5, -16], LEAF_AT = [11, -8];
-// The pairs of children who knock eggs, one pair per sequence.
+// The pairs who knock eggs, one pair per sequence; the first one strikes:
+// children on Sunday, the grandmother (the elder strikes first) with a child
+// on Monday, both kinds in turn on Tuesday.
 const PAIRS = [["boy-blue", "girl-pink"], ["girl-green", "boy-red"], ["girl-pink", "girl-green"], ["boy-red", "boy-blue"]];
+const ELDER_PAIRS = [["elder", "girl-pink"], ["elder", "boy-blue"], ["elder", "girl-green"], ["elder", "boy-red"]];
+function pairFor(dayIndex, seq) {
+  const i = Math.max(0, seq - 1), elder = dayIndex === 1 || (dayIndex === 2 && i % 2 === 0);
+  return (elder ? ELDER_PAIRS : PAIRS)[(dayIndex === 2 ? i >> 1 : i) % 4];
+}
 
 // ---- the story, as pure choices (the unit tests check them)
 const WINDY = new Set(["windy", "windy-variant"]);
 function weatherOf(ctx) {
   const f = ctx.family, wet = f === "rain" || f === "storm";
   return {
-    wet, snow: f === "snow", fog: f === "fog", wind: !wet && WINDY.has(ctx.condition),
-    hot: ctx.band === "hot", freezing: ctx.band === "freezing",
-    night: ctx.phase === "night", low: ctx.phase === "dawn" || ctx.phase === "dusk",
+    wet, wind: !wet && WINDY.has(ctx.condition),
+    hot: ctx.band === "hot", night: ctx.phase === "night",
   };
 }
-// The scene for the beat: Good Friday dyeing, Saturday painting, Sunday
-// knocking, Monday–Tuesday the hunt, the afterglow's nap and farewell.
+// The scene for the beat: Holy Thursday dyeing, Good Friday's rising
+// cozonac, Saturday painting, Sunday–Tuesday knocking (on Sunday the hare
+// leaves presents at dawn, and they lie there in the morning), the
+// afterglow's nap and farewell.
 // Easter night: the light is given at the midnight service and carried home
 // after it, so the walk home is Easter Sunday's small hours (a day starts at
 // solar midnight; rising true). Holy Saturday's evening, before the light is
-// given, stays the painting scene's quiet night, and Saturday's small hours
-// belong to Good Friday's quiet. Without the sun's direction (rising null)
+// given, stays the painting scene's quiet night. Without the sun's direction (rising null)
 // the small hours cannot be told from the evening: no candle walk.
 const easterNight = (ctx) => ctx.phase === "night" && ctx.part === "day" && (ctx.dayIndex || 0) === 0 && ctx.rising === true;
 // The candles: in the rain the flames are shielded (a hand cupped round
@@ -304,39 +318,23 @@ function candlePlan(ctx) {
 function plan(ctx) {
   const w = weatherOf(ctx), i = ctx.dayIndex || 0;
   if (easterNight(ctx)) return { scene: "candles", characters: true, w };
-  if (ctx.part === "lead") return i === 0 ? { scene: "dye", characters: false, w } : { scene: "paint", characters: !w.night, hen: !w.night && !w.wet, w };
+  if (ctx.part === "lead") return i < 2 ? { scene: i === 0 ? "dye" : "rise", characters: false, w } : { scene: "paint", characters: !w.night, hen: !w.night && !w.wet, w };
   if (ctx.part === "day") {
-    if (i === 0) return { scene: "knock", characters: !w.night, lamb: !w.night, w };
-    return { scene: w.night ? "hunt-night" : "hunt", characters: true, hen: !w.night && !w.wet, w };
+    const presents = i > 0 ? null : ctx.phase === "dawn" ? "leave" : ctx.phase === "morning" ? "there" : null;
+    return { scene: "knock", characters: !w.night, lamb: !w.night, hen: i > 0 && !w.night && !w.wet, presents, w };
   }
   return { scene: i === 0 || w.night ? "nap" : "farewell", characters: true, lamb: !w.night, last: i >= (ctx.partDays || 2) - 1, w };
 }
-// How the hare hunts: by the family's sense of the light (eggSense: by
-// sight by day, by the glint at dawn and dusk, coming upon them in fog);
-// asleep at night. Slower by the glint and in fog; a rest in the heat; the
-// eggs tucked under the card bottoms in the rain.
-function huntMode(ctx) {
-  const w = weatherOf(ctx), hide = w.wet ? "below" : "top";
-  if (w.night) return { sense: "asleep", speed: 0, rest: 0, hide };
-  const sense = eggSense(ctx);
-  return { sense, speed: sense === "sight" ? 1 : 0.65, rest: w.hot ? 1500 : 0, hide };
-}
-// Good Friday: how many of the six eggs are already red at the start of a window.
+// Holy Thursday: how many of the six eggs are already red at the start of a
+// window (none in the day's own small hours, before the work starts).
 const DYE_EGGS = 6;
-const dyedBase = (phase) => ({ dawn: 0, morning: 1, afternoon: 3, dusk: 4, night: DYE_EGGS })[phase] ?? 1;
-// Holy Saturday: how many of the red eggs are painted already.
-const paintedBase = (phase) => ({ dawn: 0, morning: 1, afternoon: 2, dusk: 4, night: DYE_EGGS })[phase] ?? 1;
-// The cozonac rises through Saturday, one stage per sequence; baked by night.
-const cozonacStage = (phase, seq) => Math.min(BAKED, (({ dawn: 0, morning: 0, afternoon: 1, dusk: 2, night: BAKED })[phase] ?? 0) + Math.max(0, seq - 1));
-// The basket fills over the two hunting days (dayIndex 1, 2) and, as the
-// family's hunt has it, one egg fuller for each the hare finds.
-function basketBase(dayIndex, phase) {
-  const p = ({ dawn: 0, morning: 0, afternoon: 1, dusk: 2, night: 2 })[phase] ?? 0;
-  return Math.min(BASKET_FULL - 1, Math.max(0, dayIndex - 1) * 2 + p);
-}
-const fillOf = (base, found) => Math.min(BASKET_FULL, base + found);
-// Which egg frame a hidden egg gets (mostly red, some painted), by its index.
-const hiddenFrame = (i, dayIndex) => [RED, PAINTED[0], RED, PAINTED[1], RED, PAINTED[2]][(i + dayIndex) % 6];
+const dyedBase = (phase, rising) => (phase === "night" && rising === true ? 0 : ({ dawn: 0, morning: 1, afternoon: 3, dusk: 4, night: DYE_EGGS })[phase] ?? 1);
+// Holy Saturday: how many of the red eggs are painted already (the same).
+const paintedBase = (phase, rising) => (phase === "night" && rising === true ? 0 : ({ dawn: 0, morning: 1, afternoon: 2, dusk: 4, night: DYE_EGGS })[phase] ?? 1);
+// The cozonac rises through Good Friday, one stage per sequence; baked by
+// the evening (in the day's own small hours it is still dough).
+const cozonacStage = (phase, seq, rising) => (phase === "night" && rising === true ? 0
+  : Math.min(BAKED, (({ dawn: 0, morning: 0, afternoon: 1, dusk: 2, night: BAKED })[phase] ?? 0) + Math.max(0, seq - 1)));
 
 // ---- helpers
 // Room above a card for a standing scene h px tall: no other card just over it.
@@ -346,7 +344,7 @@ function roomAbove(c, cards, h) {
 const pop = (run, el, delay = 0) => el && run.fx(el, [{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: 0.6 }, { transform: "scale(1)", opacity: 1 }], { duration: 480, delay, easing: "ease-out", fill: "backwards" });
 const stateOf = (run) => run.pe || (run.pe = { seq: 0 });
 
-// ---- eggs on the card tops (Friday drying, Saturday painted, shells after):
+// ---- eggs on the card tops (Thursday and Friday drying, Saturday painted, shells after):
 // the family's eggs standing on the cards (once per window), at the spots
 // given ({ el, frac, frame (-1: not out of the pot yet), found }).
 const eggsFor = (run, spots) => eggsOn(run, spots, { sprite: eggSprite() });
@@ -365,7 +363,8 @@ function oneOn(run, key, o) {
 }
 const used = (run, ...keys) => keys.map((k) => stateOf(run)[k]).filter((d) => d && !d.dead).map((d) => d.data.el);
 
-// Good Friday: the pot of red dye; steam wisps rise (not in the rain: the lid is on).
+// Holy Thursday: the pot of red dye; steam wisps rise (not in the rain: the
+// lid is on), as they do from the cozonac just baked on Good Friday.
 function potFor(run, w) {
   const S = sprites();
   return oneOn(run, "pot", {
@@ -431,13 +430,13 @@ async function paintOne(run, d, eggs) {
   return run.sleep(600);
 }
 
-// The cozonac rising (Saturday) or the Easter table: baked cozonac and a bowl of red eggs (Sunday).
-function tableFor(run, withBowl, avoid) {
+// The cozonac at its stage (Friday rising, Saturday baked) or the Easter table: baked cozonac and a bowl of red eggs (Sunday to Tuesday).
+function tableFor(run, withBowl, avoid, stage = BAKED) {
   const S = sprites(), W = S.cozonac.w + (withBowl ? S.bowl.w + 4 : 0);
   return oneOn(run, "table", {
     avoid, choose: (cards) => cards[cards.length > 2 ? 2 : cards.length - 1],
     spec: {
-      id: withBowl ? "table" : "cozonac", at: 0.4, w: W, h: S.cozonac.h, data: { stage: withBowl ? BAKED : 0 },
+      id: withBowl ? "table" : "cozonac", at: 0.4, w: W, h: S.cozonac.h, data: { stage },
       draw(box) {
         box.el.innerHTML = frameHtml(S.cozonac, box.data.stage, 0, 0, { cls: "coz", foot: true }) + (withBowl ? frameHtml(S.bowl, 0, S.cozonac.w + 4, S.cozonac.h - S.bowl.h, { cls: "bowl", foot: true }) : "");
       },
@@ -454,7 +453,7 @@ function riseTo(run, d, stage) {
   run.fx(el, [{ transform: "scaleY(.82)" }, { transform: "scaleY(1.06)", offset: 0.7 }, { transform: "scaleY(1)" }], { duration: 1400, easing: "ease-out" });
 }
 
-// Sunday: two children meet on a card, each with a red egg; they knock.
+// Sunday to Tuesday: two meet on a card, each with a red egg; they knock.
 function knockFor(run, pair, loser, avoid) {
   const S = sprites(), st = stateOf(run), a = S[pair[0]];
   const all = DECOR.forDecor(run.owner), up = upperCards(all, 110).filter((c) => !avoid.includes(c.el));
@@ -465,22 +464,27 @@ function knockFor(run, pair, loser, avoid) {
     id: "knock", zone: "top", h: a.h + 4, inset: 8, sink: 2, data: { el: c.el, pair, loser, stage: "meet" },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawKnock(run, box); },
-    grow: (box) => box.el.querySelectorAll(".kid").forEach((el, i) => settleIn(run, box, { el, delay: i * 350 })),
+    // what each one holds (the egg, the umbrella or the leaf) fades in with its holder, never before
+    grow(box) {
+      box.el.querySelectorAll(".kid").forEach((el, i) => settleIn(run, box, { el, delay: i * 350 }));
+      for (const held of [".hegg", "[data-look]"]) box.el.querySelectorAll(held).forEach((el, i) => run.fx(el, [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: 500, delay: i * 350, fill: "backwards" }));
+    },
   });
 }
 const KNOCK_GAP = 6;
 function drawKnock(run, box) {
-  const S = sprites(), D = box.data, wet = !!(box.ctx && (box.ctx.family === "rain" || box.ctx.family === "storm"));
+  const S = sprites(), D = box.data, wet = !!(box.ctx && (box.ctx.family === "rain" || box.ctx.family === "storm")), hot = !!(box.ctx && box.ctx.band === "hot");
   const [A, B] = D.pair.map((k) => S[k]), cx = Math.round(box.w / 2), h = box.h;
   const frames = [0, 1].map((i) => (D.stage !== "done" ? HOLD : i === D.loser ? SAD : CHEER));
   const xs = [cx - KNOCK_GAP - A.w + 6, cx + KNOCK_GAP - 6];
   let html = "";
   [A, B].forEach((sp, i) => {
     html += frameHtml(sp, frames[i], xs[i], h - sp.h, { cls: `kid k${i}`, flip: i === 1, foot: true });
-    const [hx, hy] = KID_HAND[frames[i]], e = handSprite(), ex = i === 0 ? xs[0] + hx : xs[1] + sp.w - hx;
+    const [hx, hy] = (D.pair[i] === "elder" ? ELDER_HAND : KID_HAND)[frames[i]], e = handSprite(), ex = i === 0 ? xs[0] + hx : xs[1] + sp.w - hx;
     const cracked = D.stage === "done" && i === D.loser;
     html += frameHtml(e, eggFrame(e, 0, cracked ? "cracked" : "whole"), ex - e.w / 2, h - sp.h + hy - e.h / 2, { cls: `hegg e${i}`, flip: i === 1, foot: true });
     if (wet) html += imgHtml(sharedArt().umbrella, xs[i] + sp.w / 2 - sharedArt().umbrella.w / 2 + (i ? 6 : -6), h - sp.h - 22, { attrs: 'data-look="umbrella"' });
+    else if (hot) html += frameHtml(S.leaf, 0, xs[i] + sp.w / 2 - S.leaf.w / 2 + (i ? 6 : -6), h - sp.h - 14, { attrs: 'data-look="leaf"' });
   });
   box.el.innerHTML = html;
 }
@@ -512,102 +516,33 @@ async function knock(run, d, ctx) {
   return true;
 }
 
-// ---- the egg hunt (Monday, Tuesday): the family's hidden eggs, a sliver
-// over the card tops (glinting by the light), or under the card bottoms in
-// the rain; the same eggs (spots) all the window, whatever the weather does.
-function huntFor(run, ctx, mode) {
-  const st = stateOf(run), below = mode.hide === "below", id = below ? "hidden-eggs-below" : "hidden-eggs";
-  if (st.hunt && !st.hunt.dead && st.hunt.id === id) return st.hunt;
-  if (st.hunt && !st.hunt.dead) DECOR.retire(st.hunt);
-  if (!st.spots) st.spots = spotsFor(upperCards(DECOR.forDecor(run.owner), 80), 8, used(run, "nap"), (i) => hiddenFrame(i, ctx.dayIndex || 0));
-  return (st.hunt = eggsOn(run, st.spots, { id, sprite: eggSprite(), hidden: true, below }));
+// ---- Easter Sunday's presents: small boxes the hare leaves near the ends of
+// the cards (the family's things standing on cards, eggsOn, with the presents
+// as their picture): not there yet at dawn, there in the morning, gone after.
+const presentTime = (run) => () => !!plan(run.ctx()).presents;
+function presentsFor(run, avoid) {
+  const all = upperCards(DECOR.forDecor(run.owner), 90), free = all.filter((c) => !avoid.includes(c.el)), there = plan(run.ctx()).presents === "there";
+  const spots = (free.length ? free : all).slice(0, PRESENT.length).map((c, i) => ({ el: c.el, frac: [0.06, 0.94, 0.08][i], i, egg: i, frame: there ? i : -1, found: false }));
+  return eggsOn(run, spots, { id: "presents", sprite: sprites().present, keep: presentTime(run) });
 }
-// When (almost) all are found the children hide them again: back in their places, with a pop.
-function rehide(run, d) {
-  if (!d || d.dead || d.data.spots.filter((s) => !s.found).length >= 2) return;
-  for (const s of d.data.spots) if (s.found) { s.found = false; eggSet(run, d, s, s.frame); }
-}
-
-// The hare's hunt: the family's (eggHunt), the hare dressed by hareDress
-// (ears in the wind, snow on his back, breath in a frost) with the basket
-// on his back, an umbrella in the rain, a burdock leaf for the heat. He
-// drops onto a card, hops to an egg (by sight; stopping to look by the
-// glint; coming upon it with a start in fog: an "!" as he takes it), the
-// egg pops into his basket, and on to the next one; in the heat he rests
-// under the leaf after each; then away. He stands with all of himself on
-// the card by an egg near its end (inside), never over its corner.
-// Card-tied: a scroll, resize or dialog ends it with a hop-out.
-async function huntPass(run, ctx, d, side, mode) {
-  const st = stateOf(run), S = sprites(), w = weatherOf(ctx), H = hareDress(run, ctx), A = basketArt(PE_BASKET);
-  rehide(run, d);
-  let leaf = null;
-  const fade = (o) => leaf && run.fx(leaf, [{ opacity: 1 - o }, { opacity: o }], { duration: 300, fill: "forwards" });
-  const r = await eggHunt(run, ctx, {
-    eggs: d, sprite: H.sprite, name: "hare", side, look: { ...H.look, acc: null }, speed: 80 * mode.speed, cycle: Math.round(600 / mode.speed), hop: 9, frames: HARE_WALK, inside: true,
-    basket: w.wind ? A.basketWind : A.basket, basketAt: HARE_PANNIER, fill: fillOf(st.basketBase || 0, st.found || 0),
-    dress: (el) => {
-      H.dress(el);
-      if (w.wet) run.wear(el, sharedArt().umbrella, HARE_UMBRELLA[0], HARE_UMBRELLA[1], "umbrella");
-      leaf = mode.rest ? run.wear(el, S.leaf, LEAF_AT[0], LEAF_AT[1], "leaf") : null;
-      if (leaf) leaf.style.opacity = "0";
-    },
-    onFind: () => {
-      st.found = (st.found || 0) + 1;
-      const el = mode.sense === "near" && actorNamed(run, "hare"), a = el && actorAt(el), up = a ? bangRise(a.top, S.bang.h) : 0;
-      if (up) rise(run, el, S.bang, H.sprite.w / 2, -2, { dx: 0, up, ms: 1500 });
-    },
-    after: mode.rest ? async (s, a, C) => {
-      C.pose(a, HARE_F.rest);
-      fade(1);
-      const ok = await C.wait(mode.rest);
-      fade(0);
-      return ok;
-    } : null,
-  });
-  return r.dir;
-}
-
-// How far the fog's "!" rises (up to 16 px) from 2 px over the hare's head
-// (its box's top, top) for its h px to stay under the keep-clear line; 0:
-// too little room (under 8 px, its first quarter's rise), no mark. Pure.
-const bangRise = (top, h, line = KEEP.y) => {
-  const up = Math.min(16, Math.floor(top - 2 - h - line));
-  return up >= 8 ? up : 0;
-};
-
-// The hen lays this many eggs at most in a window.
-const HEN_LAYS = 2;
-// Room for the hen's egg centred at cx on card el: none of these spots
-// (there: cx known, a frame, not taken) on that card within an egg's width w. Pure.
-const henRoom = (spots, el, cx, w) => !spots.some((s) => s.el === el && s.cx != null && s.frame >= 0 && !s.found && Math.abs(s.cx - cx) < w);
-
-// The hen wanders the cards; on the hunting days she lays one more egg on a
-// card (HEN_LAYS in all), never by another egg.
-async function henPass(run, ctx, side, hunt) {
-  const S = sprites(), look = { ...LOOKS.of(ctx), acc: null, glow: false };
-  const p = cardPass(run, { sprite: S.hen, name: "hen", side, look, speed: 45, cycle: 420 });
-  const el = actorNamed(run, "hen");
-  if (el) {
-    const t0 = performance.now(), cold = ctx.band === "freezing" ? breather(run, [10, 8]) : null;
-    let laid = !hunt;
-    follow(run, el, (pos) => {
-      if (cold) cold(pos);
-      if (laid || performance.now() - t0 < 3000 || !hunt || hunt.dead || DECOR.state !== "shown") return;
-      const c = DECOR.cards.find((k) => Math.abs(k.top - (k.cap ? 2 : 0) - pos.y) < 2 && pos.x > k.l + 24 && pos.x < k.r - 24);
-      const nest = c && eggsOn(run, [], { id: "laid", sprite: eggSprite() }), z = nest && zoneBox(nest, c);
-      if (!z) return;
-      // her egg stands on the card (the family's egg, popping in), white, fresh
-      const sp = eggSprite(), frac = Math.min(1, Math.max(0, (pos.x - pos.d * 16 - z.x - sp.w / 2) / Math.max(1, z.w - sp.w)));
-      if (nest.data.spots.length >= HEN_LAYS) { laid = true; return; }
-      if (!henRoom([...nest.data.spots, ...(hunt.data.below ? [] : hunt.data.spots)], c.el, z.x + frac * Math.max(0, z.w - sp.w) + sp.w / 2, sp.w)) return; // a little further on
-      const s = { el: c.el, frac, frame: -1, found: false };
-      nest.data.spots.push(s);
-      laid = true;
-      DECOR.redraw(nest);
-      eggSet(run, nest, s, WHITE);
-      puff(run, pos.x - pos.d * 16, pos.y - 6, { n: 4, spread: 12, colour: "#f3e6d2" });
-    });
+// At dawn he hops in with the basket on his back, sets each one down and is
+// off; what he could not reach is there all the same once he is gone.
+async function leavePresents(run, ctx, d, side) {
+  if (!d || d.dead) return;
+  const left = () => d.data.spots.filter((s) => s.frame < 0);
+  if (ctx.phase === "dawn" && left().length && (await run.settle(1500))) {
+    const S = sprites(), r = await harePass(run, ctx, { hide: d, side, n: PRESENT.length, pannier: weatherOf(ctx).wind ? S.pannierWind : S.pannier, fill: left().length });
+    if (!r.done) return; // a scroll sent him off: he comes again
   }
+  for (const s of left()) eggSet(run, d, s, s.egg);
+}
+
+// The hen wanders the cards.
+function henPass(run, ctx, side) {
+  const look = { ...LOOKS.of(ctx), acc: null, glow: false };
+  const p = cardPass(run, { sprite: sprites().hen, name: "hen", side, look, speed: 45, cycle: 420 });
+  const el = actorNamed(run, "hen");
+  if (el && ctx.band === "freezing") follow(run, el, breather(run, [10, 8]));
   return p;
 }
 
@@ -632,18 +567,18 @@ function friendsPass(run, ctx, side) {
   return p;
 }
 
-// The nap: the hare asleep on a card beside his basket (the lamb too, at night after).
-function napFor(run, fill, lamb, avoid = []) {
-  const S = sprites(), HA = hareArt().hare, B = basketArt(PE_BASKET).basket, W = HA.w + B.w + (lamb ? S.lambSleep.w : 0);
+// The nap: the hare asleep on a card beside his empty basket (the lamb too, at night).
+function napFor(run, lamb) {
+  const S = sprites(), HA = hareArt().hare, B = basketArt().basket, W = HA.w + B.w + (lamb ? S.lambSleep.w : 0);
   return oneOn(run, "nap", {
-    avoid, minW: W + 20, choose: (cards) => cards[cards.length > 1 ? 1 : 0],
+    minW: W + 20, choose: (cards) => cards[cards.length > 1 ? 1 : 0],
     spec: {
-      id: "nap", at: 0.35, w: W, h: HA.h, data: { hare: "sleep", fill, lamb },
+      id: "nap", at: 0.35, w: W, h: HA.h, data: { hare: "sleep", lamb },
       draw(box) {
         const D = box.data, h = box.h;
         let html = "";
         if (D.hare) html += frameHtml(HA, D.hare === "sleep" ? HARE_F.asleep : HARE_F.rest, 0, 0, { cls: "hare", foot: true });
-        html += frameHtml(B, D.fill, HA.w - 6, h - B.h, { cls: "basket", foot: true });
+        html += frameHtml(B, 0, HA.w - 6, h - B.h, { cls: "basket", foot: true });
         if (D.lamb) html += frameHtml(S.lambSleep, 0, HA.w + B.w - 6, h - S.lambSleep.h, { cls: "lamb", foot: true });
         box.el.innerHTML = html;
         // Asleep: a slow breath.
@@ -824,11 +759,11 @@ async function paste(run, ctx) {
     if (houses && !houses.dead && houses.data.spots.filter((s) => s.lit).length === lit) warmNext(run, houses);
     if (!church && !(await run.sleep(2000))) return;
   } else if (p.scene === "dye") {
-    // Good Friday: quiet. The pot of red dye; one by one the eggs come out
-    // white, blush and turn red, and dry on the cards. Nothing else.
+    // Holy Thursday: the pot of red dye; one by one the eggs come out white,
+    // blush and turn red, and dry on the cards. Nothing else.
     const pot = potFor(run, w);
     const cards = upperCards(DECOR.forDecor(run.owner));
-    const base = dyedBase(ctx.phase);
+    const base = dyedBase(ctx.phase, ctx.rising);
     const eggs = eggsFor(run, spotsFor(cards, DYE_EGGS, used(run, "pot"), (i) => (i < base ? RED : -1)));
     if (!w.night) steam(run, pot);
     if (!(await run.sleep(2500))) return;
@@ -844,24 +779,35 @@ async function paste(run, ctx) {
       if (!(await run.sleep(2200))) return;
     }
     if (!todo.length || w.night) { steam(run, pot, 2); if (!(await run.sleep(6000))) return; }
+  } else if (p.scene === "rise") {
+    // Good Friday: quiet. The red eggs lie on the cards, one catches the
+    // light; the cozonac rises a stage and steams once it is baked.
+    const coz = tableFor(run, false, [], cozonacStage(ctx.phase, st.seq, ctx.rising));
+    const eggs = eggsFor(run, spotsFor(upperCards(DECOR.forDecor(run.owner)), DYE_EGGS, used(run, "table"), () => RED));
+    if (!(await run.sleep(4000))) return;
+    riseTo(run, coz, w.night ? cozonacStage(ctx.phase, st.seq, ctx.rising) : cozonacStage(ctx.phase, st.seq + 1));
+    if (!(await run.sleep(2500))) return;
+    if (eggs && !eggs.dead && !w.night) eggSet(run, eggs, eggs.data.spots[(st.seq - 1) % eggs.data.spots.length], RED, { glint: true });
+    if (coz && coz.data.stage === BAKED) steam(run, coz);
+    if (!(await run.sleep(4500))) return;
   } else if (p.scene === "paint") {
     // Holy Saturday: the red eggs on the cards; the grandmother paints the
-    // patterns and the child watches; the cozonac rises; the hen wanders.
+    // patterns and the child watches; the baked cozonac; the hen wanders.
     const cards = upperCards(DECOR.forDecor(run.owner));
     const painting = p.characters ? paintingFor(run) : null;
-    const coz = tableFor(run, false, used(run, "painting"));
-    riseTo(run, coz, cozonacStage(ctx.phase, st.seq));
-    const base = paintedBase(ctx.phase);
+    riseTo(run, tableFor(run, false, used(run, "painting")), BAKED);
+    const base = paintedBase(ctx.phase, ctx.rising);
     const eggs = eggsFor(run, spotsFor(cards, DYE_EGGS, used(run, "painting", "table"), (i) => (i < base ? PAINTED[i % 3] : RED)));
     if (!(await run.sleep(1200))) return;
     if (painting && !(await paintOne(run, painting, eggs))) return;
-    if (p.hen) { if (await run.settle(1500)) await henPass(run, ctx, side, null); }
+    if (p.hen) { if (await run.settle(1500)) await henPass(run, ctx, side); }
     else if (!(await run.sleep(painting ? 1500 : 7000))) return;
     if (painting && st.seq % 2 === 0 && !(await paintOne(run, painting, eggs))) return;
   } else if (p.scene === "knock") {
-    // Easter Sunday: the table with cozonac and red eggs; pairs of children
-    // in new clothes knock eggs on the cards, one cracks, the winner hops;
-    // the lamb skips by. At night: the table, and the lamb asleep.
+    // Easter Sunday to Tuesday: the table with cozonac and red eggs; two
+    // knock eggs on the cards (pairFor), one cracks, the winner hops; the
+    // lamb skips by, on Monday and Tuesday the hen by turns. On Sunday
+    // morning the hare's presents. At night: the table, and the lamb asleep.
     const table = tableFor(run, true, []);
     if (!p.characters) {
       const nap = oneOn(run, "lambNap", {
@@ -877,33 +823,17 @@ async function paste(run, ctx) {
         if (!(await run.sleep(1500))) return;
       }
     } else {
-      const pair = PAIRS[(st.seq - 1) % PAIRS.length], d = knockFor(run, pair, (st.seq * 7) % 3 === 1 ? 0 : 1, used(run, "table"));
+      if (p.presents) await leavePresents(run, ctx, presentsFor(run, used(run, "table")), side);
+      const pair = pairFor(ctx.dayIndex || 0, st.seq), d = knockFor(run, pair, (st.seq * 7) % 3 === 1 ? 0 : 1, used(run, "table"));
       if (d && !(await knock(run, d, ctx))) return;
       if (!d && !(await run.sleep(2000))) return;
-      if (table && await run.settle(1500)) await lambPass(run, ctx, side);
-    }
-  } else if (p.scene === "hunt" || p.scene === "hunt-night") {
-    // Easter Monday and Tuesday: the egg hunt. Eggs tucked behind the card
-    // edges; the hare hunts by sight in the day, by the glint at dawn and
-    // dusk, by bumping into them in fog; at night he sleeps by his basket
-    // and the eggs glow. The hen lays one more now and then.
-    const mode = huntMode(ctx);
-    st.basketBase = basketBase(ctx.dayIndex || 1, ctx.phase);
-    if (p.scene === "hunt-night") {
-      const nap = napFor(run, st.basketBase, false);
-      huntFor(run, ctx, mode);
-      if (!(await snooze(run, nap, 11000))) return;
-    } else {
-      const hunt = huntFor(run, ctx, mode);
-      if (!(await run.sleep(1500))) return;
-      if (await run.settle(1500)) await huntPass(run, ctx, hunt, side, mode);
-      if (p.hen && st.seq % 2 === 0 && (await run.settle(1500))) await henPass(run, ctx, -side, hunt);
+      if (table && await run.settle(1500)) await (p.hen && st.seq % 2 ? henPass : lambPass)(run, ctx, side);
     }
   } else {
-    // Afterwards: the basket full on a card, cracked shells here and there,
-    // the hare asleep beside it; the lamb skips by. On the last day the hare
+    // Afterwards: cracked shells here and there, the hare asleep by his empty
+    // basket, his presents all given; the lamb skips by. On the last day the hare
     // wakes and the two walk off together.
-    const nap = napFor(run, BASKET_FULL, !p.lamb);
+    const nap = napFor(run, !p.lamb);
     const cards = upperCards(DECOR.forDecor(run.owner));
     eggsFor(run, spotsFor(cards, 3, used(run, "nap"), (i) => (i % 2 ? SHELLS : CRACKED)));
     if (p.scene === "nap") {
@@ -921,17 +851,18 @@ defineSeason({
   id: "paste-ro",
   name: "Paște",
   since: "0.1.0",
+  version: 2,
   aka: ["Paști"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.orthodoxEaster(0, 3), // Easter Sunday, Monday, Tuesday
   region: "nationwide",
-  parts: { lead: { days: 2 }, after: { days: 2 } }, // Good Friday, Holy Saturday; Wednesday, Thursday
-  snowCaps: true, // a late snow in April shows the eggs in the caps
+  parts: { lead: { days: 3 }, after: { days: 2 } }, // Holy Thursday, Good Friday, Holy Saturday; Wednesday, Thursday
+  snowCaps: true, // a late snow in April
   play: paste,
   art: ART,
   selftest: {
     part: "day",
-    // Snowy like the other seasons: a late snow, caps with the eggs in them.
+    // Snowy like the other seasons: a late snow, caps on the cards.
     // (With a non-snowy weather here the self-test's element count runs
     // while the page's own snow caps are still fading out, and fails.)
     weather: { condition: "snowy", phase: "afternoon" },
@@ -940,10 +871,10 @@ defineSeason({
     decor: { name: "the Easter table", id: "table", min: 1 },
   },
   internals: {
-    ART, PE_PAL, KID_COLOURS, EGG_LOOK, HAND_LOOK, PE_BASKET, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, TABLE, POT, COZONAC, BOWL, FRIENDS, PAIRS,
+    ART, PE_PAL, KID_COLOURS, EGG_LOOK, HAND_LOOK, PANNIER, PRESENT, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, ELDER, ELDER_HAND, TABLE, POT, COZONAC, BOWL, FRIENDS, PAIRS, ELDER_PAIRS, pairFor,
     WHITE, BLUSH, RED, PAINTED, CRACKED, SHELLS, HOLD, CHEER, SAD, BAKED, DYE_EGGS, KID_HAND, eggSprite, handSprite,
     WOMAN, MAN, CHILD, CANDLE, CHURCH, HOUSE, STAND, HANDS, LIT, OUT, CUPPED, JAR, candleAt,
-    weatherOf, plan, easterNight, candlePlan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, fillOf, spotsFor, hiddenFrame, sprites, bangRise, henRoom, HEN_LAYS,
+    weatherOf, plan, easterNight, candlePlan, dyedBase, paintedBase, cozonacStage, spotsFor, sprites,
   },
 });
 } // end of the show's own code

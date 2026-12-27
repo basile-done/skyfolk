@@ -145,7 +145,7 @@ describe("Paparuda", () => {
   h.test("snow: snow in the buckets and on the dancer, caps on the cards, no water thrown", async (p) => {
     await watchSplash(p);
     await onCard(p, DANCER);
-    assert.equal(await p.evaluate((sel) => !!document.querySelector(`${sel} [data-look="snow"]`), actor(DANCER)), true);
+    assert.deepEqual([await look(p, DANCER, "snow"), await look(p, DANCER, "smock-snow")], [1, 1], "on the hair and on the leaves over it");
     assert.ok((await p.evaluate(() => T.caps().length)) > 0);
     assert.ok((await frames(p, "buckets")).every((f) => f === 4));
     await until(p, (sel) => !document.querySelector(sel), actor(DANCER), 60000);

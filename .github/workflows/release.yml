@@ -40,6 +40,9 @@
 # pre-release: the Marketplace offers it only to users who switch on
 # pre-releases for Skyfolk.
 #
+# After the release (not a beta) the job "website" starts the Website
+# workflow (pages.yml) for the tag, so the website shows the released card.
+#
 # To release X.Y.Z:
 #   1. set the version in src/core/00-version.js and package.json
 #      (npm version X.Y.Z --no-git-tag-version also updates package-lock.json)
@@ -195,3 +198,21 @@ jobs:
             --notes-file notes.md \
             dist/*.js \
             skyfolk.zip
+
+  # The website shows the released card: start its workflow on main for this
+  # tag (.github/workflows/pages.yml says why it is started from here). Not
+  # for a beta, which most users never get.
+  website:
+    needs: publish
+    if: ${{ !contains(github.ref_name, '-beta.') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write    # to start pages.yml
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Start the Website workflow for the tag
+        run: gh workflow run pages.yml --repo "$REPO" --ref main -f tag="$TAG"

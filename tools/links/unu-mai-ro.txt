@@ -1,0 +1,15 @@
+small hours: he keeps the spot with the blanket and dozes | unu-mai-ro:day:0,clear-night,night,rising,mild,9
+dawn: they carry the grill, table and blanket in, the coals are fanned | unu-mai-ro:day:0,sunny,dawn,cool,10
+morning: mici brown on the grill, the table laid, the ball thrown | unu-mai-ro:day:0,sunny,morning,mild,16
+afternoon: the plate to the table, then the ball and the board game | unu-mai-ro:day:0,sunny,afternoon,mild,19
+dusk: music on the blanket, the child dances | unu-mai-ro:day:0,partlycloudy,dusk,mild,15
+evening: the camp packed, they walk home | unu-mai-ro:day:0,clear-night,night,mild,12
+rain: umbrellas, the blanket under a sheet, the lid on | unu-mai-ro:day:0,rainy,afternoon,cool,11
+storm: he dashes out to the grill and back | unu-mai-ro:day:0,lightning-rainy,afternoon,cool,12
+snow: nobody sits, mici eaten standing | unu-mai-ro:day:0,snowy,afternoon,freezing,-2
+wind: the smoke drifts, a napkin blows off | unu-mai-ro:day:0,windy,morning,mild,15
+fog: the coals glow | unu-mai-ro:day:0,fog,morning,cool,9
+the coast, first in the heat: 35 degrees, shades, the umbrella and the towels, then the camp | unu-mai-ro:day:0,sunny,afternoon,hot,35
+cold: a short meal | unu-mai-ro:day:0,cloudy,afternoon,cold,4
+freezing: a cold morning, breath, nobody sits | unu-mai-ro:day:0,sunny,morning,freezing,-6
+storm at dawn: the grill stands with its lid on | unu-mai-ro:day:0,lightning-rainy,dawn,cool,9

@@ -93,12 +93,26 @@ describe("the story", () => {
     assert.deepEqual([n({ part: "lead", dayIndex: 1 }, 1).length, n({ part: "lead", dayIndex: 1 }, 2).length], [3, 2], "two or three");
     assert.equal(n({ part: "day", phase: "night" }, 1).length, 3);
     for (const [o, p] of [[{ part: "lead", dayIndex: 1 }, 1], [{ part: "day" }, 2], [{ part: "lead", dayIndex: 0 }, 2]]) assert.equal(n(o, p).at(-1), "woman", "she lays the flowers: last in line");
-    for (const p of [1, 2]) assert.ok(n({ part: "after", dayIndex: 1 }, p).every((k) => k.endsWith("0")), "going home: the hat is put away, the flowers laid");
+    assert.deepEqual([n({ part: "after", dayIndex: 1 }, 1), n({ part: "after", dayIndex: 1 }, 2)], [["manCap"], ["manCap", "woman0"]], "going home: the man in his cap, the flowers laid");
   });
-  test("the day's scenes rotate (climb, tug-of-war, wave); no tug-of-war in a storm", () => {
-    assert.deepEqual([1, 2, 3, 4, 5, 6].map((p) => I.dayScene(ctx(), p)), ["climb", "tug", "wave", "climb", "tug", "wave"]);
+  test("the day's scenes rotate (climb, the change of hats, tug-of-war, wave); no tug-of-war in a storm", () => {
+    assert.deepEqual([1, 2, 3, 4, 5, 6].map((p) => I.dayScene(ctx(), p)), ["climb", "hat", "tug", "wave", "climb", "hat"]);
     const storm = ctx({ family: "storm", condition: "lightning-rainy" });
-    assert.ok([1, 2, 3].every((p) => I.dayScene(storm, p) !== "tug"));
+    assert.deepEqual([1, 2, 3, 4].map((p) => I.dayScene(storm, p)), ["climb", "hat", "wave", "wave"]);
+  });
+  test("the straw hat is changed for the cap on 15 August itself: the post stands on the day only, and the man wears the hat before and the cap after", () => {
+    const F = I.POST_FRAME, day = (o) => I.postFrame(ctx({ part: "day", ...o }));
+    for (const phase of ["dawn", "morning", "afternoon"]) assert.equal(day({ phase }), F.cap, `${phase}: the cap waits`);
+    for (const phase of ["dusk", "night"]) assert.equal(day({ phase, rising: false }), F.hat, `${phase}: the hat hangs`);
+    assert.equal(day({ phase: "night", rising: true }), null, "the small hours: not yet");
+    const man = (o) => I.walkersFor(ctx(o), 1).find((k) => k.startsWith("man"));
+    for (const phase of ["dawn", "morning", "afternoon", "dusk", "night"]) {
+      for (const [part, dayIndex] of [["lead", 0], ["lead", 1], ["after", 0], ["after", 1]]) assert.equal(I.postFrame(ctx({ part, dayIndex, phase })), null, `${part} ${dayIndex} ${phase}: no change of hats`);
+      assert.equal(man({ part: "lead", dayIndex: 1, phase }), "man");
+      assert.equal(man({ part: "after", dayIndex: 0, phase }), "manCap");
+    }
+    assert.equal(man({ part: "day", phase: "night", rising: true }), "man");
+    assert.equal(man({ part: "day", phase: "dusk", rising: false }), "manCap");
   });
   test("the swallows gather on the wire after the day: a few, then more, and on the last day they take off together", () => {
     assert.equal(I.swallowsFor(ctx({ part: "day" })), null);
@@ -174,12 +188,16 @@ describe("cards for the scenes", () => {
 
 describe("sprite data", () => {
   const size = (frames) => [frames[0][0].length, frames[0].length];
-  test("characters at Santa's scale: walkers 12 × 20 (the child 10 × 16), six frames for the walk", () => {
-    for (const k of ["WOMAN", "WOMAN0", "MAN", "MAN0"]) { assert.deepEqual(size(I[k]), [12, 20], k); assert.equal(I[k].length, 6, k); }
+  test("characters at Santa's scale: walkers 12 × 20 (the child 10 × 16), six frames for the walk, and the man's arm up at the post", () => {
+    for (const k of ["WOMAN", "WOMAN0", "MAN", "MAN0", "MAN_CAP"]) { assert.deepEqual(size(I[k]), [12, 20], k); assert.equal(I[k].length, k.startsWith("MAN") ? 7 : 6, k); }
     assert.deepEqual(size(I.KID), [10, 16]);
     assert.notDeepEqual(I.WOMAN[0], I.WOMAN0[0], "the flowers are laid down");
     assert.ok(I.WOMAN[0].join("").includes("p") && !I.WOMAN0[0].join("").includes("p"));
-    assert.ok(I.MAN[0].join("").includes("t") && !I.MAN0[0].join("").includes("t"), "the hat is put away");
+    assert.ok(I.MAN[0].join("").includes("t") && !I.MAN0[0].join("").includes("t"), "bare-headed");
+    assert.ok(I.MAN_CAP[0].join("").includes("M") && !I.MAN_CAP[0].join("").includes("t"), "in the fur cap");
+    const wide = (r) => r.replace(/^\.+|\.+$/g, "").length;
+    assert.ok(wide(I.MAN_CAP[1][2]) > wide(I.MAN0[1][2]), "the cap stands out from the head, it is not hair");
+    for (const k of ["MAN", "MAN0", "MAN_CAP"]) assert.ok("s" === I[k][6][2][10] && I[k][1][2][10] === ".", `${k}: the hand up`);
   });
   test("the sailor: 12 × 20, walk, jump, slip, wave, climb, pull and hold-on frames; oilskins and the pea coat only recolour him", () => {
     assert.deepEqual(size(I.SAILOR), [12, 20]);
@@ -216,10 +234,14 @@ describe("sprite data", () => {
     }
   });
   test("small things fit on a card: 5–16 px wide", () => {
-    for (const k of ["PAPER_BOAT", "BASKET", "BOUQUET", "BASIL", "HAT", "LANTERN", "SWALLOW"]) {
+    for (const k of ["PAPER_BOAT", "BASKET", "BOUQUET", "BASIL", "LANTERN", "SWALLOW"]) {
       const [w, h] = size([I[k]]);
       assert.ok(w >= 4 && w <= 16 && h >= 4 && h <= 10, `${k}: ${w} × ${h}`);
     }
+    // the hat and the cap: the ones on the man's head and on the post
+    for (const [thing, man] of [[I.HAT, I.MAN], [I.CAP, I.MAN_CAP]]) for (const [y, r] of thing.entries()) assert.ok(man[1][y].includes(r.replace(/\./g, "")), `row ${y}: ${r}`);
+    const [cap, both, hat] = I.HAT_POST.map((f) => f.slice(0, 3).join(""));
+    assert.deepEqual([cap, both, hat].map((f) => [f.includes("t"), f.includes("M")]), [[false, true], [true, true], [true, false]], "the cap, both, the hat");
     assert.deepEqual(size([I.LIGHTHOUSE]), [8, 17]);
     assert.deepEqual(size([I.WAVES]), [16, 8]);
   });
@@ -282,7 +304,7 @@ describe("sprite data", () => {
     assert.ok(!Object.keys(I.ART).some((k) => /shrine/i.test(k)));
   });
   test("snow overlays: on the outlined grid of their character, only white, only near the top", () => {
-    for (const [base, snow] of [["woman", "womanSnow"], ["man", "manSnow"], ["man0", "man0Snow"], ["kid", "kidSnow"], ["sailor", "sailorSnow"]]) {
+    for (const [base, snow] of [["woman", "womanSnow"], ["man", "manSnow"], ["man0", "man0Snow"], ["manCap", "manCapSnow"], ["kid", "kidSnow"], ["sailor", "sailorSnow"]]) {
       const b = I.ART[base].frames, s = I.ART[snow].frames;
       assert.equal(s.length, b.length, snow);
       assert.deepEqual(size(s), [b[0][0].length + 2, b[0].length + 2], snow);

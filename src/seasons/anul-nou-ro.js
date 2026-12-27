@@ -1,36 +1,42 @@
-// anul-nou-ro: Anul Nou, 29 Dec–3 Jan (lead-up 29–30: children rehearse Plugușorul on the cards with a bell and a cracking whip, then pull a little decorated plough, while a sorcova gets its paper flowers; 31 Dec: Plugușorul in full with wheat tossed for luck, from dusk rockets stand ready in bottles and a clock nears twelve, at night a child with a sparkler lights them and they burst as slow fireworks; 1 Jan: the sorcova taps every card into flower among confetti, a late rocket or two at night; afterglow 2–3 Jan: confetti thinning, a party hat, an empty glass and a spent rocket stick, a child sweeps)
+// anul-nou-ro: Anul Nou, 29 Dec–3 Jan (lead-up 29–30: children rehearse Plugușorul on the cards with a bell and a cracking whip, then pull a little decorated plough, while a sorcova gets its paper flowers; 31 Dec: Plugușorul in full all day, at nightfall the goat and the bear of the masked bands dance to a drum between two rounds of Plugușorul, at night a clock strikes twelve and a child with a sparkler watches the town's fireworks; 1 Jan: in the morning the sorcova taps every card into flower among confetti, later the children play with the paper; afterglow 2–3 Jan: confetti thinning, a party hat, an empty glass and a burnt-out sparkler, a child sweeps)
 //
 // The Romanian New Year. On New Year's Eve children go from house to house
 // with Plugușorul: a well-wishing verse, a bell (talanca), a whip that cracks
-// and a small plough decorated with fir and ribbons; wheat is tossed for a
-// good year. At midnight the fireworks. On the morning of 1 January children
-// go with the sorcova, a stick of coloured paper flowers, and tap people
-// lightly wishing them health. Four children carry the story: the bell boy
-// (fur căciulă, sheepskin vest), the whip boy (black căciulă), the plough boy
-// (cream căciulă) and a girl in a red headscarf with the sorcova.
+// and a small plough decorated with fir and ribbons; after sunset the buhai
+// goes along, a small tub with a skin head and a tuft of horsehair that is
+// pulled to make it bellow. At nightfall the masked bands of Moldova and
+// Bucovina go round too: Capra (a dancer under a ribboned cloth, a goat's
+// head with a clacking wooden jaw) and Ursul (a dancer in a bear costume with
+// red tassels by the ears, his face showing under the bear's head), with a
+// drummer. At midnight the fireworks of the town; the children on the cards
+// light nothing but a sparkler. On the morning of 1 January children go with
+// the sorcova, a stick of coloured paper flowers, and tap people lightly
+// wishing them health; it is over at noon. The children: the bell boy (fur
+// căciulă, sheepskin vest), the whip boy (black căciulă), the plough boy
+// (cream căciulă), the buhai boy (grey căciulă, brown coat), the drummer
+// (blue vest) and a girl in a red headscarf with the sorcova.
 //
-// The fireworks are the `fireworks` family's (dev/SEASONS.md, "Fireworks"):
-// the rockets in the bottles rise as the show's own rocket picture and open
-// as the family's bursts in the show's colours, and on the night of the 31st
-// the town's rockets go up from below the cards as a volley between them, a
-// burst every few seconds; the family keeps them small, one-off, two alive at
-// most, and decides each rocket's fate by the weather. The clock, its strike,
-// the confetti on the cards, the sweeping and the paper poppers of the
-// sorcova are the `midnight` family's; the evening of the 31st is the eve
-// ("before"), the small hours of 1 Jan still the party ("after").
-// Weather: rain (a rocket in three fizzles, the others fly; umbrellas), a
-// storm (the family's rule: no fireworks; the rockets stay in their bottles
-// and the fountains unlit), fog (bursts become soft coloured glows), snow
-// (snow on the hats, footprints, the plough cuts a furrow through the snow
-// caps, confetti lies on the snow), freezing (breath puffs), wind (confetti
-// blows off the cards sideways, bursts drift), night (fireworks; a warm glow
-// around the children), by day paper poppers instead of fireworks.
+// The fireworks are the `fireworks` family's volley (dev/SEASONS.md,
+// "Fireworks"): the town's rockets go up from below the cards, a burst every
+// few seconds; the family keeps them small, one-off, two alive at most, and
+// decides each rocket's fate by the weather. The clock, its strike, the
+// confetti on the cards, the sweeping and the paper poppers are the
+// `midnight` family's; the evening of the 31st is the eve ("before"), the
+// small hours of 1 Jan still the party ("after"). The masks cross the cards
+// as the `route` family's groupPass.
+// Weather: rain (a rocket in three fizzles, the others fly; umbrellas; the
+// bear shakes the drops off), a storm (the family's rule: no fireworks), fog
+// (bursts become soft coloured glows), snow (snow on the hats, footprints,
+// the plough cuts a furrow through the snow caps, confetti lies on the snow),
+// freezing (breath puffs), wind (confetti blows off the cards sideways,
+// bursts drift), night (a warm glow around the children).
 
 // ---- art
 const AN_PAL = {
   ...PAL,
   h: "#5b4638", f: "#eadcc0", m: "#d9a521", p: "#f49ac1", i: "#a46bd6", c: "#ee8a2c", x: "#7a7672", t: "#e2bd5a",
 }; // h fur, f fleece, m brass, p pink, i violet, c orange, x ash grey, t straw
+const MASK_PAL = { ...PAL, m: "#c4a57a", x: "#6b4428", q: "#b98b5e", c: "#e98a2b" }; // m the goat head's wood, x bear fur, q the bear's snout and paws, c orange
 const sub = (rows, map) => rows.map((r) => [...r].map((ch) => map[ch] || ch).join(""));
 const blank = (w, n) => Array.from({ length: n }, () => ".".repeat(w));
 // A 3 × 3 paper flower (petals c, centre e) on rows at x, y (centre).
@@ -62,6 +68,8 @@ const BOY_STYLES = {
   bell: { H: "h", F: "f", V: "l", T: "r", B: "r" },
   whip: { H: "k", F: "x", V: "b", T: "y", B: "e" },
   plough: { H: "f", F: "l", V: "d", T: "y", B: "y" },
+  buhai: { H: "x", F: "f", V: "h", T: "e", B: "r" },
+  drum: { H: "h", F: "l", V: "u", T: "y", B: "r" },
 };
 // Six frames (walk 0–3, jump 4: arms up, slip 5: arms out) from a 13-row top.
 // o.snow: the hat's top row in snow; o.back: row 10 with the back hand out (the rope).
@@ -106,26 +114,99 @@ const WHIP = [
 let SORCOVA = blank(7, 14).map((r, i) => (i >= 6 ? "...b..." : r));
 for (const [x, y, c] of [[1, 1, "r"], [5, 1, "u"], [3, 3, "p"], [1, 5, "y"], [5, 5, "i"]]) SORCOVA = flowerAt(SORCOVA, x, y, c);
 SORCOVA = fr(SORCOVA, { 6: "..gbg.." }); // a bit of tinsel under the flowers
+// The buhai, a small tub lying on its side, its skin head to the front with the tuft of horsehair.
+const BUHAI = [".bbbbbbf..", "baabaabff.", "bbbbbbbffk", "baabaabffk", "bbbbbbbf.k", ".bbbbbb..k"];
+// The drum hung in front of the drummer, 5 × 7: the stick up, the stick on the skin.
+const DRUM_SKIN = ["nnnnn", "ryryr", "rryrr", "ddddd"];
+const DRUM = [["...b.", "..b..", ".....", ...DRUM_SKIN], [".....", ".....", ".bbb.", ...DRUM_SKIN]];
 const SPARKLER = ["n.n", ".y.", "nyn", ".x.", ".x.", ".x.", ".x.", ".x.", ".x.", ".x."];
 const BROOM = ["b.....", ".b....", "..b...", "..b...", ".rrr..", ".tttt.", "tttttt", "tttttt"];
-const BUNDLE = ["yy.yy.yy", "rr.uu.ee", "rw.uw.ew", "rr.uu.ee", ".b..b..b", ".b..b..b", ".b..b..b"];
 const POP = ["y...y", ".n.n.", "..y..", ".n.n.", "y...y"]; // the whip's crack
 
-// Rockets. In flight 3 × 11 (red, blue, green: the family's rocket picture); on the cards a rocket stands
-// in a glass bottle, 7 × 16: frames loaded red / blue / green, then empty.
-const ROCKET = [".y.", "yyy", "rrr", "rwr", "rrr", "rwr", "rrr", ".b.", ".b.", ".b.", ".b."];
-const BODY = [{}, { r: "u" }, { r: "e" }];
-const PAD_ROCKET = ["...y...", "..yyy..", "..rrr..", "..rwr..", "..rrr..", "..rwr..", "..rrr.."];
-const BOTTLE = ["..eee..", ".eeeee.", ".egeee.", ".egeee.", ".egeee.", ".eeeee."];
-const PAD = [
-  ...BODY.map((m) => [...sub(PAD_ROCKET, m), "..ebe..", "..ebe..", "..ebe..", ...BOTTLE]),
-  [...blank(7, 7), "..e.e..", "..e.e..", "..e.e..", ...BOTTLE],
+// Capra: a dancer under a ribboned cloth; the goat head (wood, horns with
+// ribbons, bells) on a stick in front, its lower jaw clacks. 20 × 16, facing
+// right. Frames: walk 1–4 (the jaw clacks every other step), jump, slip,
+// stand jaw shut, stand jaw open. The head reads as a goat's, not a horse's:
+// short horns swept back, an ear sticking out behind, a short blunt muzzle
+// and a dark beard under the chin (on the lower jaw: it drops when it opens;
+// dark, so that it shows on white cards).
+const GOAT_HEAD = [
+  "aa.......",
+  ".aar.....",
+  "..aaau...",
+  "...mmmmm.",
+  "bbmmmkmmm",
+  "...mmmmmm",
+  "....mmmm.",
+  "....bb...",
+  ".....b...",
 ];
-const EMPTY = 3;
-// A fountain (a small cone firework) on the first row of cards, 7 × 8: not set yet, ready, spent.
-const CONE = ["...k...", "...y...", "..ryr..", "..yry..", ".ryryr.", ".yryry.", "ryryryr", "kkkkkkk"];
-const FOUNTAIN = [blank(7, 8), CONE, fr(CONE, { 0: ".......", 1: ".......", 2: "..xxx..", 3: "..xkx.." })];
-const UNSET = 0, READY = 1, SPENT = 2;
+const GOAT_OPEN = fr(GOAT_HEAD, { 6: "....mmrr.", 7: "....bmmm." });
+const GOAT_CLOTH = [
+  ".......rrr.....",
+  ".....rrryrrr...",
+  "...rrurrrrrerr.",
+  "..rrrrrnrrrrrrr",
+  ".rrerrrrrurrrrr",
+  ".rrrrryrrrrrrer",
+  ".rrrurrrrrrnrrr",
+  ".yeuvyeuvyeuvye",
+  ".y.u.y.u.y.u.y.",
+];
+const GL = {
+  a: [".....bb....bb.......", "....bb......bb......", "...kkk......kkk....."],
+  b: ["......bb..bb........", "......bb..bb........", ".....kkk..kkk......."],
+  c: ["....bb....bb........", ".....bb....bb.......", ".....kkk...kkk......"],
+  stand: [".....bb....bb.......", ".....bb....bb.......", "....kkk...kkk......."],
+  jump: ["....bb.....bb.......", "...kk.......kk......", ".".repeat(20)],
+  slip: ["...bb.......bb......", "..bb.........bb.....", ".kk...........kk...."],
+};
+function goat(legs, open) {
+  let g = stamp(blank(20, 13), GOAT_CLOTH, 0, 4);
+  g = stamp(g, open ? GOAT_OPEN : GOAT_HEAD, 11, 0);
+  g = dots(g, [[12, 9, "y"], [13, 10, "y"]]); // bells
+  return [...g, ...legs];
+}
+const CAPRA = [goat(GL.a, false), goat(GL.b, true), goat(GL.c, false), goat(GL.b, true), goat(GL.jump, true), goat(GL.slip, true), goat(GL.stand, false), goat(GL.stand, true)];
+const CAPRA_SNOW = CAPRA.map((f) => dots(f, [[7, 4, "n"], [8, 4, "n"], [9, 4, "n"], [6, 5, "n"], [14, 3, "n"], [15, 3, "n"]]));
+
+// Ursul: a dancer in a bear costume, the bear's head worn as a hood with the
+// dancer's face under it, red tassels by the ears, a red belt and his own
+// boots. 16 × 20, facing right. Frames: walk 1–4, jump, slip, stand, arms up.
+const BEAR_UP = [
+  "..xx.....xx.....",
+  ".rxqxxxxxqxr....",
+  "rxxxxxxxxxxxrr..",
+  "rxxxxxxkxxxqqq..",
+  ".xxxxxxxxxxqqkq.",
+  ".xxxxxxxxxxqqq..",
+  "..xxxsssssxx....",
+  "..xxxssksrxx....",
+  "...xxxxxxxx.....",
+  "..xxxxxxxxxxx...",
+  ".xxxxxxxxxxxxx..",
+  "xx.xxxxxxxxx.xx.",
+  "xx.xxxxxxxxx.xq.",
+  "q..rrcrrcrrr....",
+  "...xxxxxxxxx....",
+  "...xxxxxxxxx....",
+  "...xxxxxxxxx....",
+];
+const BEAR_ARMS_UP = { 9: "q.xxxxxxxxxxxq..", 10: "xxxxxxxxxxxxxx..", 11: ".x.xxxxxxxxx.x..", 12: "...xxxxxxxxx....", 13: "...rrcrrcrrr...." };
+const BL = {
+  a: ["...xxx...xxx....", "..xxx.....xxx...", "..kkk.....kkkk.."],
+  b: ["....xxx.xxx.....", "....xxx.xxx.....", "...kkkk.kkkk...."],
+  stand: ["...xxx...xxx....", "...xxx...xxx....", "..kkkk...kkkk..."],
+  jump: ["..xxx.....xxx...", ".kkk.......kkk..", ".".repeat(16)],
+  slip: ["..xxx.......xxx.", ".xxx.........xxx", ".kk...........kk"],
+};
+const BEAR = [
+  [...BEAR_UP, ...BL.a], [...BEAR_UP, ...BL.b], [...fr(BEAR_UP, { 12: "xx.xxxxxxxxx.xx.", 13: "...rrcrrcrrr.q.." }), ...BL.a], [...BEAR_UP, ...BL.b],
+  [...fr(BEAR_UP, BEAR_ARMS_UP), ...BL.jump], [...fr(BEAR_UP, { 10: "xxxxxxxxxxxxxxxq", 11: "x..xxxxxxxxx..x." }), ...BL.slip],
+  [...BEAR_UP, ...BL.stand], [...fr(BEAR_UP, BEAR_ARMS_UP), ...BL.stand],
+];
+const BEAR_SNOW = BEAR.map((f) => dots(f, [[3, 1, "n"], [4, 1, "n"], [5, 1, "n"], [6, 1, "n"], [7, 1, "n"], [8, 1, "n"], [1, 10, "n"], [13, 10, "n"]]));
+
 // The sorcova being made, lying on a card (20 × 8): one more paper flower per frame, scraps of paper beside it.
 const MAKE_FLOWERS = [[13, 4, "r"], [16, 3, "u"], [14, 1, "p"], [18, 1, "y"], [11, 2, "i"], [17, 6, "c"]];
 const MAKING = MAKE_FLOWERS.map((_, n) => {
@@ -135,16 +216,16 @@ const MAKING = MAKE_FLOWERS.map((_, n) => {
 });
 // A paper flower left on a tapped card, 5 × 6, in four colours.
 const FLOWER = ["r", "u", "p", "y"].map((c) => flowerAt([".....", ".....", ".....", "..e..", ".ee..", "..e.."], 2, 1, c));
-// What is left on a card after the party, 29 × 9: a party hat, an empty glass, a spent rocket stick (frame 1: the glass is gone).
+// What is left on a card after the party, 29 × 9: a party hat, an empty glass, a burnt-out sparkler (frame 1: the glass is gone).
 const HAT = ["...n...", "...p...", "..pyp..", "..ypy..", ".pypyp.", ".ypypy.", "pypypyp", "yyyyyyy"];
 const GLASS = ["gnnng", "gnnng", "gnnng", ".gng.", "..g..", "..g..", "..g..", ".ggg."];
-const STICK = [".xx..........", "kxxkbbbbbbbbb", ".xx.........."];
+const BURNT = ["kxkxkxkxxxxxx"];
 function leftovers(glass) {
   const rows = blank(29, 9).map((r) => [...r]);
   const put = (art, x, y) => art.forEach((line, j) => [...line].forEach((ch, i) => { if (ch !== ".") rows[y + j][x + i] = ch; }));
   put(HAT, 0, 1);
   if (glass) put(GLASS, 10, 1);
-  put(STICK, 16, 6);
+  put(BURNT, 16, 8);
   return rows.map((r) => r.join(""));
 }
 const WITH_GLASS = 0, NO_GLASS = 1;
@@ -154,28 +235,32 @@ const ART = {
   bell: { frames: boy("bell"), pal: AN_PAL }, bellSnow: { frames: boy("bell", { snow: BOY_SNOW }), pal: AN_PAL },
   whip: { frames: boy("whip"), pal: AN_PAL }, whipSnow: { frames: boy("whip", { snow: BOY_SNOW }), pal: AN_PAL },
   plough: { frames: ploughKid(false), pal: AN_PAL }, ploughSnow: { frames: ploughKid(true), pal: AN_PAL },
+  buhai: { frames: boy("buhai"), pal: AN_PAL }, buhaiSnow: { frames: boy("buhai", { snow: BOY_SNOW }), pal: AN_PAL },
+  drum: { frames: boy("drum"), pal: AN_PAL }, drumSnow: { frames: boy("drum", { snow: BOY_SNOW }), pal: AN_PAL },
+  capra: { frames: CAPRA, pal: MASK_PAL }, capraSnow: { frames: CAPRA_SNOW, pal: MASK_PAL }, ursul: { frames: BEAR, pal: MASK_PAL }, ursulSnow: { frames: BEAR_SNOW, pal: MASK_PAL },
   girl: { frames: girl(), pal: AN_PAL }, girlSnow: { frames: girl({ snow: GIRL_SNOW }), pal: AN_PAL },
   bellProp: { frames: [BELL], pal: AN_PAL }, whipProp: { frames: WHIP, pal: AN_PAL }, sorcovaProp: { frames: [SORCOVA], pal: AN_PAL },
-  sparklerProp: { frames: [SPARKLER], pal: AN_PAL }, broomProp: { frames: [BROOM], pal: AN_PAL }, bundleProp: { frames: [BUNDLE], pal: AN_PAL },
+  sparklerProp: { frames: [SPARKLER], pal: AN_PAL }, broomProp: { frames: [BROOM], pal: AN_PAL }, buhaiProp: { frames: [BUHAI], pal: AN_PAL }, drumProp: { frames: DRUM, pal: AN_PAL },
   pop: { frames: [POP], pal: AN_PAL },
-  rocket0: { frames: [ROCKET], pal: AN_PAL }, rocket1: { frames: [sub(ROCKET, BODY[1])], pal: AN_PAL }, rocket2: { frames: [sub(ROCKET, BODY[2])], pal: AN_PAL },
-  pad: { frames: PAD, pal: AN_PAL }, fountain: { frames: FOUNTAIN, pal: AN_PAL }, making: { frames: MAKING, pal: AN_PAL },
+  making: { frames: MAKING, pal: AN_PAL },
   flower: { frames: FLOWER, pal: AN_PAL }, leftovers: { frames: LEFTOVERS, pal: AN_PAL },
 };
 const sprites = lazyArt(ART);
 
 // ---- the story, as a plan per beat (pure; the unit tests check it)
-//   scene: rehearse | plough (lead), plugusor | setup | fireworks (31 Dec),
-//          sorcova | late (1 Jan), sweep (after)
-//   troupe: the children on the cards, the first leads, the others follow
+//   scene: rehearse | plough (lead), plugusor | masks | fireworks (31 Dec),
+//          sorcova | paper | sparkler (1 Jan), sweep (after)
+//   troupe: who is on the cards, the first leads, the others follow
+//   between: the Plugușorul band that takes every other sequence at nightfall
 //   making: the sorcova's flowers [from, to] (frames of MAKING)
-//   pads: rockets in bottles (lower cards); fountains: cones on the first row
-//   (the child with the sparkler lights them); volley: the town's rockets
-//   between them; clock: the midnight family's frame ("almost", "midnight":
-//   it strikes, "past"); confetti: how much lies on the cards
+//   stops: the cards the masks dance on; volley: the town's rockets
+//   clock: the midnight family's frame ("midnight": it strikes, "past")
+//   confetti: how much lies on the cards; flowers: cards already in flower
 // The 31st's evening is the eve ("before"); its small hours still belong to
 // the 30th's night (Plugușorul), and the small hours of 1 Jan ("after") are
-// still the fireworks, the clock already past twelve.
+// still the fireworks, the clock already past twelve. The sorcova is over by
+// noon on 1 Jan.
+const BAND = ["plough", "bell", "whip"];
 function plan(ctx) {
   const ph = ctx.phase, beat = midnightBeat(ctx, 0);
   if (ctx.part === "lead") {
@@ -188,11 +273,12 @@ function plan(ctx) {
     return { scene: "sweep", confetti: first ? 0.6 : 0.3, leftovers: first ? WITH_GLASS : NO_GLASS };
   }
   if (ctx.dayIndex === 0) {
-    if (beat === "before") return ph === "dusk" ? { scene: "setup", pads: 3, fountains: 2, clock: "almost" } : { scene: "fireworks", pads: 3, fountains: 2, volley: 8, clock: "midnight" };
-    return { scene: "plugusor", troupe: ["plough", "bell", "whip"], grains: true, making: [5, 5] };
+    if (beat !== "before") return { scene: "plugusor", troupe: BAND, making: [5, 5] };
+    return ph === "dusk" ? { scene: "masks", troupe: ["drum", "capra", "ursul"], stops: 2, between: [...BAND, "buhai"] } : { scene: "fireworks", volley: 8, clock: "midnight" };
   }
-  if (beat === "after") return { scene: "fireworks", pads: 3, fountains: 2, volley: 6, clock: "past" };
-  return ph === "night" ? { scene: "late", pads: 2, fountains: 1, confetti: 1 } : { scene: "sorcova", confetti: 1 };
+  if (beat === "after") return { scene: "fireworks", volley: 6, clock: "past" };
+  if (ph === "dawn" || ph === "morning") return { scene: "sorcova", confetti: 1 };
+  return ph === "night" ? { scene: "sparkler", confetti: 1, flowers: 3 } : { scene: "paper", troupe: ["friend", "mate"], confetti: 1, flowers: 3 };
 }
 const windy = (ctx) => ctx.condition === "windy" || ctx.condition === "windy-variant";
 
@@ -207,7 +293,10 @@ const KIDS = {
   bell: { name: "bell", key: "bell", prop: "bell", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
   whip: { name: "whip", key: "whip", prop: "whip", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
   plough: { name: "plough", key: "plough", prop: null, umbrella: [32, -14], mouth: [18, 14], glow: 80 },
-  carrier: { name: "carrier", key: "bell", prop: "bundle", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
+  buhai: { name: "buhai", key: "buhai", prop: "buhai", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
+  drum: { name: "drum", key: "drum", prop: "drum", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
+  friend: { name: "friend", key: "girl", prop: null, umbrella: [4, -14], mouth: [6, 14], glow: 64 },
+  mate: { name: "mate", key: "whip", prop: null, umbrella: [4, -14], mouth: [6, 14], glow: 64 },
   sparkler: { name: "sparkler", key: "whip", prop: "sparkler", umbrella: [4, -14], mouth: [6, 14], glow: 70 },
   sorcova: { name: "sorcova", key: "girl", prop: "sorcova", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
   sweeper: { name: "sweeper", key: "girl", prop: "broom", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
@@ -219,7 +308,8 @@ const PROPS = {
   sorcova: { key: "sorcovaProp", x: 14, y: -4, origin: [8, 24] },
   sparkler: { key: "sparklerProp", x: 18, y: 2, origin: [4, 18], tip: [22, 4] },
   broom: { key: "broomProp", x: 20, y: 16, origin: [2, 2] },
-  bundle: { key: "bundleProp", x: 10, y: 12, origin: [10, 8] },
+  buhai: { key: "buhaiProp", x: 10, y: 17, origin: [10, 6] },
+  drum: { key: "drumProp", x: 15, y: 10, origin: [6, 8] },
 };
 const lookOf = (ctx) => ({ ...LOOKS.of(ctx), cold: ctx.band === "freezing" });
 const kidSprite = (S, K, look) => S[K.key + (look.acc === "snow" ? "Snow" : "")];
@@ -246,12 +336,12 @@ function cardAt(pos) {
 }
 
 // What a child does while walking (leader or follower): breath in the cold,
-// the bell rings, the whip cracks, wheat is tossed, the sparkler sparkles.
+// the bell rings, the whip cracks, the buhai bellows, the sparkler sparkles.
 // o.at(pos) for the scene's own business. → tick(pos)
 function habits(run, ctx, K, prop, o = {}) {
   const S = sprites(), cold = ctx.band === "freezing";
   const breathe = cold ? breather(run, K.mouth, { every: 1300 }) : null;
-  let act = performance.now() + 500 + Math.random() * 900, grain = performance.now() + 900, furrow = null;
+  let act = performance.now() + 500 + Math.random() * 900, furrow = null;
   return (pos) => {
     const now = performance.now();
     if (pos.x < -200) return;
@@ -276,10 +366,11 @@ function habits(run, ctx, K, prop, o = {}) {
       run.fx(img, [{ transform: `${at} scale(.4)`, opacity: 1 }, { transform: `${at} scale(1.15)`, opacity: 1, offset: 0.4 }, { transform: `${at} scale(1.3)`, opacity: 0 }], { duration: 420, easing: "ease-out", fill: "forwards" })
         .finished.then(() => img.remove(), () => img.remove());
     }
-    if (o.grains && K.prop === "bell" && now > grain) {
-      grain = now + 1200 + Math.random() * 700;
-      const g = ptOn(pos, HAND[0] + 2, HAND[1] - 2);
-      puff(run, g.x + pos.d * 8, g.y, { n: 6, spread: 34, colour: "#e8c25a", ms: 760 });
+    if (prop && K.prop === "buhai" && now > act) {
+      act = now + 2000 + Math.random() * 900;
+      run.fx(prop.el, [0, 2, 0, 2, 0, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 700 }); // the tuft is pulled, the tub shakes
+      const b = ptOn(pos, HAND[0] + 8, HAND[1] + 4);
+      puff(run, b.x, b.y, { n: 4, spread: 18, colour: "#c9a06a", ms: 700 });
     }
     if (o.furrow && K.name === "plough") {
       // the plough's share cuts a furrow through the snow cap behind the boy
@@ -347,7 +438,6 @@ async function troupe(run, ctx, names, o = {}) {
 
 // ---- things on the cards (decorations)
 const pop = (run, g) => g && run.fx(g, [{ transform: "scale(1,1)" }, { transform: "scale(1.2,.8)", offset: 0.3 }, { transform: "translateY(-4px) scale(.95,1.08)", offset: 0.6 }, { transform: "scale(1,1)" }], { duration: 460, easing: "ease-out" });
-const spotAt = (d, pos, reach = 15) => (d && !d.dead ? d.data.spots.find((s) => s.top != null && Math.abs(pos.y - s.top) < 8 && Math.abs(pos.x - s.cx) < reach) : null);
 const colourPuff = (run, d, x, y, n = 2) => CONFETTI.forEach((colour) => puff(run, x, y, { parent: d.g, n, spread: 30, colour, ms: 560 }));
 
 // The sorcova being made (lead-up; on 31 Dec it lies finished): one more paper flower each sequence.
@@ -367,113 +457,39 @@ function making(run, p) {
   if (g) colourPuff(run, d, s.x0 + (x + 1) * 2, s.y0 + (y + 1) * 2, 1);
 }
 
-// The first row of cards, left to right.
-const firstRow = (ok) => ok.filter((c) => c.top <= ok[0].top + 40).sort((a, b) => a.left - b.left);
-// Cards for n fountains: on the first row, the third card from each end (the
-// child with the sparkler drops onto one of the three outer cards of its
-// side and walks inwards, so it passes them).
-function fountainCards(cards, n) {
-  const ok = upperCards(cards, 100, 0.8);
-  if (!ok.length) return [];
-  const row = firstRow(ok), blank = (k) => blankFirst(k.filter(Boolean), () => ({ w: sprites().fountain.w, up: sprites().fountain.h - 1 }))[0], out = [blank([row[2], row[1], row[0]])], far = blank([row[row.length - 3], row[row.length - 2], row[row.length - 1]].filter((c) => c !== out[0])) || out[0];
-  if (n > 1 && !out.includes(far)) out.push(far);
-  return out.slice(0, n);
-}
-// Cards for n rockets: lower down, where a burst has room above it (the
-// higher ones first), spread across the width; never a fountain's card.
-// minTop: the cards from where a rocket has room to climb (their top at
-// minTop or lower) are taken when there are any (on one or two rows under
-// the strip there may be none: then the others, and their rockets stay in
-// the bottles).
-function padCards(cards, n, avoid = [], minTop = -Infinity) {
-  const free = upperCards(cards, 100, 0.8).filter((c) => !avoid.includes(c.el)), climb = free.filter((c) => c.top >= minTop);
-  const ok = climb.length ? climb : free;
-  const roomy = ok.filter((c) => c.top >= Math.min(260, innerHeight * 0.34)), pool = blankFirst(roomy.length >= n ? roomy : ok, () => ({ w: sprites().pad.w, up: sprites().pad.h - 2 })).slice(0, 2 * n).sort((a, b) => a.left - b.left);
-  const out = [];
-  for (let j = 0; j < n && pool.length; j++) { const c = pool[Math.floor(((j + 0.5) * pool.length) / n)]; if (!out.includes(c)) out.push(c); }
-  return out;
-}
-// The lowest a burst opens under the cloud deck (px below the family's room).
-const lowerSky = (ctx) => (ctx.family === "cloudy" ? innerHeight * 0.1 : 0);
-// Rockets standing in bottles on cards (made once a window): on cards from
-// where a rocket can climb the family's shortest climb to the room for its
-// burst, where there are such cards.
-function padsFor(run, ctx, n) {
-  if (run.anPads && !run.anPads.dead) return run.anPads;
-  const S = sprites(), all = DECOR.forDecor(run.owner), avoid = run.anCones && !run.anCones.dead ? run.anCones.data.spots.map((x) => x.el) : [];
-  const minTop = KEEP.y + FW_EDGE + lowerSky(ctx) + FW_CLIMB_MIN + S.pad.h;
-  const cards = all.length >= 2 ? padCards(all, n, avoid, minTop) : [];
-  if (!cards.length) return null;
-  const list = cards.map((c, i) => ({ el: c.el, frac: 0.15 + Math.random() * 0.6, colour: i % 3, frame: i % 3 }));
-  return (run.anPads = cardSpots(run, "rockets", list, { h: S.pad.h, sink: 2, sprite: () => S.pad }));
-}
-// Fountains on the first row (made once a window; at dusk not set yet).
-function conesFor(run, n, frame) {
-  if (run.anCones && !run.anCones.dead) return run.anCones;
-  const S = sprites(), all = DECOR.forDecor(run.owner), cards = all.length >= 2 ? fountainCards(all, n) : [];
-  if (!cards.length) return null;
-  const list = cards.map((c) => ({ el: c.el, frac: 0.25 + Math.random() * 0.5, frame }));
-  return (run.anCones = cardSpots(run, "fountains", list, { h: S.fountain.h, sink: 1, sprite: () => S.fountain }));
-}
-// A lit fountain sprays golden sparks for ms, then it is spent.
-async function spray(run, ctx, d, s, ms) {
-  spotFrame(d, s, SPENT);
-  const wind = windDir(run, ctx) * 22, end = performance.now() + ms, wet = ctx.family === "rain" || ctx.family === "storm";
-  const colours = ["#ffb000", "#ffd76a", "#ff8a00", "#ffffff"];
-  while (performance.now() < end && !run.dead && !d.dead) {
-    if (DECOR.state === "shown") for (let i = 0; i < (wet ? 1 : 3); i++) {
-      const p = document.createElement("div"), x = s.cx, y = s.y0 + 3, up = 26 + Math.random() * (wet ? 14 : 40), dx = (Math.random() - 0.5) * 34 + wind, a = `translate(${Math.round(x - 1)}px,${Math.round(y)}px)`;
-      p.className = "pt";
-      p.style.cssText = `width:3px;height:3px;background:${colours[Math.floor(Math.random() * colours.length)]};${RIM}`;
-      d.g.appendChild(p);
-      run.fx(p, [{ transform: `${a} translate(0,0)`, opacity: 1 }, { transform: `${a} translate(${dx * 0.6}px,${-up}px)`, opacity: 1, offset: 0.5, easing: "ease-in" }, { transform: `${a} translate(${dx}px,${-up * 0.4 + 10}px)`, opacity: 0 }],
-        { duration: 700 + Math.random() * 300, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
-    }
-    if (!(await run.sleep(90))) return false;
-  }
-  if (wet) puff(run, s.cx, s.y0 + 2, { parent: d.g, n: 5, spread: 14, colour: "#9aa3ad", ms: 800 });
-  return true;
-}
-// Fill again what is used up (rockets: the empty bottles; fountains: the spent
-// ones and any not set yet), one by one with a pop.
-async function reload(run, d, full = (s) => s.colour, used = (s) => s.frame === EMPTY) {
-  if (!d || d.dead) return;
-  for (const s of d.data.spots) {
-    if (!used(s)) continue;
-    pop(run, spotFrame(d, s, full(s)));
-    if (!(await run.sleep(260))) return;
-  }
-}
-// The clock's card (pure): the first upper card off the rockets' and the
-// fountains' cards (used) whose top-right corner, where the clock stands
-// (w × h px), has no card just above it, so that the clock stands in the
-// open and not against the bottom of the card above; all: every card
-// measured (those too near the strip for a decoration included). Where
-// every card has one above, undefined (the family's first card).
-function clockCard(cards, all, used, w, h) {
+// The clock's card (pure): the first upper card whose top-right corner,
+// where the clock stands (w × h px), has no card just above it, so that the
+// clock stands in the open and not against the bottom of the card above;
+// all: every card measured (those too near the strip for a decoration
+// included). Where every card has one above, undefined (the family's first
+// card).
+function clockCard(cards, all, w, h) {
   const x0 = (c) => c.left + c.width - 14 - w, x1 = (c) => c.left + c.width - 6;
   const free = (c) => !all.some((k) => k.el !== c.el && k.left < x1(c) && k.left + k.width > x0(c) && k.top < c.top && k.top + (k.height || 0) > c.top - h - 4);
-  return upperCards(cards, 100, 0.8).find((c) => !used.includes(c.el) && free(c));
+  return upperCards(cards, 100, 0.8).find(free);
 }
 // The midnight family's clock in a card's top-right corner (made once a
-// window): on clockCard's card, else the first card without rockets or
-// fountains, else (a phone, where they take every card) the first card,
-// beside a fountain. → the decoration or null
+// window): on clockCard's card, else the first card. → the decoration or null
 function setClock(run, frame) {
   if (run.anClock && !run.anClock.dead) return run.anClock;
-  const used = [run.anPads, run.anCones].flatMap((d) => (d && !d.dead ? d.data.spots.map((s) => s.el) : [])), sp = clockArt(), cards = DECOR.forDecor(run.owner);
+  const sp = clockArt(), cards = DECOR.forDecor(run.owner);
   const all = DECOR.all && DECOR.all.length ? DECOR.all : cards; // every card measured with them, platform or not
-  const ok = upperCards(cards, 100, 0.8), c = clockCard(cards, all, used, sp.w, sp.h) || ok.find((k) => !used.includes(k.el)) || ok[0];
+  const c = clockCard(cards, all, sp.w, sp.h) || upperCards(cards, 100, 0.8)[0];
   return (run.anClock = c ? clockOn(run, { frame, card: c.el }) : null);
+}
+// The paper flowers the sorcova leaves (made once a window), on n cards already.
+function flowersOn(run, n = 0) {
+  if (run.anFlowers && !run.anFlowers.dead) return run.anFlowers;
+  const S = sprites(), list = upperCards(DECOR.forDecor(run.owner), 100, 0.8).slice(0, n).map((c, i) => ({ el: c.el, frac: 0.3 + 0.4 * Math.random(), frame: i % 4 }));
+  return (run.anFlowers = cardSpots(run, "flowers", list, { h: S.flower.h, sink: 1, sprite: () => S.flower }));
 }
 
 // ---- fireworks (the family's: fixed to the screen, under the weather strip)
-// The bursts' colour pairs, one per rocket picture (red, blue, green), and their shapes in turn.
+// The bursts' colour pairs and their shapes, in turn.
 const SPARKS = [["#ff5a4a", "#ffb000"], ["#3d8bff", "#a8d4ff"], ["#2fc25b", "#ffb000"]];
 const SHAPES = ["ring", "double", "willow"];
 const TRAIL = "#ffb347";
-const RIM = "box-shadow:0 0 0 1px rgba(46,32,31,.55)"; // the sprites' dark outline: sparks read on white cards and on a dark sky
-// The wind's one direction for the window: the confetti, the bottles' bursts
+// The wind's one direction for the window: the confetti
 // and the family's volley (run.fwWind, its drift) all go the same way.
 const windDir = (run, ctx) => {
   if (!windy(ctx)) return 0;
@@ -483,125 +499,104 @@ const windDir = (run, ctx) => {
 };
 // What a burst keeps off: the child with the sparkler and the clock.
 const watchers = (run) => fwRects([actorNamed(run, "sparkler"), run.anClock], { pad: 12, up: 24 });
-// The rocket from a bottle at (x, y0) rises (the show's picture, the
-// family's rocket) to y and opens there in the weather's way: a burst, a
-// soft glow in fog, or it fizzles (fate). A burst that would cover a
-// watcher is held back.
-async function fly(run, ctx, x, y0, y, colour, fate, i) {
-  const ok = await fwRocket(run, x, y0, y, { sprite: sprites()[`rocket${colour}`], trail: TRAIL, fizzle: fate === "fizzle" });
-  if (!ok || run.dead || !watchers(run).every((q) => fwApart(x, y, q))) return false;
-  if (fate === "glow") return fwGlow(run, x, y, { colours: SPARKS[colour] });
-  return fwBurst(run, x, y, { colours: SPARKS[colour], shape: SHAPES[i % SHAPES.length], r: 50 + Math.random() * 10, sparks: innerWidth >= 1100 ? 20 : 16, drift: windDir(run, ctx) * 30 });
-}
-// Pure: where the rocket from a bottle at y0 opens: in the upper part of the
-// room (over the gaps and the sky more than the cards), FW_CLIMB_MIN px at
-// least above y0 (the family's shortest climb: a shorter one is no rocket).
-// → y, or null when the bottle stands too near the strip for that.
-function bottleTop(room, y0, rnd = Math.random) {
-  if (y0 - room.y0 < FW_CLIMB_MIN) return null;
-  const hi = Math.max(room.y0, Math.min(room.y1, y0 - 150));
-  return room.y0 + rnd() * 0.7 * (hi - room.y0);
-}
-// Light the rocket in this bottle: a spark at the fuse, the bottle is
-// empty, and the rocket goes up over it to a height in the room under the
-// strip. The family decides its fate (fwSky: the i-th of the window; in a
-// storm nothing is lit). Without room to climb (a card near the strip) the
-// rocket stays in its bottle. → a Promise, or null when nothing went up.
-function light(run, ctx, d, s) {
-  if (s.frame === EMPTY || DECOR.state !== "shown") return null;
-  const i = run.anFired || 0, fate = fwSky(ctx, i), sp = sprites().rocket0, kc = keepClear(run.owner);
-  const room = fate === "none" ? null : fwRoom(kc, innerWidth, innerHeight, lowerSky(ctx), sp.h);
-  const y = room && bottleTop(room, kc.floor < Infinity ? Math.min(s.y0, kc.floor - sp.h - 2) : s.y0); // its start held above a lower strip, as the family holds it
-  if (y == null) return null;
-  run.anFired = i + 1;
-  const colour = s.frame;
-  spotFrame(d, s, EMPTY);
-  puff(run, s.cx, s.y0 + 17, { parent: d.g, n: 4, spread: 10, colour: "#ffd76a", ms: 360 });
-  return fly(run, ctx, s.cx, s.y0, y, colour, fate, i);
-}
-// The rockets in the bottles go up one by one, after a first pause (only
-// while the cards are shown); → how many went up, or false once the window
-// has ended.
-async function launches(run, ctx, d, flying, first) {
-  if (!(await run.sleep(first))) return false;
-  let gap = 0, n = 0;
-  for (const s of d ? d.data.spots.slice().sort(() => Math.random() - 0.5) : []) {
-    if (s.frame === EMPTY) continue;
-    if (gap && !(await run.sleep(gap))) return false;
-    if (!(await run.settle(4000))) return false;
-    const r = light(run, ctx, d, s);
-    if (r) { flying.push(r); n++; gap = 2400 + Math.random() * 800; }
-  }
-  return n;
-}
-// The town's rockets between the bottles' (the night of the 31st): the
-// family's volley from below the cards, a burst every few seconds, a gold
-// finale; it keeps off the child with the sparkler and the clock; in wind
-// it drifts the way the bottles' bursts and the confetti go (windDir).
+// The town's rockets: the family's volley from below the cards, a burst every
+// few seconds, a gold finale; it keeps off the child with the sparkler and
+// the clock; in wind it drifts the way the confetti goes (windDir).
 const volley = (run, ctx, n) => (windDir(run, ctx), fwVolley(run, ctx, {
-  n, colours: SPARKS, shape: SHAPES, finale: { n: 2, shape: "willow" }, sprite: sprites().rocket0, trail: TRAIL, wait: 400, avoid: () => watchers(run),
+  n, colours: SPARKS, shape: SHAPES, finale: { n: 2, shape: "willow" }, colour: TRAIL, trail: TRAIL, wait: 400, avoid: () => watchers(run),
 }));
 
 // ---- the scenes
 async function plugusor(run, ctx, p) {
   if (p.making) making(run, p);
-  await troupe(run, ctx, p.troupe, { grains: p.grains, furrow: p.troupe[0] === "plough" });
+  await troupe(run, ctx, p.troupe, { furrow: p.troupe[0] === "plough" });
   await run.sleep(1200);
 }
-// Dusk on 31 Dec: rockets stand ready in bottles on the cards, the clock is
-// nearly at twelve; the bell boy carries fountains along the first row and
-// sets one down at each place he passes (the rest after him).
-async function setup(run, ctx, p) {
-  const cones = conesFor(run, p.fountains, UNSET);
-  const d = padsFor(run, ctx, p.pads);
-  setClock(run, p.clock);
-  if (!(await run.sleep(600))) return;
-  const lead = kidPass(run, ctx, "carrier", {
-    at: (pos) => {
-      const s = spotAt(cones, pos, 16);
-      if (!s || s.frame !== UNSET) return;
-      pop(run, spotFrame(cones, s, READY));
-      puff(run, s.cx, s.y0 + 6, { parent: cones.g, n: 3, spread: 12, colour: "#fff3b0", ms: 400 });
-    },
+// Nightfall on 31 Dec: the masks, and every other sequence the Plugușorul
+// band again, with the buhai.
+async function nightfall(run, ctx, p) {
+  run.anTurn = (run.anTurn || 0) + 1;
+  return run.anTurn % 2 ? masks(run, ctx, p) : plugusor(run, ctx, { troupe: p.between });
+}
+// One of the masked band: the drummer (a child like the others), Capra or
+// Ursul (their hands are full: no umbrella).
+const MASKS = { capra: { speed: 58, cycle: 420 }, ursul: { speed: 58, cycle: 640 }, drum: { speed: 58, cycle: 520 } };
+const HELD = 1, DANCE = { from: 6, n: 2 }; // the frame with the legs together; stand jaw shut / open, stand / arms up
+function masker(run, C, who, look) {
+  const S = sprites(), K = KIDS[who];
+  let prop = null;
+  const a = C.actor(K ? kidSprite(S, K, look) : S[who + (look.acc === "snow" ? "Snow" : "")], who, {
+    who, ...MASKS[who], dress: (el) => { if (K) prop = dressKid(run, el, K, look); else LOOKS.dress(run, el, look, {}); },
   });
-  await lead.done;
-  await reload(run, cones, () => READY, (s) => s.frame === UNSET);
-  for (const s of d ? d.data.spots : []) { const g = d.boxes.get(s.el); if (g) run.fx(g.el.firstChild, [0, -6, 5, -3, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 600 }); }
-  await run.sleep(1500);
+  return { a, who, prop };
+}
+// The masks cross the cards in a line, the drummer first, and dance on some of them.
+async function masks(run, ctx, p) {
+  const look = lookOf(ctx), side = (run.anSide = -(run.anSide || -1)), GAP = 38;
+  await castPass(run, { side, speed: 58, cycle: 520, stand: HELD }, (C, legs) => {
+    const list = p.troupe.map((who) => masker(run, C, who, look)), room = GAP * (list.length - 1) + 8;
+    const long = (L) => Math.abs(L.x1 - L.x0);
+    const stops = legs
+      ? legs.map((L, leg) => ({ L, leg })).sort((q, r) => Math.min(long(r.L), room) - Math.min(long(q.L), room) || q.leg - r.leg).slice(0, p.stops)
+        .map(({ L, leg }) => ({ leg, x: L.x0 + Math.sign(L.x1 - L.x0) * Math.min(long(L), Math.max(room, long(L) * 0.6)) }))
+      : [{ leg: 0, x: innerWidth / 2 }];
+    return groupPass(C, legs, list, {
+      side, formation: "line", beat: "all", gap: GAP, stops, stand: (m) => (m.who === "drum" ? HELD : DANCE.from),
+      slip: look.slip ? { frame: 5, who: (m) => m.who === "drum", min: 60 } : null,
+      act: () => dance(run, C, list, ctx, look.hurry ? 2600 : 4200),
+    });
+  });
+  await run.sleep(1200);
+}
+// The dance on a card, on the drum's beat: the goat clacks its jaw, hops and
+// turns round; the bear sways and stamps heavily (and shakes the rain off).
+async function dance(run, C, list, ctx, ms) {
+  const wet = ctx.family === "rain" || ctx.family === "storm", cold = ctx.band === "freezing", BEAT = 360;
+  const by = (who) => list.find((m) => m.who === who), drum = by("drum"), capra = by("capra").a, ursul = by("ursul").a;
+  const top = (a, dx, dy) => [a.x + a.d * dx, a.y - a.h + dy];
+  C.pose(capra, { ...DANCE, ms: BEAT * 2 });
+  C.pose(ursul, { ...DANCE, ms: BEAT * 4 });
+  for (let i = 0; i * BEAT < ms; i++) {
+    drum.prop.set(1);
+    run.later(BEAT * 0.45, () => drum.prop.set(0));
+    if (i % 2 === 0) {
+      puff(run, ...top(drum.a, 7, 16), { n: 2, spread: 10, colour: "#ffe08a", ms: 300 });
+      run.fx(capra.el.fr, [{ transform: "translateY(0)" }, { transform: "translateY(-9px)", offset: 0.45 }, { transform: "translateY(0)" }], { duration: 330, easing: "ease-out" });
+      const lean = i % 4 ? -5 : 5;
+      run.fx(ursul.el.sq, [{ transform: "rotate(0) scale(1,1)" }, { transform: `rotate(${lean}deg) scale(1,1)`, offset: 0.4 }, { transform: `rotate(${lean}deg) scale(1.08,.92)`, offset: 0.55 }, { transform: "rotate(0) scale(1,1)" }], { duration: BEAT * 1.9, easing: "ease-in-out" });
+    } else {
+      puff(run, ursul.x + (i % 4 === 1 ? 8 : -8), ursul.y - 2, { n: 3, spread: 16, colour: "#b7aea2", ms: 380 }); // the stamp
+      if (i % 4 === 1) puff(run, ...top(capra, 6, 20), { n: 3, spread: 12, colour: "#ffd84a", ms: 380 }); // the bells
+    }
+    if (i === 4) run.fx(capra.el.fl, [1, -1, 1].map((x, k) => ({ transform: `scaleX(${x * capra.d})`, offset: k / 2 })), { duration: BEAT * 2, easing: "linear" });
+    if (wet && i === 1) puff(run, ...top(ursul, 0, 12), { n: 9, spread: 44, colour: "#9ad0ff", ms: 520 });
+    if (cold && i % 4 === 2) breath(run, ...top(ursul, 8, 18));
+    if (!(await C.wait(BEAT))) return false;
+  }
+  return true;
 }
 // The night: on the eve the clock strikes twelve (once a window; after
-// midnight it stands past twelve); the rockets in the bottles go up one by
-// one, then the town's volley; a child with a sparkler walks the first row
-// and lights the fountains it passes; the rest are lit after it; then
-// everything is set up again. In a storm nothing is lit (the family's rule).
+// midnight it stands past twelve) and the town's volley goes up behind the
+// cards, while a child with a sparkler walks slowly over them for as long
+// as it lasts. In a storm nothing goes up (the family's rule).
 async function fireworks(run, ctx, p) {
-  const cones = conesFor(run, p.fountains, READY), d = padsFor(run, ctx, p.pads), flying = [], lit = fwSky(ctx) !== "none";
-  if (p.clock) {
-    const ck = setClock(run, p.clock === "past" ? "past" : "almost");
-    if (!(await run.sleep(500))) return;
-    if (ck && p.clock === "past") clockHands(run, ck, "past");
-    else if (ck && ck.data.frame !== clockFrame("midnight") && !(await clockStrike(run, ck))) return;
-  }
-  await Promise.all([reload(run, d), reload(run, cones, () => READY, (s) => s.frame !== READY)]);
+  const ck = setClock(run, p.clock === "past" ? "past" : "almost");
+  if (!(await run.sleep(500))) return;
+  if (ck && p.clock === "past") clockHands(run, ck, "past");
+  else if (ck && ck.data.frame !== clockFrame("midnight") && !(await clockStrike(run, ck))) return;
   if (!(await run.settle(1500))) return;
-  // the bottles first, then the town's volley (without bottles: the volley alone, or the late rocket or two)
-  // (or when no bottle's rocket could go up: on cards too near the strip)
-  const going = launches(run, ctx, d, flying, 1000).then((n) => n !== false && (p.volley || !n) && volley(run, ctx, p.volley || p.pads));
-  const lead = kidPass(run, ctx, "sparkler", {
-    pass: p.scene === "late" ? { speed: 45, cycle: 640 } : {},
-    at: (pos) => { const s = lit && spotAt(cones, pos, 16); if (s && s.frame === READY) flying.push(spray(run, ctx, cones, s, 3200)); },
-  });
-  await lead.done;
-  for (const s of cones && lit ? cones.data.spots : []) if (s.frame === READY && (await run.settle(3000))) flying.push(spray(run, ctx, cones, s, 2600));
+  let on = true;
+  const going = volley(run, ctx, p.volley).finally(() => { on = false; });
+  do await sparkler(run, ctx); while (on && (await run.sleep(1000)) && (await run.settle(3000)));
   await going;
-  await Promise.all(flying);
   await run.sleep(800);
 }
-// New Year's Day: the girl walks the cards with the sorcova and taps each one;
+// A child with a sparkler walks slowly over the cards.
+const sparkler = (run, ctx) => kidPass(run, ctx, "sparkler", { pass: { speed: 45, cycle: 640 } }).done;
+// The morning of 1 Jan: the girl walks the cards with the sorcova and taps each one;
 // the tapped card gets a paper flower, a popper of confetti and a sparkle.
 async function sorcova(run, ctx) {
-  const S = sprites(), fl = run.anFlowers && !run.anFlowers.dead ? run.anFlowers
-    : (run.anFlowers = cardSpots(run, "flowers", [], { h: S.flower.h, sink: 1, sprite: () => S.flower }));
+  const fl = flowersOn(run);
   let cur = null, since = 0, busy = false;
   const tapped = new Set();
   const lead = kidPass(run, ctx, "sorcova", {
@@ -633,8 +628,22 @@ async function tap(run, lead, c, fl) {
   popperBurst(run, x, y - 6, CONFETTI, { parent: fl.g, n: 14, up: 30, dir: pos.d });
   puff(run, x, y - 14, { parent: fl.g, n: 5, spread: 20, colour: "#fff3b0", ms: 520 });
 }
+// The rest of 1 Jan: the flowers stay on the cards and two children walk
+// through the confetti, tossing a handful of paper up on each card.
+async function paper(run, ctx, p) {
+  const fl = run.anFlowers, tossed = new Set();
+  await troupe(run, ctx, p.troupe, {
+    at: (pos) => {
+      const c = cardAt(pos);
+      if (!c || tossed.has(c.el) || Math.abs(pos.x - (c.l + c.r) / 2) > 10) return;
+      tossed.add(c.el);
+      popperBurst(run, pos.x + pos.d * 16, pos.y - 22, CONFETTI, { parent: fl.g, n: 14, up: 34, dir: pos.d });
+    },
+  });
+  await run.sleep(1500);
+}
 // The days after: a child sweeps the confetti off the cards it walks; the hat,
-// the glass and the spent rocket stick are still lying on a card.
+// the glass and the burnt-out sparkler are still lying on a card.
 async function sweep(run, ctx, conf) {
   if (!run.anLeft || run.anLeft.dead) {
     const S = sprites(), c = upperCards(DECOR.forDecor(run.owner), 140, 0.8)[0];
@@ -667,11 +676,14 @@ async function anulNou(run, ctx) {
   const conf = p.confetti ? confettiOn(run, p.confetti, CONFETTI) : null;
   const wind = { go: windy(ctx) && !!conf };
   if (wind.go) confettiBlow(run, conf, windDir(run, ctx), wind);
+  if (p.flowers) flowersOn(run, p.flowers);
   try {
     if (p.scene === "rehearse" || p.scene === "plough" || p.scene === "plugusor") await plugusor(run, ctx, p);
-    else if (p.scene === "setup") await setup(run, ctx, p);
-    else if (p.scene === "fireworks" || p.scene === "late") await fireworks(run, ctx, p);
+    else if (p.scene === "masks") await nightfall(run, ctx, p);
+    else if (p.scene === "fireworks") await fireworks(run, ctx, p);
     else if (p.scene === "sorcova") await sorcova(run, ctx);
+    else if (p.scene === "paper") await paper(run, ctx, p);
+    else if (p.scene === "sparkler") await sparkler(run, ctx).then(() => run.sleep(1500));
     else await sweep(run, ctx, conf);
   } finally {
     wind.go = false;
@@ -682,6 +694,7 @@ defineSeason({
   id: "anul-nou-ro",
   name: "Anul Nou",
   since: "0.1.0",
+  version: 2,
   aka: ["Revelion"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(12, 31, 1, 1),
@@ -692,14 +705,14 @@ defineSeason({
   art: ART,
   selftest: {
     part: "day",
-    weather: { condition: "snowy", phase: "night" },
+    weather: { condition: "snowy", phase: "night", rising: false },
     caps: true,
     actor: { name: "the child with the sparkler", select: '[data-sf-actor="sparkler"]' },
-    flyby: { name: "a rocket", select: '[data-fw="rocket"]' }, // the fireworks family's
-    decor: { name: "the rockets in bottles", id: "rockets", min: 2 },
+    flyby: { name: "a rocket of the town's", select: '[data-fw="rocket"]' }, // the fireworks family's
+    decor: { name: "the clock", id: "clock", min: 1 },
   },
   internals: {
-    ART, AN_PAL, BOY_TOP, GIRL_TOP, PLOUGH, SORCOVA, MAKING, MAKE_FLOWERS, PAD, EMPTY, FOUNTAIN, UNSET, READY, SPENT, SPARKS, SHAPES, FLOWER, LEFTOVERS, WITH_GLASS, NO_GLASS,
-    boy, girl, ploughKid, plan, windy, fountainCards, padCards, clockCard, bottleTop, KIDS, PROPS, sprites,
+    ART, BOY_TOP, GIRL_TOP, SORCOVA, MAKING, MAKE_FLOWERS, SPARKS, SHAPES, FLOWER, LEFTOVERS, WITH_GLASS, NO_GLASS,
+    GOAT_HEAD, GOAT_OPEN, CAPRA, CAPRA_SNOW, BEAR, BEAR_SNOW, DRUM, BUHAI, boy, girl, ploughKid, plan, windy, clockCard, KIDS, PROPS, MASKS, sprites,
   },
 });

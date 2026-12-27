@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 234 small pixel-art shows
+- **Holidays come to life.** Around holidays, 235 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. There is also a snowman for snowy days, and fireflies for clear,
@@ -27,7 +27,7 @@ here? Go to the [Quick start](#quick-start).
 | Netherlands (`netherlands`) | 29 | 18 |
 | Germany (`germany`) | 42 | 25 |
 | United States (`usa`) | 48 | 34 |
-| Romania (`romania`) | 26 | 8 |
+| Romania (`romania`) | 27 | 9 |
 | France (`france`) | 31 | 17 |
 | Portugal (`portugal`) | 23 | 14 |
 | Serbia (`serbia`) | 27 | 10 |
@@ -52,8 +52,8 @@ calendar can be turned on, wherever you live. More calendars are planned.
 You need Home Assistant 2026.11 or later and an administrator account. There
 is no YAML to write.
 
-> **Installing is only half of it.** Nothing changes on your screen until you
-> add the Skyfolk card to a dashboard (steps 2 and 3).
+> **Installing is only half of it.** Nothing changes on your screen until
+> Skyfolk is on a dashboard (step 2).
 
 ### 1. Install Skyfolk
 
@@ -65,34 +65,65 @@ is no YAML to write.
 4. Reload your browser. If Home Assistant asks for a restart under
    **Settings → System → Repairs**, do that first.
 
-### 2. Open a dashboard you can edit
+### 2. Choose a dashboard: ready-made, or your own
 
-The **Overview** that Home Assistant opens with cannot hold added cards, from
-Skyfolk or anyone else. Use a dashboard of your own:
+Do **one** of these two:
 
-- **You want it all set up for you** (from version 0.3.3): open **Settings →
-  Dashboards → Add dashboard**, choose **Skyfolk** and select **Create**. Both
-  cards are already on it, above your rooms, so you can skip steps 3 and 4:
+- **Easiest: a new, ready-made Skyfolk dashboard** (from version 0.3.3). Open
+  **Settings → Dashboards → Add dashboard**, choose **Skyfolk** and select
+  **Create**. Both cards are already on it, above your rooms. **You are done:**
+  there is nothing to add, so skip steps 3 and 4. Your calendars and other
+  settings open with its pencil (**Edit dashboard**). More about it:
   [A ready-made dashboard](#a-ready-made-dashboard).
-- **You already have one:** open it and go to step 3.
-- **You want to start empty:** open **Settings → Dashboards → Add
-  dashboard**, choose **New dashboard from scratch**, give it a title and
-  select **Create**.
-- **You want Home Assistant to fill it with your devices first:** choose
-  **Overview (Legacy)** in that same dialog. Open the new dashboard, select
-  **Edit dashboard** (the pencil), then **⋮ → Take control**, and confirm. From
-  then on that dashboard is yours to edit, and Home Assistant no longer adds
-  new devices to it by itself. This cannot be undone, but you can always
-  create another one.
+- **Or keep the dashboard you have** and add the Skyfolk card to it: open it
+  and go to step 3. You don't need a new dashboard for this.
+
+The ready-made way, step by step (the other way is shown in
+[step 3](#3-add-the-skyfolk-card)):
+
+<p align="center"><img src="docs/images/setup-ready-made.webp" width="100%" alt="Animation in six steps: reload the page in your browser; open Settings, then Dashboards; select Add dashboard; choose Skyfolk under Community dashboards; select Create; open Skyfolk in the sidebar. The new dashboard opens in the snow, with a Christmas show on its cards."></p>
+
+The one page that cannot hold added cards, from Skyfolk or anyone else, is
+Home Assistant's new **Overview**. It is the page that opens first in homes set
+up since version 2026.2; older homes keep their old Overview, which does take
+cards, unless they agreed to switch. To tell them apart, select the pencil: if
+it opens **Edit Overview page**, it is the new one.
+
+<details>
+<summary>Only the new Overview? Make a dashboard of your own</summary>
+
+- **To start empty:** open **Settings → Dashboards → Add dashboard**, choose
+  **New dashboard from scratch**, give it a title and select **Create**.
+- **To have Home Assistant fill it with your devices first:** choose
+  **Overview (Legacy)** in that same dialog, then take control of it as
+  described below.
+
+Any dashboard can be the page that opens first: in **Settings → Dashboards**,
+open the **⋮** menu next to it and select **Set as default**.
+
+</details>
+
+If Home Assistant still fills your dashboard by itself, as the old Overview
+does, take control of it first: select **Edit dashboard** (the pencil), then
+**⋮ → Take control**, and confirm. From then on that dashboard is yours to
+edit, and Home Assistant no longer adds new devices to it. This cannot be
+undone, but you can always create another one.
 
 ### 3. Add the Skyfolk card
 
+Only on a dashboard of your own; the ready-made one already has it.
+
+<p align="center"><img src="docs/images/setup-own-dashboard.webp" width="100%" alt="Animation in seven steps: reload the page in your browser; open your own dashboard and select the pencil; select a plus box to add a card; switch to the By card tab; search for Skyfolk and pick it; choose your holidays and select Save; drag the weather strip to the top and select Done. Snow falls behind the dashboard and a Christmas show plays on its cards."></p>
+
 1. On your dashboard, select **Edit dashboard** (the pencil at the top right;
    on a phone it may be in the **⋮** menu).
-2. Select **Add card** and switch to the **By card** tab first (the tab it
+2. Select **Add card** (on many dashboards it is a dashed box with a plus
+   sign) and switch to the **By card** tab first (the tab it
    opens on, **By entity**, only finds devices). Search for **Skyfolk** and
    pick **Skyfolk**. (From version 0.3.3 you can also stay on **By entity**,
-   pick your weather entity and choose **Skyfolk** under **Community**.)
+   pick your weather entity and choose **Skyfolk** under **Community**.) Do
+   not pick the entity named **Skyfolk** there: it only shows whether an
+   update is waiting.
 3. Choose your weather entity and the holiday calendars you like. The ▶
    button next to a holiday lets you try its show: in the preview beside the
    settings or, on a phone, on the dashboard once you close the dialog.
@@ -110,6 +141,8 @@ Add a second card the same way: **Skyfolk: what's on today**. It names
 today's show, and a tap tells the story behind the holiday. Place it anywhere
 on the same page. It has no settings of its own.
 
+<p align="center"><img src="docs/images/setup-whats-on-today.webp" width="100%" alt="Animation in six steps: on the same page, select the pencil; select a plus box to add a card; switch to the By card tab; search for Skyfolk and pick Skyfolk: what's on today; select Save, then Done; tap the card to read about the holiday. A dialog opens with the story behind the Christmas show."></p>
+
 ### Changing something later
 
 Select **Edit dashboard**, then **Edit** on the weather strip. All of
@@ -121,9 +154,10 @@ opens them directly.) If you see YAML instead of a form, select
 
 | What you see | What to do |
 | --- | --- |
-| Nothing changed after installing | Installing only adds the files. Add the card to a dashboard: [step 2](#2-open-a-dashboard-you-can-edit) and [step 3](#3-add-the-skyfolk-card). |
-| There is no **Add card** button | You are probably on the automatic **Overview**. Use a dashboard of your own: [step 2](#2-open-a-dashboard-you-can-edit). |
+| Nothing changed after installing | Installing only adds the files. Create the ready-made dashboard, or add the card to your own: [step 2](#2-choose-a-dashboard-ready-made-or-your-own). |
+| There is no **Add card** button | Select **Edit dashboard** (the pencil) first, then look for a dashed box with a plus sign: many dashboards show that instead of the words. If the pencil opens **Edit Overview page**, you are on Home Assistant's new Overview, which cannot hold added cards. If it offers **Take control**, do that first. Both are in [step 2](#2-choose-a-dashboard-ready-made-or-your-own). |
 | Searching for Skyfolk says "No entity matches your search" | You are on the **By entity** tab. Switch to **By card** and search again, or (from version 0.3.3) pick your weather entity there and choose **Skyfolk** under **Community**. |
+| A card named Skyfolk that only says "Up-to-date" | That is Skyfolk's update status, found under **By entity**, not the card. Delete it and add the card from the **By card** tab: [step 3](#3-add-the-skyfolk-card). |
 | Skyfolk is not under **By card** | Reload the browser. In the phone app, close the app fully and open it again. |
 | The strip says "No weather entity" | Add a weather integration, such as Met.no, under **Settings → Devices & services**, then pick it in the card's settings. |
 | The strip is there but no sky | The page has a background image that covers it: [what to do](#a-views-background-image-hides-the-sky). |
@@ -163,7 +197,7 @@ The pictures come from the project's demo dashboard (an invented home with drawn
 On the dashboard the card itself is a slim weather strip (condition,
 temperature, "feels like"); tapping it opens the weather entity's dialog.
 
-After rain, small puddles stand on the card tops for up to four hours and
+After rain, small puddles lie in the card tops for up to four hours and
 dry as the rain gets older: they fill while it rains (with tiny ripples),
 freeze in the cold, and shrink one size an hour once it stops. To know about
 rain from before the page was opened, the card asks Home Assistant once per
@@ -328,8 +362,8 @@ dashboard**) opens Skyfolk's settings. To move or add cards, open the
 menu of that dialog and select **Take control**: the dashboard becomes an
 ordinary one and no longer updates by itself.
 
-Home Assistant's own **Overview** page cannot hold custom cards, so
-Skyfolk never appears there.
+Home Assistant's new **Overview** page (the first page of homes set up since
+2026.2) cannot hold custom cards, so Skyfolk never appears there.
 
 ## Configuration
 
@@ -620,31 +654,32 @@ ones when you save.
 | Id | Show | When |
 | --- | --- | --- |
 | `sf-andrei-ro` | Sfântul Andrei: garlic on the cards, wolves and shy ghosts by night | 28 Nov – 2 Dec (day 30 Nov) |
-| `ziua-nationala-ro` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past | 29 Nov – 3 Dec (day 1 Dec) |
+| `ziua-nationala-ro` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past, fireworks in the evening | 29 Nov – 3 Dec (day 1 Dec) |
 | `mos-nicolae-ro` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
 | `ignat-ro` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
-| `craciun-ro` | Crăciun, Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (days 24–25 Dec) |
-| `anul-nou-ro` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
-| `boboteaza-ro` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
+| `craciun-ro` | Crăciun, Christmas: the fir tree and the baking, carollers on the eve, Moș Crăciun and his sleigh in the night, then presents and the carollers' star | 21–27 Dec (days 24–27 Dec) |
+| `anul-nou-ro` | Anul Nou, New Year: Plugușorul, the goat and the bear dancing at nightfall, a child's sparkler under the midnight fireworks, a sorcova in the morning | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
+| `boboteaza-ro` | Boboteaza and Sf. Ion: frost and icicles, children calling from door to door on the eve, basil under a pillow that night, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
 | `dragobete-ro` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
 | `martisor-ro` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
 | `opt-martie-ro` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
 | `maslenita-ro` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
 | `cucii-ro` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
-| `lazarelul-ro` | Lăzărelul (Dobrogea, Tulcea): girls rehearse the chain dance; on the day the chain winds from yard to yard and shares out eggs, flour and coins by lantern; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
+| `lazarelul-ro` | Lăzărelul (Muntenia, Dobrogea): girls rehearse the chain dance; on the day the chain, one girl dressed as a bride, winds from yard to yard and shares out eggs, flour and coins; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
 | `florii-ro` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
-| `paste-ro` | Paște, Orthodox Easter: red eggs; in Easter Sunday's small hours the candle light carried home from a small church far off; the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
+| `paste-ro` | Paște, Orthodox Easter: eggs dyed red; in Easter Sunday's small hours the candle light carried home from a small church far off; the hare's small presents, red eggs knocked together, the lamb | Holy Thursday to the Thursday after (days Sunday–Tuesday) |
 | `junii-brasovului-ro` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
 | `caloianul-ro` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
 | `paparuda-ro` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
-| `armindeni-ro` | Armindeni: a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
+| `unu-mai-ro` | 1 Mai, Labour Day: the first grill of the year out on the grass, with mici, a ball game, a beach by the sea | 1 May |
+| `armindeni-ro` | Armindeni (Transilvania, Banat, Bucovina, Moldova): a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
 | `sambra-oilor-ro` | Sâmbra oilor (Maramureș, Țara Oașului): the fold built, the ewes milked and each one's milk measured and tallied, a meal and a dance, then the flock climbs to the mountain | Friday to Tuesday (day the first Sunday of May; the Sunday after when that is Orthodox Easter) |
 | `tanjaua-ro` | Tânjaua de pe Mara (Maramureș): pairs of lads at dressed yoke poles pull the first ploughman on his little cart to the stream for a splash, then dance by a carved gate | Friday to Monday (day the second Sunday of May) |
 | `unu-iunie-ro` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
 | `rusalii-ro` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
 | `sanziene-ro` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
-| `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first honey | 18–22 Jul (day 20 Jul) |
-| `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
+| `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first apples taken to church, the first honey | 18–22 Jul (day 20 Jul) |
+| `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors, a straw hat changed for a cap | 13–17 Aug (day 15 Aug) |
 
 </details>
 

@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+- **1 Mai** (Romania, nationwide; 1 May): a new show, the first grill of the
+  year out on the grass, with mici, a blanket and a folding table, a ball game
+  and a board game after the meal, and now and then a beach by the sea.
+- The Romanian shows are closer to how each day is kept:
+  - **Crăciun** plays from 21 to 27 December, its main days the 24th to the
+    27th: the fir and the baking before, carollers and the tree on the eve,
+    Moș Crăciun in the night, presents on Christmas morning, then the
+    carollers' star. The goat and the bear moved to New Year.
+  - **Anul Nou**: the goat and the bear dance at nightfall on the 31st, a child
+    holds a sparkler and the fireworks are the town's; the sorcova is a
+    morning scene.
+  - **Boboteaza**: on 5 January children call from door to door, and that
+    night a girl puts basil under her pillow. On 7 January Ion and Ioana greet
+    each other; nobody gets a bucket of water.
+  - **Lăzărelul** is listed for Muntenia and Dobrogea, and one of the girls
+    goes dressed as a bride.
+  - **Paște** starts on Holy Thursday, when the eggs are dyed. Eggs are
+    knocked on all three days, and the hare leaves small presents on Sunday
+    morning; there is no egg hunt.
+  - **Armindeni** is a regional show now (Transilvania, Banat, Bucovina,
+    Moldova): a card that follows only Romania's national holidays shows
+    1 Mai instead. The pole stays green on 2 and 3 May.
+  - **Rusalii**: garlic and wormwood at the dancers' belts, and a red
+    kerchief at the tip of the flag's pole.
+  - **Sfântul Ilie**: the beekeeper wears holiday clothes and a child helps;
+    the first apples go to church before one is eaten.
+  - **Sfânta Maria**: the straw hat is changed for the cap on 15 August.
+  - **Sfântul Andrei**: the garlic goes up on the evening of 29 November.
+  - **1 Decembrie**: the fireworks go up in the evening, and the hours before
+    dawn are quiet.
+  - **Paparuda**: the leaves are tied above the head and hang like a cone.
+  - The card's texts of **Junii Brașovului**, **Maslenița**, **Moș Nicolae**,
+    **Dragobete**, **Sâmbra oilor** and **Tânjaua de pe Mara** are corrected.
+- Puddles after rain lie in the card: they are drawn down from its top edge,
+  like water in a dip, instead of standing on it like small mounds. Ice and
+  the raindrops' ripples follow the same shape, and so do the puddles of
+  **1 Iunie** (Kindertag) and the green ones of **St. Patrick's Day**.
 - A show that crashes while it plays is stopped until the page is reloaded,
   with one line in the browser's console. Before, it was started again about
   every 2 seconds, unless breaks were on. The sky and the other shows go on.
@@ -13,8 +50,7 @@
 - **Crăciun** (Romania), **Kerst** (Netherlands) and **Christmas** (United
   Kingdom): 24 December is a main day here too. With several calendars
   followed, every country's Christmas Eve now has its turn, and Crăciun's
-  carollers also keep theirs on the days before. What each show plays is the
-  same as before. In a preview address or `seasonal_preview`, `:day` now
+  lead-up also keeps its own on the days before. In a preview address or `seasonal_preview`, `:day` now
   starts with the 24th: write `craciun-ro:day:1`, `kerst-nl:day:1` or
   `christmas-gb:day:1` for 25 December.
 - **Eid al-Fitr** has its dates (2026 to 2046) also in a browser without the

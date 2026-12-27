@@ -9,9 +9,10 @@
 //                      alone with a lantern and looks into a full bucket; at
 //                      dusk everything is ready and the pair walk home.
 //   day   (Thursday)   villagers stand on the cards with buckets, a spare one
-//                      beside each. The dancer, in a leaf crown and a smock
-//                      of leaves over a white shirt, leads two or three
-//                      clapping friends; at each house the dancer whirls, the
+//                      beside each. The dancer, in green leaves tied above
+//                      the head and hanging down to the knees like a cone,
+//                      over a white shirt, leads two or three clapping
+//                      friends; at each house the dancer whirls, the
 //                      villager swings and throws (a small slow splash), the
 //                      dancer shakes the water off, the friends cheer, and
 //                      now and then a gift goes into the friend's pail. Dawn:
@@ -43,7 +44,8 @@ const hop = (f) => [...f.slice(1), ".".repeat(f[0].length)]; // one pixel up (a 
 
 // The child (the dancer's body), 14 × 18, seen from the side facing right:
 // short brown hair, skin s, a knee-length white shirt, bare feet. Neither
-// clearly a girl nor a boy.
+// clearly a girl nor a boy. HEADROOM clear rows go on top of every frame for
+// the leaves tied above the head: UP px that places on the body are lower.
 const CH_HEAD = {
   side: [B14, ".....bbbb.....", "....bbbbbb....", "....bbbsss....", "....bbssks....", "....bssssss...", ".....ssss....."],
   up: [B14, ".....bbbb.....", "....bbbbss....", "....bbbsks....", "....bbsssss...", "....bssss.....", ".....ssss....."],
@@ -71,12 +73,13 @@ const chBody = (h, t, l) => [...CH_HEAD[h], ...CH_TORSO[t], ...CH_LEGS[l]];
 // 0–3 the skipping dance step (knees high on 1 and 3), 4 jump, 5 slip (arms
 // out), 6–7 the whirl (arms wide, from the front, then turned), 8 arms up,
 // face to the sky, 9 a shiver (arms hugged).
+const HEADROOM = 4, UP = HEADROOM * 2;
 const CHILD = [
   chBody("side", "down", "stride"), hop(chBody("side", "down", "kneeF")), chBody("side", "down", "stand"), hop(chBody("side", "down", "kneeB")),
   hop(armsUp(chBody("side", "plain", "tuck"))), chBody("side", "out", "apart"),
   chBody("front", "whirl", "apart"), chBody("back", "whirl", "apart"),
   armsUp(chBody("up", "plain", "stand")), chBody("side", "hug", "stand"),
-];
+].map((f) => [...Array(HEADROOM).fill(B14), ...f]);
 const FRAME = { walk: 0, jump: 4, slip: 5, whirl: 6, up: 8, shiver: 9, stand: 2 };
 // The top row of the hair in a frame, and its columns.
 function hairTop(f) {
@@ -86,40 +89,55 @@ function hairTop(f) {
 }
 // The afterglow child: one leaf left in the hair.
 const CHILD_LEAF = CHILD.map((f) => { const t = hairTop(f); return dots(f, [[t.x0 + 1, t.y, "e"]]); });
-// An overlay on a frame's outlined grid (one pixel more each side): leaves
-// on the shirt (rows 7–13) in rows of downward points (e, a G shadow, an E
-// tip), a hem of points over the knees, a crown on the hair one pixel wider
-// each side; and the dark outline wherever the leaves reach past the body.
-function smockOf(f) {
+// The leaves, an overlay on a frame's outlined grid (one pixel more each
+// side): stalks tied in a knot above the head, stems up (b, the tie l), and
+// from the knot the leaves hang down over the hair, the back and the shirt to
+// the shirt's hem, tips down, wider and wider like a cone (e, a G shadow, an E
+// tip). The face, the arms and the white hem of the shirt stay clear; and the dark outline goes round what reaches past the body. CONE:
+// the first and last column of each row from the knot down.
+const CONE = [[5, 8], [4, 9], [3, 10], [3, 10], [2, 10], [2, 11], [2, 11], [2, 11], [2, 11], [2, 11], [1, 12], [1, 12], [0, 13]];
+const leafAt = (x, r) => { const k = (x + Math.floor(r / 3)) % 3; return k === 0 ? "G" : k === 1 && r % 3 === 2 ? "E" : "e"; };
+function smockOf(f, i) {
   const H = f.length, W = f[0].length, g = Array.from({ length: H + 2 }, () => Array(W + 2).fill("."));
   const put = (x, y, ch) => { if (y >= -1 && y <= H && x >= -1 && x <= W) g[y + 1][x + 1] = ch; };
-  const t = hairTop(f), top = t.y + 6; // the shoulders (hop frames sit a row higher)
-  for (let y = top; y < top + 7; y++) for (let x = 0; x < W; x++) {
-    if (!"nw".includes(f[y][x])) continue;
-    const r = (y - top) % 3;
-    put(x, y, r === 0 ? "e" : r === 1 ? ((x + y) % 2 ? "e" : "G") : ((x + y) % 2 ? "E" : "G"));
-  }
-  const hem = top + 6;
-  for (let x = 0; x < W; x++) if ("nw".includes(f[hem][x]) && x % 2 === 0) put(x, hem + 1, "E");
-  for (let x = t.x0 - 1; x <= t.x1 + 1; x++) { put(x, t.y, (x + t.y) % 3 ? "e" : "G"); if ((x - t.x0) % 2 === 0) put(x, t.y - 1, "E"); }
+  const top = hairTop(f).y, chest = top + 6, arm = i < 4 ? 8 : 10; // the shoulders (hop frames sit a row higher); from here on the near sleeve
+  for (const [x, dy, ch] of [[5, -4, "b"], [7, -4, "e"], [5, -3, "b"], [6, -3, "G"], [7, -3, "b"], [8, -3, "e"], [6, -2, "l"], [7, -2, "l"]]) put(x, top + dy, ch);
+  CONE.forEach(([x0, x1], r) => {
+    const y = top - 1 + r;
+    for (let x = x0; x <= x1; x++) {
+      const c = (f[y] && f[y][x]) || ".";
+      // over the hair and the shirt's front, and beside the body: never over skin or a sleeve (but the nape, from behind: frame 7)
+      const over = c === "." || (y < chest ? c === "b" : "nw".includes(c) && x > 3 && x < arm);
+      if ((over || (i === 7 && c === "s" && y <= chest)) && (r < CONE.length - 1 || x % 2 === 0)) put(x, y, r < CONE.length - 1 ? leafAt(x, r) : "E");
+    }
+  });
   const body = (x, y) => (f[y - 1] && f[y - 1][x - 1]) || ".";
   const ring = [];
   for (let y = 0; y < H + 2; y++) for (let x = 0; x < W + 2; x++) {
     if (g[y][x] !== "." || body(x, y) !== ".") continue;
-    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const q = g[y + dy] && g[y + dy][x + dx]; return q && q !== "." && q !== "o" && body(x + dx, y + dy) === "."; })) ring.push([x, y]);
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const q = g[y + dy] && g[y + dy][x + dx]; return q && q !== "." && q !== "o"; })) ring.push([x, y]);
   }
   for (const [x, y] of ring) g[y][x] = "o";
   return g.map((r) => r.join(""));
 }
 const SMOCK = CHILD.map(smockOf);
-// Drops under the leaf tips and one beside the crown, in another place on
+// Snow on the leaves: on the slope of the cone, from the knot to the brow (never on the tie, or the knot would float).
+const SMOCK_SNOW = SMOCK.map((s) => {
+  const g = s.map(() => ".".repeat(s[0].length)), top = s.findIndex((r) => r.includes("l")), list = [];
+  for (let x = 0; x < s[0].length; x++) {
+    const y = s.findIndex((r, k) => k > top && "eEG".includes(r[x]));
+    if (y > 0 && y <= top + 5 && s[top][x] !== "l") list.push([x, y, "n"], ...(y - 1 > top ? [[x, y - 1, "n"]] : []));
+  }
+  return dots(g, list);
+});
+// Drops under the leaf tips and one beside the cone, in another place on
 // every frame, so the dancer drips while moving.
 const DRIPS = SMOCK.map((s, i) => {
   const tips = [];
-  s.forEach((r, y) => [...r].forEach((c, x) => { if (c === "E" && y > 10) tips.push([x, y]); }));
+  s.forEach((r, y) => [...r].forEach((c, x) => { if (c === "E" && y > 10 + HEADROOM) tips.push([x, y]); }));
   const list = [0, 1, 2].map((k) => tips[(i * 2 + k * 3) % Math.max(1, tips.length)]).filter(Boolean).map(([x, y], k) => [x, y + 1 + ((i + k) % 3), "v"]);
   const t = hairTop(CHILD[i]);
-  return dots(s.map((r) => r.replace(/[^.]/g, ".")), [...list, [t.x0, t.y + 4, "v"]]);
+  return dots(s.map((r) => r.replace(/[^.]/g, ".")), [...list, [i % 2 ? 1 : 13, t.y + 4, "v"]]);
 });
 const CHILD_SNOW = snowTop(CHILD, { rel: true, maxRow: 2, thick: 2 });
 
@@ -229,16 +247,17 @@ const SPLASH = [
   [B12, B12, B12, "v....n....v.", ".v..vuv..v..", "..vvuuuvv...", ".vuuuguuuv..", "vuuuuuuuuuv.", ".vvvvvvvvv..", B12],
   [B12, "..v.....n...", B12, "v....g.....v", "...v.....v..", ".g.....v....", "....v.....g.", "..v.....v...", B12, "v....v.....v"],
 ];
-// The leaf crown and a few leaves floating on two ripple lines (the ripples shift).
-const RAFT_TOP = [".".repeat(22), "........E.e.E.........", ".......eGeGeGe........", "...EeG.eeeeeee.GeE....", "..eeeeeeeeeeeeeeeeee.."];
+// The bundle of leaves lying on its side, stems and tie to the left, the tips
+// spread to the right, floating on the water (its ripples shift).
+const RAFT_TOP = [".".repeat(22), "..........E...e..E....", "b.....eGeeGeEGeeG..E..", ".bb.eGeeGeeGeeGeeGeG..", "..bllGeeGeeGeeGeeGeeeE", ".bb.eeGeeGeeGeeGeE.E.."];
 const RAFT = [
-  [...RAFT_TOP, "....vvvvv......vvvv...", ".".repeat(22), "..vvvv.....vvvvv......"],
-  [...RAFT_TOP, ".....vvvvv......vvvv..", ".".repeat(22), "...vvvv.....vvvvv....."],
+  [...RAFT_TOP, "vvvvgvvvvvvvvvgvvvvvvv", "...vvvvvg....vvvgvv..."],
+  [...RAFT_TOP, "vvvvvvvgvvvvvvvvvgvvvv", ".vvvgvv....vvvvvgvv..."],
 ];
 
 const ART = {
   child: { frames: CHILD, pal: PP_PAL }, childLeaf: { frames: CHILD_LEAF, pal: PP_PAL },
-  smock: { frames: SMOCK, ring: false, pal: PP_PAL }, drips: { frames: DRIPS, ring: false, pal: PP_PAL },
+  smock: { frames: SMOCK, ring: false, pal: PP_PAL }, smockSnow: { frames: SMOCK_SNOW, ring: false, pal: PP_PAL }, drips: { frames: DRIPS, ring: false, pal: PP_PAL },
   childSnow: { frames: CHILD_SNOW, ring: false, pal: PP_PAL },
   girl: { frames: GIRL, pal: PP_PAL }, boy: { frames: BOY, pal: PP_PAL },
   girlSnow: { frames: snowTop(GIRL, { rel: true, maxRow: 2, thick: 2 }), ring: false, pal: PP_PAL },
@@ -331,12 +350,12 @@ function plan(ctx, step = 0, wide = false) {
   return p;
 }
 // The looks each kind is dressed in (LOOKS.dress): the dancer takes no
-// umbrella in rain (she is meant to get wet) and no sunglasses (the leaf
-// crown is her shade); the child of the eve and the day after holds an
+// umbrella in rain (she is meant to get wet) and no sunglasses (the leaves
+// are her shade); the child of the eve and the day after holds an
 // umbrella; the friends carry the shared umbrella and shades.
 function dressOpts(kind, S) {
-  if (kind === "dancer") return { strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12] };
-  if (kind === "child") return { umbrella: [4, -18], strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12], sweat: true };
+  if (kind === "dancer") return { strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12 + UP] };
+  if (kind === "child") return { umbrella: [4, -18 + UP], strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12 + UP], brow: [5, 6 + UP], sweat: true };
   return { umbrella: [2, -20], strips: { snow: S && S[`${kind}Snow`], shades: S && S.shades }, glow: 70, mouth: [5, 9] };
 }
 // A stop beside a thing at cx on leg g: `off` px before it, or past it when
@@ -491,22 +510,24 @@ async function group(run, S, st, P, ctx, side, step, legs) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, speed = P.speed * k, cycle = 480 / k;
   const sheet = (kind) => (kind === "dancer" ? S.child : kind === "child" ? (ctx.part === "after" ? S.childLeaf : S.child) : S[kind]);
   const lamp = P.lamp ? P.members.length - 1 : -1;
-  let smockImg = null, dripsImg = null, pailBox = null, pailF = P.pail || 0, splashAn = null;
+  let smockImg = null, snowImg = null, dripsImg = null, pailBox = null, pailF = P.pail || 0, splashAn = null;
   const ok = await castPass(run, { side, legs, speed, cycle, stand: FRAME.stand }, async (C, lg) => {
     const A = P.members.map((kind, i) => C.actor(sheet(kind), ACTOR[kind], {
       dress: (el) => {
         el.style.opacity = "0"; // hidden until its drop-in (or the stroll) shows it
+        LOOKS.dress(run, el, look, dressOpts(kind, S)); // the leaves go over the snow on the hair
         if (kind === "dancer") {
           smockImg = run.wear(el, S.smock, null, null, "smock");
           dripsImg = run.wear(el, S.drips, null, null, "drips");
-          smockImg.style.opacity = P.smock === "leaves-on" ? "0" : "1";
+          if (look.acc === "snow") snowImg = run.wear(el, S.smockSnow, null, null, "smock-snow");
+          for (const img of [smockImg, snowImg]) if (img) img.style.opacity = P.smock === "leaves-on" ? "0" : "1";
           dripsImg.style.opacity = P.drips ? "1" : "0";
         }
-        LOOKS.dress(run, el, look, dressOpts(kind, S));
-        if (ctx.band === "cold") follow(run, el, breather(run, kind === "girl" || kind === "boy" ? [5, 9] : [6, 12], { every: 1500 }), 150);
+        const up = i ? 0 : UP; // the leader's body starts lower in its box
+        if (ctx.band === "cold") follow(run, el, breather(run, kind === "girl" || kind === "boy" ? [5, 9] : [6, 12 + UP], { every: 1500 }), 150);
         if (i === 1 && P.pail != null) pailBox = wearFrame(el, S.pail, 18, 14, "pail", pailF);
         if (P.armful && i > 0) run.wear(el, S.armful, 14, 12, "armful");
-        if (i === lamp) { run.wear(el, S.lamp, 20, 16, "lamp"); run.glow(el.fl, 64, 24, 22); }
+        if (i === lamp) { run.wear(el, S.lamp, 20, 16 + up, "lamp"); run.glow(el.fl, 64, 24, 22 + up); }
       },
     }));
     A.forEach((a, i) => { a.kind = P.members[i]; a.friend = i > 0; });
@@ -521,7 +542,7 @@ async function group(run, S, st, P, ctx, side, step, legs) {
     const fixed = !lg;
     const drops = (x, y, o) => puff(run, x, y, { colour: "#9ad0ff", n: 6, spread: 24, fixed, ...o });
     const leafPuff = (x, y, n = 4) => puff(run, x, y, { colour: "#3f9a4a", n, spread: 22, dy: -4, fixed });
-    const top = (a) => a.y - a.h + 10;
+    const top = (a) => a.y - a.h + 10 + (a === lead ? UP : 0);
     const pailTo = (f) => { pailF = Math.max(0, Math.min(2, f)); if (pailBox) setFrame(pailBox, S.pail, pailF); };
     // The water from (x0, y0) to an actor: a sheet fading in at the bucket's
     // mouth (never above 0.9), a low arc of about 20 px, a crown at impact,
@@ -639,12 +660,14 @@ async function group(run, S, st, P, ctx, side, step, legs) {
         leafPuff(lead.x + 10, top(lead) + 14);
         for (const f of friends) f.el.querySelectorAll('[data-look="armful"]').forEach((e) => e.remove());
         fade(smockImg, 1);
+        fade(snowImg, 1);
         return C.wait(1500);
       },
       "leaves-off": async () => {
         pose(lead, FRAME.whirl);
         leafPuff(lead.x, top(lead) + 14, 6);
         fade(smockImg, 0);
+        fade(snowImg, 0);
         const card = lg && lg[lg.length - 1].c;
         if (card && st.leaves && !st.leaves.dead) { st.leaves.data.els.add(card.el); DECOR.redraw(st.leaves); }
         if (!(await C.wait(900))) return false;
@@ -657,7 +680,7 @@ async function group(run, S, st, P, ctx, side, step, legs) {
         if (!(await C.wait(500))) return false;
         leafPuff(s.cx, s.top - 22);
         spotFrame(st.boz, s, s.frame === 2 ? 3 : 1);
-        if (!lead.el.querySelector('[data-look="armful"]')) run.wear(lead.el, S.armful, 10, 12, "armful");
+        if (!lead.el.querySelector('[data-look="armful"]')) run.wear(lead.el, S.armful, 10, 12 + UP, "armful");
         return rehearse(1100);
       },
       fill: async (s) => {
@@ -775,7 +798,7 @@ async function play(run, ctx) {
   // else most); new villagers, boz and buckets go on its cards, so every
   // pass meets its houses.
   const calm = await run.settle(1500);
-  const legs = calm ? routeVia(run, { side, room: S.child.h + 26, want: wantOf(st) }) : null;
+  const legs = calm ? routeVia(run, { side, room: S.child.h + 26 - UP, want: wantOf(st) }) : null;
   setScene(run, S, st, P, ctx, legs);
   if (calm) await group(run, S, st, P, ctx, side, step, legs);
   // The leaves float away along the bottom once the group has left the cards
@@ -788,6 +811,7 @@ defineSeason({
   id: "paparuda-ro",
   name: "Paparuda",
   since: "0.2.2",
+  version: 2,
   cultures: ["romania"],
   date: DATE.orthodoxEaster(18), // the third Thursday after Orthodox Easter (Easter Sunday + 4 is the first)
   region: ["Muntenia", "Oltenia", "Dobrogea"],
@@ -805,7 +829,7 @@ defineSeason({
     decor: { name: "the villagers with buckets", id: "houses", min: 1 },
   },
   internals: {
-    PP_PAL, CHILD, CHILD_LEAF, SMOCK, DRIPS, GIRL, BOY, SHADES, PAIL, ARMFUL, LAMP, WOMAN, MAN, BUCKET, BOZ, LEAF, ICE, SPLASH, RAFT,
+    PP_PAL, HEADROOM, CHILD, CHILD_LEAF, SMOCK, SMOCK_SNOW, DRIPS, GIRL, BOY, SHADES, PAIL, ARMFUL, LAMP, WOMAN, MAN, BUCKET, BOZ, LEAF, ICE, SPLASH, RAFT,
     FRAME, FRAME_F, VF, BK, ART, FORCE, sprites, throwOf, bucketOf, plan, dressOpts, stopX, planStops, giftAt,
   },
 });

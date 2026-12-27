@@ -7,7 +7,7 @@ export default function (K) {
 "use strict";
 const { $, DATE, DECOR, LOOKS, PAL, WIND_SWAY, actorNamed, blank, blankFirst, cardLeg, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, legDir, out, padTo, puff, px, rise, route, shadesOn, shown, snowTop, sway, turnReach, windOf } = K;
 { // the show's own code
-// armindeni-ro: Armindeni, the May pole at the gate (1 May, everywhere in the countryside; lead-up 30 April: a villager and his wife carry a tall green-topped pole home and lay it on a card, at dusk green birch sprigs appear at the card corners; the day: they raise the pole with its wreath and red ribbon, then a fiddler plays by it while the pair dance or sit at a cloth with a jug of wormwood wine, cheese and two cups, an ox rests unyoked, dew on the cards at dawn; afterglow 2–3 May: the fiddler goes home, the cloth is folded, the pole stands on and starts to wilt beside the young wheat it waits for)
+// armindeni-ro: Armindeni, the May pole at the gate (1 May, in the villages of Transilvania, Banat, Bucovina and Moldova; lead-up 30 April: a villager and his wife carry a tall green-topped pole home and lay it on a card, at dusk green birch sprigs appear at the card corners; the day: they raise the pole with its wreath and ribbon, then a fiddler plays by it while the pair dance or sit at a cloth with a jug of wormwood wine, cheese and two cups, an ox rests unyoked, dew on the cards at dawn; afterglow 2–3 May: the fiddler goes home, the cloth is folded, the pole stands on, green, beside the young wheat it waits for, and the villager treads the earth firm at its foot)
 //
 // A small story over four days (the folk custom only: no saint, no
 // drinking jokes, nothing of Labour Day):
@@ -29,11 +29,13 @@ const { $, DATE, DECOR, LOOKS, PAL, WIND_SWAY, actorNamed, blank, blankFirst, ca
 //                    with it. Night: the fiddler rests, the cloth is covered.
 //   after (2–3 May)  2 May: the cloth folded by the standing pole; the fiddler
 //                    walks home bowing, then the wife (or the villager) comes
-//                    by and takes the cloth up. 3 May: the pole starts to
-//                    wilt; the wheat stands beside it; the villager alone
-//                    looks up at the tuft and stoops to the wheat, waiting for
-//                    the harvest (the pole will fire the oven for the first
-//                    bread, weeks later, beyond the show).
+//                    by: she takes the cloth up, he pats the pole. 3 May: the
+//                    pole stands as green as before, the young wheat on its
+//                    card; the villager alone looks up at the tuft, treads
+//                    the earth firm at its foot and crouches at the wheat,
+//                    his hand out over it: a long way to go. The pole stays
+//                    until the new wheat is milled (it will fire the oven for
+//                    the first bread, months later, beyond the show).
 // Weather: rain on the day is the punchline (forty more days of it, says the
 // saying): the villager, his wife and the fiddler carry the shared blue
 // umbrellas (on every day of the show), and at the pole he holds out his palm
@@ -56,7 +58,6 @@ const AR_PAL = {
   h: "#e3c46a", // straw, wheat ears
   c: "#b5653a", // clay
   f: "#dff1f5", // frost
-  q: "#8a8a3a", // a wilted leaf
   x: "#a19c92", // the ox's grey
   H: "#efe4c2", // horn
 };
@@ -66,7 +67,8 @@ const blanks = (w, n) => Array(n).fill(".".repeat(w));
 // The villager (an ordinary householder, 14 × 20): a straw hat with a dark
 // band, white shirt with wide sleeves, black vest, red belt, white trousers,
 // opinci. Frames: 0–3 walk, 4 jump, 5 slip, 6 push (arms up and forward),
-// 7 sit with a cup raised, 8 stoop (hands to the face), 9 look up, palm out.
+// 7 sit with a cup raised, 8 stoop (hands to the face), 9 look up, palm out,
+// 10 crouch, a hand out low in front (over the young wheat).
 const V_HAT = ["....hhhhhh....", "....kkkkkk....", ".hhhhhhhhhhhh."];
 const V_HEAD = ["....ssssss....", "....skssks....", "....saaaas....", ".....ssss....."];
 const V_BODY = ["..nnkknnkknn..", ".nnnkknnkknnn.", ".nn.kknnkk.nn.", ".nn.kkkkkk.nn.", ".ss.rrrrrr.ss.", "....wwwwww...."];
@@ -87,6 +89,7 @@ const VILLAGER = [
   [...blanks(14, 8), ...V_HAT, "....ssssss.cc.", "....skssks.ss.", "....saaaas.n..", ".....ssss.nn..", "..nnkknnkkn...", ".ss.kkkkkk....", "....rrrrrr....", "....wwwwwwwww.", "...aawwwwwwwwa"],
   [...blanks(14, 3), ".....hhhhhh...", ".....kkkkkk...", "..hhhhhhhhhhhh", ".....ssssss...", ".....skssks...", "...nsssssssn..", "..nnkknnkkn...", ".nnnkknnkk....", ".n..kkkkkk....", "....rrrrrr....", "....wwwwww....", "....ww..ww....", "....ww..ww....", "....ww..ww....", "....ww..ww....", "....aa..aa....", "...aaa..aaa..."],
   [...V_HAT, "....skssks....", "....ssssss....", "....saaaas....", ".....ssss....s", "..nnkknnkknnnn", ".nnnkknnkknn..", ".nn.kknnkk....", ".nn.kkkkkk....", ".ss.rrrrrr....", "....wwwwww....", ...V_LEGS.stand],
+  [...blanks(14, 6), ".....hhhhhh...", ".....kkkkkk...", "...hhhhhhhhhh.", ".....ssssss...", ".....skssks...", ".....saaaas...", "..nnkknssss...", ".nnnkknnnnn...", ".nnnkkkk.nnnss", "..rrrrrr......", "..wwwwwwww....", ".wwwwwwwww....", "..ww....aa....", ".aaa....aaa..."],
 ];
 
 // The wife (14 × 20): a white headscarf, white blouse with a red stitch at the
@@ -160,7 +163,7 @@ const snowOf = (frames) => snowTop(frames, { rel: true, maxRow: 2 });
 // two wheat ears, a red ribbon, the stripped trunk (brown with a light edge,
 // two branch stubs), a mound of earth. Frames: 0 fresh, 1 wind (the tuft and
 // the ribbon swept right), 2 wet (the tuft drooping), 3 snow, 4 frost,
-// 5 wilt, 6 bare and lying (the eve: no wreath, no ribbon, no mound).
+// 5 bare and lying (the eve: no wreath, no ribbon, no mound).
 const TRUNK = ".....bl....";
 const TUFT = ["....eGee...", "..eeGeeGe..", ".eGeeeeeGe.", ".eeeGeeeee.", "eGeeeeGeeGe", ".eeGeeeeee.", ".GeeeGeeGe.", "..eGebleG..", "....eble..."];
 const WREATH = ["...yrblry..", "..h.rblr.h.", "..h..bl..h.", ".....blr...", ".....blr...", ".....blr...", ".....blr...", ".....bl.r.."];
@@ -172,21 +175,19 @@ const POLE = [
   [".".repeat(11), "...eGeeG...", ".eeGeeeeGe.", "eeeeGeeeeee", "eGeeeeGeeGe", "e.eGeeeee.e", "e.GeeGeeG.e", "..e.eble...", "....eble...", ...WREATH.slice(0, 3), ".....blr...", ".....blr...", ".....blr...", ".....blr...", ".....blr...", ...POLE_LOW],
   fr(POLE0, { 0: "....nnnn...", 1: "..nnGnnGn..", 2: ".nGeeeeeGn.", 25: "....nbln...", 26: "..nnaaann..", 27: "..nnaaann.." }),
   fr(POLE0, { 0: "....fGff...", 1: "..ffGeeGf..", 2: ".fGeeeeeGf.", 4: "fGeeeeGeeGf", 6: ".GeeeGeeGf." }),
-  fr(POLE0, { 0: ".....Gq....", 1: "..qqGqqG...", 2: ".qGqqqqqGq.", 3: ".qqqGqqqq..", 4: ".GqqqqGqqG.", 5: ".qqGqqqqq..", 6: "..qqqGqqG..", 7: "..qGqblqG..", 8: "....qbl...." }),
   [...TUFT, ...Array(8).fill(TRUNK), ...POLE_LOW.slice(0, 10), "..........."],
 ];
-const POLE_LYING = 6, POLE_WILT = 5;
+const POLE_LYING = 5;
 // The pole carried on the shoulder (30 × 6), the tuft behind him; a short
 // pole held upright for the walk along the bottom of the screen (7 × 24).
 const POLE_CARRIED = padTo([".eGe.", "eeGee", `eGeee${"b".repeat(25)}`, `eeeGe${"l".repeat(25)}`, "GeeeG", ".eGe."], 30);
 const POLE_HAND = ["..eGe..", ".eeGee.", "eGeeeGe", "eeGeeee", ".eGeGe.", "...bl..", "..ybly.", "...blr.", "...blr.", ...Array(15).fill("...bl..")];
-// A birch sprig for a card corner (7 × 10): fresh, snow, frost, wilted.
+// A birch sprig for a card corner (7 × 10): fresh, snow, frost.
 const SPRIG0 = ["..e.e..", ".eGe.e.", "eGe.eGe", ".e.wGe.", "..ew.e.", "...k...", "...w...", "...w...", "...k...", "...w..."];
 const SPRIG = [
   SPRIG0,
   fr(SPRIG0, { 0: "..n.n..", 1: ".nGn.n.", 2: "nGe.nGe" }),
   fr(SPRIG0, { 0: "..f.f..", 1: ".fGf.f.", 2: "fGe.fGe" }),
-  [".......", "..q....", ".qGq.q.", ".q..qG.", "...wGq.", "...w...", "...k...", "...w...", "...w...", "...w..."],
 ];
 // The cloth (20 × 8): a white cloth with red ends; a clay jug with wine at its
 // lip, a round white cheese, two cups, a bunch of wormwood. Frames: 0 laid,
@@ -248,7 +249,7 @@ const ART = {
 };
 const sprites = lazyArt(ART);
 // Frame numbers of the people.
-const FR = { stand: 0, jump: 4, push: 6, sit: 7, stoop: 8, look: 9, bow: 6, rest: 8 };
+const FR = { stand: 0, jump: 4, push: 6, sit: 7, stoop: 8, look: 9, crouch: 10, bow: 6, rest: 8 };
 
 // ---- the story's choices (pure; unit-tested)
 // The shared looks, but never the ice slip on the day itself.
@@ -258,7 +259,7 @@ const lookOf = (ctx) => ({ ...LOOKS.of(ctx), ...(ctx.part === "day" ? { slip: fa
 // already up from the afternoon; standing after.
 const poleUp = (ctx) => ctx.part === "after" || (ctx.part === "day" && (ctx.phase === "afternoon" || ctx.phase === "dusk" || ctx.family === "exceptional"));
 // The pole's frame: snow, then a storm, rain, frost (freezing without snow),
-// wilt (3 May, or a hot 2 May), wind; lying on the eve and before the raise.
+// wind, else fresh, on the days after too; lying on the eve and before the raise.
 function poleFrame(ctx, up = true) {
   if (ctx.part === "lead" || !up) return POLE_LYING;
   const w = windOf(ctx);
@@ -266,11 +267,10 @@ function poleFrame(ctx, up = true) {
   if (w === 3) return 1;
   if (w === 0) return 2;
   if (ctx.band === "freezing") return 4;
-  if (ctx.part === "after" && (ctx.dayIndex >= 1 || ctx.band === "hot")) return POLE_WILT;
   return w >= 2 ? 1 : 0;
 }
-// The corner sprigs: snow, frost, wilted (3 May), fresh.
-const sprigFrame = (ctx) => (ctx.family === "snow" ? 1 : ctx.band === "freezing" ? 2 : ctx.part === "after" && ctx.dayIndex >= 1 ? 3 : 0);
+// The corner sprigs: snow, frost, fresh.
+const sprigFrame = (ctx) => (ctx.family === "snow" ? 1 : ctx.band === "freezing" ? 2 : 0);
 // How hard the pole sways: windy ±3°, a storm ±8° (the toolkit's angles times k).
 function poleSway(ctx) {
   const w = windOf(ctx);
@@ -625,19 +625,34 @@ function feast(run, st, S, ctx, side, P) {
   });
 }
 // 2 May, second pass: she comes to take the cloth up (or he pats the pole);
-// 3 May: he looks up at the tuft and stoops to the wheat.
+// 3 May: he looks up at the tuft and treads the earth firm at the pole's foot,
+// then crouches at the young wheat on its card, his hand out over it (the
+// wheat first when he comes to it first).
 function visit(run, st, S, ctx, side, who) {
   const look = lookOf(ctx), wait = ctx.dayIndex >= 1;
   const cloth = !wait && who === "wife" && st.cloth && !st.cloth.dead;
+  const wheatX = () => { const b = wait && firstBox(st.wheat); return b ? b.x + b.w / 2 - side * 20 : null; };
+  const poleStop = (g) => g.poleX - g.side * 16;
   return polePass(run, st, ctx, side, [
-    { kind: who, dress: dressAs(run, S, who, look, { sprig: true }), stop: (g) => (cloth && g.cloth ? g.cloth.x + g.cloth.w / 2 - g.side * 22 : g.poleX - g.side * 16) },
+    { kind: who, dress: dressAs(run, S, who, look, { sprig: true }), stop: (g) => (cloth && g.cloth ? g.cloth.x + g.cloth.w / 2 - g.side * 22 : wheatX() != null && (poleStop(g) - wheatX()) * side > 0 ? wheatX() : poleStop(g)) },
   ], async (C, A, geo) => {
     const a = A[who];
     if (wait) {
-      if (!(await C.hold([[a, FR.look]], 1200))) return false;
-      const b = firstBox(st.pole);
-      if (b) puff(run, b.x + b.w / 2 + 6, b.y + 18, { n: 2, spread: 6, colour: "#8a8a3a", dy: 8, ms: 1600, parent: st.pole.g });
-      return C.hold([[a, FR.stoop]], 1200);
+      const wx = wheatX(), px = poleStop(geo), first = wx != null && (px - wx) * side > 0;
+      // (under the umbrella he only bends)
+      const wheat = async () => (await C.hold([[a, look.acc === "umbrella" ? FR.stoop : FR.crouch, side]], 1800)) && C.hold([[a, FR.stand, side]], 300);
+      const tread = async () => {
+        if (!(await C.hold([[a, FR.look, side]], 1400))) return false;
+        for (let k = 0; k < 3; k++) {
+          C.pose(a, FR.stand, side);
+          if (!(await C.move(a.el, [C.at(a, a.x, a.y), C.at(a, a.x, a.y - 5), C.at(a, a.x, a.y)], 300, "ease-in-out"))) return false;
+          puff(run, a.x + side * 8, a.y, { n: 6, spread: 24, colour: "#a0683a", ms: 480 });
+          if (!(await C.wait(180))) return false;
+        }
+        return C.hold([[a, FR.push, side]], 900); // a hand on the trunk: it stands
+      };
+      if (first) return (await wheat()) && (await C.walk(a, geo.g, px)) && tread();
+      return (await tread()) && (wx == null || ((await C.walk(a, geo.g, wx)) && wheat()));
     }
     if (who === "wife") {
       C.pose(a, 8);
@@ -737,11 +752,12 @@ defineSeason({
   id: "armindeni-ro",
   name: "Armindeni",
   since: "0.2.2",
+  version: 2,
   cultures: ["romania"],
   date: DATE.fixed(5, 1),
-  region: "nationwide",
+  region: ["Transilvania", "Banat", "Bucovina", "Moldova"],
   // The pole is cut and carried home on the eve only (one lead-up day); it
-  // really stands until the harvest, so two afterglow days show it waiting.
+  // really stands until the new wheat is milled, so two afterglow days show it waiting.
   parts: { lead: { days: 1 }, after: { days: 2 } },
   snowCaps: true,
   play,
@@ -754,7 +770,7 @@ defineSeason({
     decor: { name: "the May pole", id: "armindeni-pole", min: 1 },
   },
   internals: {
-    AR_PAL, VILLAGER, WIFE, FIDDLER, POLE, POLE_CARRIED, POLE_HAND, SPRIG, CLOTH, OX, WHEAT, NOTE, DEW, ART, FR, POLE_LYING, POLE_WILT, sprites,
+    AR_PAL, VILLAGER, WIFE, FIDDLER, POLE, POLE_CARRIED, POLE_HAND, SPRIG, CLOTH, OX, WHEAT, NOTE, DEW, ART, FR, POLE_LYING, sprites,
     lookOf, poleUp, poleFrame, sprigFrame, poleSway, feastVariant, plan, FORCE, WIFE_LIFT, HAND,
   },
 });

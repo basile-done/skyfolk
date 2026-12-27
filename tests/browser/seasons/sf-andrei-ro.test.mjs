@@ -1,5 +1,6 @@
-// Sfântul Andrei on the mock dashboard: the lead-up hangs garlic, the night
-// of the 30th brings wolves and ghosts that keep clear of the garlic (they
+// Sfântul Andrei on the mock dashboard: the lead-up fills a dish with earth
+// and hangs garlic on the evening of the 29th, the night of the 30th brings
+// wolves and ghosts that keep clear of the garlic (they
 // shelter under the cards in rain, come in numbers in fog), the daytime
 // sows wheat, the afterglow shows it sprouting while a last ghost peeks.
 // (Scrolling, dialogs, teardown, reduced motion: the conformance suites.)
@@ -26,10 +27,44 @@ const setup = (p) => p.evaluate(() => {
 });
 
 describe("sf-andrei-ro", () => {
-  h.test("lead-up, first day: the girl walks the card tops and hangs garlic braids on cards she walks on (none before, at most 3)", async (p) => {
+  // Watched for ms: the most braids seen hanging, the dish's frames, the actors.
+  const watch = (p, ms) => p.evaluate(async (ms) => {
+    const seen = { garlic: 0, frames: new Set(), actors: new Set(), girlByDish: false }, t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      seen.garlic = Math.max(seen.garlic, T.decor("garlic").length);
+      const f = T.sfa.dish();
+      if (f !== null) seen.frames.add(f);
+      if (T.decor("wheat")[0] && T.decor("wheat")[0].querySelector('[data-part="girl"]')) seen.girlByDish = true;
+      for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) seen.actors.add(a.dataset.sfActor);
+      await T.sleep(50);
+    }
+    return { ...seen, frames: [...seen.frames].sort(), actors: [...seen.actors].sort() };
+  }, ms);
+
+  h.test("28 November by day: the girl fills a dish with earth on a card, then walks the cards; no garlic", async (p) => {
     await setup(p);
-    await until(p, () => T.sfa.actors("girl")[0], null, 10000);
+    await until(p, () => T.decor("wheat").length, null, 15000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.dayIndex, c.daysToDay]; }), ["lead", 0, 2]);
+    const r = await watch(p, 20000);
+    assert.equal(r.garlic, 0, "no garlic on the 28th");
+    assert.deepEqual(r.frames, [0, 4], "empty, then full of earth");
+    assert.ok(r.girlByDish && r.actors.includes("girl"), JSON.stringify(r));
+  }, { mode: "window", cfg: cfg("lead", { condition: "cloudy", phase: "afternoon" }), timeout: T_OUT });
+
+  h.test("29 November by day: nothing hangs yet; the dish of earth stands, she walks the cards and a grey wolf trots by", async (p) => {
+    await setup(p);
+    await until(p, () => T.sfa.actors("girl")[0], null, 15000);
+    await until(p, () => T.sfa.actors("wolf-far")[0], null, 40000);
+    const r = await watch(p, 5000);
+    assert.equal(r.garlic, 0, "no garlic before the evening");
+    assert.deepEqual([r.frames, r.girlByDish], [[0], false], "bare earth, nobody at it");
+    const url = await p.evaluate(() => { const el = T.sfa.actors("wolf-far")[0]; return !el || el.querySelector("img.st").src === sfTest.season("sf-andrei-ro").internals.sprites().wolf.url; });
+    assert.ok(url, "in his grey coat");
+  }, { mode: "window", cfg: cfg("lead:1", { condition: "cloudy", phase: "morning" }), timeout: T_OUT });
+
+  h.test("29 November at dusk: none up at first; the girl hangs garlic braids on cards she walks on (at most 6)", async (p) => {
+    await setup(p);
+    await until(p, () => T.sfa.actors("girl")[0], null, 15000);
     assert.equal(await p.evaluate(() => T.decor("garlic").length), 0, "nothing hung yet");
     await until(p, () => T.decor("garlic").length >= 1, null, 30000);
     const r = await p.evaluate(async () => {
@@ -39,11 +74,11 @@ describe("sf-andrei-ro", () => {
       const ok = T.decor("garlic").every((b) => { const r = __rect(b); return T.cards().some((c) => r.top < c.t && r.bottom > c.t + 10 && r.right <= c.r && r.right > c.r - 30); });
       return { max, ok };
     });
-    assert.ok(r.max >= 1 && r.max <= 3, `${r.max} braids`);
+    assert.ok(r.max >= 1 && r.max <= 6, `${r.max} braids`);
     assert.ok(r.ok, "hung over a card's top-right corner");
-  }, { mode: "window", cfg: cfg("lead", { condition: "cloudy", phase: "afternoon" }), timeout: T_OUT });
+  }, { mode: "window", cfg: cfg("lead:1", { condition: "cloudy", phase: "dusk" }), timeout: T_OUT });
 
-  h.test("lead-up, the eve under a clear night sky: yesterday's two braids are up, more follow, then a wolf howls on a card", async (p) => {
+  h.test("lead-up, the eve under a clear night sky: the first two braids are up, more follow, then a wolf howls on a card", async (p) => {
     await setup(p);
     await until(p, () => T.stage(), null, 10000);
     await until(p, () => T.decor("garlic").length >= 2, null, 5000);
@@ -53,11 +88,14 @@ describe("sf-andrei-ro", () => {
       const box = T.decor("howl")[0], rr = __rect(box);
       const onCard = T.cards().some((c) => Math.abs(rr.bottom - (c.t + 2)) < 2.5);
       const notes = await T.until(() => document.querySelectorAll('#skyfolk-decor [data-sf-decor="howl"] .db').length > 1, 5000);
-      return { onCard, notes: !!notes, garlic: T.decor("garlic").length };
+      const cardOf = (b) => { const q = __rect(b), x = q.left + q.width / 2; return T.cards().findIndex((c) => x > c.l && x < c.r && q.top < c.t && q.bottom >= c.t); };
+      const dish = T.decor("wheat")[0];
+      return { onCard, notes: !!notes, garlic: T.decor("garlic").length, dish: !!dish, clear: !dish || !T.decor("garlic").some((b) => cardOf(b) === cardOf(dish)) };
     });
     assert.ok(r.onCard, "sitting on a card top");
     assert.ok(r.notes, "notes rise from the howl");
     assert.ok(r.garlic >= 2 && r.garlic <= 6, `${r.garlic} braids`);
+    assert.ok(r.dish && r.clear, "the dish stands on a card without garlic");
   }, { mode: "window", cfg: cfg("lead:1", { condition: "clear-night", phase: "night" }), timeout: T_OUT });
 
   h.test("lead-up at night under clouds: a dark wolf shape trots along the bottom edge (fixed to the screen)", async (p) => {
@@ -88,9 +126,10 @@ describe("sf-andrei-ro", () => {
         }
         await T.sleep(40);
       }
-      return { coats: [...coats].sort(), ghosts, near, R, fixed, ctx: sfTest.SHOW.run.ctx().part };
+      return { coats: [...coats].sort(), ghosts, near, R, fixed, ctx: sfTest.SHOW.run.ctx().part, dish: T.sfa.dish() };
     });
     assert.equal(r.ctx, "day");
+    assert.ok(r.dish != null, "the dish stands through the night of the wolves");
     assert.deepEqual(r.coats, ["grey", "pale"]);
     assert.ok(r.ghosts >= 2, `${r.ghosts} ghosts at once`);
     assert.ok(r.fixed, "ghosts are fixed to the screen");

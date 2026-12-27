@@ -5,9 +5,9 @@ export const id = "rusalii-ro";
 export const helpers = ["wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, PAL, SEASONS, breath, breather, castPass, defineSeason, follow, fr, frameHtml, glowOver, imgHtml, keepChoice, lazyArt, line, orthodoxEaster, out, puff, px, rise, route, rule, settleIn, shown, snowTop, sway, sweat, windOf } = K;
+const { $, DATE, DECOR, PAL, SEASONS, breath, breather, castPass, defineSeason, dots, follow, fr, frameHtml, glowOver, imgHtml, keepChoice, lazyArt, line, orthodoxEaster, out, puff, px, rise, route, rule, settleIn, shown, snowTop, sway, sweat, windOf } = K;
 { // the show's own code
-// rusalii-ro: Rusalii (Orthodox Pentecost, Easter +49, Sunday and Monday) with the Călușari (lead-up Fri–Sat: green walnut and lime branches on the cards, the dancers arrive one at a time to stretch and practise the leap, the flag is planted; the days: the troupe dances the Căluș along the card tops behind the flag, stick taps, bells and the high leap passing down the line like a wave, a fiddler keeps time, on Monday the masked Mut tags along; afterglow Tue–Wed: the branches wilt, the dancers walk home, the flag bearer leaves last with the pole, one dancer rests on a card fanning himself with his hat)
+// rusalii-ro: Rusalii (Orthodox Pentecost, Easter +49, Sunday and Monday) with the Călușari (lead-up Fri–Sat: green walnut and lime branches on the cards, the dancers arrive one at a time to stretch and practise the leap, the flag, a pole with a kerchief at the tip, is planted; the days: the troupe dances the Căluș along the card tops behind the flag, stick taps, bells and the high leap passing down the line like a wave, a fiddler keeps time, on Monday the masked Mut tags along; afterglow Tue–Wed: the branches wilt, the dancers walk home, the flag bearer leaves last with the pole, one dancer rests on a card fanning himself with his hat)
 //
 // A small story over six days (the folk custom only: no clergy, no church,
 // no doves, no flames):
@@ -15,9 +15,9 @@ const { $, DATE, DECOR, PAL, SEASONS, breath, breather, castPass, defineSeason, 
 //                     the top cards (2 on Friday, 4 on Saturday). Friday: one
 //                     dancer drops onto the cards, stretches, walks and
 //                     practises a single high leap. Saturday: the flag (a
-//                     pole with garlic and wormwood tied at the top and a
-//                     white cloth) is planted on a card, and two or three
-//                     dancers arrive one after another to stretch and practise.
+//                     tall pole with a red kerchief tied at the tip) is planted
+//                     on a card, and two or three dancers arrive one after
+//                     another to stretch and practise.
 //   day   (Sun–Mon)   branches on up to six cards; a fiddler on a card plays
 //                     (notes rise in time with the steps). The troupe (four
 //                     dancers, five on wide screens) follows the flag bearer
@@ -25,7 +25,8 @@ const { $, DATE, DECOR, PAL, SEASONS, breath, breather, castPass, defineSeason, 
 //                     (a little star where the stick hits), bells at the
 //                     ankles (sparkles), and the high Căluș leap on every leg,
 //                     one dancer after the other like a wave, and from card to
-//                     card. On Monday the Mut (a masked jester in a sheepskin)
+//                     card. All of them have a head of garlic and a sprig of
+//                     wormwood at the belt. On Monday the masked Mut
 //                     tags along at the end, out of step, hopping when the
 //                     others leap and sitting down hard once.
 //   after (Tue–Wed)   the branches wilt (fewer and browner on Wednesday).
@@ -33,8 +34,8 @@ const { $, DATE, DECOR, PAL, SEASONS, breath, breather, castPass, defineSeason, 
 //                     home, then the flag bearer pulls up the pole and leaves
 //                     last. Wednesday: one dancer sits on a card fanning
 //                     himself with his hat while another strolls home.
-// Weather: wind streams the hat ribbons, the flag cloth and the branches;
-// rain soaks them (the ribbons darken and hang, the cloth clings to the pole)
+// Weather: wind streams the hat ribbons, the kerchief on the flag and the branches;
+// rain soaks them (the ribbons darken and hang, the kerchief clings to the pole)
 // and the dancers keep dancing with splashes at every landing; heat makes the
 // dance bouts shorter and the dancers mop their brows (sweat drops); a storm
 // hurries them and now and then they all duck; fog: the bells sparkle before
@@ -45,7 +46,8 @@ const { $, DATE, DECOR, PAL, SEASONS, breath, breather, castPass, defineSeason, 
 // ---- art
 const RU_PAL = {
   ...PAL,
-  x: "#a3b48f", // wormwood, grey-green
+  x: "#6f8f5a", // wormwood, grey-green
+  W: "#f4e9c8", V: "#a97bb5", // a garlic head, its violet streak
   E: "#7ccc52", // a young leaf, light green
   f: "#a3a03a", F: "#c8bd5a", // wilting leaves
   h: "#a87a3a", H: "#d2a85c", // dry leaves
@@ -57,8 +59,8 @@ const RU_PAL = {
 // columns, padded to 16 below. Rows 0–7 the head: a black felt hat with a
 // band of beads and long ribbons hanging beside the face (or streaming in the
 // wind, or dark and limp in the rain), a moustache; rows 8–14 the white shirt
-// with the two red sashes crossed over the chest, a red belt, an embroidered
-// hem; rows 15–18 white trousers, bells at the ankles, opinci. The stick is
+// with the two red sashes crossed over the chest, a red belt with a head of
+// garlic and a sprig of wormwood tucked in it, an embroidered hem; rows 15–18 white trousers, bells at the ankles, opinci. The stick is
 // in the right hand (column 13).
 const HEADS = {
   hang: [".....kkkk.....", "....kyreyk....", "...kkkkkkkk...", "...rssssssu...", "...rskssksy...", "...ussbbsse...", "...y.ssss.r...", "...e..ss..u..."],
@@ -91,6 +93,10 @@ function put(rows, pts, ch, force) {
 const col = (x, y0, y1) => Array.from({ length: y1 - y0 + 1 }, (_, i) => [x, y0 + i]);
 // arms raised beside the hat (hands at row 3)
 const armsUp = (head, left = true, right = true) => put(put(head, [...(left ? col(1, 4, 7) : []), ...(right ? col(12, 4, 7) : [])], "n", true), [...(left ? [[1, 3]] : []), ...(right ? [[12, 3]] : [])], "s", true);
+// what hangs at the belt (its row y): a head of garlic at the hip, edged so
+// that it reads on the white, and a sprig of wormwood; x moves both
+const atBelt = (rows, y, x = 0) => dots(rows, [[3, 0, "l"], [2, 1, "W"], [3, 1, "a"], [1, 2, "W"], [2, 2, "V"], [3, 2, "W"], [4, 2, "a"], [1, 3, "W"], [2, 3, "W"], [3, 3, "W"], [4, 3, "a"],
+  [9, 0, "x"], [8, 1, "x"], [9, 1, "x"], [10, 1, "x"], [8, 2, "x"], [10, 2, "x"]], x, y);
 const ground = (f) => [B16, ...f], hop = (f) => [...f, B16];
 
 // One dancer's frames for a ribbon style (hang | stream | wet):
@@ -100,19 +106,19 @@ const ground = (f) => [B16, ...f], hop = (f) => [...f, B16];
 function calusar(rib) {
   const H = HEADS[rib];
   const stick = (f, y0, y1) => put(f, col(13, y0, y1), "b");
-  const body = (head, b, legs, s = [5, 16]) => stick([...head, ...BODY[b], ...LEGS[legs]], ...s);
+  const body = (head, b, legs, s = [5, 16]) => stick(atBelt([...head, ...BODY[b], ...LEGS[legs]], 13), ...s);
   const stand = body(H, "down", "stand");
   const f = {
     stand, kneeR: body(H, "down", "kneeR"), kneeL: body(H, "down", "kneeL"),
     leap: body(armsUp(H), "up", "click", [0, 9]),
-    tap: stick([...H, ...fr(BODY.down, { 3: ".n.nnnrrnnn.n.", 4: ".s.nnrnnrnn.s." }), ...LEGS.bent], 9, 18),
+    tap: stick(atBelt([...H, ...fr(BODY.down, { 3: ".n.nnnrrnnn.n.", 4: ".s.nnrnnrnn.s." }), ...LEGS.bent], 13), 9, 18),
     stretch: body(armsUp(H), "up", "stand", [0, 9]),
     // the sleeve wiped across the brow, the hand at its middle, two drops of sweat
     mop: body(put(put(put(put(H, col(2, 4, 7), "n", true), [[2, 3], [3, 3], [4, 3]], "n", true), [[5, 3], [6, 3]], "s", true), [[11, 4], [12, 6]], "g"), "down", "stand"),
   };
   f.mop = fr(f.mop, { 9: "...nrnnnnrn.n.", 10: "...nnrnnrnn.n.", 11: "...nnnrrnnn.s.", 12: "...nnrnnrnn..." });
   const duckHead = put(put(H, [[3, 1], [10, 1]], "s", true), [[2, 2], [11, 2]], "n", true);
-  const duck = [...Array(5).fill(B14), ...duckHead, BODY.up[0], BODY.up[1], BODY.up[2], BODY.up[5], ...LEGS.crouch];
+  const duck = atBelt([...Array(5).fill(B14), ...duckHead, BODY.up[0], BODY.up[1], BODY.up[2], BODY.up[5], ...LEGS.crouch], 16);
   const p = (r) => pad16(r);
   return [
     ground(p(f.stand)), hop(p(f.kneeR)), ground(p(f.stand)), hop(p(f.kneeL)),
@@ -127,31 +133,29 @@ const POSES = {
   mut: { walk: [0, 4], stroll: [0, 4], jump: 4, leap: 4, tumble: 5, duck: 6 },
 };
 
-// The flag (steagul): a white cloth on a tall pole, garlic and wormwood tied
-// at the top with a red thread. 16 columns, the pole in column 14. Cloth
-// styles: two flutter frames, two streaming in the wind, one wet and limp.
-const BUNDLE = [".............x.x", ".............exe", ".............nen", ".............nrn"];
-const POLE_ROW = "..............b.";
+// The flag (steagul): a tall pole with a red kerchief knotted at its tip,
+// nothing else on it. 16 columns, the pole in column 14. Kerchief styles: two
+// flutter frames, two streaming in the wind, one wet and limp.
+const POLE_ROW = "..............b.", KNOT = ".............rrr";
 const CLOTH = {
-  a: ["......nnnnnnnnb.", ".....nnnnnnnnnb.", ".....nnnnnnnnnb.", "......nrrnrrnnb.", ".....nnnnnnnnnb.", "......nn.nnnn.b."],
-  b: [".....nnnnnnnnnb.", "......nnnnnnnnb.", ".....nnnnnnnnnb.", ".....nrrnrrnnnb.", "......nnnnnnnnb.", ".......nnn.nn.b."],
-  sa: [".nnnnnnnnnnnnnb.", "nnnnnrrnrrnnnnb.", ".nn.nnnnnnnnnnb.", POLE_ROW, POLE_ROW, POLE_ROW],
-  sb: ["nnnnnnnnnnnnnnb.", ".nnnnrrnrrnnnnb.", "nn.nnnn.nnnnnnb.", POLE_ROW, POLE_ROW, POLE_ROW],
-  wet: ["...........nnnb.", "...........nnnb.", "...........nrnb.", "...........nnnb.", "...........nrnb.", "...........nnnb."],
+  a: ["..........rrrdr.", ".......rrrrrrdb.", "......rnrrrnrrb.", "......rrrrrrrrb.", "......rrnrrrnrb.", ".......rrrrrr.b.", "........rrr...b."],
+  b: ["..........rrrdr.", "........rrrrrdb.", ".......rnrrrnrb.", "......rrrrrrrrb.", ".......rrnrrrrb.", "........rrrrnrb.", ".........rrr..b."],
+  sa: ["......rrrrrrrdr.", "..rrrrrnrrrnrdb.", "rrrnrrrrrrrrr.b.", ".rrrrrnrrr....b.", "...rrr........b."],
+  sb: [".......rrrrrrdr.", "rrr.rrrrnrrrrdb.", ".rrrrnrrrrrnr.b.", "..rrrrrrrr....b.", "....rr........b."],
+  wet: ["............rdr.", "...........rrdb.", "...........rrdb.", "...........nrdb.", "...........rrdb.", "...........rndb.", "............rdb.", "............r.b."],
 };
-const WET_TAIL = ["............nnb.", "............n.b."];
-const flagTop = (c) => [...BUNDLE, ...CLOTH[c], ...(c === "wet" ? WET_TAIL : [POLE_ROW, POLE_ROW]), POLE_ROW, POLE_ROW]; // 14 rows
 const FLAG_TOP_H = 14;
+const flagTop = (c) => { const top = [POLE_ROW, KNOT, ...CLOTH[c]]; return [...top, ...Array(FLAG_TOP_H - top.length).fill(POLE_ROW)]; };
 // The bearer: a dancer holding the pole, the flag above his head. Frames:
-// 0–3 the dance step (the cloth flutters with it), 4 a leap (left arm up),
+// 0–3 the dance step (the kerchief flutters with it), 4 a leap (left arm up),
 // 5–8 the plain walk, 9 ducking.
 function bearer(rib) {
   const H = HEADS[rib], cl = rib === "stream" ? ["sa", "sb"] : rib === "wet" ? ["wet", "wet"] : ["a", "b"];
-  const man = (b, legs, head = H) => pad16(put([...head, ...BODY[b], ...LEGS[legs]], col(13, 0, 16), "b"));
+  const man = (b, legs, head = H) => pad16(put(atBelt([...head, ...BODY[b], ...LEGS[legs]], 13), col(13, 0, 16), "b"));
   // the duck: down on his heels, the left hand on his hat, the pole upright in
   // the right hand
   const low = put(put(H, [[3, 1]], "s", true), [[2, 2]], "n", true);
-  const crouched = put(put(put([...Array(4).fill(B14), ...low, BODY.up[0], BODY.up[1], BODY.up[2], BODY.up[5], ...LEGS.crouch], col(13, 0, 18), "b"), [[11, 13]], "n", true), [[12, 13]], "s", true);
+  const crouched = put(put(put(atBelt([...Array(4).fill(B14), ...low, BODY.up[0], BODY.up[1], BODY.up[2], BODY.up[5], ...LEGS.crouch], 15), col(13, 0, 18), "b"), [[11, 13]], "n", true), [[12, 13]], "s", true);
   const full = (cloth, b, legs, up, head) => { const f = [...flagTop(cloth), ...man(b, legs, head)]; return up ? hop(f) : ground(f); };
   return [
     full(cl[0], "pole", "stand"), full(cl[1], "pole", "kneeR", true), full(cl[0], "pole", "stand"), full(cl[1], "pole", "kneeL", true),
@@ -166,7 +170,7 @@ const PLANTED = ["a", "b", "sa", "sb", "wet"].map((c) => [...flagTop(c), ...Arra
 const FLAG_FRAMES = { still: [0, 2], wind: [2, 2], wet: [4, 1] };
 
 // The Mut: a tall red cap with a bell, a red mask, a white wool beard, a
-// sheepskin coat with a red belt, a short stick. Frames: 0–3 his (out of
+// long pale coat with a red belt, a short stick. Frames: 0–3 his (out of
 // step) dance, 4 a flailing hop, 5 sitting down hard, 6 ducking.
 const MUT_TOP = ["......y.......", "......r.......", ".....rrr......", ".....rdr......", "....rrrrr.....", "...kkkkkkk....", "...MMMMMMM....", "...MnMMMnM....", "...MMMlMMM....", "...nMlllMn....", "..lnnnnnnnl..."];
 const MUT_BODY = [".l.lnnnnnl.l..", ".l.llblbll.l..", ".s.rrrrrrr.s..", "...lllllll...."];
@@ -200,7 +204,7 @@ const RESTER_LOW = ["....rrrrrrrr....", "....wwwwwwww....", ".....ww..ww.....", 
 const RESTER = [
   ["............kk..", "......aaaa.kyrk.", ".....aaaaaakkkk.", ".....ssssss..s..", ".....skssks..n..", ".....ssbbss.n...", "......ssss.n....", "....nrnnnnrn....", "...n.nrnnrn.....", "...n.nnrrnn.....", "...s.nrnnrn.....", ...RESTER_LOW],
   ["................", "......aaaa......", ".....aaaaaa.....", ".....ssssss.....", ".....skssks.kk..", ".....ssbbsskyrk.", "......ssss.kkkk.", "....nrnnnnrns...", "...n.nrnnrnn....", "...n.nnrrnn.....", "...s.nrnnrn.....", ...RESTER_LOW],
-];
+].map((f) => atBelt(f, 11, 1));
 const RESTER_SEAT = 12; // the row he sits on
 
 // A sprig of walnut or lime leaves for a card corner (twig at the bottom
@@ -755,7 +759,7 @@ defineSeason({
   id: "rusalii-ro",
   name: "Rusalii",
   since: "0.1.0",
-  version: 2,
+  version: 3,
   aka: ["Cincizecimea"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)

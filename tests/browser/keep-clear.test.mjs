@@ -244,8 +244,8 @@ describe("the keep-clear zone", () => {
     assert.equal(r.route, null, "no route for a character on those cards");
   }, { mode: "window", cfg: { seasonal_preview: "snowman" }, query: { sections: "4", tiles: "2", stack: "0" }, timeout: 60000 });
 
-  // Shows that place their characters on cards themselves (Paște's hare
-  // hunting eggs, 1 Iunie's visit to a card, Ostern's fire lit at dusk):
+  // Shows that place their characters on cards themselves (Paște's hen
+  // or lamb, 1 Iunie's visit to a card, Ostern's fire lit at dusk):
   // the stand-ins carry their decorations (the lit fire's glow too, under
   // the line), never a character.
   const ROW = { sections: "4", tiles: "2", stack: "0" }, WIDE_ROW = { sections: "4", tiles: "1", cols: "1", stack: "0" }; // a row of tiles; a row of wide cards (room for the fire)

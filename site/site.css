@@ -103,8 +103,8 @@ small { font-size: 12px; color: var(--sub); }
 /* what is playing, and the holidays to pick from */
 .now { margin-top: 30px; display: flex; align-items: center; gap: 16px; color: var(--sky-ink); text-shadow: var(--sky-shadow); transition: color .8s; }
 .now > div { flex: 1; min-width: 0; text-align: center; min-height: 3.6em; }
-.playing { font: 700 22px/1.25 var(--display); letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 12px; }
-.dot { flex: none; width: 9px; height: 9px; background: var(--amber); box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 30%, transparent); }
+.playing { font: 700 22px/1.25 var(--display); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.dot { display: inline-block; vertical-align: .12em; margin-right: 12px; width: 9px; height: 9px; background: var(--amber); box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 30%, transparent); }
 .about { color: var(--sky-sub); margin-top: 4px; text-wrap: pretty; }
 .rail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; margin: 12px -20px 0; padding: 6px 20px 14px; scrollbar-width: none; scroll-padding-inline: 20px; }
 .rail::-webkit-scrollbar { display: none; }
@@ -152,7 +152,8 @@ h2 { font: 700 clamp(26px, 3.2vw, 36px)/1.12 var(--display); letter-spacing: -.0
 .card.quiet li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; background: var(--amber); }
 .card.quiet b { color: var(--ink); }
 .foot { padding: 56px 0 40px; text-align: center; color: var(--sky-ink); text-shadow: var(--sky-shadow); transition: color .8s; }
-.foot a { margin: 0 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.foot p:first-child { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
+.foot a { font-weight: 600; text-decoration: none; white-space: nowrap; }
 .foot a:hover { text-decoration: underline; }
 
 @media (max-width: 900px) {
