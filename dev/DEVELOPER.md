@@ -173,6 +173,15 @@ heading inside a passage or an unknown topic stops the build.
 under `SF_SKIP_BUILT_CHECK=1`. `--check`, `--dev`, `--test` and a build with
 `--out`, `--extra` or `--entries` leave it alone.
 
+## The website
+
+`site/` is the front page (docs/DECISIONS.md, "Website"): `index.html`, `site.css`, `site.js` and the icon. It loads `skyfolk.js` from next to itself and gives the card a made-up `hass` (a weather entity and `sun.sun`), as `dev/preview.html` does; the holidays of its row are the list `SCENES` at the top of `site.js`.
+
+```sh
+node dev/build-site.mjs          # site/ + dist/skyfolk*.js + one README picture -> _site/ (not committed)
+npx http-server _site            # or any static server: the page needs http, not file://
+```
+
 ## Testing options (YAML)
 
 Both options are for testing and demos. Leave them out in normal use.

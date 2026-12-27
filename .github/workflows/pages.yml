@@ -1,0 +1,46 @@
+# The website's front page (site/), published with GitHub Pages. The page
+# runs the card itself, so the published folder is site/ plus the shipped
+# files of dist/ (dev/build-site.mjs copies them together; nothing is built).
+# It runs when the page or the shipped files change on main, or by hand.
+name: Website
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - site/**
+      - dist/**
+      - dev/build-site.mjs
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: lts/*
+      - name: Put the page and the card together
+        run: node dev/build-site.mjs _site
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5.0.1
