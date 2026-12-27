@@ -38,6 +38,60 @@ describe("Pancake Day", () => {
     await until(p, () => { const o = +getComputedStyle(T.decor("batter")[0].querySelector('[data-p="whisk"]')).opacity; return o > 0.05 && o < 0.95; }, null, 30000);
   }, opts({ phase: "dawn" }));
 
+  h.test("each egg fades away over the jug, which holds the yolks by then", async (p) => {
+    await decor(p, "batter");
+    const r = await p.evaluate(async () => {
+      const q = (k) => T.decor("batter")[0].querySelector(`[data-p="${k}"]`);
+      const jug = () => Math.round(-new DOMMatrixReadOnly(getComputedStyle(q("jug").querySelector("img")).transform).m41 / q("jug").offsetWidth);
+      const seen = [0, 0], t0 = performance.now();
+      while (performance.now() - t0 < 30000 && !(+getComputedStyle(q("egg1")).opacity === 0)) {
+        for (let i = 0; i < 2; i++) { const o = +getComputedStyle(q(`egg${i}`)).opacity; if (o > 0.05 && o < 0.95 && jug() === 1) seen[i]++; }
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return seen;
+    });
+    assert.ok(r.every((n) => n > 1), `each egg seen part way, the yolks in the jug: ${r}`);
+  }, opts({ phase: "dawn" }, { query: { demo: "home" }, viewport: PHONE }));
+
+  h.test("the bell's sound marks come up at the belfry opening, one to each side, and bulge the way they go", async (p) => {
+    await decor(p, "bell");
+    const r = await p.evaluate(async () => {
+      const box = () => T.decor("bell")[0], q = (k) => box().querySelector(`[data-p="${k}"]`);
+      const marks = [[], []], was = [false, false], t0 = performance.now();
+      while (performance.now() - t0 < 30000 && marks.some((m) => m.length < 5)) {
+        // the belfry opening, px in the scene: art 7-18 across, 15-23 down
+        const s = q("scene").getBoundingClientRect(), hole = { l: 14, r: 38, t: 30, b: 48 };
+        for (let i = 0; i < 2; i++) {
+          const el = q(`ring${i}`), on = el.style.opacity === "1";
+          // the arc is four of the mark's six columns, mirrored with the drawing
+          const flip = el.firstElementChild.style.transform === "scaleX(-1)", e = el.getBoundingClientRect();
+          const a = { l: e.left - s.left + (flip ? 4 : 0), t: e.top - s.top, b: e.bottom - s.top };
+          a.r = a.l + 8;
+          if (on && !was[i]) marks[i].push({ flip, meets: a.r > hole.l && a.l < hole.r && a.b > hole.t && a.t < hole.b, side: Math.sign((a.l + a.r) / 2 - (hole.l + hole.r) / 2), from: a.l, moved: 0 });
+          const m = marks[i][marks[i].length - 1];
+          if (on) {
+            m.moved = a.l - m.from;
+            m.inside = (m.inside ?? true) && a.l >= 0 && a.r <= s.width;
+            // the right one passes above the ringer's raised hands
+            if (flip) m.above = (m.above ?? true) && a.b <= q("ringer").getBoundingClientRect().top - s.top + 6;
+          }
+          was[i] = on;
+        }
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      // the first may come up part way through its flight, the last may be cut short
+      return marks.map((m) => m.slice(1, 4));
+    });
+    assert.deepEqual(r.map((m) => m.length), [3, 3]);
+    assert.deepEqual(r.map((m) => [...new Set(m.map((x) => x.side))]), [[-1], [1]], "one to the left, one to the right");
+    for (const m of r.flat()) {
+      assert.ok(m.meets, `comes up at the opening: ${JSON.stringify(m)}`);
+      assert.ok(m.moved * m.side > 1, `goes away from the bell: ${JSON.stringify(m)}`);
+      assert.equal(m.flip, m.side > 0, "bulges the way it goes");
+      assert.ok(m.inside && m.above !== false, `inside the scene, clear of the ringer: ${JSON.stringify(m)}`);
+    }
+  }, opts({ phase: "morning", condition: "fog" }, { query: { demo: "home" }, viewport: PHONE }));
+
   h.test("in the morning the bell swings in its tower, the batter follows, then the bell again", async (p) => {
     await decor(p, "bell");
     await until(p, () => T.decor("bell")[0]?.dataset.swing === "0", null, 30000);
