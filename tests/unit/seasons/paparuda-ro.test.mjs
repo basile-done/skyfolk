@@ -182,6 +182,12 @@ describe("sprite data", () => {
     assert.match(all(I.CHILD), /s/);
     assert.match(all(I.CHILD), /n/, "the white shirt");
   });
+  test("snow lies on the leaves, never on the tie above the head", () => {
+    I.SMOCK_SNOW.forEach((s, i) => {
+      assert.ok(s.join("").includes("n"), `frame ${i}: snow`);
+      I.SMOCK[i].forEach((r, y) => [...r].forEach((c, x) => c === "l" && assert.notEqual(s[y][x], "n", `frame ${i}: snow on the tie`)));
+    });
+  });
   test("the leaves: tied in a knot above the head and hanging down like a cone, no crown; wider all the way down to the knees", () => {
     I.SMOCK.forEach((s, i) => {
       assert.match(s.join(""), /^[.eGEoblo]*$/);

@@ -121,12 +121,12 @@ function smockOf(f, i) {
   return g.map((r) => r.join(""));
 }
 const SMOCK = CHILD.map(smockOf);
-// Snow on the leaves: on the slope of the cone, from the knot to the brow.
+// Snow on the leaves: on the slope of the cone, from the knot to the brow (never on the tie, or the knot would float).
 const SMOCK_SNOW = SMOCK.map((s) => {
   const g = s.map(() => ".".repeat(s[0].length)), top = s.findIndex((r) => r.includes("l")), list = [];
   for (let x = 0; x < s[0].length; x++) {
     const y = s.findIndex((r, k) => k > top && "eEG".includes(r[x]));
-    if (y > 0 && y <= top + 5) list.push([x, y, "n"], [x, y - 1, "n"]);
+    if (y > 0 && y <= top + 5 && s[top][x] !== "l") list.push([x, y, "n"], ...(y - 1 > top ? [[x, y - 1, "n"]] : []));
   }
   return dots(g, list);
 });
@@ -355,7 +355,7 @@ function plan(ctx, step = 0, wide = false) {
 // umbrella; the friends carry the shared umbrella and shades.
 function dressOpts(kind, S) {
   if (kind === "dancer") return { strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12 + UP] };
-  if (kind === "child") return { umbrella: [4, -18 + UP], strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12 + UP], sweat: true };
+  if (kind === "child") return { umbrella: [4, -18 + UP], strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12 + UP], brow: [5, 6 + UP], sweat: true };
   return { umbrella: [2, -20], strips: { snow: S && S[`${kind}Snow`], shades: S && S.shades }, glow: 70, mouth: [5, 9] };
 }
 // A stop beside a thing at cx on leg g: `off` px before it, or past it when

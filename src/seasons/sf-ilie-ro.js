@@ -619,8 +619,9 @@ async function applesPass(run, ctx, look, side, st) {
     const apple = wearFrame(Ch.el, S.apple, ...HELD.apple, "apple");
     await $(C.wait(1600));
     await comeOut(Ch);
-    await $(C.walk(Ch, L, onLeg(L, door + dir * PAIR_GAP)));
+    await $(C.walk(Ch, L, onLeg(L, door - PAIR_GAP))); // left of the door: honey stands at a card's right end
     await comeOut(K);
+    await $(C.walk(K, L, onLeg(L, door + 14))); // out of the doorway
     st.blessed = true;
     await $(C.wait(500));
     biteAt(run, Ch.el, apple, 1);
@@ -794,6 +795,7 @@ async function play(run, ctx) {
     st.apiary = apiaryOn(run, ctx, apiary.map((c) => c.el));
     if (P.honey.length) st.honey = honeyOn(run, honey.map((c) => c.el), P.honey);
   }
+  if (st.church && !P.church) { DECOR.retire(st.church); st.church = null; } // night has fallen
   if (ctx.part === "lead") {
     // Midsummer heat builds: the beekeeper walks past the hives, the child
     // behind him with an empty jar; on the eve a dark cloud passes.

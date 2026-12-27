@@ -91,9 +91,12 @@ describe("sf-ilie-ro", () => {
       const r = __rect(c), b = __rect(church);
       const atDoor = r.left + r.width / 2 > b.left && r.left + r.width / 2 < b.right;
       const eaten = await T.until(() => { const i = c.querySelector('[data-look="apple"] img'); return op("child") > 0.9 && op("keeper") > 0.9 && i && new DOMMatrixReadOnly(i.style.transform).m41 < 0; }, 15000);
-      return { ...start, inside: !!inside, atDoor, eaten: !!eaten, basket2: T.ilie.look(T.ilie.actors("keeper")[0], "basket") };
+      // they stand apart, he out of the doorway, the child clear of the honey on the card
+      const k = __rect(T.ilie.actors("keeper")[0]), e = __rect(c), hits = [...T.decor("honey")].some((h) => { const q = __rect(h); return e.left < q.right && e.right > q.left && e.top < q.bottom && e.bottom > q.top; });
+      const apart = Math.abs(k.left + k.width / 2 - e.left - e.width / 2) > 40 && !hits;
+      return { ...start, inside: !!inside, atDoor, eaten: !!eaten, apart, basket2: T.ilie.look(T.ilie.actors("keeper")[0], "basket") };
     });
-    assert.deepEqual(a, { church: true, basket: true, apple: false, inside: true, atDoor: true, eaten: true, basket2: true });
+    assert.deepEqual(a, { church: true, basket: true, apple: false, inside: true, atDoor: true, eaten: true, apart: true, basket2: true });
     await until(p, () => T.decor("share").length, null, 60000);
     const s = await p.evaluate(async () => {
       const seen = new Set();
