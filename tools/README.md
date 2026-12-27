@@ -202,6 +202,11 @@ country and one per holiday from the country's research and the shows' about
 files. The pages are only ever written by the script: a change made in the
 wiki by hand is lost at the next run.
 
+`tools/wiki/<country>.json` holds what a country's pages need by hand: an
+introduction, clearer wording, and what stays off the pages. The script stops
+when a text still reads like a research note, and names it. The wording fits
+the newest research, which can be ahead of the copy in `research/`.
+
 A correction goes like this:
 
 1. Someone follows "Suggest a correction" on a page, which opens the *Holiday
