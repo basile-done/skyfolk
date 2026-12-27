@@ -92,7 +92,9 @@ Skyfolk or anyone else. Use a dashboard of your own:
 2. Select **Add card** and switch to the **By card** tab first (the tab it
    opens on, **By entity**, only finds devices). Search for **Skyfolk** and
    pick **Skyfolk**. (From version 0.3.3 you can also stay on **By entity**,
-   pick your weather entity and choose **Skyfolk** under **Community**.)
+   pick your weather entity and choose **Skyfolk** under **Community**.) Do
+   not pick the entity named **Skyfolk** there: it only shows whether an
+   update is waiting.
 3. Choose your weather entity and the holiday calendars you like. The ▶
    button next to a holiday lets you try its show: in the preview beside the
    settings or, on a phone, on the dashboard once you close the dialog.
@@ -124,6 +126,7 @@ opens them directly.) If you see YAML instead of a form, select
 | Nothing changed after installing | Installing only adds the files. Add the card to a dashboard: [step 2](#2-open-a-dashboard-you-can-edit) and [step 3](#3-add-the-skyfolk-card). |
 | There is no **Add card** button | You are probably on the automatic **Overview**. Use a dashboard of your own: [step 2](#2-open-a-dashboard-you-can-edit). |
 | Searching for Skyfolk says "No entity matches your search" | You are on the **By entity** tab. Switch to **By card** and search again, or (from version 0.3.3) pick your weather entity there and choose **Skyfolk** under **Community**. |
+| A card named Skyfolk that only says "Up-to-date" | That is Skyfolk's update status, found under **By entity**, not the card. Delete it and add the card from the **By card** tab: [step 3](#3-add-the-skyfolk-card). |
 | Skyfolk is not under **By card** | Reload the browser. In the phone app, close the app fully and open it again. |
 | The strip says "No weather entity" | Add a weather integration, such as Met.no, under **Settings → Devices & services**, then pick it in the card's settings. |
 | The strip is there but no sky | The page has a background image that covers it: [what to do](#a-views-background-image-hides-the-sky). |
