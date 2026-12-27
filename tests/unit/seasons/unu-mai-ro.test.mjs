@@ -62,6 +62,15 @@ describe("1 Mai's scenes", () => {
       assert.equal(I.grillFrame(c, P.grill), I.GF.lid, scene);
     }
   });
+  test("when nobody sits down, no speaker and tiles lie on the blanket", () => {
+    assert.equal(I.plan(ctx({ phase: "dusk" })).blanket, "game");
+    for (const extra of [RAIN, SNOW, { band: "freezing" }]) assert.equal(I.plan(ctx({ phase: "dusk", ...extra })).blanket, "spread");
+    assert.equal(I.plan(ctx({ phase: "dusk" })).blanket, "game", "the plan of the next day is not touched");
+  });
+  test("the meal is short in the cold and long in the warmth", () => {
+    assert.ok(I.sitMs(ctx({ band: "cold" })) < I.sitMs(ctx()) && I.sitMs(ctx()) < I.sitMs(ctx({ band: "warm" })));
+    assert.equal(I.sitMs(ctx({ band: "hot" })), I.sitMs(ctx({ band: "warm" })));
+  });
   test("every weather, band and time of day gives a scene that exists", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const [at] of PHASES) {
       const P = I.plan(ctx({ family, condition, band, ...at }));
@@ -88,10 +97,29 @@ describe("1 Mai's places on a card", () => {
     assert.equal(I.placeFor(120, { l: 80, r: 170, off: [GRILL] }), 100, "a short card: still off the grill");
     assert.equal(I.placeFor(150, { l: 140, r: 190, off: [GRILL] }), 190, "no place: the least bad one");
   });
-  test("the longest open stretch", () => {
-    assert.deepEqual([...I.openIn(0, 400, [GRILL, [300, 340]])], [0, 100]);
-    assert.deepEqual([...I.openIn(0, 400, [[0, 90], GRILL])], [200, 400]);
-    assert.equal(I.openIn(0, 100, [[-10, 110]]), null);
+  test("the grill and the table part a card into zones, a little clear of each", () => {
+    const Z = (...a) => JSON.parse(JSON.stringify(I.zonesOf(...a)));
+    assert.deepEqual(Z(0, 400, []), [[0, 400]]);
+    assert.deepEqual(Z(0, 400, [[300, 340], GRILL]), [[0, 96], [204, 296], [344, 400]]);
+    assert.deepEqual(Z(0, 400, [[2, 60], [340, 398]]), [[64, 336]], "at the ends of the card: only the yard between them");
+    assert.deepEqual(Z(0, 100, [[-10, 110]]), []);
+  });
+  // a card `width` px wide with `ink` drawn above it: [left, right, from, to (px above the card's top)]
+  const card = (width, ...ink) => ({ left: 20, top: 300, width, ink: ink.map(([l, r, b, t]) => ({ l: 20 + l, r: 20 + r, b: 300 - b, t: 300 - t, k: 1 })) });
+  const G = 52, TW = 56, BW = 76;
+  test("the grill and the table stand towards the two ends, the blanket between them", () => {
+    for (const width of [320, 374, 408, 600, 900]) {
+      const c = card(width), P = I.campOn(c, 160, 250, true), a = Math.min(P.grill + G, P.table + TW), b = Math.max(P.grill, P.table);
+      assert.ok(b - a >= 160, `${width}: a yard of ${b - a} px`);
+      assert.ok(P.blanket > a && P.blanket + BW < b, `${width}: the blanket in the yard`);
+      assert.ok(Math.min(P.grill, P.table) >= 20 && b + TW <= 20 + width, `${width}: on the card`);
+    }
+  });
+  test("they keep off what is drawn above the card; a card without the room for the yard is not taken", () => {
+    const P = I.campOn(card(384, [58, 78, 32, 52], [182, 202, 32, 52], [305, 325, 32, 52]), 160, 250, true), x = P.grill - 20;
+    assert.ok(x - 20 >= 78 && x + G + 20 <= 182 || x - 20 >= 202 && x + G + 20 <= 305, `the grill at ${x}`);
+    assert.equal(I.campOn(card(240), 160, 250, true), null);
+    assert.equal(I.campOn(card(384, [0, 130, 10, 60], [230, 384, 10, 60]), 160, 250, true), null);
   });
 });
 

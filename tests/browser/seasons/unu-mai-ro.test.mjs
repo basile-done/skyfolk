@@ -3,8 +3,8 @@
 // afternoon (the plate to the table, the ball, the board game), dusk, the
 // evening's pack-up, rain (umbrellas, the blanket under its sheet), the coast
 // along the bottom of the screen, a storm at dawn, snow, and the real date; that
-// the child keeps clear of the grill and the camp stays as it is from one
-// sequence to the next. Scrolling, dialogs and teardown: the conformance suites.
+// nobody walks, stands or hops in the grill or the table, on plain cards and on
+// the demo, and the camp stays as it is from one sequence to the next. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -49,6 +49,30 @@ const install = (p) => p.evaluate(() => {
     }, 50);
     return (window.__log = log);
   };
+  // Every person on every frame, walking, standing or hopping in and out:
+  // where the middle is inside the box of the grill or the table that stands.
+  window.__guard = () => {
+    const log = { inside: [], seen: {}, passes: 0 };
+    let on = false;
+    const look = () => {
+      const solid = ["grill", "table"].map((k) => [k, T.decor(`unu-mai-${k}`)[0]]).filter(([, b]) => b && b.querySelector(".pic") && b.dataset.state !== "none");
+      let here = false;
+      for (const who of ["griller", "mother", "child"]) for (const a of document.querySelectorAll(`#skyfolk-show [data-sf-actor="${who}"]`)) {
+        if (+getComputedStyle(a).opacity < 0.05) continue;
+        const r = __rect(a), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+        if (x < 0 || x > innerWidth) continue;
+        here = true;
+        log.seen[who] = (log.seen[who] || 0) + 1;
+        for (const [k, b] of solid) { const q = __rect(b); if (x > q.left && x < q.right && y > q.top && y < q.bottom) log.inside.push(`${who} in the ${k} at ${Math.round(x - q.left)} px`); }
+      }
+      if (here && !on) log.passes++;
+      on = here;
+      log.on = here;
+      if (!log.off) requestAnimationFrame(look);
+    };
+    look();
+    return (window.__guarded = log);
+  };
   window.__wears = (a, prop) => !!a.querySelector(`[data-look="${prop}"]`);
 });
 // (frame widths: the grill 48 px, the table 56, the blanket 76)
@@ -75,18 +99,45 @@ describe("1 Mai", () => {
     await until(p, () => __thing("blanket", 76) >= 2, null, 40000);
     await until(p, () => __seen("child").length === 1 && __seen("mother").length === 1, null, 10000);
   }, 120000);
-  // on the demo dashboard, where the whole camp stands on one card
-  for (const [where, viewport] of [["a wide screen", { width: 1280, height: 800 }], ["a phone", { width: 390, height: 800 }]]) {
-    for (const phase of ["morning", "afternoon", "dusk"]) {
-      run(`${phase}, ${where}: the child plays and dances clear of the grill`, { phase }, async (p) => {
-        await p.evaluate(() => { __watch(); });
-        await until(p, () => __seen("child").length, null, 40000);
-        await until(p, () => !__seen("child").length, null, 40000);
-        const near = await p.evaluate(() => { clearInterval(__log.stop); return __log.near; });
-        assert.ok(near.length > 0 && Math.min(...near) >= 36, `${near.length ? Math.min(...near) : "never seen"} px from the grill`);
-      }, 120000, { viewport, query: { demo: "home" } });
-    }
+  // on plain cards and on the demo dashboard: a whole round, at dawn two (by
+  // day and at dusk the second is the coast); the child, when it stands still
+  // on the grill's card, keeps off the fire
+  const PHASES = ["dawn", "morning", "afternoon", "dusk"], WIDE = { width: 1280, height: 800 };
+  const WHERE = [
+    ["plain cards, 440 px", { viewport: { width: 440, height: 800 } }, PHASES],
+    ["plain cards, wide", { viewport: WIDE }, ["afternoon"]],
+    ["plain cards in four columns", { viewport: WIDE, query: { sections: "4", stack: "0" } }, ["afternoon", "dusk"]],
+    ["the demo's Home view", { viewport: WIDE, query: { demo: "home" } }, PHASES],
+    ["the demo's Home view on a phone", { viewport: { width: 390, height: 800 }, query: { demo: "home" } }, ["afternoon"]],
+    ["the demo's Outside view", { viewport: WIDE, query: { demo: "outside" } }, ["morning", "afternoon"]],
+  ];
+  for (const [where, more, phases] of WHERE) for (const phase of phases) {
+    run(`${phase}, ${where}: nobody walks, stands or hops in the grill or the table`, { phase }, async (p) => {
+      await p.evaluate(() => { __guard(); __watch(); });
+      await until(p, (n) => __guarded.passes >= n && !__guarded.on, phase === "dawn" ? 2 : 1, 80000);
+      const log = await p.evaluate(() => { __guarded.off = true; clearInterval(__log.stop); return { inside: [...new Set(__guarded.inside)], seen: Object.keys(__guarded.seen).sort(), near: __log.near }; });
+      assert.deepEqual(log.seen, ["child", "griller", "mother"]);
+      assert.deepEqual(log.inside, []);
+      if (more.query && more.query.demo) assert.ok(log.near.length > 0 && Math.min(...log.near) >= 36, `the child ${log.near.length ? Math.min(...log.near) : "never seen"} px from the grill`);
+    }, 150000, more);
   }
+  run("the small hours: he comes with the blanket and dozes on it", { condition: "clear-night", phase: "night", rising: true }, async (p) => {
+    await until(p, () => __seen("griller").some((a) => __wears(a, "roll")), null, 20000);
+    await until(p, () => __thing("blanket", 76) === 0 && document.querySelector("#skyfolk-show .zed"), null, 30000);
+    assert.equal(await p.evaluate(() => T.decor("unu-mai-grill").length), 0, "the grill comes at dawn");
+  });
+  run("in the heat the coast plays first, then the camp", { temperature: 35 }, async (p) => {
+    await until(p, () => document.querySelector("#skyfolk-show .um-parasol"), null, 40000);
+    assert.equal(await p.evaluate(() => __thing("grill", 48)), 5);
+    await until(p, () => __seen("griller").length === 1 && !document.querySelector("#skyfolk-show .um-sea"), null, 50000);
+  }, 120000);
+  run("dusk in a clear freeze: nobody sits, no speaker and tiles are out, the table keeps what is on it", { phase: "dusk", temperature: -6 }, async (p) => {
+    await until(p, () => __seen("mother").length, null, 30000);
+    const seen = new Set();
+    for (let i = 0; i < 40; i++) { seen.add(await p.evaluate(() => `${__thing("blanket", 76)} ${__thing("table", 56)}`)); await p.waitForTimeout(200); }
+    assert.equal(seen.size, 1, [...seen].join("; "));
+    assert.ok([...seen][0].startsWith("0 "), [...seen][0]);
+  });
   run("dawn, two sequences: the lit grill stays, and nobody carries it in again", { phase: "dawn" }, async (p) => {
     await until(p, () => __thing("grill", 48) === 1, null, 40000);
     await p.evaluate(() => { __watch(); });

@@ -297,9 +297,11 @@ const START = {
   music: { grill: "lit", table: "full", blanket: "game" },
   home: { grill: "shut", table: "bare", blanket: "spread" },
 };
+const rugOf = (ctx, state) => (noSit(ctx) && (state === "game" || state === "move") ? "spread" : state);
 function plan(ctx) {
   const at = sceneAt(ctx), s = START[at], here = (v) => (v == null || v === "none" ? null : v);
-  const things = wildOf(ctx) && at !== "home" ? { grill: "shut", table: here(s.table) && "bare", blanket: here(s.blanket) } : s;
+  const things = wildOf(ctx) && at !== "home" ? { grill: "shut", table: here(s.table) && "bare", blanket: here(s.blanket) } : { ...s };
+  if (things.blanket) things.blanket = rugOf(ctx, things.blanket); // no speaker and tiles out when nobody sits down
   if (!(at === "grill" || at === "feast" || at === "music") || noCoast(ctx)) return { ...things, scene: at };
   return { ...things, ...(ctx.band === "hot" ? { grill: "shut", opener: "coast", scene: at } : { opener: at, scene: "coast" }) };
 }
@@ -311,35 +313,81 @@ const turnOf = (P, step) => (P.opener && step % 2 === 0 ? P.opener : P.scene);
 
 // ---- the camp on the cards
 const GRILL_W = 52, GRILL_H = 66, TABLE_W = 56, TABLE_H = 36, BLANKET_W = 76, BLANKET_H = 24;
+// (the blanket lies further into the grass than the things on legs stand)
+const SIZE = { grill: [GRILL_W, GRILL_H, 2], table: [TABLE_W, TABLE_H, 4], blanket: [BLANKET_W, BLANKET_H, 7] };
+const GRILL_UP = GRILL_H - 2, TABLE_UP = TABLE_H - 4, BLANKET_UP = BLANKET_H - 7;
 const PAD = 26, THINGS = ["grill", "table", "blanket"];
 // How far (px) a playing or dancing figure's middle keeps from the grill's
 // edge, and how far two figures stand apart.
 const FIRE_GAP = 40, APART = 34;
-// The camp card is the widest platform; all three on it when it is wide
-// enough, else on the nearest cards. Kept by card element for the window.
+// The camp's places on card c: the grill towards one end, the table towards
+// the other, each where the core would let it stand (where it covers nothing
+// drawn above the card, or the least), and between them the yard, where
+// everybody walks and stands (about `yard` px, at least `least`); with `rug`
+// the blanket on the grass of the yard, nearer to the grill, so that a ball
+// can fly on the table's side. → { grill, table, blanket } (left edges), or
+// null when the card has no such places.
+const REACH = 20; // the smoke drifts, and the others keep off the fire
+function campOn(c, least, yard, rug) {
+  const l = c.left + 6, r = c.left + c.width - 6;
+  const spots = (w, up, reach) => {
+    const out = [], add = (x) => out.push({ x, cost: inkCost(c, x - reach, w + 2 * reach, up) });
+    for (let x = Math.ceil(l); x < r - w; x += 3) add(x);
+    if (r - w >= l) add(Math.floor(r - w));
+    return out;
+  };
+  const leastOf = (list) => { const m = Math.min(...list.map((s) => s.cost)); return list.filter((s) => s.cost <= m + 0.5).map((s) => s.x); };
+  const clear = (x, w, g) => x + w <= g - REACH || x >= g + GRILL_W + REACH;
+  const ts = spots(TABLE_W, TABLE_UP, 0), bs = rug ? spots(BLANKET_W, BLANKET_UP, 0) : [];
+  let best = null, top = Infinity;
+  for (const g of leastOf(spots(GRILL_W, GRILL_UP, REACH))) for (const x of leastOf(ts.filter((s) => clear(s.x, TABLE_W, g)))) {
+    const a = g < x ? g + GRILL_W : x + TABLE_W, b = Math.max(g, x), room = b - a;
+    const score = Math.abs(room - yard) + Math.abs((a + b - c.left - c.left - c.width) / 2) * 0.1;
+    if (room < least || score >= top) continue;
+    let blanket = null;
+    if (rug) {
+      const by = Math.max(30, Math.min(56, room - BLANKET_W - 110)), want = g < x ? a + by : b - by - BLANKET_W;
+      const fits = leastOf(bs.filter((s) => clear(s.x, BLANKET_W, g) && (s.x + BLANKET_W <= x || s.x >= x + TABLE_W))).filter((v) => v > a && v + BLANKET_W < b);
+      if (!fits.length) continue;
+      blanket = fits.reduce((m, v) => (Math.abs(v - want) < Math.abs(m - want) ? v : m));
+    }
+    top = score;
+    best = { grill: g, table: x, blanket };
+  }
+  return best;
+}
+// The camp is on one card when one has room for the yard with the blanket in
+// it; else the blanket, and then the table too, are on the nearest cards, so
+// that nobody has to pass the grill or the table. Kept for the window by
+// card element (chosen anew when the camp's card changes its width).
 function layout(st, cards) {
   const L0 = st.lay, has = (el) => !el || cards.some((c) => c.el === el);
-  if (L0 && L0.grill && has(L0.grill) && has(L0.table) && has(L0.blanket)) return L0;
-  const ok = cards.filter((c) => c.top < innerHeight * 0.85);
-  const main = blankFirst(ok.filter((c) => c.width >= 90).sort((a, b) => b.width - a.width || a.top - b.top), { w: GRILL_W, up: GRILL_H - 2 })[0];
+  if (L0 && L0.grill && has(L0.grill) && has(L0.table) && has(L0.blanket) && Math.abs(cards.find((c) => c.el === L0.grill).width - L0.width) < 2) return L0;
+  const ok = blankFirst(cards.filter((c) => c.top < innerHeight * 0.85 && c.width >= 90).sort((a, b) => b.width - a.width || a.top - b.top), { w: GRILL_W, up: GRILL_UP });
   const L = { grill: null, table: null, blanket: null, at: { grill: 0.5, table: 0.5, blanket: 0.5 } };
-  if (!main) return (st.lay = L);
-  const mid = (c) => [c.left + c.width / 2, c.top];
-  const dist = (c) => { const [x, y] = mid(c), [x0, y0] = mid(main); return Math.hypot(x - x0, (y - y0) * 1.5); };
-  const near = (w, not) => ok.filter((c) => c.width >= w && !not.includes(c.el)).sort((a, b) => dist(a) - dist(b))[0] || null;
-  L.grill = main.el;
-  if (main.width >= 330) return (st.lay = Object.assign(L, { table: main.el, blanket: main.el, at: { blanket: 0.86, table: 0.1, grill: 0.5 } }));
-  if (main.width >= 220) {
-    Object.assign(L, { table: main.el, at: { grill: 0.8, table: 0.2, blanket: 0.5 } });
-    const b = near(110, [main.el]);
-    if (b) L.blanket = b.el;
-    return (st.lay = L);
+  if (!ok.length) return (st.lay = L);
+  const lay = (c, P) => { for (const k of THINGS) if (P[k] != null) { L[k] = c.el; L.at[k] = (P[k] + SIZE[k][0] / 2 - c.left) / c.width; } };
+  const mid = (c) => c.left + c.width / 2;
+  // of the four nearest cards w px wide, one with an empty spot for the thing
+  const far = (c, from) => Math.hypot(mid(c) - mid(from), (c.top - from.top) * 1.5);
+  const near = (from, w, up, tw, not) => blankFirst(ok.filter((c) => c.width >= w && !not.includes(c.el)).sort((a, b) => far(a, from) - far(b, from)).slice(0, 4), { w: tw, up })[0] || null;
+  let main = null, P = null;
+  for (const [w, ...o] of [[300, 160, 250, true], [230, 100, 170, false]]) {
+    main = ok.find((c) => c.width >= w && (P = campOn(c, ...o)));
+    if (main) break;
   }
-  const t = near(90, [main.el]);
-  if (t) L.table = t.el;
-  const b = near(110, [main.el, L.table]);
-  if (b) L.blanket = b.el;
-  return (st.lay = L);
+  if (main) lay(main, P);
+  else {
+    main = ok[0];
+    L.grill = main.el;
+    const c = near(main, 140, TABLE_UP, TABLE_W, [main.el]);
+    // each at the end of its card away from the other's
+    const s = c && mid(c) < mid(main) ? 1 : 0;
+    L.at.grill = s;
+    if (c) { L.table = c.el; L.at.table = 1 - s; }
+  }
+  if (!L.blanket) { const c = near(main, 110, BLANKET_UP, BLANKET_W, [L.grill, L.table]); if (c) L.blanket = c.el; }
+  return (st.lay = Object.assign(L, { width: main.width }));
 }
 function glowIn(box, size, x, y) {
   box.el.insertAdjacentHTML("afterbegin", `<div class="gw" style="position:absolute;inset:0">${glowHtml(size, x, y)}</div>`);
@@ -355,13 +403,10 @@ const DRAW = {
   table: (S, box) => { box.el.innerHTML = box.data.state === "none" ? "" : frameHtml(S.table, tableFrame(box.ctx || {}, box.data.state), 0, TABLE_H - 34, { cls: "pic" }); },
   blanket: (S, box) => { box.el.innerHTML = box.data.state === "none" ? "" : frameHtml(S.blanket, blanketFrame(box.ctx || {}, box.data.state), 0, 0, { cls: "pic" }); },
 };
-// (the blanket lies further into the grass than the things on legs stand)
-const SIZE = { grill: [GRILL_W, GRILL_H, 2], table: [TABLE_W, TABLE_H, 2], blanket: [BLANKET_W, BLANKET_H, 7] };
 function campDecor(run, st, S, kind, state) {
   return run.decorate({
     id: `unu-mai-${kind}`, zone: "centre-top", w: SIZE[kind][0], h: SIZE[kind][1], inset: 6, sink: SIZE[kind][2], at: 0.5, data: { state },
-    // the smoke drifts, and the others keep off the fire
-    ...(kind === "grill" ? { reach: { t: 0, l: 20, r: 20 } } : {}),
+    ...(kind === "grill" ? { reach: { t: 0, l: REACH, r: REACH } } : {}),
     pick: (cards, d) => {
       const L = layout(st, cards), c = L[kind] && cards.find((k) => k.el === L[kind]);
       d.at = L.at[kind];
@@ -446,97 +491,127 @@ function placeFor(want, { l, r, off = [], taken = [], gap = APART }) {
   }
   return best;
 }
-// The longest stretch of l…r free of the spans `off`: [from, to] or null.
-function openIn(l, r, off) {
-  let best = null, a = l;
-  for (const [f, t] of [...off, [r, r]].sort((p, q) => p[0] - q[0])) {
-    if (Math.min(f, r) - a > (best ? best[1] - best[0] : 0)) best = [a, Math.min(f, r)];
-    a = Math.max(a, t);
+// The stretches of l…r between the things `solid` ([from, to]) on a card, by
+// px clear of each: [[from, to]], left to right.
+function zonesOf(l, r, solid, by = 4) {
+  const out = [];
+  let a = l;
+  for (const [f, t] of [...solid.slice().sort((p, q) => p[0] - q[0]), [r + by, r + by]]) {
+    if (f - by - a >= 0) out.push([a, f - by]);
+    a = Math.max(a, t + by);
   }
-  return best;
+  return out;
 }
 // The camp's cards as a route, one leg across each, in the order they lie
-// from `side`; nobody drops in on, or by, the grill or on the table.
-// undefined: the toolkit's own route; null: no cards.
+// from `side`. undefined: the toolkit's own route; null: no cards.
 function campLegs(st, cards, side) {
   if (cards.length < 2) return null;
   const boxes = THINGS.map((k) => (stateOf(st, k) ? firstBox(st[k]) : null)).filter(Boolean);
   const cs = [...new Set(boxes.map((b) => b.card.el))].map((el) => cards.find((c) => c.el === el)).filter(Boolean);
   if (!cs.length) return undefined;
-  cs.sort((a, b) => side * (a.left + a.width / 2 - (b.left + b.width / 2)));
-  return cs.map((c) => {
-    const L = cardLeg(c, side, PAD);
-    const off = ["grill", "table"].map((k) => stateOf(st, k) && firstBox(st[k])).filter((b) => b && b.card.el === c.el).map((b) => { const by = b.w === GRILL_W ? FIRE_GAP : 14; return [b.x - by, b.x + b.w + by]; });
-    const at = (x) => placeFor(x, { l: c.l + 14, r: c.r - 14, off });
-    return Object.assign(L, { x0: at(L.x0), x1: at(L.x1) });
-  });
+  return cs.sort((a, b) => side * (a.left + a.width / 2 - (b.left + b.width / 2))).map((c) => cardLeg(c, side, PAD));
 }
 // The stage: a mark { g (leg), x, l, r } for each thing on the cards, the
-// places beside them, and the moves between them along the legs.
+// places beside them, and the moves between them. The grill and the table are
+// solid: they part a card into zones, and nobody walks from one to another.
 function camp(st, C, legs, list) {
-  const n = legs.length - 1;
   const mark = (k) => {
     const b = stateOf(st, k) && firstBox(st[k]), g = b ? legOnCard(legs, b.card.el) : -1;
-    return g < 0 ? null : { g, x: b.x + b.w / 2, l: b.x, r: b.x + b.w };
+    return g < 0 ? null : { g, x: b.x + b.w / 2, l: b.x, r: b.x + b.w, t: b.y, b: b.y + b.h };
   };
-  const W = { legs, G: mark("grill"), T: mark("table"), B: mark("blanket") };
-  const ends = (g) => { const L = legs[g], c = L.c; return c ? { l: c.l + 14, r: c.r - 14 } : { l: Math.min(L.x0, L.x1), r: Math.max(L.x0, L.x1) }; };
-  W.ends = ends;
-  const span = (p, g, by) => (p && p.g === g ? [[p.l - by, p.r + by]] : []);
-  const on = (list, g) => list.filter((p) => p && p.g === g).map((p) => p.x);
-  // near p, clear of the fire and the table, and of the places given away
-  W.place = (p, taken = [], fire = FIRE_GAP) => ({ g: p.g, x: placeFor(p.x, { ...ends(p.g), off: [...span(W.G, p.g, fire), ...span(W.T, p.g, 8)], taken: on(taken, p.g) }) });
-  // right beside the thing p, gap px from its edge, on the side with more
-  // room (at the table for all three: well off the fire, the blanket is no bar)
-  W.by = (p, gap) => {
-    const { l, r } = ends(p.g), off = [W.G, W.T, p !== W.T && W.B].filter((q) => q && q !== p && q.g === p.g).map((q) => (p === W.T ? { x: q.x, l: q.l - FIRE_GAP, r: q.r + FIRE_GAP } : q));
-    const room = (d) => { let e = d > 0 ? r - p.r : p.l - l; for (const q of off) if ((q.x - p.x) * d > 0) e = Math.min(e, d > 0 ? q.l - p.r : p.l - q.r); return e; };
-    const d = room(1) > room(-1) ? 1 : -1;
-    return { g: p.g, x: Math.min(r, Math.max(l, d > 0 ? p.r + gap : p.l - gap)) };
+  const W = { legs, taken: [], G: mark("grill"), T: mark("table"), B: mark("blanket") };
+  const solid = (g) => [W.G, W.T].filter((q) => q && (g == null || q.g === g));
+  const ends = (g) => { const L = legs[g], c = L.c; return c ? { l: c.l + 8, r: c.r - 8 } : { l: Math.min(L.x0, L.x1), r: Math.max(L.x0, L.x1) }; };
+  // The zone of a place: the one it lies in; beside a solid thing the one
+  // between the grill and the table, or the one with the blanket, or the widest.
+  W.zone = (p) => {
+    const { l, r } = ends(p.g), all = zonesOf(l, r, solid(p.g).map((q) => [q.l, q.r]));
+    if (!all.length) return { l: p.x, r: p.x };
+    const gap = ([a, b], x) => Math.max(0, a - x, x - b), thing = solid(p.g).find((q) => p.x > q.l && p.x < q.r);
+    const beside = thing ? all.filter(([a, b]) => Math.abs(a - thing.r) < 5 || Math.abs(b - thing.l) < 5) : all;
+    const other = thing && solid(p.g).find((q) => q !== thing), rug = W.B && W.B.g === p.g ? W.B.x : null;
+    const rank = (z) => (!thing ? gap(z, p.x) : (other && z[1] - z[0] >= 60 && gap(z, (thing.x + other.x) / 2) === 0 ? -4e4 : 0) + (rug != null && gap(z, rug) === 0 ? -2e4 : 0) - (z[1] - z[0]));
+    const [a, b] = (beside.length ? beside : all).slice().sort((y, z) => rank(y) - rank(z))[0];
+    return { l: a, r: b };
   };
+  const into = (z, x) => Math.min(z.r, Math.max(z.l, x));
+  W.same = (p, q) => p.g === q.g && W.zone(p).l === W.zone(q).l;
+  // near p in its zone, clear of the fire, and of the places given away
+  W.place = (p, taken = []) => ({ g: p.g, x: placeFor(p.x, { ...W.zone(p), off: W.G && W.G.g === p.g ? [[W.G.l - FIRE_GAP, W.G.r + FIRE_GAP]] : [], taken: taken.filter((q) => q.g === p.g).map((q) => q.x) }) });
+  // right beside the thing p, gap px from its edge, on the side of its zone
+  W.by = (p, gap) => { const z = W.zone(p); return { g: p.g, x: into(z, (z.l + z.r) / 2 > p.x ? p.r + gap : p.l - gap) }; };
   // an end of the blanket: s 1 its right one, -1 its left one
-  W.seat = (p, s) => { const { l, r } = ends(p.g); return { g: p.g, x: Math.min(r, Math.max(l, p.x + s * 25)) }; };
-  // the longest stretch for a ball game: { g, l, r } or null
-  W.open = () => legs.reduce((best, L, g) => {
-    const { l, r } = ends(g), s = openIn(l, r, [...span(W.G, g, FIRE_GAP), ...span(W.T, g, 10), ...span(W.B, g, 14)]);
-    return s && s[1] - s[0] > (best ? best.r - best.l : 0) ? { g, l: s[0], r: s[1] } : best;
-  }, null);
-  // how far along the route a place is
-  W.far = (p) => p.g * 1e5 + (p.x - legs[p.g].x0) * legDir(legs[p.g]);
-  // who comes first: the one who goes furthest, so nobody walks through
-  // another → a Map actor → ms to wait
-  W.lags = (pairs) => new Map(pairs.slice().sort((a, b) => W.far(b[1]) - W.far(a[1])).map(([a], i) => [a, i * 900]));
+  W.seat = (p, s) => ({ g: p.g, x: into(W.zone(p), p.x + s * 25) });
+  // the longest stretch for a ball game in the zone of p: { g, l, r }
+  W.open = (p) => {
+    const z = W.zone(p), on = (q, by) => (q && q.g === p.g ? [[q.l - by, q.r + by]] : []);
+    const [l, r] = zonesOf(z.l, z.r, [...on(W.G, FIRE_GAP), ...on(W.T, 10), ...on(W.B, 14)], 0).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0] || [0, 0];
+    return { g: p.g, l, r };
+  };
   W.face = (a, p) => Math.sign(p.x - a.x) || a.d;
+  // Is the leap from a to (x, y) clear of the grill and the table, for the
+  // figure's middle?
+  const clear = (a, x, y, lift) => arcFrames({ x: a.x, y: a.y }, { x, y }, lift, (u, v) => ({ u, v })).every((k, i, all) => {
+    const n = all[i + 1] || k;
+    return [0, 0.25, 0.5, 0.75].every((f) => { const u = k.u + (n.u - k.u) * f, v = k.v + (n.v - k.v) * f - a.h / 2; return !solid().some((q) => u > q.l - 2 && u < q.r + 2 && v > q.t - 2 && v < q.b); });
+  });
+  // off the stage where one stands, with a hop
+  W.up = async (a) => { C.pose(a, FR.jump); return C.move(a.el, hopOut(a.el), 350, "ease-out"); };
+  const drop = (a, g, x, d) => { a.g = g; a.el.style.opacity = ""; return C.drop(a, legs[g], x, d); };
   W.go = async (a, p) => {
-    while (a.g !== p.g) {
-      const up = p.g > a.g, L = legs[a.g], N = legs[a.g + (up ? 1 : -1)];
-      if (!(await C.walk(a, L, up ? L.x1 : L.x0))) return false;
-      const x = up ? N.x0 : N.x1;
-      if (!(await C.jump(a, x, N.y, 30 + Math.abs(x - a.x) * 0.15))) return false;
-      C.land(a, N);
-      a.g += up ? 1 : -1;
+    if (!W.same(a, p)) {
+      // to another card (or round a thing): a leap from the near end of the
+      // zone, as high as it takes; without a clear one, off and in again
+      const from = W.zone(a), to = W.zone(p), N = legs[p.g];
+      if (!(await C.walk(a, legs[a.g], into(from, into(to, a.x))))) return false;
+      const x = into(to, a.x), lift = [30 + Math.abs(x - a.x) * 0.15, 60, 90, 120].find((h) => clear(a, x, N.y, h));
+      if (lift ? !(await C.jump(a, x, N.y, lift)) : !(await W.up(a)) || !(await drop(a, p.g, x, W.face({ x, d: a.d }, p)))) return false;
+      if (lift) { C.land(a, N); a.g = p.g; }
     }
-    if (!(await C.walk(a, legs[a.g], p.x))) return false;
+    if (!(await C.walk(a, legs[p.g], p.x))) return false;
     C.pose(a, 0);
     return true;
   };
-  // drop in at the route's start (back: at its end), `lag` ms later, and to p
-  W.come = async (a, p, lag = 0, back = false) => {
-    if (lag && !(await C.wait(lag))) return false;
-    const g = back ? n : 0, L = legs[g];
-    a.g = g;
-    return (await C.drop(a, L, back ? L.x1 : L.x0, legDir(L) * (back ? -1 : 1))) && W.go(a, p);
+  // Where one drops in on the way to p: the end of the card on the side they
+  // come from, or, with the grill or the table there, a few steps from p,
+  // short of the places of the others (W.taken).
+  W.door = (p) => {
+    const z = W.zone(p), e = ends(p.g), d = legDir(legs[p.g]), edge = d > 0 ? e.l : e.r;
+    if ((d > 0 ? z.l : z.r) === edge) return into(z, legs[p.g].x0);
+    const room = (s) => Math.min(70, s > 0 ? z.r - p.x : p.x - z.l, ...W.taken.filter((q) => q.g === p.g && (q.x - p.x) * s > 0).map((q) => Math.max(0, (q.x - p.x) * s - 26)));
+    return p.x + (room(1) >= room(-1) ? room(1) : -room(-1));
   };
-  // The way out: on at the route's end, or back at its start when the grill
-  // stands in the way there, so nobody leaps over it.
-  const on1 = !(W.G && W.G.g === n && (W.G.x - legs[n].x1) * legDir(legs[n]) > 0), L1 = legs[on1 ? n : 0], out = legDir(L1) * (on1 ? 1 : -1);
-  const { l: l1, r: r1 } = ends(on1 ? n : 0), end = { g: on1 ? n : 0, x: out > 0 ? r1 - PAD / 2 : l1 + PAD / 2 };
-  W.out = out;
-  W.leave = async (a) => (await W.go(a, end)) && C.exit(a, out);
+  W.come = async (a, p, lag = 0) => {
+    if (lag && !(await C.wait(lag))) return false;
+    const x = W.door(p);
+    return (await drop(a, p.g, x, Math.sign(p.x - x) || legDir(legs[p.g]))) && W.go(a, p);
+  };
+  // who comes first: the one with the longest way in, so nobody walks through
+  // another → a Map actor → ms to wait
+  W.lags = (pairs) => {
+    W.taken = pairs.map(([, p]) => p);
+    return new Map(pairs.slice().sort((a, b) => Math.abs(W.door(b[1]) - b[1].x) - Math.abs(W.door(a[1]) - a[1].x)).map(([a], i) => [a, i * 900]));
+  };
+  // The way out: over an end of the card with nothing on it, first the one
+  // they walk towards (1 right, -1 left); 0: none.
+  W.way = (a) => {
+    const z = W.zone(a), e = ends(a.g), d = legDir(legs[a.g]);
+    return [d, -d].find((s) => (s > 0 ? z.r === e.r : z.l === e.l)) || 0;
+  };
+  W.leave = async (a) => {
+    const d = W.way(a), z = W.zone(a);
+    if (!d) return W.up(a);
+    if (!(await W.go(a, { g: a.g, x: d > 0 ? z.r - 5 : z.l + 5 }))) return false;
+    return clear(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90) ? C.exit(a, d) : W.up(a);
+  };
   // off they go, the one nearest the way out first
-  W.leaveAll = async () => (await Promise.all(list.slice().sort((a, b) => (W.far(b) - W.far(a)) * (on1 ? 1 : -1)).map((a, i) => C.wait(i * 300).then((ok) => ok && W.leave(a))))).every(Boolean);
+  W.leaveAll = async () => (await Promise.all(list.slice().sort((a, b) => (b.x - a.x) * (W.way(a) || 1)).map((a, i) => C.wait(i * 300).then((ok) => ok && W.leave(a))))).every(Boolean);
   // along the cards and off again, one behind the other
-  W.pass = async () => (await Promise.all(list.map((a, i) => W.come(a, { g: n, x: legs[n].x1 }, i * 900).then((ok) => ok && C.exit(a, legDir(legs[n])))))).every(Boolean);
+  W.pass = async () => (await Promise.all(list.map(async (a, i) => {
+    if (!(await W.come(a, { g: 0, x: legs[0].x1 }, i * 900))) return false;
+    for (let g = 1; g < legs.length; g++) if (!(await W.go(a, { g, x: legs[g].x0 })) || !(await W.go(a, { g, x: legs[g].x1 }))) return false;
+    return W.leave(a);
+  }))).every(Boolean);
   return W;
 }
 // A scene on the camp's cards: script(C, A, W) with the actors by name;
@@ -689,7 +764,7 @@ function grill(run, st, S, ctx, side) {
       if (!T) return true;
       C.pose(f, FR.lay, W.face(f, T));
       if (!(await C.wait(1100))) return false;
-      setThing(run, st, S, "table", "laid");
+      if (["bare", "empty"].includes(stateOf(st, "table"))) setThing(run, st, S, "table", "laid");
       C.pose(f, 0);
       napkin(run, st, S);
       return true;
@@ -698,7 +773,7 @@ function grill(run, st, S, ctx, side) {
     if (!(await all(he(), she(), small()))) return false;
     const d = W.face(g, G);
     if (!T) return (await shut(run, st, S, C, g, d)) && W.leaveAll();
-    const who = Math.sign(W.far(play) - W.far(lay)) === Math.sign(W.far(at) - W.far(play)) ? kid : f, direct = who.g === g.g && (who.x - G.x) * d < 0;
+    const who = [kid, f].filter((a) => W.same(a, g) && (a.x - G.x) * d < 0).sort((a, b) => Math.abs(a.x - g.x) - Math.abs(b.x - g.x))[0], direct = !!who;
     const pass = async (a, b) => {
       C.pose(a, a === g ? FR.give : a === f ? FR.carry : 0, W.face(a, b));
       C.pose(b, b === f ? FR.carry : 0, W.face(b, a));
@@ -708,33 +783,26 @@ function grill(run, st, S, ctx, side) {
       C.pose(a, 0);
       return C.wait(200);
     };
-    const near = (p, dx, x) => ({ g: p.g, x: placeFor(p.x + dx, { ...W.ends(p.g), off: [[x.l, x.r]], taken: [p.x], gap: 28 }) });
-    if (direct && !(await W.go(who, near(at, -30 * d, G)))) return false;
+    const near = (p, dx) => ({ g: p.g, x: placeFor(p.x + dx, { ...W.zone(p), taken: [p.x], gap: 28 }) });
+    if (direct && !(await W.go(who, near(at, -30 * d)))) return false;
     if (!(await shut(run, st, S, C, g, d))) return false;
     if (direct) propDrop(who, "ball");
     give(run, S, g, "plate");
-    let last = f;
     if (direct) {
       if (!(await pass(g, who))) return false;
       C.pose(g, 0, d);
-      if (!(who === kid ? (await W.go(kid, near(lay, -32 * W.face(f, T), T))) && (await pass(kid, f)) : await W.go(f, lay))) return false;
+      if (!(who === kid ? (await W.go(kid, near(lay, -32 * W.face(f, T)))) && (await pass(kid, f)) : await W.go(f, lay))) return false;
     } else {
-      // to the side of the table he comes to first; she takes it when she is there
-      const s = T.g === at.g ? Math.sign(at.x - T.x) : Math.sign(at.g - T.g) * legDir(W.legs[T.g]), there = (lay.x - T.x) * s > 0;
-      const { l, r } = W.ends(T.g);
-      if (!(await W.go(g, there ? near(lay, 32 * s, T) : { g: T.g, x: Math.min(r, Math.max(l, s < 0 ? T.l - 10 : T.r + 10)) }))) return false;
-      if (there && !(await pass(g, f))) return false;
-      if (!there) last = g;
+      if (!(await W.go(g, near(lay, -32 * W.face(f, T)))) || !(await pass(g, f))) return false;
     }
-    C.pose(last, last === f ? FR.carry : FR.give, W.face(last, T));
+    C.pose(f, FR.carry, W.face(f, T));
     if (!(await C.wait(400))) return false;
-    propDrop(last, "plate");
+    propDrop(f, "plate");
     setThing(run, st, S, "table", "full");
     return (await C.wait(900)) && W.leaveAll();
   });
 }
-// He carries the plate to the table, the others come from the open side of it,
-// a mic each; after the meal the ball between him and the child, and she lays
+// He carries the plate to the table, the others come after him, a mic each; after the meal the ball between him and the child, and she lays
 // out the board game on the blanket. Without room for the two and the ball he
 // sits down with her and the child throws it up alone. Rain, snow, a freeze: they eat standing and go.
 function feast(run, st, S, ctx, side) {
@@ -748,9 +816,9 @@ function feast(run, st, S, ctx, side) {
     if (!(await W.come(g, at)) || !(await turning(run, st, S, C, g, W.face(g, G), batchOf(stateOf(st, "grill"))))) return false;
     if (!(await shut(run, st, S, C, g, W.face(g, G)))) return false;
     give(run, S, g, "plate");
-    const back = away * legDir(W.legs[serve.g]) > 0;
-    const guests = all(...next.map((a, i) => C.wait(1100).then((ok) => ok && W.come(a, i ? two : one, i * 900, back))));
     if (!(await W.go(g, serve))) return false;
+    W.taken = [serve, one, two];
+    const guests = all(...next.map((a, i) => W.come(a, i ? two : one, i * 900)));
     C.pose(g, FR.give, W.face(g, meal));
     if (!(await C.wait(500))) return false;
     propDrop(g, "plate");
@@ -764,11 +832,13 @@ function feast(run, st, S, ctx, side) {
     for (const a of [g, f, kid]) C.pose(a, 0);
     if (noSit(ctx)) return (await C.hold([[g, [FR.up, 0]], [f, [0, FR.dance]], [kid, [FR.hop, 0]]], 1600)) && W.leaveAll();
     // the ball and the game
-    const field = W.open(), pair = field && field.r - field.l >= 84, s = W.G.g === (B || W.G).g && B && W.G.x > B.x ? -1 : 1, hers = B && W.seat(B, s), his = B && W.seat(B, -s);
+    const field = W.open(serve), pair = field.r - field.l >= 80, s = W.G.g === (B || W.G).g && B && W.G.x > B.x ? -1 : 1;
+    // (with the ball in the air she sits on the side away from it)
+    const hers = B && W.seat(B, pair ? Math.sign(B.x - (field.l + field.r) / 2) || 1 : s), his = B && W.seat(B, -s);
     const goes = [B ? W.go(f, hers) : true];
     if (pair) {
-      const half = Math.min(52, (field.r - field.l) / 2), d = g.g !== field.g ? 1 : Math.sign(kid.x - g.x) || 1;
-      const x = Math.min(field.r - half, Math.max(field.l + half, g.g === field.g ? g.x + d * half : 0));
+      const half = Math.min(52, (field.r - field.l) / 2), d = Math.sign(kid.x - g.x) || 1;
+      const x = Math.min(field.r - half, Math.max(field.l + half, g.x + d * half));
       goes.push(W.go(g, { g: field.g, x: x - d * half }), W.go(kid, { g: field.g, x: x + d * half }));
     } else if (B) goes.push(W.go(g, his), W.go(kid, W.place({ g: B.g, x: B.x - s * 72 }, [hers, his])));
     if (!(await all(...goes))) return false;
@@ -805,7 +875,7 @@ function music(run, st, S, ctx, side) {
   return scene(run, st, S, ctx, side, family(), async (C, A, W) => {
     const g = A.griller, f = A.mother, kid = A.child, B = W.B;
     if (!B) return W.pass();
-    const s = W.G && (W.G.g === B.g ? W.G.x < B.x : W.far(W.G) < W.far(B)) ? -1 : 1, his = W.seat(B, s), hers = W.seat(B, -s), dance = W.place({ g: B.g, x: B.x - s * 72 }, [his, hers]);
+    const s = W.G && (W.G.g === B.g ? W.G.x < B.x : W.legs[W.G.g].c.l < W.legs[B.g].c.l) ? -1 : 1, his = W.seat(B, s), hers = W.seat(B, -s), dance = W.place({ g: B.g, x: B.x - s * 72 }, [his, hers]);
     const at = W.G && W.by(W.G, 6), lag = W.lags([[g, his], [f, hers], [kid, dance]]);
     const he = async () => {
       if (stateOf(st, "grill") !== "shut" || !at) return W.come(g, his, lag.get(g));
@@ -846,12 +916,13 @@ function home(run, st, S, ctx, side) {
       if (!(await C.wait(1100))) return false;
       st.done[kind] = true;
       DECOR.retire(st[kind]);
+      W[{ grill: "G", table: "T", blanket: "B" }[kind]] = null; // its place is free ground
       run.wear(a.el, S[LOAD[kind]], ...propAt(kind === "blanket" ? "child" : "", LOAD[kind]), LOAD[kind]);
       C.pose(a, 0);
       return C.wait(500);
     };
     if (!(await all(pack(g, G, at, "grill", FR.kneel), pack(f, T, lay, "table", FR.lay), pack(kid, B, roll, "blanket", 0)))) return false;
-    st.homeward = W.out; // they walk on the same way when they pass again
+    st.homeward = W.way(g) || side; // they walk on the same way when they pass again
     return W.leaveAll();
   });
 }
@@ -949,7 +1020,7 @@ async function play(run, ctx) {
   // then on (drawn anew for the weather now).
   if (!st.grass) st.grass = lawn(run, st, S);
   for (const kind of THINGS) {
-    if (live(kind)) setThing(run, st, S, kind, stateOf(st, kind));
+    if (live(kind)) setThing(run, st, S, kind, kind === "blanket" ? rugOf(ctx, stateOf(st, kind)) : stateOf(st, kind));
     else if (P[kind] != null && !st.done[kind]) st[kind] = campDecor(run, st, S, kind, P[kind]);
   }
   if (st.grill && !st.smoke) { st.smoke = true; smokeLoop(run, st, S); }
@@ -980,7 +1051,7 @@ defineSeason({
     decor: { name: "the grill", id: "unu-mai-grill", min: 1 },
   },
   internals: {
-    ART, MAN, WOMAN, KID, GRILL, TABLE, BLANKET, FR, GF, TF, BF, sprites,
-    noSit, noCoast, grillFrame, tableFrame, blanketFrame, smokeOf, grillGlow, sitMs, sceneAt, plan, turnOf, batchOf, layout, placeFor, openIn,
+    ART, TABLE, BLANKET, GF, TF, BF,
+    noSit, grillFrame, tableFrame, blanketFrame, smokeOf, grillGlow, sitMs, plan, turnOf, batchOf, placeFor, zonesOf, campOn,
   },
 });
