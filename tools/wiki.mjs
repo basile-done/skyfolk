@@ -1,7 +1,11 @@
 // Writes wiki pages (GitHub Markdown) from one country's holiday research:
 // one country page and one page per holiday.
 //
-//   node tools/wiki.mjs <holidays.json> <output folder>
+//   node tools/wiki.mjs <holidays.json> <output folder> [corrections.json]
+//
+// Accepted corrections are in tools/wiki/corrections.json (tools/README.md,
+// "Wiki pages"): each raises its page's version, and the page's box is ticked
+// once the show has caught up with all of them.
 //
 // A holiday with a show also gets what the "what's on today" card says about it
 // (src/about/<id>.json): what plays on the dashboard, day by day.
@@ -16,7 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const [input, out] = process.argv.slice(2);
+const [input, out, fixesFile = path.join(REPO, "tools", "wiki", "corrections.json")] = process.argv.slice(2);
 if (!input || !out) { console.error("usage: node tools/wiki.mjs <holidays.json> <output folder>"); process.exit(2); }
 const data = JSON.parse(fs.readFileSync(input, "utf8"));
 const { country } = data;
@@ -26,6 +30,20 @@ const shows = new Set(fs.readdirSync(path.join(REPO, "src", "seasons")).map((f) 
 const sources = new Map(data.sources.map((s) => [s.id, s]));
 
 const problems = [];
+const corrections = JSON.parse(fs.readFileSync(fixesFile, "utf8"));
+const showVersion = (id) => Number(fs.readFileSync(path.join(REPO, "src", "seasons", `${id}.js`), "utf8").match(/^\s*version:\s*(\d+)/m)?.[1] ?? 1);
+const REPO_URL = "https://github.com/basile-done/skyfolk";
+const issue = (n) => `[issue ${n}](${REPO_URL}/issues/${n})`;
+// The corrections of one page, its version, and those its show still lacks.
+function status(id) {
+  const list = corrections[id] ?? [];
+  for (const c of list) {
+    if (!Number.isInteger(c.issue) || !c.what) problems.push(`corrections, ${id}: each needs an issue number and "what"`);
+    if (!(c.show === null || c.show === "no change" || Number.isInteger(c.show))) problems.push(`corrections, ${id}, issue ${c.issue}: "show" is null, "no change" or the show's version`);
+    if (Number.isInteger(c.show) && (!shows.has(id) || c.show > showVersion(id))) problems.push(`corrections, ${id}, issue ${c.issue}: the show has no version ${c.show}`);
+  }
+  return { list, version: list.length + 1, due: shows.has(id) ? list.filter((c) => c.show === null) : [] };
+}
 const NOTE = /\bs\d{1,3}\b|\b(the|a|this) (show|card)\b|sample dates?|pages? read\b|not found|not sourced|nothing sourced|maintainer|researcher|not drawn|completion pass|\bthe rule\b/i;
 const usedFixes = new Set();
 function text(t, where) {
@@ -56,6 +74,8 @@ const span = (iso, days, wd) => {
 // described and not explained.
 const independent = (ids) => new Set(ids.map((i) => sources.get(i)).filter((s) => s && s.counts !== false && !s.derived_from).map((s) => s.publisher)).size;
 
+const q = (s) => encodeURIComponent(s).replace(/\(/g, "%28").replace(/\)/g, "%29");
+
 function holiday(h) {
   const cited = [];
   const cite = (ids) => {
@@ -85,7 +105,10 @@ function holiday(h) {
   L.push(`| **Where** | ${where(h)} |`);
   L.push(`| **Public holiday** | ${h.public_holiday === true ? (h.scope === "regional" ? "Yes, locally" : "Yes") : h.public_holiday === "some_regions" ? "In some regions" : "No"} |`);
   if (h.greeting) L.push(`| **Greeting** | ${text(h.greeting.text, `${h.id}/greeting`)} |`);
-  L.push(`| **Skyfolk show** | ${has ? `Yes, \`${showId(h)}\`` : "Not yet"} |`, "");
+  const st = status(showId(h));
+  L.push(`| **Skyfolk show** | ${has ? `\`${showId(h)}\`, version ${showVersion(showId(h))}` : "Not yet"} |`);
+  if (has) L.push(`| **Show up to date** | ${st.due.length ? `☐ Correction not in the show yet: ${st.due.map((c) => issue(c.issue)).join(", ")}` : st.list.length ? "☑ All corrections are in" : "☑ No corrections waiting"} |`);
+  L.push(`| **Page version** | ${st.version} |`, "");
 
   L.push("## Customs", "");
   for (const a of h.actions) {
@@ -130,6 +153,11 @@ function holiday(h) {
   const calendars = [...new Set(y.map(([, v]) => v.checked).filter((c) => /^s\d+$/.test(c)))];
   if (calendars.length) L.push(`${y.some(([, v]) => calc(v)) ? "The other dates are" : "Dates"} checked against a published calendar or programme.${cite(calendars)}`, "");
 
+  if (st.list.length) {
+    L.push("## Corrections", "");
+    st.list.forEach((c, i) => L.push(`- ${!has ? "" : c.show === null ? "☐ " : "☑ "}**Page version ${i + 2}**: ${text(c.what, `${h.id}/correction`)} (${issue(c.issue)})${!has ? "" : c.show === null ? ". Not in the show yet." : c.show === "no change" ? ". The show needed no change." : `. In the show since its version ${c.show}.`}`));
+    L.push("");
+  }
   L.push("## Sources", "");
   cited.forEach((id, i) => {
     const s = sources.get(id);
@@ -137,7 +165,7 @@ function holiday(h) {
     const gone = s.reread_failed || !/^https:\/\//.test(s.url);
     L.push(`${i + 1}. ${s.publisher}: ${gone ? `${title} (page no longer available)` : `[${title}](${s.url.replace(/\(/g, "%28").replace(/\)/g, "%29")})`}`);
   });
-  L.push("", "---", "", `*In our own words, from the sources above. Something wrong or missing? [Open an issue](https://github.com/basile-done/skyfolk/issues).*`, "");
+  L.push("", "---", "", `*In our own words, from the sources above. Something wrong or missing? [Suggest a correction](${REPO_URL}/issues/new?template=holiday_correction.yml&title=${q(`${h.names.public}: `)}&page=${q(`${country.name}: ${h.names.public}`)}). This page is written by a script, so changes made here by hand are lost.*`, "");
   return L.join("\n");
 }
 
@@ -199,8 +227,8 @@ function countryPage(files) {
   const made = all.filter((h) => shows.has(showId(h))).length;
   const table = (list) => ["| Holiday | " + year + " | Where | Show |", "|---|---|---|---|",
     ...[...list].sort((a, b) => a.date.sample_dates[year].date.localeCompare(b.date.sample_dates[year].date))
-      .map((h) => `| [${text(h.names.public, h.id)}](${files.get(h)})<br>${text(h.names.english, h.id)} | ${span(h.date.sample_dates[year].date, h.date.rule.days ?? 1)} | ${where(h)} | ${shows.has(showId(h)) ? "Yes" : "–"} |`)];
-  return [`# ${country.name}`, "", `${all.length} holidays and customs, each with its dates, what people do, the reasons the sources give, and the sources themselves. ${made} of them have a Skyfolk show.`, "",
+      .map((h) => `| [${text(h.names.public, h.id)}](${files.get(h)})<br>${text(h.names.english, h.id)} | ${span(h.date.sample_dates[year].date, h.date.rule.days ?? 1)} | ${where(h)} | ${!shows.has(showId(h)) ? "–" : status(showId(h)).due.length ? "☐ update due" : "☑"} |`)];
+  return [`# ${country.name}`, "", `${all.length} holidays and customs, each with its dates, what people do, the reasons the sources give, and the sources themselves. ${made} of them have a Skyfolk show (☑: no correction is waiting for it; ☐: one is).`, "",
     ...(cfg.intro ? [text(cfg.intro, "country/intro"), ""] : []),
     "## Kept nationwide", "", ...table(data.national), "", "## Regional and community", "", ...table(data.regional), ""].join("\n");
 }
@@ -213,6 +241,8 @@ for (const h of [...data.national, ...data.regional]) {
 }
 const pages = [[country.name, countryPage(files)], ...[...files].map(([h, f]) => [f, holiday(h)])];
 cfg.replace.forEach((f, i) => { if (!usedFixes.has(i)) problems.push(`tools/wiki/${country.id}.json: "${f.from}" no longer occurs`); });
+const ids = new Set([...files.keys()].map(showId));
+for (const id of Object.keys(corrections)) if (id.endsWith(`-${cc}`) && !ids.has(id)) problems.push(`corrections: no page for ${id}`);
 if (problems.length) { console.error(`Nothing written.\n${problems.join("\n")}`); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 for (const [f, md] of pages) fs.writeFileSync(path.join(out, `${f}.md`), md);

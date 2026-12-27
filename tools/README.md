@@ -195,6 +195,27 @@ The same tokens work on a real dashboard: open it with
 - `puddles[:0-4]` forces the puddles' level (the shows' `ctx.wet`), `rising[:0|1]` the sun rising or setting, `noon[:0|1]` the hour after solar noon (the shows' `ctx.noon`).
 - `force` plays even under reduced motion; `off` alone clears. Full table: `dev/DEVELOPER.md`, "Preview from the page address".
 
+## Wiki pages
+
+`node tools/wiki.mjs <holidays.json> <output folder>` writes one page per
+country and one per holiday from the country's research and the shows' about
+files. The pages are only ever written by the script: a change made in the
+wiki by hand is lost at the next run.
+
+A correction goes like this:
+
+1. Someone follows "Suggest a correction" on a page, which opens the *Holiday
+   correction* form with the page filled in.
+2. When it is accepted, correct the research, and add it to
+   `tools/wiki/corrections.json` under the show's id:
+   `"koningsdag-nl": [{ "issue": 123, "what": "What changed.", "show": null }]`.
+   Run the script again: the page goes up one version, with its box empty
+   (☐, update due). A holiday without a show has no box.
+3. Correct the show and its about file ("Fixes #123"), and replace `null` with
+   the show's new version, or with `"no change"` when the show never drew or
+   said it. The next run ticks the box (☑). The script refuses a version the
+   show does not have.
+
 ## Privacy check
 
 Every push goes through it, test branches included. Install the hooks once
