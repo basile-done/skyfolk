@@ -5,7 +5,7 @@ export const id = "djurdjevdan-rs";
 export const helpers = ["props","wind"];
 export default function (K) {
 "use strict";
-const { $, CLAY_JUG, DATE, DECOR, LOOKS, PAL, SEASONS, bob, boxesOf, breath, byTop, castPass, cell, defineSeason, dots, evening, fadeFrame, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, lazyArt, line, onCardEl, out, ownCard, pen, pickCard, propLive, puff, px, setDecor, setFrame, shadesAt, shadesOn, snowTop, sway, sweat, wearFrame, windOf } = K;
+const { $, CLAY_JUG, DATE, DECOR, LOOKS, PAL, SEASONS, bob, boxesOf, breath, byTop, castPass, cell, defineSeason, dots, evening, fadeFrame, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, inHand, lazyArt, line, onCardEl, out, ownCard, pen, pickCard, propLive, puff, px, setDecor, setFrame, shadesAt, shadesOn, snowTop, sway, sweat, wearFrame, windOf } = K;
 { // the show's own code
 // djurdjevdan-rs: Đurđevdan, St George's Day, the great spring feast (Serbia, 6 May; lead-up 5 May, the eve: a young woman picks herbs and flowers on a card, feeds a handful to the cow and at dusk sits weaving a wreath; the day: before sunrise the wreaths go on the gate and round the cow's neck, at dawn a young man catches the drops of a turning mill wheel in a jug and splashes his face while she washes hers in herb water, by day the two take turns on a rope swing under a tree, in the evening a child takes the wreath down from the gate; in rain, a storm or hail only one short turn on the swing)
 //

@@ -5,7 +5,7 @@ export const id = "boys-day-us";
 export const helpers = ["diary","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, PAL, blank, cast, castPass, cell, defineSeason, diaryMark, diaryOf, evening, fadeIn, fadeOut, firstBox, frameHtml, grid, lazyArt, onCardEl, out, ownCard, pen, pickCard, puff, px, setFrame, shadesOn, snowTop, steadyGlowHtml, sway, turnReach, wearFrame, windOf } = K;
+const { $, DATE, DECOR, HAND_MS, KEEP, LOOKS, PAL, blank, cast, castPass, cell, defineSeason, diaryMark, diaryOf, evening, fadeIn, fadeOut, firstBox, frameHtml, grid, lazyArt, onCardEl, out, ownCard, pen, pickCard, puff, px, setFrame, shadesOn, snowTop, steadyGlowHtml, sway, turnReach, wearFrame, windOf } = K;
 { // the show's own code
 // boys-day-us: Boys' Day (Hawaiʻi, 5 May: carp windsocks on a bamboo pole, the father's on top, the sons' below; they swim in the wind and hang in a calm; a leaf-wrapped rice cake handed to each boy in the afternoon)
 //

@@ -30,6 +30,10 @@
   fades into the jug.
 - **La Saint-Médard**: the house fades in before its door opens, the hand fan
   fades in and out, and the umbrella is seen closing.
+- In every show, a hand holds the shared umbrella, in the figure's own skin
+  and sleeve colours, also while it folds.
+- In every show, a thing taken up or put down fades in and out of the hand
+  instead of appearing and vanishing in one step (#215).
 - In every show, what a figure carries behind it leaves the screen with it
   and no longer hangs at the edge.
 - The editor lists `puddles` under "Also set in YAML" when it is set.
