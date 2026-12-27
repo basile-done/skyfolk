@@ -5,7 +5,7 @@ export const id = "fogaceiras-pt";
 export const helpers = ["embers","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, EMBER, KEEP, LOOKS, NAMES, PAL, STOP, cardLeg, cast, castPass, defineSeason, emberFire, emberSet, evening, fadeIn, fadeOut, firstBox, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, legDir, legOnCard, line, mirror, onActor, onLeg, out, ownCard, pen, propLive, puff, px, rise, route, routeVia, setDecor, setFrame, snowTop, stretchLeg, trailSpot, upperCards, walkRoute, wearFrame, windOf } = K;
+const { $, DATE, DECOR, EMBER, KEEP, LOOKS, NAMES, PAL, STOP, cardLeg, cast, castPass, defineSeason, emberFire, emberSet, evening, fadeIn, fadeOut, firstBox, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, legDir, legOnCard, line, mirror, onActor, onLeg, out, ownCard, pen, propLive, puff, px, rise, route, routeVia, setDecor, setFrame, snowTop, stretchLeg, trailSpot, trailing, upperCards, walkRoute, wearFrame, windOf } = K;
 { // the show's own code
 // fogaceiras-pt: Festa das Fogaceiras, 20 Jan (Santa Maria da Feira, Portugal; one day: a baker lifts the peaked sweet loaves from the oven and a girl in white takes the first onto the tray on her head; in the morning a file of girls in white carries the loaves over the cards to the church door; in the afternoon the file passes under the castle on its hill, two older girls carrying a model of it; at dusk they walk home; they walk in any weather and no loaf ever falls)
 //

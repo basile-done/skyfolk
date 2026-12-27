@@ -424,6 +424,8 @@ const FLIGHT_MS = 1500, TOSS_W = 66, TOSS_H = 36, CHILD_X = 34, CHILD_EATS = 19;
 // The pan's handle starts at the cook's hand; its top row is one above it.
 const panPlace = (hand) => ({ x: 10, y: HAND_Y[hand] + 15 });
 const EGGS = [32, 36];
+// The bell's two sound marks, art x: left and right of the belfry opening.
+const RING_X = [6, 16];
 // The long rope, laid out by R (ROPE_LONG or ROPE_SHORT).
 const ROPE_G = 32; // the row the road's near edge is on
 const ropeSpot = (R, n) => ({ x: Math.round(R.x + n * R.step), back: n % 2 ? R.back : 0 });
@@ -541,7 +543,7 @@ const DECOS = {
     w: 53, h: 36,
     html(S, q) {
       return paneHtml(S, q, 27, 14, 44) + at(S.lowTable, 0, 20, 35, "table") + at(S.flour, 0, 44, 29, "flour") + at(S.milk, 0, 40, 29, "milk")
-        + EGGS.map((x, i) => at(S.egg, 0, x, 29, `egg${i}`)).join("")
+        + EGGS.map((x, i) => at(S.egg, 0, x, 29, `egg${i}`, { style: "transition:opacity 250ms;" })).join("")
         + at(S.cook, 4, 7, 35, "cook") + at(S.jug, q.jug, 21, 29, "jug") + at(S.whisk, 1, 17, 28, "whisk", { style: fade(q.hand === 4, 350) }) + browHtml(S, 7, 16);
     },
     tick(box, q, now, S) {
@@ -574,7 +576,8 @@ const DECOS = {
         + at(S.ringerHood, 0, 23, 35, "hood", { style: fade(q.look.wet) })
         + at(S.doorway, 0, 11, 34, "door", { style: fade(q.look.lamp, 1500) }) + steadyGlowHtml(44, 26, 62, { opacity: q.look.lamp ? 0.55 : 0, attrs: 'data-p="doorGlow"' })
         + '<div data-p="rope" style="position:absolute;left:47px;top:34px;width:2px;height:24px;background:#c7a06a;transform-origin:0 0;transform:scaleY(0.42)"></div>'
-        + [0, 1].map((i) => at(S.ringMark, 0, 26, 10 + i * 5, `ring${i}`, { style: "opacity:0;transition:opacity 250ms;" })).join("");
+        // the sound: a mark at each side of the belfry opening, the right one mirrored
+        + RING_X.map((x, i) => at(S.ringMark, 0, x, 18, `ring${i}`, { style: "opacity:0;transition:opacity 250ms;", flip: i === 1 })).join("");
     },
     tick(box, q, now, S) {
       // the swing grows from rest, rings, and dies away
@@ -592,8 +595,8 @@ const DECOS = {
       if (rp) rp.style.transform = down ? "none" : "scaleY(0.42)";
       for (let i = 0; i < 2; i++) {
         const el = $q(box, `ring${i}`), p = ((t / 1500) + i * 0.5) % 1;
-        see(el, amp > 0.6 && p < 0.7);
-        move(el, p * 14, -p * 8);
+        see(el, amp > 0.6 && p < 0.7 && t - p * 1500 > 1000); // no mark whose flight began before the bell rang out
+        move(el, (i ? p : -p) * 8, -p * 8);
       }
       box.el.dataset.swing = String(k);
     },
@@ -808,8 +811,9 @@ const SCRIPTS = {
       if (!(await run.sleep(1500))) return false;
       for (let i = 0; i < EGGS.length; i++) {
         q.eggs[i] = performance.now();
-        if (!(await run.sleep(1100))) return false;
-        q.jug = 1;
+        if (!(await run.sleep(900))) return false;
+        q.jug = 1; // as it lands, while its shell fades
+        if (!(await run.sleep(200))) return false;
       }
       q.hand = 4;
       for (const level of [1, 2, 3]) {
@@ -952,6 +956,7 @@ defineSeason({
   id: "pancake-day-gb",
   name: "Pancake Day",
   since: "0.3.4",
+  version: 2,
   aka: ["Shrove Tuesday", "Pancake Tuesday"],
   cultures: ["uk"],
   region: "nationwide",

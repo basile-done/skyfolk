@@ -22,6 +22,16 @@
 - **St. Joseph's Day** (Louisiana): the walk to the neighbour's door at dusk
   no longer breaks off with an error when the breads are set down. In
   **Maios** the shirt thrown to the doll fades as the doll takes shape.
+- **Fèt Kaf**: those with a hand fan keep it in the hand while the others
+  clap, and the tasters at the stalls keep their spoons.
+- **Pfingsten**: the ribbons and the birch fade from the hand to their place,
+  and the two on the picnic cloth sit clear of a card's value.
+- **Pancake Day**: the bell's sound marks come from the bell, and each egg
+  fades into the jug.
+- **La Saint-Médard**: the house fades in before its door opens, the hand fan
+  fades in and out, and the umbrella is seen closing.
+- In every show, what a figure carries behind it leaves the screen with it
+  and no longer hangs at the edge.
 - The editor lists `puddles` under "Also set in YAML" when it is set.
 - README: the file sizes, the options without a control in the editor, and
   what the live self-test does on the page.

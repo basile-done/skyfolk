@@ -5,7 +5,7 @@ export const id = "oud-en-nieuw-nl";
 export const helpers = ["diary","midnight","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryOf, dots, evening, firstBox, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, line, midnightBeat, mirror, onLeg, out, propDrop, propLive, propSet, puff, px, rise, route, routeVia, settleIn, smallHours, snowTop, stamp, stretchLeg, sweat, tint, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryOf, dots, evening, firstBox, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, line, midnightBeat, mirror, onLeg, out, propDrop, propLive, propSet, puff, px, rise, route, routeVia, settleIn, smallHours, snowTop, stamp, stretchLeg, sweat, tint, trailing, upperCards } = K;
 { // the show's own code
 // oud-en-nieuw-nl: Oud en Nieuw, New Year in the Netherlands, 31 Dec–1 Jan with an afterglow on 2 Jan (31 Dec: the queue at the oliebollen stall in the morning and the paper bag, the plate on the table in the afternoon, in the evening an oliebol taken and the clock striking twelve with glasses raised; 1 Jan: the guest walks home in the small hours, the New Year's dive by day, a walk home in the evening; 2 Jan: the bare Christmas tree dragged on a rope to the collecting place)
 //

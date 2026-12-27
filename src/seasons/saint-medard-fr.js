@@ -195,6 +195,7 @@ function drawHouse(box) {
   box.el.innerHTML = h;
 }
 const setHouse = (run, st, data) => propSet(run, propLive(st.house), data, false);
+const HOUSE_IN = 600; // the house fading in, with its door shut
 function houseOn(run, st, data) {
   if (propLive(st.house)) return propSet(run, st.house, data); // what the last pass moved comes back softly
   const all = DECOR.forDecor(run.owner), own = ownCard(run);
@@ -204,7 +205,7 @@ function houseOn(run, st, data) {
   st.cardEl = card.el;
   st.house = run.decorate({
     id: "maison", zone: "centre-top", at: 0.22, w: BOX_W, h: BOX_H, inset: 8, sink: 2,
-    pick: onCardEl(card.el), data, draw: drawHouse, grow: fadeIn, leave: fadeOut,
+    pick: onCardEl(card.el), data, draw: drawHouse, grow: (box) => fadeIn(box, HOUSE_IN), leave: fadeOut,
   });
 }
 
@@ -251,7 +252,12 @@ function umbrellaUp(X, snow) {
   }
   a.carry = F.CARRY;
 }
-function umbrellaDown(X) {
+// Closing where it can be seen: the spreading played backwards, the face the way they look.
+const FOLD_MS = 300;
+async function umbrellaDown(X) {
+  X.C.pose(X.a, F.HOLD, X.dir);
+  for (const el of X.a.open || []) X.run.fx(el, [{ transform: "scale(1)" }, { transform: "scale(.25, 1.1)" }], { duration: FOLD_MS, easing: "ease-in", fill: "forwards" });
+  await $(X.C.wait(FOLD_MS));
   for (const el of X.a.open || []) el.remove();
   X.a.open = null;
   lug(X, true);
@@ -293,12 +299,19 @@ async function verdict(X, ms) {
   return P;
 }
 // A fan in the heat.
+const FAN_FADE = 250;
 async function fanSelf(X, ms) {
   const sp = X.S.fan;
   X.C.pose(X.a, F.FAN);
   const fan = wearFrame(X.a.el, sp, (1 + 15) * 2 + 1 - sp.w / 2, (1 + 7) * 2 - sp.h + 4, "fan", 0);
   X.run.loop(fan.querySelector("img"), sp.w, 340, 2);
-  const ok = await X.C.wait(ms);
+  // it fades in, and fades out with the arm still raised; a stopped pass takes it away at once
+  X.run.fx(fan, [{ opacity: 0 }, { opacity: 1 }], { duration: FAN_FADE, easing: "ease-in-out" });
+  let ok = await X.C.wait(ms);
+  if (ok) {
+    X.run.fx(fan, [{ opacity: 1 }, { opacity: 0 }], { duration: FAN_FADE, easing: "ease-in-out", fill: "forwards" });
+    ok = await X.C.wait(FAN_FADE);
+  }
   fan.remove();
   if (!ok) throw STOP;
 }
@@ -307,6 +320,10 @@ async function fanSelf(X, ms) {
 const SLOW = 0.7; // an unhurried look round
 // Out of the door: it opens, the watcher comes into it (o: with the umbrella).
 async function outOfDoor(X, umbrella = false) {
+  if (X.fresh) { // a house only just made is let fade in before its door opens
+    X.fresh = false;
+    await $(X.C.wait(HOUSE_IN + 100));
+  }
   setHouse(X.run, X.st, { door: 1 });
   headSnow(X, false);
   await $(X.C.wait(300));
@@ -340,7 +357,7 @@ async function takeOut(X, mark) {
 }
 async function stand(X, mark) {
   await walk(X, X.x(AT.take));
-  if (X.a.open) { umbrellaDown(X); await hold(X, F.LUGSTAND, 400, X.dir); }
+  if (X.a.open) { await umbrellaDown(X); await hold(X, F.LUGSTAND, 400, X.dir); }
   await hold(X, F.SET, 350, X.dir);
   setHouse(X.run, X.st, { umb: 1 });
   if (mark) mark();
@@ -499,13 +516,14 @@ async function play(run, ctx) {
   // it, but on 9 and 10 June only once it has been brought out, on 11 June
   // until it is put away
   const rested = () => ({ door: 0, umb: (P.scene === "keep" ? D.st.kept : !(P.scene === "again" && D.st.in)) ? 1 : 0 });
+  const fresh = !propLive(st.house); // none standing yet: this pass makes it
   houseOn(run, st, { ...rested(), lit: P.lit, snow: P.snow });
   const cards = DECOR.forPass(run.owner), box = firstBox(st.house);
   const c = box && cards.find((k) => k.el === st.cardEl);
   const L = c ? cardLeg(c, 1, 14) : null;
   const speed = 55 * (look.hurry ? LOOKS.HURRY : 1) * (ctx.band === "hot" ? 0.8 : 1);
   await castPass(run, { side, legs: L ? [L] : null, speed, cycle: 520 }, async (C) => {
-    const X = { C, run, st, D, S, look, P, speed, cycle: 520 };
+    const X = { C, run, st, D, S, look, P, speed, fresh, cycle: 520 };
     X.a = watcher(C, X);
     if (!L) return edgeDay(X, side);
     const dir = sideOf(box), lo = Math.min(c.l, c.r) + 16, hi = Math.max(c.l, c.r) - 16;
@@ -525,6 +543,7 @@ defineSeason({
   id: "saint-medard-fr",
   name: "La Saint-Médard",
   since: "0.3.4",
+  version: 2,
   aka: ["Saint-Barnabé"],
   cultures: ["france"],
   date: DATE.fixed(6, 8),

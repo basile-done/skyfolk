@@ -85,8 +85,18 @@ describe("the story", () => {
     assert.equal(I.plan(ctx({ band: "warm" })).fan, false);
     const all = (o) => new Set(Array.from({ length: 40 }, (_, t) => [0, 1, 2].map((i) => I.ringFrame(t, i, o))).flat());
     assert.deepEqual([...all({ umbrella: true })].sort(), [7, 8]);
-    assert.deepEqual([...all({ fan: true })].sort(), [0, 1, 2, 3, 5, 6]);
+    assert.deepEqual([...all({ fan: true })].sort((a, b) => a - b), [0, 1, 2, 3, 5, 6, 9, 10]);
     assert.deepEqual([...all({})].sort(), [0, 1, 2, 3]);
+  });
+  test("who has a hand fan keeps it through call and answer, and sings the answer with it", () => {
+    for (let t = 0; t < 40; t++) for (const i of [0, 2, 4]) assert.ok((t % 8 < 4 ? [5, 6] : [9, 10]).includes(I.ringFrame(t, i, { fan: true })), `beat ${t}, ${i}: ${I.ringFrame(t, i, { fan: true })}`);
+    for (const [n, d] of Object.entries(I.ART)) {
+      if (!/^(front|side)_/.test(n) || n.endsWith("Snow")) continue;
+      for (const k of [9, 10]) {
+        assert.ok(d.frames[k][4].includes("M"), `${n} ${k}: the mouth open`);
+        assert.deepEqual(d.frames[k].map((r, y) => (y === 4 ? r.replace("M", I.PEOPLE[who(n)].skin) : r)), d.frames[k - 4], `${n} ${k}: the fan where it was`);
+      }
+    }
   });
   test("call and answer: the ring rests or sways while the singer calls, then everybody claps together", () => {
     for (let t = 0; t < 40; t++) {
@@ -315,12 +325,15 @@ describe("the sprites", () => {
       });
     }
   });
-  test("people who taste: the same bowl of food in every frame, a light spoon at the mouth in one", () => {
+  test("people who taste: the same bowl of food in every frame, the spoon in the bowl or at the mouth, never gone", () => {
     for (const n of ["taste_taste1", "taste_taste2", "taste_taste3"]) {
       const food = I.ART[n].frames.map((f) => f.join("").split("p").length - 1);
       assert.deepEqual(food, [3, 3, 3, 3], n);
-      const [a, b] = I.ART[n].frames.map((f) => f.join("").split("n").length - 1);
-      assert.ok(a === 0 && b >= 2, `${n}: the spoon`);
+      I.ART[n].frames.forEach((f, i) => {
+        assert.equal(f.join("").split("n").length - 1, 2, `${n} ${i}: the spoon`);
+        const y = f.findIndex((r) => r.includes("n"));
+        assert.ok(i === 1 ? y < I.ART[n].frames[0].findIndex((r) => r.includes("n")) : f[y + 2].slice(10, 15).includes("p"), `${n} ${i}: ${i === 1 ? "at the mouth" : "over the food"}`);
+      });
     }
   });
   test("an umbrella's shaft stands clear of the face, a hand on it", () => {
