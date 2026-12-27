@@ -201,8 +201,8 @@ const ADAPT = Object.freeze({
   "unu-iunie-ro": (ctx) => { const p = I("unu-iunie-ro").plan(ctx); return ctx.part === "lead" ? p.kite : ctx.part === "day" ? "play" : p.show.includes("fetch") ? ["after", "fetch"] : "after"; },
 });
 const HAND = Object.freeze({
-  // hand map: sceneFor(ctx, pass), the part's two scenes taking turns from one pass to the next
-  "boboteaza-ro": (ctx) => ({ scenes: [1, 2].map((pass) => I("boboteaza-ro").sceneFor(ctx, pass)), turns: true }),
+  // hand map: sceneFor(ctx, pass), one scene or two taking turns from one pass to the next
+  "boboteaza-ro": (ctx) => ({ scenes: [...new Set([1, 2].map((pass) => I("boboteaza-ro").sceneFor(ctx, pass)))], turns: true }),
   // hand map: play() by part; the eve by eveBeat, the day's chase (the tiptoe gag only in fog), the afterglow by afterFood
   "ignat-ro": (ctx) => { const { eveBeat, afterFood } = I("ignat-ro"); return ctx.part === "lead" ? eveBeat(ctx) : ctx.part === "day" ? "chase" : afterFood(ctx); },
   // hand map: play(); Friday's toss, Saturday's meadow; on Sunday a group's ride and the phase's

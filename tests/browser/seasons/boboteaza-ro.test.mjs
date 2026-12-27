@@ -1,9 +1,11 @@
 // Boboteaza's story on the mock dashboard: the frost comes (icicles under the
 // cards, a villager knocking on the ice, a horse groomed and given ribbons),
+// the eve (three children calling at the doors) and its night (the basil under
+// the pillow, a dream),
 // the dive (three swimmers over the cards, into the river at the bottom of
 // the screen for the wooden cross: the winner holds it up, the others clap;
-// out again in blankets, the cross wrapped in the winner's), the horse race out of the fog, Ion's
-// name-day bucket of water, and the afterglow (basil, dripping icicles, a
+// out again in blankets, the cross wrapped in the winner's), the horse race out of the fog, Ion and
+// Ioana on their name day, and the afterglow (dripping icicles, a
 // swimmer warming up or, in a mild winter, sunbathing).
 // Scrolling, dialogs and teardown: the conformance suite.
 import { describe } from "node:test";
@@ -41,6 +43,7 @@ const decorOnCard = async (p, id, sink = 2) => {
     await p.waitForTimeout(100);
   }
 };
+const count = (p, name) => p.evaluate((sel) => document.querySelectorAll(sel).length, actor(name));
 const url = (p, name) => p.evaluate((n) => sfTest.season("boboteaza-ro").internals.sprites()[n].url, name);
 
 describe("boboteaza-ro", () => {
@@ -57,14 +60,37 @@ describe("boboteaza-ro", () => {
     await until(p, (sel) => { const e = document.querySelector(sel); return e && /translateX\(-?\d+px\)/.test(e.querySelector("img.st").style.transform) && e.querySelector("img.st").style.transform.includes(`-${6 * e.offsetWidth}px`); }, actor("villager"), 20000);
   }, { mode: "window", cfg: { seasonal_preview: "boboteaza-ro:lead" }, timeout: 60000 });
 
-  h.test("the eve (5 Jan, real date): the horse is groomed on a card and gets another ribbon in its mane", async (p) => {
+  h.test("4 Jan (real date): the horse is groomed on a card and gets a ribbon in its mane", async (p) => {
     await until(p, () => T.decor("groom").length, null, 60000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.daysToDay]; }), ["boboteaza-ro", "lead", 1]);
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.daysToDay]; }), ["boboteaza-ro", "lead", 2]);
     assert.ok((await decorOnCard(p, "groom"))[0], "on a card top");
     const ribbons = () => sfTest.DECOR.list.find((d) => d.id === "groom").data.ribbons;
-    assert.equal(await p.evaluate(ribbons), 1, "one ribbon already on the eve");
-    await until(p, `(${ribbons})() >= 2`, null, 30000);
-  }, { mode: "window", cfg: { ...ALONE, preview: { date: "2027-01-05", condition: "sunny", phase: "afternoon" } }, timeout: 120000 });
+    assert.equal(await p.evaluate(ribbons), 0, "no ribbon yet");
+    await until(p, `(${ribbons})() >= 1`, null, 30000);
+  }, { mode: "window", cfg: { ...ALONE, preview: { date: "2027-01-04", condition: "sunny", phase: "afternoon" } }, timeout: 120000 });
+
+  for (const [where, viewport] of [["", undefined], [" on a phone", PHONE]]) h.test(`the eve (5 Jan, real date)${where}: three children call at a door, mouths open; it opens and the woman of the house waves`, async (p) => {
+    await until(p, () => T.decor("doors").length, null, 20000);
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.daysToDay]; }), ["lead", 1]);
+    await until(p, () => { // all three in a call frame (6 or 7) at once
+      const k = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]')].map((e) => { const m = /translateX\((-?[\d.]+)px\)/.exec(e.querySelector("img.st").style.transform); return m ? Math.round(-m[1] / e.offsetWidth) : -1; });
+      return k.length === 3 && k.every((f) => f === 6 || f === 7);
+    }, null, 45000);
+    const frame = (f) => until(p, (f) => T.decor("doors").some((b) => { const i = b.querySelector("[data-spot] img"); return i && i.style.transform === `translateX(${-f * i.parentNode.offsetWidth}px)`; }), f, 15000);
+    await frame(3);
+    await frame(0);
+    assert.equal(await p.evaluate(() => T.decor("groom").length + T.decor("bed").length), 0);
+  }, { mode: "window", ...(viewport ? { viewport } : {}), cfg: { ...ALONE, preview: { date: "2027-01-05", condition: "sunny", phase: "afternoon", band: "cold" } }, timeout: 90000 });
+
+  for (const [name, date, rising] of [["the evening of the 5th", "2027-01-05", false], ["the small hours of the 6th", "2027-01-06", true]]) h.test(`the night of Boboteaza, ${name}: a girl puts the basil under her pillow, sleeps and dreams`, async (p) => {
+    await until(p, () => T.decor("bed").length, null, 20000);
+    assert.ok((await decorOnCard(p, "bed"))[0], "on a card top");
+    const shows = (f) => until(p, (f) => { const e = T.decor("bed")[0], b = e && e.querySelector(".bb-bed"); return b && b.querySelector("img").style.transform === `translateX(${-f * b.offsetWidth}px)`; }, f, 15000);
+    await shows(1);
+    await shows(3);
+    await until(p, () => +getComputedStyle(T.decor("bed")[0].querySelector(".bb-dream")).opacity > 0.9, null, 15000);
+    assert.equal(await count(p, "child") + await count(p, "swimmer"), 0);
+  }, { mode: "window", cfg: { ...ALONE, preview: { date, condition: "clear-night", phase: "night", band: "freezing", rising } }, timeout: 60000 });
 
   h.test("Boboteaza (snow, freezing): three swimmers race over the cards, dive into the icy river at the bottom, climb out in blankets", async (p) => {
     assert.equal((await seen(p, "swimmer", 3, 20000)).length, 3, "three swimmers on the card tops at once");
@@ -151,19 +177,16 @@ describe("boboteaza-ro", () => {
     assert.ok(r.cross > 0, "the winner holds the cross");
   }, { mode: "window", cfg: { ...ALONE, preview: { date: "2027-01-06", condition: "sunny", phase: "afternoon", band: "mild" } }, timeout: 90000 });
 
-  h.test("Sf. Ion (7 Jan, real date, freezing): Ion and the neighbour on the same card; her bucket tips over him; both laugh", async (p) => {
-    let both = null;
-    for (let i = 0; i < 200 && !both; i++) {
-      const [a, b] = [await onCards(p, "ion"), await onCards(p, "neighbour")];
-      if (a.length && b.length && a[0].card === b[0].card) both = { a, b };
-      else await p.waitForTimeout(100);
-    }
-    assert.ok(both, "Ion and the neighbour seen on the same card top");
+  h.test("Sf. Ion (7 Jan, real date, freezing): Ion and Ioana meet on the same card, give each other a hand and laugh", async (p) => {
+    const frames = (f) => until(p, (f) => ["ion", "ioana"].every((n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return e && e.querySelector("img.st").style.transform === `translateX(${-f * e.offsetWidth}px)`; }), f, 30000);
+    await frames(8);
+    const [a, b] = [await onCards(p, "ion"), await onCards(p, "ioana")];
+    assert.ok(a.length && b.length && a[0].card === b[0].card, "on the same card top");
+    const gap = Math.abs(a[0].x - b[0].x);
+    assert.ok(gap >= 26 && gap <= 40, `face to face, ${gap} px apart`);
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.part, sfTest.SHOW.run.pick.dayIndex]), ["day", 1]);
-    // the bucket's tipped frame (1) in its window
-    await until(p, (sel) => { const b = document.querySelector(`${sel} [data-look="bucket"]`); return b && b.querySelector("img").style.transform === `translateX(${-b.offsetWidth}px)`; }, actor("neighbour"), 15000);
-    // the laugh: frame 7 on both
-    await until(p, () => ["ion", "neighbour"].every((n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return e && e.querySelector("img.st").style.transform === `translateX(${-7 * e.offsetWidth}px)`; }), null, 10000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-look="bucket"]').length), 0);
+    await frames(7);
   }, { mode: "window", cfg: { ...ALONE, preview: { date: "2027-01-07" } }, timeout: 90000 });
 
   h.test("the race in fog: two riders come out of the fog as silhouettes, then in colour", async (p) => {
@@ -173,10 +196,10 @@ describe("boboteaza-ro", () => {
     await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="rider"] img[data-look="fog"]')].some((i) => +getComputedStyle(i).opacity < 0.1), null, 8000);
   }, { mode: "window", cfg: { seasonal_preview: "boboteaza-ro:day", preview: { condition: "fog", phase: "afternoon", band: "cold" } }, timeout: 120000 });
 
-  h.test("afterglow, second day (phone), mild: basil with red thread on the card corners, the swimmer sunbathes on a card, no ice", async (p) => {
-    await until(p, () => T.decor("basil").length >= 2 && T.decor("warm-up").length, null, 20000);
+  h.test("afterglow, second day (phone), mild: no basil any more, the swimmer sunbathes on a card, no ice", async (p) => {
+    await until(p, () => T.decor("warm-up").length, null, 20000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.daysFromDay]; }), ["after", 2]);
-    assert.ok((await decorOnCard(p, "basil", 4)).every(Boolean), "the sprigs stand on card tops");
+    assert.equal(await p.evaluate(() => T.decor("basil").length + T.decor("bed").length), 0);
     assert.ok((await decorOnCard(p, "warm-up", 3))[0], "on a card top");
     const sun = await url(p, "sunbathe");
     assert.ok(await p.evaluate((src) => [...T.decor("warm-up")[0].querySelectorAll("img")].some((i) => i.src === src), sun), "sunbathing on a towel");

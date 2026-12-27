@@ -5,6 +5,7 @@
 // the others clap; the river and the swimmers in it big enough to read; the mug).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { T, card } from "../env.mjs";
 
 const S = T.season("boboteaza-ro");
@@ -23,8 +24,9 @@ describe("Boboteaza on the calendar", () => {
     assert.deepEqual(beat(2027, 1, 9), ["boboteaza-ro", "after", 1]);
     assert.equal(beat(2027, 1, 10), null);
   });
-  test("every year the same (2026–2045)", () => {
+  test("every year the same (2026–2045), the first and last day of every part", () => {
     for (let y = 2026; y <= 2045; y++) {
+      assert.deepEqual([4, 5, 8, 9].map((d) => beat(y, 1, d).slice(1)), [["lead", 0], ["lead", 1], ["after", 0], ["after", 1]], `${y}`);
       assert.deepEqual(beat(y, 1, 6), ["boboteaza-ro", "day", 0], `${y}`);
       assert.deepEqual(beat(y, 1, 7), ["boboteaza-ro", "day", 1], `${y}`);
       assert.equal(beat(y, 1, 3), null, `${y}`);
@@ -52,8 +54,30 @@ describe("Boboteaza: the story's beats", () => {
   test("each part tells its own beat, two scenes taking turns", () => {
     assert.deepEqual(scenes({ part: "lead", dayIndex: 0 }), ["check", "groom", "check", "groom"]);
     assert.deepEqual(scenes({ part: "day", dayIndex: 0 }), ["dive", "race", "dive", "race"], "Boboteaza: the dive first (the self-test looks for the swimmers)");
-    assert.deepEqual(scenes({ part: "day", dayIndex: 1 }), ["splash", "trot", "splash", "trot"], "Sf. Ion: the name-day splash, the horses relaxed");
+    assert.deepEqual(scenes({ part: "day", dayIndex: 1 }), ["wish", "trot", "wish", "trot"], "Sf. Ion: the name day, the horses relaxed");
     assert.deepEqual(scenes({ part: "after", dayIndex: 1 }), ["tea", "stroll", "tea", "stroll"]);
+  });
+  const PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
+  test("the eve (5 Jan): the children call by day, from dawn to dusk; no ice tested, no horse groomed", () => {
+    for (const phase of PHASES.slice(0, 4)) assert.deepEqual(scenes({ part: "lead", dayIndex: 1, phase }), Array(4).fill("call"), phase);
+    for (const phase of PHASES) assert.ok(!scenes({ part: "lead", dayIndex: 0, phase }).includes("call"), "not on the 4th");
+  });
+  test("the basil goes under the pillow in the night of the eve: the evening of the 5th and the small hours of the 6th, and at no other time", () => {
+    const night = (part, dayIndex, rising) => scenes({ part, dayIndex, phase: "night", rising });
+    assert.deepEqual(night("lead", 1, false), Array(4).fill("basil"), "the evening of the 5th");
+    assert.deepEqual(night("lead", 1, null), Array(4).fill("basil"), "a night whose half is unknown is the evening");
+    assert.deepEqual(night("day", 0, true), Array(4).fill("basil"), "the small hours of the 6th");
+    const rest = [night("lead", 0, false), night("lead", 0, true), night("lead", 1, true), night("day", 0, false), night("day", 1, false), night("day", 1, true),
+      ...[0, 1].flatMap((d) => [night("after", d, false), night("after", d, true)]),
+      ...PHASES.slice(0, 4).flatMap((phase) => ["lead", "day", "after"].flatMap((part) => [0, 1].map((dayIndex) => scenes({ part, dayIndex, phase }))))];
+    for (const r of rest) assert.ok(!r.includes("basil"), r.join());
+  });
+  test("no water is poured over Ion: no bucket in the art, the code or the text; the text names no river custom of 7 January", () => {
+    const read = (f) => readFileSync(new URL(`../../../${f}`, import.meta.url), "utf8");
+    assert.ok(!Object.keys(I.ART).some((k) => /bucket/i.test(k)));
+    assert.doesNotMatch(read("src/seasons/boboteaza-ro.js"), /bucket/i);
+    assert.doesNotMatch(read("src/about/boboteaza-ro.json"), /bucket|Transylvania|Bucovina|taken to the river/i);
+    assert.match(JSON.parse(read("src/about/boboteaza-ro.json")).scenes.call, /Chiraleisa/);
   });
   test("how cold the story is: freezing, cold, cool, a mild winter", () => {
     assert.deepEqual(["freezing", "cold", "cool", "mild", "warm", "hot"].map((band) => I.chill({ band })), [2, 1, 0, -1, -1, -1]);
@@ -71,9 +95,8 @@ describe("Boboteaza: the story's beats", () => {
     assert.ok(top({ dayIndex: 0 }) < ice("lead", "freezing", { dayIndex: 1 }) + 1 && top({ dayIndex: 0 }) === ice("lead", "freezing"));
     assert.equal(top({ dayIndex: 1 }), 4);
   });
-  test("ribbons in the mane: none two days before, one on the eve; more basil on the second day after", () => {
+  test("ribbons in the mane: none two days before, one on the eve", () => {
     assert.deepEqual([I.ribbonsAt({ daysToDay: 2 }), I.ribbonsAt({ daysToDay: 1 })], [0, 1]);
-    assert.deepEqual([I.basilCount({ daysFromDay: 1 }), I.basilCount({ daysFromDay: 2 })], [2, 4]);
   });
   test("icicles: none at level 0, more with every level, inside the card, the same for the same card", () => {
     assert.deepEqual(I.icicleRow(300, 7, 0), []);
@@ -101,7 +124,10 @@ describe("Boboteaza: sprites", () => {
   test("characters at Santa's scale: villagers 16 × 17, swimmers 12 × 17, horse and rider 24 × 20", () => {
     assert.deepEqual(size(I.VILLAGER), [16, 17, 12]);
     assert.deepEqual(size(I.ION), [16, 17, 12]);
-    assert.deepEqual(size(I.NEIGHBOUR), [16, 17, 10]);
+    assert.deepEqual(size(I.IOANA), [16, 17, 10]);
+    for (const f of I.CHILD) assert.deepEqual(size(f), [12, 15, 9], "the children are smaller");
+    assert.deepEqual(size(I.DOOR), [18, 20, 4]);
+    assert.deepEqual(size(I.BED), [32, 20, 5]);
     assert.deepEqual(size(I.SWIMMER), [12, 17, 9]);
     assert.deepEqual(size(I.SWIMMER_HAT), [12, 17, 9], "the hat comes off on the same frame grid");
     assert.deepEqual(size(I.BLANKET), [12, 17, 3]);
@@ -158,6 +184,17 @@ describe("Boboteaza: sprites", () => {
     for (const f of [hold, sip]) assert.ok(count(f, "w") >= 12 && count(f, "u") >= 2 && count(f, "h") >= 2, f.join("/"));
     const rim = (f) => f.findIndex((r) => r.includes("uhhu"));
     assert.ok(rim(sip) < rim(hold) && rim(sip) <= 5, "raised to the mouth");
+  });
+  test("the children call with the mouth open and the hand up; at rest it is shut", () => {
+    for (const f of I.CHILD) {
+      for (const k of [I.CF.call, I.CF.ring]) assert.match(f[k].join(""), /dd/);
+      assert.doesNotMatch(f[I.CF.stand].join(""), /d/);
+    }
+  });
+  test("the basil: tied with red thread in the girl's hand, then under the pillow for good", () => {
+    const green = (f) => f.join("").replace(/[^ep]/g, "").length;
+    assert.ok(green(I.BED[0]) >= 25 && I.BED[0].slice(0, 9).join("").includes("rrr"), "the sprig held up");
+    for (const f of I.BED.slice(1)) assert.ok(green(f) >= 6 && !/[ep]/.test(f.slice(0, 13).join("")), "its tips under the pillow");
   });
   test("ribbons go into the mane one by one", () => {
     const red = (f) => f.join("").split("r").length - 1;
