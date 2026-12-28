@@ -28,10 +28,10 @@ const INIT = () => {
   window.__sheet = (name, sheets) => __vis(name).some((a) => sheets.some((k) => S()[k].url === a.querySelector("img.st").getAttribute("src")));
   // pictures of a sheet anywhere on the overlay
   window.__pics = (k) => [...document.querySelectorAll("#skyfolk-show img")].filter((i) => i.getAttribute("src") === S()[k].url);
-  // the pictures of these sheets put in the air so far (on the stage itself, not worn), each counted once
+  // the pictures of these sheets put in the air so far (on the stage itself, not worn), each counted once, not again as it fades out
   window.__air = { herring: 0, steam: 0 };
   new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => {
-    if (n.nodeType !== 1 || !n.closest("#skyfolk-show") || n.closest(".a")) return;
+    if (n.nodeType !== 1 || n.matches("[data-sf-leaving]") || !n.closest("#skyfolk-show") || n.closest(".a")) return;
     for (const k of Object.keys(__air)) if ([n, ...n.querySelectorAll("img")].some((i) => i.getAttribute("src") === S()[k].url)) __air[k]++;
   }))).observe(document, { childList: true, subtree: true });
   // the endless animations made so far that still run
