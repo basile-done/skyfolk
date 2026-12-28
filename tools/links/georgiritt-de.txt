@@ -1,17 +1,14 @@
-Morning: led horse, riders, team and wagon climb the path past the church, the priest under the porch | georgiritt-de:day,sunny,morning,9
-Morning, hot: the ride at a slower walk | georgiritt-de:day,sunny,morning,33
-Morning, snow: white hill and path, blankets, snow on hats, a slower climb | georgiritt-de:day,snowy,morning,-4
-Morning, rain: blankets on the horses, an umbrella for the man on foot | georgiritt-de:day,rainy,morning,6
-Morning, fog: the lantern and the lit church windows | georgiritt-de:day,fog,morning,3
-Afternoon: the dancers come as a sword chain, close into a ring on the paving and turn | georgiritt-de:day,sunny,afternoon,11
-Afternoon, rain: the dancers under the low arcade, its pillars before them | georgiritt-de:day,rainy,afternoon,7
-Afternoon, snow: snow on the dancers' hats and on the paving | georgiritt-de:day,snowy,afternoon,-2
-Dawn: two people standing beside the horses plait the loose manes, then the flowers go in, the tails last | georgiritt-de:day,sunny,dawn,rising,4
-Dusk: the horses led home, the church dim, its windows lit | georgiritt-de:day,partlycloudy,dusk,7
-Evening: one last horse led home with a lantern, then only the church with its lit windows | georgiritt-de:day,clear-night,night,rising:0,4
-Small hours: a horse dozes, its mane loose, the church on its hill | georgiritt-de:day,clear-night,night,rising,-5
-Afternoon, storm: the ring under the arcade | georgiritt-de:day,lightning-rainy,afternoon,12
-Dawn, rain: blankets on the horses, the umbrellas put down while the people plait | georgiritt-de:day,rainy,dawn,rising,6
-Morning, exceptional weather: blankets, the ride goes on | georgiritt-de:day,exceptional,morning,8
-Dawn, snow: blankets and snow on the horses, snow on hats | georgiritt-de:day,snowy,dawn,rising,-3
-Dusk, rain: umbrellas over the people who lead the horses home | georgiritt-de:day,rainy,dusk,6
+Morning, clear: the hill and church, the priest at the door, the led horse and two riders | georgiritt-de:day,sunny,morning,rising:1,9,2027-03-29
+Morning, later: the team and the wagon with three passengers on the path | georgiritt-de:day,sunny,morning,rising:1,9,2027-03-29
+Afternoon: six dancers in a ring, hilt to point, swords at hip height | georgiritt-de:day,sunny,afternoon,rising:0,11,2027-03-29
+Afternoon: the ring stands and steps in together, no sword above a shoulder | georgiritt-de:day,sunny,afternoon,rising:0,11,2027-03-29
+Dawn: two grooms, two horses, a mane half plaited, the basket, a flower being set | georgiritt-de:day,sunny,dawn,rising:1,4,2027-03-29
+Dawn, second sequence: the pair led off and two loose manes led in | georgiritt-de:day,sunny,dawn,rising:1,4,2027-03-29
+Small hours: one horse asleep with a loose mane, the church on its hill | georgiritt-de:day,clear-night,night,rising:1,3,2027-03-29
+Dusk: two decorated horses led along a card, church windows lit | georgiritt-de:day,partlycloudy,dusk,rising:0,7,2027-03-29
+Night: one horse led with a lantern, then the church alone | georgiritt-de:day,clear-night,night,rising:0,4,2027-03-29
+Morning, rain: blankets, an umbrella with the man who leads, none on the riders | georgiritt-de:day,rainy,morning,rising:1,6,2027-03-29
+Afternoon, rain: the ring under an arcade, the pillars in front | georgiritt-de:day,rainy,afternoon,rising:0,7,2027-03-29
+Morning, snow: a white hill, a slower climb, breath from the horses | georgiritt-de:day,snowy,morning,freezing,-4,rising:1,2027-03-29
+Morning, fog: a lantern with the man who leads, lit church windows | georgiritt-de:day,fog,morning,rising:1,3,2027-03-29
+Morning, no wide card: the column on a narrow dashboard | georgiritt-de:day,sunny,morning,rising:1,9,2027-03-29
