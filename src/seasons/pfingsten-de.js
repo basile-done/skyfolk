@@ -488,13 +488,6 @@ const leafOf = (ctx) => (ctx.family === "snow" ? 2 : ctx.band === "freezing" ? 1
 const houseFrame = (ctx) => (ctx.family === "snow" ? 2 : 0) + (lampsLit(ctx) ? 1 : 0) + (ctx.phase === "dusk" || ctx.family === "fog" ? 8 : 0) + (ctx.phase === "night" ? 32 : 0);
 // Cold enough for coats and caps.
 const winter = (ctx) => ctx.family === "snow" || ctx.band === "freezing";
-// Where no night comes (the far north in late May and June): the sun at
-// midnight stays above -6°. lat: degrees north; date: a day.
-function nightless(lat, date) {
-  const d = new Date(date), day = (d.getTime() - Date.UTC(d.getFullYear(), 0, 1)) / 864e5;
-  const dec = 23.44 * Math.sin((2 * Math.PI * (day - 80)) / 365);
-  return Number.isFinite(lat) && lat + dec - 90 > -6;
-}
 // What the weather and the light change on a birch, and on the house with its
 // birch: another key, another picture.
 // The ribbons' wind, [level, the second picture]: by the condition (rain
@@ -520,12 +513,12 @@ const walkWay = (ctx) => (ctx.family === "rain" || ctx.family === "storm" ? "she
 // The mark of an opener seen: the birch once for the night, her finding it
 // once for the dawn, the ribbons once for the day, the ox and the Pfingstl once a morning and once an afternoon.
 const markOf = (opener, phase) => ({ fasten: "birch", tie: "tied", greet: "found" }[opener] || `${opener}-${phase}`);
-// One sequence's scene. seen: the marks of the date so far; far: no night
-// comes. → { scene, opener?, way, birch, stand }: opener plays first, until it
+// One sequence's scene. seen: the marks of the date so far.
+// → { scene, opener?, way, birch, stand }: opener plays first, until it
 // was seen, then scene. birch: the door's birch: "none" (not yet there),
 // "fasten" (being put up), "stands". stand: the birch the ribbons are tied on
 // is out.
-function plan(ctx, seen = {}, far = false) {
+function plan(ctx, seen = {}) {
   const c = cell(ctx); // 0 small hours, 1 dawn, 2 morning, 3 afternoon, 4 dusk, 5 night
   const picnic = !sitsOut(ctx) || heatOfDay(ctx) ? "walk" : "picnic";
   const p = { scene: "walk", opener: null, way: walkWay(ctx), birch: "stands", stand: false };
@@ -533,17 +526,12 @@ function plan(ctx, seen = {}, far = false) {
     p.scene = ["quiet", "carry", "carry", "walk", "carry", "admire"][c];
     p.birch = "none";
     if (c === 3) Object.assign(p, { opener: "tie", stand: true });
-    if (c === 4) {
-      Object.assign(p, seen.tied ? { stand: false } : { opener: "tie", stand: true });
-      if (far && (seen.tied || seen.birch)) Object.assign(p, { opener: "fasten", scene: "admire", birch: "fasten" });
-    }
-    // no night comes: the birch goes up by daylight, after the tying
-    if (far && c === 3 && (seen.tied || seen.birch)) Object.assign(p, { opener: "fasten", scene: "admire", birch: "fasten", stand: false });
+    if (c === 4) Object.assign(p, seen.tied ? { stand: false } : { opener: "tie", stand: true });
     if (c === 5) Object.assign(p, { opener: "fasten", birch: "fasten" });
   } else if (!ctx.dayIndex) {
     if (c === 0) Object.assign(p, { scene: "quiet", opener: "fasten", birch: "fasten" });
     else if (c === 1) p.opener = "greet";
-    else if (c === 2) p.opener = far && !seen.found ? "greet" : "ox";
+    else if (c === 2) p.opener = "ox";
     else if (c === 3) Object.assign(p, { scene: picnic, opener: "ox" });
     else if (c === 4 && ctx.band === "hot" && sitsOut(ctx)) p.scene = "picnic"; // the heat of the day over
     else if (c === 5) p.scene = "lantern";
@@ -591,12 +579,11 @@ function doorDecor(run, S, ctx, shown) {
   const cards = DECOR.forPass(run.owner), house = !cards.length || cards.some((c) => c.width >= HOUSE_MIN);
   return run.decorate({
     id: "pfingsten-door", zone: "centre-top", at: DOOR_AT, w: house ? DOOR_W : S.birch.w, h: DOOR_H, inset: DOOR_IN, sink: 3,
-    data: { cards: new Set(), birch: shown, open: false, window: false, lift: false, far: !!(run.pf && run.pf.far), house, look: doorLook(ctx) },
+    data: { cards: new Set(), birch: shown, open: false, window: false, lift: false, house, look: doorLook(ctx) },
     pick: pickWide,
     draw: (box) => {
       const ctx = withWind(run, box.ctx || {}), blind = box.card && box.card.width < WINDOW_MIN ? 16 : 0;
-      // where no night comes the window stays dark
-      const f = (houseFrame(ctx) & (box.data.far ? ~8 : ~0)) + (box.data.open ? 4 : 0) + blind;
+      const f = houseFrame(ctx) + (box.data.open ? 4 : 0) + blind;
       const front = !house ? "" : (lampsLit(ctx) ? glowHtml(48, LAMP_X, LAMP_Y) : "") + frameHtml(S.house, f, HOUSE_DX, DOOR_H - S.house.h, { cls: "house" })
         + (blind ? "" : frameHtml(S.winlit, 0, HOUSE_DX, DOOR_H - S.house.h, { cls: "winlit", style: `opacity:${box.data.window ? 1 : 0};` }));
       const rib = box.data.lift ? 5 : 4, y = DOOR_H - S.birch.h;
@@ -928,7 +915,7 @@ function fasten(run, st, ctx) {
   const who = { kind: "lad", carry: "ribboned" }, c = cardOf(run, st, st.door);
   const put = (A) => { dropLook(run, A.lad, "carried"); showBirch(st); };
   if (!c) return along(run, st, ctx, 1, [who], { pass: put });
-  const lit = lampsLit(ctx) && !st.far, light = (on) => {
+  const lit = lampsLit(ctx), light = (on) => {
     const d = st.door;
     if (!d || d.dead || d.data.window === on) return;
     d.data.window = on;
@@ -1218,10 +1205,8 @@ async function play(run, ctx) {
   const st = run.pf || (run.pf = { step: 0 });
   st.D = dateOf(run, ctx);
   const side = st.step++ % 2 ? -1 : 1;
-  const hass = run.owner && run.owner._hass, lat = hass && hass.config ? +hass.config.latitude : NaN;
-  st.far = nightless(lat, ctx.date);
   ctx = withWind(run, ctx);
-  const p = plan(ctx, st.D.st, st.far), scene = p.opener || p.scene;
+  const p = plan(ctx, st.D.st), scene = p.opener || p.scene;
   // the decorations of this window (the birch at the door arrives with the fastening)
   if (!st.door || st.door.dead) st.door = doorDecor(run, S, ctx, p.birch === "stands");
   if (p.birch === "stands") showBirch(st);
@@ -1268,5 +1253,5 @@ defineSeason({
     actor: { name: "a woman on her walk", select: '[data-sf-actor="walkerw"]' }, // in every sequence of the dusk, not an opener
     decor: { name: "the house with the birch", id: "pfingsten-door", min: 1 },
   },
-  internals: { PF_PAL, ART, BIRCH, HOUSE, WINLIT, STRAND, LAD, LADEN, LASS, FARMER, PFINGSTL, OX, LED, CARRIED, CLOTH, LANTERN, CHILD, FR, RIBBONS, birch, birchFrame, ribWind, nightless, bodyOf, plan, markOf, leafOf, houseFrame, doorLook, birchLook, sitsOut, heatOfDay, walkWay, sprites },
+  internals: { PF_PAL, ART, BIRCH, HOUSE, WINLIT, STRAND, LAD, LADEN, LASS, FARMER, PFINGSTL, OX, LED, CARRIED, CLOTH, LANTERN, CHILD, FR, RIBBONS, birch, birchFrame, ribWind, bodyOf, plan, markOf, leafOf, houseFrame, doorLook, birchLook, sitsOut, heatOfDay, walkWay, sprites },
 });

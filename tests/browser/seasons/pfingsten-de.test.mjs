@@ -283,19 +283,6 @@ describe("Pfingsten", () => {
     }, { mode: "window", cfg: cfg(`${ID}:day`, { wind_speed: speed }), timeout: 60000 });
   }
 
-  h.test("far north: the birch goes up by daylight after the tying, the window dark", async (p) => {
-    await install(p);
-    await p.evaluate(() => {
-      window.mock.hass.config.latitude = 68;
-      window.__lit = 0;
-      const look = () => { if (T.decor("pfingsten-door").length && __window()) window.__lit++; requestAnimationFrame(look); };
-      look();
-    });
-    await until(p, () => __ribboned("pfingsten-stand"), null, 60000);
-    await until(p, () => __ribboned("pfingsten-door") && __birch("pfingsten-door") === 1, null, 100000);
-    assert.equal(await p.evaluate(() => __lit), 0);
-  }, { mode: "window", cfg: cfg(`${ID}:lead`, { date: "2027-05-15", phase: "afternoon" }), timeout: 180000 });
-
   h.test("Sunday morning in a strong wind: the ribbons stream", async (p) => {
     await install(p);
     await until(p, () => __birch() === 1 && __ribboned("pfingsten-door"), null, 20000);

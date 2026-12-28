@@ -59,16 +59,6 @@ describe("the story", () => {
     for (const c of ["small", "dawn", "morning", "afternoon", "dusk"]) assert.equal(I.plan(ctx("lead", 0, c)).birch, "none", `${c}: no birch at the door yet`);
     assert.equal(I.plan(ctx("lead", 0, "night")).birch, "fasten");
   });
-  test("where no night comes, the fastening is Saturday's last sequence and finding it Sunday's first", () => {
-    assert.ok(I.nightless(69, "2027-05-15"), "far north");
-    assert.ok(!I.nightless(54.8, "2027-06-12"), "the north of Germany has a night");
-    assert.ok(!I.nightless(NaN, "2027-05-15"));
-    assert.deepEqual(sceneList(I.plan(ctx("lead", 0, "dusk"), {}, true)), ["tie", "carry"]);
-    assert.deepEqual(sceneList(I.plan(ctx("lead", 0, "dusk"), { tied: true }, true)), ["fasten", "admire"]);
-    assert.deepEqual(sceneList(I.plan(ctx("lead", 0, "afternoon"), { tied: true }, true)), ["fasten", "admire"], "by daylight");
-    assert.equal(I.plan(ctx("day", 0, "morning"), {}, true).opener, "greet");
-    assert.equal(I.plan(ctx("day", 0, "morning"), { found: true }, true).opener, "ox");
-  });
   test("the night to Whit Sunday goes on after midnight; from dawn the birch stands", () => {
     assert.deepEqual(sceneList(I.plan(ctx("day", 0, "small"))), ["fasten", "quiet"]);
     for (const c of ["dawn", "morning", "afternoon", "dusk", "night"]) assert.equal(I.plan(ctx("day", 0, c)).birch, "stands", c);
