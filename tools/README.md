@@ -225,6 +225,55 @@ A correction goes like this:
    said it. The next run ticks the box (☑). The script refuses a version the
    show does not have.
 
+### After a merge that adds or changes a show
+
+Whoever made the pull request does this once it is merged, for new shows and
+reworked ones alike. The maintainer has agreed to it in general
+(`docs/DECISIONS.md`, "The wiki"), so nobody asks again each time.
+
+1. Update to the merged `main`, and clone the wiki next to the repository, or
+   update the clone. The wiki's branch is `master`.
+
+   ```sh
+   git clone https://github.com/basile-done/skyfolk.wiki.git <wiki folder>
+   ```
+
+2. Take the **newest** research of each calendar that has a changed show. The
+   copy in `research/` can be older, and would bring old text back. Include a
+   calendar whose holiday plays a changed show of another calendar
+   (`src/entries/`). When unsure, take all calendars.
+3. Write the pages into the wiki folder, one calendar at a time, then the
+   front page. When the script stops on a text, give that text its wording in
+   `tools/wiki/<country>.json` first.
+
+   ```sh
+   node tools/wiki.mjs <holidays.json> <wiki folder>
+   node tools/wiki.mjs --home <wiki folder>
+   ```
+
+4. Compare with what is public: `git -C <wiki folder> add -A`, then
+   `git -C <wiki folder> diff --cached`. Expected are the pages of the merged
+   shows (the version, "On your dashboard", its sources) and, for a new show,
+   the calendar page and the front page with their counts. **Anything else,
+   such as changed dates or customs from newer research, or a page that appears
+   or goes, is not covered:** take it out of the commit
+   (`git -C <wiki folder> restore --staged --worktree <page>`; a new page:
+   `git -C <wiki folder> rm -f <page>`) and ask the maintainer about it.
+5. Run the privacy check on the folder and read its output. The wiki has no
+   hook, so nothing else stops a leak. Two hits are known and harmless, both
+   inside a link: `Portugal-Entrudo-Chocalheiro.md` and `Romania-Pitarai.md`.
+   Any other one is fixed before the push.
+
+   ```sh
+   bash tools/privacy-check.sh <wiki folder>
+   ```
+
+6. Commit with a GitHub noreply address and a message that names the shows,
+   and push: `git -C <wiki folder> push origin HEAD:master`. Never force-push.
+7. Open each changed page at
+   `https://github.com/basile-done/skyfolk/wiki/<page>` and check that it loads
+   and shows the show's new version.
+
 ## Privacy check
 
 Every push goes through it, test branches included. Install the hooks once
