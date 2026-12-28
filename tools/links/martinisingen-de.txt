@@ -1,11 +1,13 @@
-Dusk: three children with their lanterns, one a beet, sing at a lit doorway | martinisingen-de:day,sunny,dusk,cool,8
-Evening: brighter lamps, the bags already filled a little | martinisingen-de:day,clear-night,night,rising:0,cool,6
-Small hours: the cat asleep beside the unlit beet at a dark door | martinisingen-de:day,clear-night,night,rising:1,cool,4
-Wind: a hand round each lantern, the glow steady | martinisingen-de:day,windy,dusk,cool,8
-Rain: umbrellas, lanterns held close | martinisingen-de:day,rainy,dusk,cool,8
-Storm: a quick visit | martinisingen-de:day,lightning-rainy,dusk,cool,9
-Snow: snow on heads and gables | martinisingen-de:day,snowy,dusk,freezing,-2
-Fog: wider halos | martinisingen-de:day,fog,dusk,cool,6
-Frost: breath and one slip | martinisingen-de:day,sunny,dusk,freezing,-4
-Heat: doors already ajar, sweat | martinisingen-de:day,sunny,dusk,hot,31
-Small hours in rain: the cat stays curled | martinisingen-de:day,rainy,night,rising:1,cool,5
+Dusk, clear, 10 s: the lit doorway, three children singing, two paper lanterns and the pale beet, notes | martinisingen-de:day,clear-night,dusk,cool,8,2027-11-10
+Dusk, 16 s: the forearm with the bowl, a child's hand in it, an apple showing | martinisingen-de:day,partlycloudy,dusk,cool,8,2027-11-10
+Dusk, 20 s: the door shut, the smallest looking into his bag | martinisingen-de:day,sunny,dusk,cool,8,2027-11-10
+Dusk, 12 s: the smallest silent, looking into the door, the boy's elbow at his side | martinisingen-de:day,cloudy,dusk,cool,8,2027-11-10
+Night: brighter lamps, bags a little filled on arrival | martinisingen-de:day,clear-night,night,cool,6,2027-11-10
+Small hours: a dark door, the unlit beet on the step, the cat asleep | martinisingen-de:day,clear-night,night,rising,cool,4,2027-11-10
+Dusk, wind: a hand round each lantern, steady glow, scarves blowing | martinisingen-de:day,windy,dusk,cool,8,2027-11-10
+Dusk, rain: two umbrellas, the smallest hooded under the girl's, lanterns held close | martinisingen-de:day,rainy,dusk,cool,7,2027-11-10
+Dusk, storm: one line of song, three quick takings, off at a run | martinisingen-de:day,lightning-rainy,dusk,cool,8,2027-11-10
+Dusk, snow: snow on caps and gable, breath | martinisingen-de:day,snowy,dusk,freezing,-2,2027-11-10
+Dusk, frost: a slip on the step, an arm caught | martinisingen-de:day,sunny,dusk,freezing,-4,2027-11-10
+Dusk, fog: wide halos | martinisingen-de:day,fog,dusk,cool,6,2027-11-10
+Dusk, 15 degrees: coats open, the door ajar before the bell | martinisingen-de:day,partlycloudy,dusk,cool,15,2027-11-10
