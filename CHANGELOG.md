@@ -60,8 +60,19 @@
   **Maios** the shirt thrown to the doll fades as the doll takes shape.
 - **Fèt Kaf**: those with a hand fan keep it in the hand while the others
   clap, and the tasters at the stalls keep their spoons.
-- **Pfingsten**: the ribbons and the birch fade from the hand to their place,
-  and the two on the picnic cloth sit clear of a card's value.
+- Five German shows are drawn anew, closer to how the day is kept:
+  - **Pfingsten**: the ribbons are tied to the birch one by one and move with
+    the real wind, the birch is swung into its place, the Pfingstl is handed a
+    loaf, and the two on the picnic cloth sit clear of a card's value.
+  - **Georgiritt**: flowers from a basket are plaited into the manes at dawn,
+    the whole column rides past the small church on its hill, and six dancers
+    close a ring with their swords held point to hilt.
+  - **Biikebrennen**: the pile grows load by load, two villagers light it with
+    their torches after the speech in Frisian, and it burns down to embers.
+  - **Wolfauslassen**: three pairs ring in one step, and the bells fall silent
+    when the herdsman raises his stick.
+  - **Martinisingen**: the children ring, sing and get three things into three
+    bags, which fill from door to door.
 - **Pancake Day**: the bell's sound marks come from the bell, and each egg
   fades into the jug.
 - **La Saint-Médard**: the house fades in before its door opens, the hand fan

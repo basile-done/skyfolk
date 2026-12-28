@@ -50,7 +50,7 @@ Each is built one way today and waits for a yes or a change.
   - Easter in Britain: on Good Friday both toasts leave the toaster in one step while the buttered halves fade in.
   - Pączki Day: three doughnuts leave the table in one step when the afternoon turns to dusk in an open window.
   - Halloween in Britain: the sweet thrown to the child in the sheet rests over a corner of the lamp in its hand.
-  - Biikebrennen: in a window of 280 px or less the lone speaker's torch appears without a fade.
+  - Pfingsten: where no night comes in May, the birch is not seen being put up; it stands from Sunday on. Showing it needs the card to tell a show that there is no night.
   - Osmi mart: at night the walking seller's glow comes and goes in one step as she stops.
   - Bele poklade: when the time of day changes, the swing's rope and rider are redrawn at once.
   - Dragobete: on a phone only one cluster of snowdrops fits on the day.
