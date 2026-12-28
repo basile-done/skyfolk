@@ -788,7 +788,9 @@ const sprites = lazyArt(ART);                       // sprites().hero → { url,
   higher up. So place the umbrella with its shaft at the edge of the body, and draw no hand for it. This holds
   for `LOOKS.dress` and `run.wear(…, x, y, "umbrella")`; one drawn into a decoration's HTML needs its hand
   from the show. A figure given no `umbrella` place in `LOOKS.dress` (`umbrella: null`) has none while the
-  others in the scene keep theirs: both hands busy, a crown of candles, a hood or a mask.
+  others in the scene keep theirs: both hands busy, a crown of candles, a hood or a mask. A figure with both
+  hands busy wears an overcoat in rain and storms instead (drawn by the show, a sheet of its own or a `tint`),
+  and does what it came to do.
 - Shared pictures of things (rows; colours from your palette, so name them
   in it): `basilPot(more)` the June saints' basil pot, 9 × 14, three frames
   (0 bare, 1 with its folded paper flag on a stick, 2 the flag and the dome
