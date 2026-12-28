@@ -56,6 +56,14 @@ describe("the story", () => {
       assert.equal(c.wagon - c.team, 52);
     }
   });
+  test("the ride keeps its slow walk on a card; without cards it crosses any screen in about a minute at most", () => {
+    const { speed } = I.plan(ctx({ family: "snow", band: "freezing" }));
+    assert.equal(I.rideSpeed(speed, 1600, true), speed);
+    for (const w of [390, 1280, 1920, 3840]) {
+      const len = w + 46 + I.column(1).rider2, v = I.rideSpeed(speed, len, false);
+      assert.ok(v >= speed && v <= 70 && len / v <= 62, `${w} px: ${Math.round(len / v)} s`);
+    }
+  });
   test("the dance: the ring closes, turns once, steps in and back, and opens", () => {
     const o = { n: 6, rx: 80, ry: 20, way: 160, off: 160 }, L = I.ringLen(o.rx, o.ry);
     assert.equal(I.danceAt(0, o).closed, 0);

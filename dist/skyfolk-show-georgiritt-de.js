@@ -672,6 +672,11 @@ function rideColumn(X, C, T) {
   near.el.style.zIndex = 2;
   return { lead, led, riders, units, team: { far, near, wagon, col } };
 }
+// How fast the column goes over len px, px a second: on a card at the horses'
+// slow walk; along the bottom of a screen without cards across in about
+// FLAT_SECS, however wide it is, but never faster than a brisk walk.
+const FLAT_SECS = 45, BRISK = 70;
+const rideSpeed = (slow, len, onCard) => (onCard ? slow : Math.max(slow, Math.min(BRISK, len / FLAT_SECS)));
 async function ridePass(X) {
   const { run, S, P, W } = X;
   const box = firstBox(W.hill), wide = box && box.data.wide, cards = DECOR.forPass(run.owner);
@@ -687,8 +692,8 @@ async function ridePass(X) {
     // a figure's feet at x: up the track on the hill
     const feet = (x) => y0 - (onHill && x > hb ? Math.round(trackAt((Math.min(x, edge) - hb) / 2) * 2) : 0);
     const vin = (x) => (x - x0) / 18, vout = (x) => (x1 - x) / 22;
-    const v = P.speed, col = column(P.gap), last = parts.team ? col.wagon : col.rider2;
-    const end = x1 - x0 + last;
+    const col = column(P.gap), last = parts.team ? col.wagon : col.rider2;
+    const end = x1 - x0 + last, v = rideSpeed(P.speed, end, !!c);
     // the hot day: the wagon and its team stand a moment at the foot of the hill
     const stopT = parts.team && onHill && P.stopAtFoot ? (hb + 30 - x0 + col.wagon) / v : null, rest = 3;
     const secs = end / v + (stopT != null ? rest : 0);
@@ -894,7 +899,7 @@ defineSeason({
     actor: { name: "the man who leads", select: '[data-sf-actor="lead"]' },
     decor: { name: "the church on its hill", id: "gg-hill", min: 1 },
   },
-  internals: { GG_PAL, ART, sprites, SCENES, HILL, HG, HF, FR, CREST, FLOWERS, BEATS, plan, sceneOf, column, dancePath, danceAt, ringLen, trackAt, hillTop, crestOf },
+  internals: { GG_PAL, ART, sprites, SCENES, HILL, HG, HF, FR, CREST, FLOWERS, BEATS, plan, sceneOf, column, rideSpeed, dancePath, danceAt, ringLen, trackAt, hillTop, crestOf },
 });
 } // end of the show's own code
 }
