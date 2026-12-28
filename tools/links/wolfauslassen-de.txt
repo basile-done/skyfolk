@@ -1,11 +1,15 @@
-Dusk: the herdsman and the pairs come to the farmhouse ringing, the stick goes up, the coin is passed | wolfauslassen-de:day,sunny,dusk,7
-Night: the same with the window and door lit | wolfauslassen-de:day,clear-night,night,7
-Night, rain: the herdsman under an umbrella, drops off the bells | wolfauslassen-de:day,rainy,night,6
-Night, snow: snow on heads and bells, paler marks | wolfauslassen-de:day,snowy,night,freezing,-3
-Dusk, fog: fewer grey marks | wolfauslassen-de:day,fog,dusk,7
-Dusk, windy: the row bent into the wind | wolfauslassen-de:day,windy,dusk,8
-Dusk, storm: two pairs, a hurry, a shorter silence | wolfauslassen-de:day,lightning-rainy,dusk,7
-Dusk, frost: breath, one slip | wolfauslassen-de:day,sunny,dusk,freezing,-6
-Dusk, hot: sunglasses, a slower walk | wolfauslassen-de:day,sunny,dusk,hot,31
-Dusk, warm: a sash of the window open | wolfauslassen-de:day,sunny,dusk,warm,27
-Small hours: the house dark, the bells standing, the herdsman with a lantern | wolfauslassen-de:day,clear-night,night,rising,2
+Dusk: the lit house, its door shut, the Hirte and six ringers in three pairs, a bell at each hip, marks at every bell | wolfauslassen-de:day,partlycloudy,dusk,rising:0,7,2027-11-10
+Dusk, at 14 s: the door open, the stick straight up, every bell still, no mark | wolfauslassen-de:day,sunny,dusk,rising:0,7,2027-11-10
+Dusk, at 17 s: marks at the Hirte's mouth only | wolfauslassen-de:day,cloudy,dusk,rising:0,7,2027-11-10
+Dusk, at 20 s: the coin between the hand at the door and his open palm | wolfauslassen-de:day,partlycloudy,dusk,rising:0,6,2027-11-10
+Dusk, at 24 s: the stick down, every bell swinging, the group turned to leave | wolfauslassen-de:day,partlycloudy,dusk,rising:0,8,2027-11-10
+Night: the same, window and door brighter | wolfauslassen-de:day,clear-night,night,rising:0,5,2027-11-10
+Small hours: the dark house, six bells in a row, the Hirte with a lantern lifts one with both hands | wolfauslassen-de:day,clear-night,night,rising:1,4,2027-11-10
+Night, rain: drops off the bells, no umbrella | wolfauslassen-de:day,rainy,night,rising:0,6,2027-11-10
+Dusk, storm: two pairs, a silence of 1 s | wolfauslassen-de:day,lightning-rainy,dusk,rising:0,7,2027-11-10
+Night, snow: snow on caps and bell tops, breath at the verse, a slip | wolfauslassen-de:day,snowy,night,rising:0,freezing,-3,2027-11-10
+Dusk, fog: marks in a pale bank, then bells and people come out of it together | wolfauslassen-de:day,fog,dusk,rising:0,5,2027-11-10
+Dusk, strong wind: both rows leaning the same way, a cap held on | wolfauslassen-de:day,windy,dusk,rising:0,7,2027-11-10
+Dusk, 14 degrees: jackets open, a window sash open with a second head | wolfauslassen-de:day,partlycloudy,dusk,rising:0,14,2027-11-10
+No wolf, no mask, no whip, no cup | wolfauslassen-de:day,sunny,dusk,rising:0,9,2027-11-10
+Dusk, 390 px with no wide card: the Hirte and two pairs along the bottom, stopped dead under the raised stick | wolfauslassen-de:day,partlycloudy,dusk,rising:0,7,2027-11-10
