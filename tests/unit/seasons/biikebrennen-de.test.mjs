@@ -1,129 +1,100 @@
-// Biikebrennen: its three fixed dates, every scene by part and phase, the
-// first evening's speech-to-fire progression and later embers and supper,
-// measured non-overlapping crowd slots, weather, and the original sprite art.
+// Biikebrennen: the dates, which scene plays when, and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card, only } from "../env.mjs";
+import { T } from "../env.mjs";
 
 const ID = "biikebrennen-de";
-const S = T.season(ID), I = S.internals;
-const { ART, BI_PAL, ADULT, LONG, KIND, PEOPLE, people, PILE, FIRE_FRAMES, FIR, TORCH, GLOW_MAX, CARRY, TORCH_AT, plan, crowdSpots, dealSpots } = I;
-const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const base = { family: "clear", band: "cool", condition: "sunny", rising: null, wet: 0, daysFromDay: 0 };
-const at = (part, phase, o = {}, st = {}) => plan({ ...base, part, phase, dayIndex: 0, daysToDay: part === "lead" ? 1 : 0, partDays: 1, ...o }, st);
-const small = { rising: true }, eve = { rising: false };
-const FAMILIES = ["clear", "partly", "cloudy", "rain", "snow", "fog", "storm", "exceptional"];
-const count = (rows, chars) => [...rows.join("")].filter((c) => chars.includes(c)).length;
-const crop = (rows, x, y, w, h) => rows.slice(y, y + h).map((r) => r.slice(x, x + w));
+const S = T.season(ID);
+const I = S.internals;
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && b.part; };
+const base = { family: "clear", band: "cool", condition: "sunny", temperature: 4, wet: 0 };
+// small hours, dawn, morning, afternoon, dusk, night
+const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
+const row = (part, st) => CELLS.map(([phase, rising]) => I.sceneOf({ ...base, part, phase, rising }, st));
 
-describe("biikebrennen-de on the calendar", () => {
-  test("20 February is the one-day lead, 21 the day and 22 the one-day afterglow in 2027–2031, with 19 and 23 outside", () => {
-    for (let y = 2027; y <= 2031; y++) {
-      assert.equal(beat(y, 2, 19), null);
-      assert.deepEqual(beat(y, 2, 20), [ID, "lead", 0]);
-      assert.deepEqual(beat(y, 2, 21), [ID, "day", 0]);
-      assert.deepEqual(beat(y, 2, 22), [ID, "after", 0]);
-      assert.equal(beat(y, 2, 23), null);
+describe(`${ID}: the calendar`, () => {
+  test("21 February 2027 to 2031, with the 20th as lead-up and the 22nd as afterglow", () => {
+    for (const y of [2027, 2028, 2029, 2030, 2031]) {
+      assert.deepEqual([19, 20, 21, 22, 23].map((d) => beat(y, 2, d)), [null, "lead", "day", "after", null], String(y));
     }
-  });
-  test("a regional German show, also called Biike, resolved through the card only when switched on", () => {
-    assert.equal(S.name, "Biikebrennen"); assert.deepEqual(S.aka, ["Biike"]); assert.equal(S.since, "0.3.3");
-    assert.deepEqual(S.cultures, ["germany"]); assert.deepEqual(S.region, ["Schleswig-Holstein"]);
-    const resolve = (date, cfg = only(ID)) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };
-    assert.deepEqual(resolve("2027-02-20"), [ID, "lead"]); assert.deepEqual(resolve("2027-02-21"), [ID, "day"]); assert.deepEqual(resolve("2027-02-22"), [ID, "after"]);
-    assert.equal(resolve("2027-02-21", { seasons: { ...only(ID).seasons, [ID]: false } }), null);
   });
 });
 
-describe("biikebrennen-de: a character and a scene in every hour", () => {
-  test("the lead grows from brush to two-fir readiness; the day gathers, carries torches and burns; the afterglow keeps cold ash", () => {
-    assert.deepEqual(["night", "dawn", "morning", "afternoon", "dusk", "night"].map((phase, i) => at("lead", phase, i === 0 ? small : i === 5 ? eve : {}).scene), ["late", "brush", "firs", "ready", "check", "watch"]);
-    assert.deepEqual([at("lead", "dawn").state, at("lead", "morning").state, at("lead", "afternoon").state], ["base", "half", "ready"]);
-    assert.deepEqual(["night", "dawn", "morning", "afternoon", "dusk", "night"].map((phase, i) => at("day", phase, i === 0 ? small : i === 5 ? eve : {}).scene), ["late", "look", "gather", "gather", "torches", "fire"]);
-    assert.deepEqual([at("day", "morning").beat, at("day", "afternoon").beat, at("day", "dawn").beat], ["gather", "gather", "look"], "the morning gathers like the afternoon");
-    assert.deepEqual([at("day", "night", { rising: null }, { spoken: true }).beat, at("day", "night", { rising: null }, { spoken: true }).scene], ["look", "look"], "a night with unknown sun does not light the fire");
-    assert.equal(at("day", "night", eve, { spoken: true }).beat, "lighting", "a night after sunset lights it");
-    assert.deepEqual(["night", "dawn", "morning", "afternoon", "dusk", "night"].map((phase, i) => at("after", phase, i === 0 ? small : i === 5 ? eve : {}).scene), ["late", "look", "free-morning", "look", "look", "late"]);
-    for (const phase of ["night", "dawn", "morning", "afternoon", "dusk"]) assert.equal(at("after", phase, small).state, "ash");
+describe(`${ID}: what plays`, () => {
+  test("the lead-up builds, the day lights once, the day after is ash", () => {
+    assert.deepEqual(row("lead", {}), ["shore", "brush", "firs", "ready", "check", "shore"]);
+    assert.deepEqual(row("day", {}), ["shore", "look", "look", "gather", "torches", "fire"]);
+    assert.deepEqual(row("after", {}), ["ash", "ash", "free-morning", "ash", "ash", "shore"]);
+    const night = { ...base, part: "day", phase: "night", rising: false };
+    assert.deepEqual(I.sceneOf(night), ["fire", "embers", "kale"]);
+    assert.equal(I.sceneOf(night, { lit: true }), "embers");
+    assert.equal(I.sceneOf(night, { lit: true, turn: 1 }), "kale");
+    assert.equal(I.planOf(night, { lit: true }).pile, "embers");
   });
-  test("one evening visit contains speech, lighting and the first burning ring; later visits burn, sink to embers, show supper and rest", () => {
-    const states = [
-      [{}, "speech", "ready"], [{ spoken: true }, "lighting", "ready"], [{ spoken: true, lit: true, rings: 1 }, "burning", "flames"],
-      [{ spoken: true, lit: true, rings: 2 }, "embers", "flames"], [{ spoken: true, lit: true, embers: true }, "supper", "embers"],
-      [{ spoken: true, lit: true, embers: true, supper: true }, "quiet", "embers"],
-    ];
-    for (const [st, beat, state] of states) { const p = at("day", "night", eve, st); assert.equal(p.scene, "fire"); assert.equal(p.beat, beat); assert.equal(p.state, state); }
-    assert.equal(at("day", "dusk", {}, {}).state, "ready", "the torch arrival itself never lights the pile");
+  test("the pile grows in three steps and is finished from the dusk of the 20th", () => {
+    const at = (phase, st) => I.planOf({ ...base, part: "lead", phase, rising: phase !== "afternoon" }, st);
+    assert.deepEqual(["dawn", "morning", "afternoon"].map((p) => [at(p).pile, at(p).grow]), [["s0", 1], ["s1", 2], ["s2", 3]]);
+    assert.equal(at("dawn", { built: 2 }).pile, "s2");
+    assert.equal(at("dawn", { built: 2 }).grow, null);
+    assert.equal(at("dusk").pile, "s3");
   });
-  test("a lit or burnt pile never goes back when phase or weather changes", () => {
-    for (const phase of ["night", "dawn", "morning", "afternoon", "dusk"]) for (const family of FAMILIES) {
-      assert.equal(at("day", phase, { ...eve, family }, { lit: true, spoken: true, rings: 1 }).state, "flames");
-      assert.equal(at("day", phase, { ...eve, family }, { lit: true, embers: true }).state, "embers");
-    }
-  });
-  test("wet wood takes two tries but every weather burns once lit; wind, temperature and cold palms follow the plan", () => {
-    for (const family of FAMILIES) {
-      const fresh = at("day", "night", { ...eve, family });
-      assert.equal(fresh.state, "ready"); assert.ok(fresh.glow > 0 && fresh.glow <= GLOW_MAX);
-      assert.equal(at("day", "night", { ...eve, family }, { spoken: true, lit: true, rings: 1 }).state, "flames", `${family} burns`);
-      assert.equal(at("day", "night", { ...eve, family }, { spoken: true, lit: true, embers: true }).state, "embers", `${family} sinks to embers`);
-    }
-    assert.deepEqual([at("day", "night", { ...eve, family: "rain" }).tries, at("day", "night", { ...eve, family: "snow" }).tries, at("day", "night", { ...eve, wet: 2 }).tries, at("day", "night", eve).tries], [2, 2, 2, 1]);
-    assert.equal(at("day", "night", { ...eve, condition: "windy", family: "partly" }).windy, true);
-    assert.deepEqual([at("day", "night", { ...eve, band: "warm" }).scale, at("day", "night", { ...eve, band: "hot" }).scale], [0.9, 0.8]);
-    assert.deepEqual([at("day", "night", { ...eve, band: "cold" }).look, at("day", "night", { ...eve, band: "cold" }, { lit: true }).look], ["nod", "warm"]);
-  });
-  test("crowd places stay off the pile and apart with the pile at the left end, the middle and the right end, from both sides", () => {
-    for (const cx of [64, 300, 536]) for (const dir of [-1, 1]) {
-      const spots = crowdSpots(cx, 54, 26, 574, 4, { first: -dir, width: 28, back: 6 });
-      assert.equal(spots.length, 4, `cx ${cx} dir ${dir}`);
-      for (const s of spots) assert.ok(Math.abs(s.x - cx) >= 54 + 10 + 14 && s.x - 14 >= 26 && s.x + 14 <= 574, `spot ${s.x} off the pile and on the card`);
-      for (let i = 1; i < spots.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.abs(spots[i].x - spots[j].x) >= 34, "no two figures closer than 34 px");
-      const dealt = dealSpots(spots, cx, (s) => (s.x - cx) * dir > 0);
-      for (const far of [true, false]) {
-        const stream = dealt.filter((s) => ((s.x - cx) * dir > 0) === far).map((s) => Math.abs(s.x - cx));
-        assert.deepEqual(stream, [...stream].sort((a, b) => a - b), `stream ${far} innermost first, farthest from its entry (cx ${cx}, dir ${dir})`);
-      }
-    }
-    assert.ok(crowdSpots(300, 54, 26, 574, 4, { upwind: 1, width: 28 }).every((s) => s.side === 1), "upwind places are all on the right");
-    assert.ok(crowdSpots(300, 54, 26, 574, 4, { upwind: -1, width: 28 }).every((s) => s.side === -1), "upwind places are all on the left");
-    const fir = crowdSpots(64, 54, 26, 574, 2, { width: 56 });
-    assert.equal(fir.length, 2);
-    assert.ok(Math.abs(fir[0].x - fir[1].x) >= 66, "a fir carrier keeps more room");
-    assert.ok(crowdSpots(100, 54, 26, 174, 4, { first: -1, width: 28 }).length < 4, "a narrow card drops people instead of overlapping");
+  test("weather: snow and frost on the unlit pile, people upwind and back in the mild, close in a storm", () => {
+    const w = (o) => I.weatherOf({ ...base, part: "day", phase: "night", ...o });
+    assert.equal(I.pileState("s3", w({ family: "snow", band: "freezing" })), "s3n");
+    assert.equal(I.pileState("s3", w({ band: "freezing" })), "s3f");
+    assert.equal(I.pileState("s3", w({})), "s3");
+    assert.ok(w({ family: "storm" }).gap < w({}).gap);
+    assert.ok(w({ temperature: 17 }).back > 0);
+    const four = I.spotsOf(190, w({}), false), two = I.spotsOf(120, w({}), true);
+    assert.equal(four.villagers.length, 4);
+    assert.ok(four.speaker < four.child && four.child < four.villagers[0]);
+    assert.equal(two.villagers.length, 2);
+    assert.equal(two.child, null);
+    const mild = I.spotsOf(170, w({ temperature: 17 }), false);
+    assert.equal(mild.villagers.length, 4);
+    assert.ok(mild.speaker > four.speaker && mild.child > four.child && mild.villagers[0] > four.villagers[0]);
   });
 });
 
-describe("biikebrennen-de: the art", () => {
-  test("every sprite is rectangular, uses the palette, and every posed or laden frame exists", () => {
-    for (const [name, art] of Object.entries(ART)) for (const f of art.frames) {
-      assert.equal(f.length, art.frames[0].length, name);
-      for (const row of f) { assert.equal(row.length, art.frames[0][0].length, name); for (const ch of new Set(row)) assert.ok(ch === "." || BI_PAL[ch], `${name}: ${ch}`); }
-    }
-    for (const grid of [ADULT, LONG, KIND]) {
-      assert.equal(grid.length, 12);
-      assert.deepEqual(grid[CARRY + 1].slice(0, -4), grid[CARRY].slice(0, -4));
-      assert.notDeepEqual(grid[CARRY + 1].slice(-4), grid[CARRY].slice(-4));
-      for (const who of Object.keys(PEOPLE)) assert.equal(people(who).length, 12, who);
-    }
-    assert.equal(TORCH.length, 2); assert.equal(count(TORCH[0], "EF"), count(TORCH[1], "EF"));
-    assert.deepEqual(TORCH_AT, { walk: [14, 8], stand: [10, 8], reach: [10, 6] }, "the torch shaft sits at the hand in walk, stand and reach");
+describe(`${ID}: sprites`, () => {
+  const filled = (rows) => {
+    const ys = [], xs = [];
+    rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") { ys.push(y); xs.push(x); } }));
+    return { w: Math.max(...xs) - Math.min(...xs) + 1, h: Math.max(...ys) - Math.min(...ys) + 1 };
+  };
+  test("a broad heap, wider than tall, growing; four people wide and twice a person's height when ready", () => {
+    const sizes = [0, 1, 2, 3].map((i) => filled(I.ART.pile.frames[i]));
+    for (const s of sizes) assert.ok(s.w > s.h, JSON.stringify(s));
+    for (let i = 1; i < 4; i++) assert.ok(sizes[i].h > sizes[i - 1].h && sizes[i].w > sizes[i - 1].w);
+    assert.ok(sizes[3].h >= 2 * 17 && sizes[3].w >= 4 * 13);
+    assert.ok(filled(I.ART.pile.frames[I.STATES.full[0]]).h <= 3 * 19);
   });
-  test("two recognisable dry firs lie horizontally inside the ready pile, with bare brush below and no lit pixel before lighting", () => {
-    assert.ok(FIR[0].length > FIR.length, "the tree lies on its side");
-    for (const [x, y, fir] of [[3, 34, FIR], [26, 40, FIR.map((r) => [...r].reverse().join(""))]]) {
-      const laid = crop(PILE[2], x, y, 23, 13);
-      fir.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") assert.equal(laid[j][i], ch, `fir at ${x},${y}: ${i},${j}`); }));
+  test("the torch is part of the figure: a fist on the stick in every frame", () => {
+    assert.equal(I.TORCHED.length, I.ADULT.length);
+    for (const [i, f] of I.TORCHED.entries()) {
+      const at = (ch) => f.flatMap((r, y) => [...r].map((c, x) => (c === ch ? [x, y] : null)).filter(Boolean));
+      assert.ok(at("q").some(([x, y]) => at("M").some(([a, b]) => Math.abs(a - x) <= 1 && Math.abs(b - y) <= 1)), String(i));
     }
-    for (const f of PILE.slice(0, 3)) assert.equal(count(f, "EF"), 0);
-    assert.equal(count(PILE[FIRE_FRAMES.ash], "EF"), 0); assert.ok(count(PILE[FIRE_FRAMES.embers], "EF") > 0);
   });
-  test("one broad blaze covers the pile and rises by half its height, with constant red, orange and pale-core counts", () => {
-    const flames = PILE.slice(3, 9), topOf = (rows) => rows.findIndex((r) => /[^.]/.test(r));
-    const pileTop = topOf(PILE[2]), flameTop = topOf(PILE[3]);
-    assert.ok(pileTop - flameTop >= (PILE[2].length - pileTop) / 2);
-    assert.ok(count(PILE[3], "EFR") > count(PILE[2].slice(pileTop), "ctqafjl") * 0.8);
-    for (const f of flames) for (const ch of ["E", "F", "R"]) assert.equal(count(f, ch), count(flames[0], ch));
-    assert.notDeepEqual(PILE[3], PILE[4]); assert.notDeepEqual(PILE[5], PILE[7], "left and right lean differ");
+  test("snow covers the upper heap; a laid fir lies in the drawn heap", () => {
+    const count = (rows) => rows.join("").split("n").length - 1;
+    assert.ok(count(I.ART.pile.frames[I.STATES.s3n]) > 0.35 * I.ART.pile.frames[I.STATES.s3].join("").replace(/\./g, "").length);
+    assert.deepEqual(I.HEAPS.map((h) => h.firs), [0, 0, 1, 2]);
+  });
+  test("the coats on the two chair backs differ from their sitters' clothes and carry a collar and a sleeve", () => {
+    const rows = I.ART.table.frames[0];
+    for (const [i, [, out, cloth, collar]] of I.COATS.entries()) {
+      const sitter = I.PEOPLE[I.DINERS[i ? I.DINERS.length - 1 : 0][0]];
+      assert.ok(![sitter.J, sitter.A].includes(cloth) && cloth !== I.COATS[1 - i][2]);
+      const part = rows.map((r) => (out < 0 ? r.slice(0, r.length / 2) : r.slice(r.length / 2)));
+      assert.ok(part.join("").includes(collar) && part.filter((r) => r.includes(cloth)).length > 18);
+    }
+  });
+  test("no flame in the unlit heap or the ash; flames lean both ways in a wind", () => {
+    for (const i of [0, 1, 2, 3, 7, 11, I.STATES.ash, I.STATES.ashn]) assert.ok(!/[EF]/.test(I.ART.pile.frames[i].join("")), String(i));
+    const tip = (rows) => { const r = rows.find((l) => /[REF]/.test(l)); return r.search(/[REF]/); };
+    const f = I.STATES.full[0];
+    assert.ok(tip(I.ART.pileL.frames[f]) < tip(I.ART.pile.frames[f]));
+    assert.ok(tip(I.ART.pileR.frames[f]) > tip(I.ART.pile.frames[f]));
   });
 });

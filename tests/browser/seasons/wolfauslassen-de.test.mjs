@@ -1,6 +1,8 @@
-// Wolfauslassen on the mock dashboard: the ringing to the farmhouse, the
-// stick up and the silence, the coin, the ringing again; the small hours; a
-// phone; no cards; dawn; the real date.
+// Wolfauslassen on the mock dashboard: the round at the farmhouse (the march
+// in, the door, the raised stick and the silence, the verse, the coin, off
+// again), the small hours with the bells at rest, each weather's change, and
+// the march along the bottom of a screen with no wide card. Scrolling,
+// dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -8,134 +10,127 @@ import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "wolfauslassen-de";
-const ON = { ...only(ID), shows: { cultures: ["germany"], holidays: { [ID]: true } } };
-const cfg = (wx) => ({ ...ON, seasonal_preview: `${ID}:day`, preview: { date: "2026-06-01", temperature: 4, ...wx } });
-const DUSK = { condition: "sunny", phase: "dusk", rising: false };
+const cfg = (wx) => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { date: "2027-11-10", temperature: 7, condition: "partlycloudy", phase: "dusk", ...wx } });
+const view = { mode: "window", viewport: PHONE, timeout: 120000 };
+// A recorder, every 50 ms: what is on screen, as one state per sample.
 const install = (p) => p.evaluate(() => {
-  const I = sfTest.season("wolfauslassen-de").internals;
-  const shown = (e) => { const r = __rect(e); return +getComputedStyle(e).opacity > 0.5 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0; };
-  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter(shown);
-  window.__marks = () => document.querySelectorAll("#skyfolk-show [data-mark]").length;
-  window.__frame = (a) => { const img = a.querySelector("img"); return Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / a.offsetWidth) + 0; };
-  window.__house = () => { const b = T.decor("haus")[0]; if (!b) return null; const img = b.querySelector("img[src='" + I.sprites().haus.url + "']"); return img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / I.sprites().haus.w) + 0 : null; };
-  // every figure on the screen and the decorations, as boxes: the pairs that overlap
-  window.__overlaps = () => {
-    const boxes = [...__seen("hirte"), ...__seen("ringers")].map((e) => __rect(e)).concat(T.decor("haus").map((b) => __rect(b)));
-    let n = 0;
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i], b = boxes[j];
-      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) n++;
-    }
-    return n;
-  };
-  // the most farmhouse boxes seen at once while the herdsman is out (a box
-  // counts from 15 % opacity, its group's fade included)
-  const op = (e) => { let o = 1; for (let x = e; x && x !== document.body; x = x.parentElement) o *= +getComputedStyle(x).opacity; return o; };
-  window.__houses = 0;
-  setInterval(() => { if (__seen("hirte").length) window.__houses = Math.max(window.__houses, T.decor("haus").filter((b) => op(b) > 0.15).length); }, 50);
+  window.__rec = [];
+  setInterval(() => {
+    const root = document.querySelector("#skyfolk-show");
+    if (!root) return;
+    const frame = (a) => { const img = a.querySelector("img.st"); return img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / a.offsetWidth) : -1; };
+    const seen = (a) => +getComputedStyle(a).opacity > 0.5 && a.getBoundingClientRect().left < innerWidth && a.getBoundingClientRect().right > 0;
+    const all = (n) => [...root.querySelectorAll(`[data-sf-actor="${n}"]`)].filter(seen);
+    const house = document.querySelector('[data-sf-decor="wo-house"] [data-spot]');
+    const ringers = all("ringer"), hirte = all("hirte")[0];
+    __rec.push({
+      t: performance.now(), n: ringers.length, f: ringers.map(frame), h: hirte ? frame(hirte) : -1,
+      names: [...new Set([...root.querySelectorAll("[data-sf-actor]")].map((a) => a.dataset.sfActor))],
+      heard: all("heard").length, door: house ? house.dataset.key : null, light: house ? house.dataset.light : null, sash: house ? house.dataset.sash : null,
+      coin: !!document.querySelector('#skyfolk-show [data-wo="coin"]'), falling: root.querySelectorAll('[data-wo="falling"]').length,
+      masked: [...root.querySelectorAll('[data-sf-actor="ringer"] .sq')].filter((e) => e.style.maskImage).length, fixed: !!hirte && "sfFixed" in hirte.dataset,
+      looks: [...new Set([...root.querySelectorAll('[data-sf-actor="ringer"] [data-look]')].map((e) => e.dataset.look))],
+      umbrella: !!root.querySelector('[data-look="umbrella"]'),
+      tilt: [...root.querySelectorAll('[data-sf-actor="ringer"], [data-sf-actor="hirte"]')].map((a) => (a.querySelector(".sq") || a).style.transform),
+      mark: [...root.querySelectorAll('[data-look="marks"]')].map((m) => getComputedStyle(m).opacity),
+      bells: document.querySelectorAll('[data-sf-decor="wo-house"] [data-bell]').length, lifted: all("bell").length, lantern: !!root.querySelector('[data-look="lantern"], [data-sf-actor="lantern"]'),
+    });
+  }, 50);
 });
-// the silence: the stick up (frame 6), the herdsman speaking (8) or reaching for the coin (9)
-const silent = () => { const a = __seen("hirte")[0]; return !!a && [6, 8, 9].includes(__frame(a)); };
-// the walk frames (0-3) of the pairs walking now, sampled every 90 ms for a second
-const walkSteps = (p) => p.evaluate(async () => {
-  const out = [];
-  for (let i = 0; i < 12; i++) { out.push(__seen("ringers").map(__frame).filter((f) => f <= 3)); await new Promise((r) => setTimeout(r, 90)); }
-  return out;
-});
+const RING = (f) => f !== 6 && f !== 9 && f !== 4;
+const still = (s, n) => s.n === n && s.f.every((f) => f === 6) && s.h >= 7;
+const rec = (p) => p.evaluate(() => __rec);
+// The round up to the march off.
+const round = async (p, n = 6) => {
+  await install(p);
+  await until(p, (n) => __rec.some((s) => s.n === n && s.f.every((f) => f === 6) && s.h === 8), n, 30000);
+  await until(p, (n) => { const i = __rec.findIndex((s) => s.h === 14); return i >= 0 && __rec.slice(i).some((s) => s.h < 4 && s.n === n && s.f.some((f) => f !== 6)); }, n, 30000);
+  return rec(p);
+};
+// The steps of a round, in order, on any weather.
+const steps = (r, n) => {
+  const first = (ok, from = 0) => { const i = r.findIndex((s, j) => j >= from && ok(s)); assert.ok(i >= 0, ok.toString()); return i; };
+  const march = first((s) => s.door === "shut" && s.h === 6 && s.n === n && s.f.every(RING));
+  const open = first((s) => s.door === "open", march);
+  const up = first((s) => still(s, n) && s.h === 8, open);
+  const talk = first((s) => (s.h === 9 || s.h === 10) && s.f.every((f) => f === 6), up);
+  const coin = first((s) => s.door === "coin" && s.h === 12, talk); // in his palm, the fingers still on it
+  assert.ok(r.every((s) => !s.coin), "the coin is never on its own in the air");
+  const off = first((s) => s.h <= 7 && s.f.some(RING), coin); // the stick falling, ringing again
+  first((s) => s.h < 4 && s.f.some(RING), off); // and they march off
+  assert.ok(r.slice(up, off).every((s) => s.f.every((f) => f === 6) && s.heard === 0), "no bell rings between the stick's rise and its fall");
+  return { march, open, up, talk, coin, off, silence: r[talk].t - r[up].t };
+};
 
 describe("Wolfauslassen", () => {
-  h.test("dusk: they ring to the farmhouse, the pairs walking in step; at the raised stick the marks go and the bells hang still; the coin; then the ringing again", async (p) => {
+  h.test("dusk: heard first, the march to the shut door, the stick and 2 s of silence, the verse, the coin, off again", async (p) => {
+    const r = await round(p);
+    const s = steps(r, 6);
+    const moving = r.slice(0, s.open).filter((x) => x.n >= 3 && x.h < 4);
+    assert.ok(moving.length && moving.every((x) => new Set(x.f).size === 1), "everybody in one step on the march");
+    assert.ok(r.findIndex((x) => x.heard) < r.findIndex((x) => x.n), "marks at the edge before anybody is seen");
+    assert.ok(r.slice(0, s.open).some((x) => x.door === "curtain"));
+    assert.ok(s.silence > 1700, `${s.silence}`);
+    assert.deepEqual([r[s.march].light, r[s.march].sash], ["dusk", "0"]);
+    for (const x of r) assert.ok(x.names.every((n) => ["ringer", "hirte", "heard"].includes(n)), `${x.names}`);
+  }, { ...view, cfg: cfg() });
+  h.test("night: the same, window and door brighter", async (p) => {
+    const r = await round(p);
+    steps(r, 6);
+    assert.ok(r.some((x) => x.light === "night"));
+  }, { ...view, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }) });
+  h.test("small hours: a dark house, six bells, one lifted with a lantern beside", async (p) => {
     await install(p);
-    await until(p, () => __seen("hirte").length === 1 && __seen("ringers").length >= 2 && __marks() > 0, null, 20000);
-    await until(p, () => __seen("ringers").filter((a) => __frame(a) <= 3).length >= 2, null, 20000);
-    const steps = await walkSteps(p);
-    assert.ok(steps.some((s) => s.length >= 2), `never two pairs walking: ${JSON.stringify(steps)}`);
-    assert.ok(steps.every((s) => s.every((f) => f === s[0])), `walking pairs on different frames: ${JSON.stringify(steps)}`);
-    await until(p, silent, null, 30000);
-    // sampled through the whole silence until the stick comes down: no
-    // marks, the bells hanging, nobody on the house or on another (the
-    // first 250 ms are the marks' fade)
-    const quiet = await p.evaluate(async () => {
-      const out = [], t0 = performance.now();
-      for (;;) {
-        const a = __seen("hirte")[0];
-        if (!a || ![6, 8, 9].includes(__frame(a)) || performance.now() - t0 > 20000) break;
-        if (performance.now() - t0 > 250) out.push({ house: __house(), marks: __marks(), frames: __seen("ringers").map(__frame), over: __overlaps() });
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      return { ms: performance.now() - t0, out };
-    });
-    assert.ok(quiet.ms > 1500, `the silence lasted ${quiet.ms} ms`);
-    for (const s of quiet.out) {
-      assert.equal(s.marks, 0);
-      assert.ok(s.frames.length >= 2 && s.frames.every((f) => f === 7), JSON.stringify(s.frames));
-      assert.equal(s.over, 0, "nobody on the house or on another");
-    }
-    assert.ok(quiet.out.some((s) => s.house === 4), "the coin at the door in the silence");
-    await until(p, () => __marks() > 0 && __seen("ringers").some((a) => __frame(a) !== 7), null, 15000);
-  }, { mode: "window", cfg: cfg(DUSK), timeout: 90000 });
-
-  h.test("only the farmhouse the scene uses is ever drawn: never two at once, over two sequences", async (p) => {
+    await until(p, () => __rec.some((s) => s.bells === 6 && s.light === "off"), null, 20000);
+    await until(p, () => __rec.some((s) => s.bells === 5 && s.lifted === 1 && s.h === 6 && s.lantern), null, 30000);
+    await until(p, () => { const i = __rec.findIndex((s) => s.lifted === 1); return __rec.slice(i).some((s) => s.bells === 6 && !s.lifted); }, null, 30000);
+    assert.ok((await rec(p)).every((s) => s.n === 0 && s.heard === 0));
+  }, { ...view, cfg: cfg({ condition: "clear-night", phase: "night", rising: true }) });
+  h.test("night, rain: drops off the bells, no umbrella", async (p) => {
+    const r = await round(p);
+    assert.ok(r.some((x) => x.looks.includes("drops")));
+    const up = r.findIndex((x) => x.h === 8);
+    assert.ok(r.some((x) => x.falling), "the last drops fall");
+    assert.ok(r.slice(up).filter((x) => x.t > r[up].t + 600 && x.f.every((f) => f === 6)).every((x) => !x.falling), "and are gone");
+    assert.ok(r.every((x) => !x.umbrella));
+  }, { ...view, cfg: cfg({ condition: "rainy", phase: "night", rising: false }) });
+  h.test("storm: two pairs, a silence of 1 s, the door shut fast", async (p) => {
+    const r = await round(p, 4);
+    const s = steps(r, 4);
+    assert.ok(s.silence < 1700, `${s.silence}`);
+    assert.ok(r.every((x) => x.n <= 4));
+  }, { ...view, cfg: cfg({ condition: "lightning-rainy" }) });
+  h.test("night, snow and frost: snow on caps and bells, one slip", async (p) => {
+    const r = await round(p);
+    assert.ok(r.some((x) => x.looks.includes("snowcap")));
+    assert.ok(r.some((x) => x.f.includes(5) && x.f.includes(9)), "one slips and the others look");
+  }, { ...view, cfg: cfg({ condition: "snowy", temperature: -3, phase: "night", rising: false }) });
+  h.test("fog: the bank first, marks in it, the bells clear before their wearers and the Hirte; marks fewer and pale", async (p) => {
     await install(p);
-    await until(p, () => __seen("hirte").length === 1, null, 20000);
-    await until(p, () => !__seen("hirte").length, null, 40000);
-    await until(p, () => __seen("hirte").length === 1, null, 20000);
-    await until(p, silent, null, 30000);
-    assert.equal(await p.evaluate(() => window.__houses), 1);
-  }, { mode: "window", cfg: cfg(DUSK), timeout: 120000 });
-
-  h.test("the small hours: the dark house, the bells standing beside it, the herdsman alone, no ringing", async (p) => {
+    await until(p, () => __rec.some((s) => s.n === 6 && s.f.every((f) => f === 6)), null, 30000);
+    const r = await rec(p), first = (ok) => r.findIndex(ok);
+    assert.ok(first((s) => s.names.includes("fog")) <= first((s) => s.heard), "the bank stands first");
+    assert.ok(first((s) => s.heard) < first((s) => s.h >= 0 || s.n), "marks before anybody");
+    const bells = first((s) => s.n);
+    assert.ok(r[bells].masked && bells <= first((s) => s.h >= 0), "a bell is the first thing clear, its wearer's head still in the fog");
+    const x = r.find((s) => s.n === 6);
+    assert.ok(x.mark.every((o) => +o < 0.6), `${x.mark}`);
+  }, { ...view, cfg: cfg({ condition: "fog" }) });
+  h.test("wind: everybody leaning the same way", async (p) => {
     await install(p);
-    await until(p, () => __house() === 0 && !!T.decor("haus")[0].querySelector("[data-bells]") && __seen("hirte").length === 1, null, 20000);
-    // sampled until the herdsman has gone again: never a ringer or a mark
-    const seen = await p.evaluate(async () => {
-      const out = new Set(), t0 = performance.now();
-      while (__seen("hirte").length && performance.now() - t0 < 30000) {
-        out.add(JSON.stringify([__seen("ringers").length, __marks(), __overlaps()]));
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      return [...out];
-    });
-    assert.deepEqual(seen, ["[0,0,0]"]);
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 60000 });
-
-  h.test("a phone: the herdsman and at least one pair beside the house, apart", async (p) => {
+    await until(p, () => __rec.some((s) => s.n === 6 && s.h >= 0), null, 25000);
+    const x = (await rec(p)).find((s) => s.n === 6 && s.h >= 0);
+    assert.ok(x.tilt.length === 7 && x.tilt.every((t) => t === "rotate(-10deg)"), `${x.tilt}`);
+  }, { ...view, cfg: cfg({ condition: "windy" }) });
+  h.test("14 degrees: a window sash open with a second head", async (p) => {
     await install(p);
-    await until(p, silent, null, 40000);
-    const s = await p.evaluate(() => [__seen("ringers").length, __overlaps()]);
-    assert.ok(s[0] >= 1 && s[0] <= 2, `${s[0]}`);
-    assert.equal(s[1], 0);
-  }, { mode: "window", viewport: PHONE, cfg: cfg(DUSK), timeout: 90000 });
-
-  h.test("no cards: along the bottom of the screen, apart from each other, no decorations", async (p) => {
+    await until(p, () => __rec.some((s) => s.sash === "1" && s.n === 6), null, 25000);
+  }, { ...view, cfg: cfg({ temperature: 14 }) });
+  h.test("no card wide enough: the Hirte and two pairs along the bottom, stopped dead under the raised stick", async (p) => {
     await install(p);
-    await until(p, silent, null, 40000);
-    const s = await p.evaluate(() => [__seen("ringers").length, T.decor("haus").length, __overlaps(), __seen("hirte").every((a) => __rect(a).bottom > innerHeight - 20)]);
-    assert.ok(s[0] >= 2, `${s[0]}`);
-    assert.deepEqual(s.slice(1), [0, 0, true]);
-    // at the end of the sequence the house fades out, never cut
-    await p.evaluate(() => { window.__mid = false; });
-    await until(p, () => {
-      const e = document.querySelector("#skyfolk-show [data-haus]"), o = e ? +getComputedStyle(e).opacity : 0;
-      if (o > 0.05 && o < 0.95) window.__mid = true;
-      return !e;
-    }, null, 30000);
-    assert.equal(await p.evaluate(() => window.__mid), true, "the house went without fading");
-  }, { mode: "window", cfg: cfg(DUSK), query: { tiles: "0", stack: "0" }, timeout: 90000 });
-
-  h.test("on 10 November, switched on, at night: the round plays", async (p) => {
-    await install(p);
-    await until(p, () => __seen("hirte").length === 1 && __seen("ringers").length >= 1, null, 30000);
-  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-11-10", condition: "cloudy", phase: "night", rising: false } }, timeout: 60000 });
-
-  h.test("on 10 November in the morning nothing of it plays", async (p) => {
-    const hit = await p.evaluate(async () => {
-      for (let t = 0; t < 6000; t += 100) {
-        if (document.querySelector('#skyfolk-show [data-sf-actor="hirte"]')) return true;
-        await new Promise((res) => setTimeout(res, 100));
-      }
-      return false;
-    });
-    assert.equal(hit, false);
-  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-11-10", condition: "cloudy", phase: "morning", rising: true } }, timeout: 60000 });
+    await until(p, () => { const i = __rec.findIndex((s) => s.h === 8 && s.n === 4 && s.f.every((f) => f === 6)); return i >= 0 && __rec.slice(i).some((s) => s.h < 4 && s.f.some((f) => f !== 6)); }, null, 40000);
+    const r = await rec(p);
+    assert.ok(r.every((s) => s.door === null && s.n <= 4));
+    assert.ok(r.some((s) => s.fixed));
+  }, { ...view, cfg: cfg(), query: { cols: "4", stack: "0" } });
 });

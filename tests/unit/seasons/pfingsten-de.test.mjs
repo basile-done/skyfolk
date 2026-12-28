@@ -14,7 +14,7 @@ const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
 const CELLS = { small: ["night", true], dawn: ["dawn", true], morning: ["morning", true], afternoon: ["afternoon", false], dusk: ["dusk", false], night: ["night", false] };
 const ctx = (part, dayIndex, cellName = "morning", extra = {}) => ({ part, dayIndex, family: "clear", condition: "sunny", band: "mild", phase: CELLS[cellName][0], rising: CELLS[cellName][1], dark: false, ...extra });
 const BEATS = [["lead", 0], ["day", 0], ["day", 1]];
-const SCENES = ["lantern", "carry", "tie", "fasten", "admire", "greet", "ox", "walk", "picnic", "pfingstl"];
+const SCENES = ["quiet", "lantern", "carry", "tie", "fasten", "admire", "greet", "ox", "walk", "picnic", "pfingstl"];
 const sceneList = (p) => (p.opener ? [p.opener, p.scene] : [p.scene]);
 
 describe("Pfingsten on the calendar", () => {
@@ -34,7 +34,7 @@ describe("Pfingsten on the calendar", () => {
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     assert.deepEqual(S.region, ["nationwide"]);
     assert.deepEqual(S.cultures, ["germany"]);
-    assert.deepEqual(S.aka, ["Pfingstbaum", "Pfingstbirke"]);
+    assert.deepEqual(S.aka, ["Pfingstbaum", "Pfingstbirke", "Pfingstmaien"]);
     assert.equal(S.name, "Pfingsten");
     assert.equal(S.snowCaps, true);
     const pick = (pv) => { const b = T.seasonFor(card({ seasonal_preview: pv, preview: { date: "2026-12-01" } })); return b && [b.part, b.dayIndex]; };
@@ -45,30 +45,36 @@ describe("Pfingsten on the calendar", () => {
 });
 
 describe("the story", () => {
-  test("Saturday: carried by day, ribbons tied in the afternoon, stood by the door at night", () => {
-    assert.equal(I.plan(ctx("lead", 0, "morning")).scene, "carry");
-    for (const c of ["afternoon", "dusk"]) {
-      assert.deepEqual(sceneList(I.plan(ctx("lead", 0, c))), ["tie", "carry"], c);
-      assert.equal(I.plan(ctx("lead", 0, c)).stand, true);
-      const later = I.plan(ctx("lead", 0, c), { tied: true });
-      assert.deepEqual(sceneList(later), ["carry"], `${c}: tied once, the ribbons stay`);
-      assert.equal(later.stand, true, "its birch still stands");
-    }
+  test("Saturday: quiet, carried by day, ribbons tied in the afternoon, stood by the door at night", () => {
+    assert.equal(I.plan(ctx("lead", 0, "small")).scene, "quiet", "nothing has happened yet");
+    for (const c of ["dawn", "morning"]) assert.equal(I.plan(ctx("lead", 0, c)).scene, "carry", c);
+    assert.deepEqual(sceneList(I.plan(ctx("lead", 0, "afternoon"))), ["tie", "walk"]);
+    assert.deepEqual(sceneList(I.plan(ctx("lead", 0, "dusk"))), ["tie", "carry"]);
+    for (const c of ["afternoon", "dusk"]) assert.equal(I.plan(ctx("lead", 0, c)).stand, true, c);
+    assert.deepEqual(sceneList(I.plan(ctx("lead", 0, "afternoon"), { tied: true })), ["walk"], "tied once, no second birch");
+    assert.equal(I.plan(ctx("lead", 0, "afternoon"), { tied: true }).stand, true, "it keeps its ribbons");
+    assert.deepEqual(sceneList(I.plan(ctx("lead", 0, "dusk"), { tied: true })), ["carry"]);
+    assert.equal(I.plan(ctx("lead", 0, "dusk"), { tied: true }).stand, false, "the ribboned one is carried off");
     assert.deepEqual(sceneList(I.plan(ctx("lead", 0, "night"))), ["fasten", "admire"]);
     for (const c of ["small", "dawn", "morning", "afternoon", "dusk"]) assert.equal(I.plan(ctx("lead", 0, c)).birch, "none", `${c}: no birch at the door yet`);
     assert.equal(I.plan(ctx("lead", 0, "night")).birch, "fasten");
   });
   test("the night to Whit Sunday goes on after midnight; from dawn the birch stands", () => {
-    assert.deepEqual(sceneList(I.plan(ctx("day", 0, "small"))), ["fasten", "admire"]);
+    assert.deepEqual(sceneList(I.plan(ctx("day", 0, "small"))), ["fasten", "quiet"]);
     for (const c of ["dawn", "morning", "afternoon", "dusk", "night"]) assert.equal(I.plan(ctx("day", 0, c)).birch, "stands", c);
     for (const c of Object.keys(CELLS)) assert.equal(I.plan(ctx("day", 1, c)).birch, "stands", `Monday ${c}`);
+    assert.equal(I.plan(ctx("day", 1, "small")).scene, "quiet");
   });
   test("once the birch was seen put up it stands for the rest of the night: nobody carries another", () => {
-    for (const [part, c] of [["lead", "night"], ["day", "small"]]) {
+    for (const [part, c, scene] of [["lead", "night", "admire"], ["day", "small", "quiet"]]) {
       const p = I.plan(ctx(part, 0, c), { birch: true });
-      assert.deepEqual([p.scene, p.opener, p.birch], ["admire", null, "stands"], `${part} ${c}`);
+      assert.deepEqual([p.scene, p.opener, p.birch], [scene, null, "stands"], `${part} ${c}`);
     }
     assert.equal(I.plan(ctx("lead", 0, "night"), { tied: true }).opener, "fasten", "the afternoon's ribbons do not count for it");
+  });
+  test("in the heat the cloth waits for the dusk", () => {
+    for (const i of [0, 1]) assert.equal(I.plan(ctx("day", i, "dusk", { band: "hot" })).scene, "picnic", `day ${i}`);
+    assert.equal(I.plan(ctx("day", 0, "dusk")).scene, "walk");
   });
   test("Whit Sunday's dawn: she finds the birch once, then people walk", () => {
     assert.deepEqual(sceneList(I.plan(ctx("day", 0, "dawn"))), ["greet", "walk"]);
@@ -77,7 +83,7 @@ describe("the story", () => {
   test("the live self-test's actor walks in every sequence of its beat: no opener there, whatever was seen", () => {
     const { part, weather, actor } = S.selftest, p = I.plan(ctx(part, 0, weather.phase, { family: "snow", condition: weather.condition }));
     assert.deepEqual([p.scene, p.opener], ["walk", null]);
-    assert.ok(actor.select.includes('"lass"'), "one of the walkers");
+    assert.ok(actor.select.includes('"walkerw"'), "one of the walkers");
   });
   test("the ox and the Pfingstl play until they were seen, once a morning and once an afternoon", () => {
     for (const [i, k] of [[0, "ox"], [1, "pfingstl"]]) for (const [c, other] of [["morning", "afternoon"], ["afternoon", "morning"]]) {
@@ -126,8 +132,9 @@ describe("weather and temperature", () => {
     assert.equal(I.leafOf(ctx("day", 0, "morning", { band: "freezing" })), 1);
     assert.equal(I.leafOf(ctx("day", 0, "morning", { family: "snow", condition: "snowy", band: "freezing" })), 2);
     assert.equal(I.houseFrame(ctx("day", 0, "morning")), 0);
-    assert.equal(I.houseFrame(ctx("day", 0, "night")), 1);
-    assert.equal(I.houseFrame(ctx("day", 0, "night", { family: "snow", condition: "snowy" })), 3);
+    assert.equal(I.houseFrame(ctx("day", 0, "night")), 33, "at night the panes are dark");
+    assert.equal(I.houseFrame(ctx("day", 0, "night", { family: "snow", condition: "snowy" })), 35);
+    assert.equal(I.houseFrame(ctx("day", 0, "dusk")), 9, "the window is lit in the evening, dark at night");
   });
   test("another weather or light is another look of the house and the birches; the same one is not", () => {
     const base = ctx("day", 0, "afternoon"), at = (c, extra) => ctx("day", 0, c, extra);
@@ -139,13 +146,23 @@ describe("weather and temperature", () => {
       assert.notEqual(I.birchLook(at("afternoon", x)), I.birchLook(base), JSON.stringify(x));
     }
   });
+  test("the ribbons follow the wind's speed: still in calm, lifted in a breeze, streaming in a strong wind; dark only in rain", () => {
+    const at = (family, condition, windMs) => I.ribWind({ family, condition, windMs });
+    assert.deepEqual(at("sunny", "sunny", 0), [0, 0]);
+    assert.deepEqual(at("sunny", "sunny", 3), [1, 0]);
+    assert.deepEqual(at("sunny", "sunny", 9), [2, 0]);
+    assert.deepEqual(at("sunny", "sunny", NaN), [1, 0]);
+    assert.deepEqual(at("cloudy", "windy", 0), [2, 0]);
+    assert.deepEqual(at("rain", "rainy", 9), [0, 1]);
+    assert.deepEqual(at("storm", "lightning-rainy", 0), [3, 0]);
+  });
   test("the ribbons answer the wind: every level draws differently", () => {
-    const f = [0, 1, 2, 3].map((wind) => I.birch({ wind }).join("\n"));
+    const f = [0, 1, 2, 3].map((wind) => I.birch({ rib: 4, wind }).join("\n"));
     assert.equal(new Set(f).size, 4);
     // strong wind takes the ribbons out to the free side, whole: each colour
     // at least its ribbon's length, clear of the leaves, none cut at the edge
     for (const wind of [2, 3]) for (const flip of [0, 1]) {
-      const art = I.birch({ wind, flip });
+      const art = I.birch({ rib: 4, wind, flip });
       for (const [, , len, ch] of I.RIBBONS) {
         const cells = art.flatMap((r, y) => [...r].flatMap((c, x) => (c === ch ? [[x, y]] : [])));
         assert.ok(cells.length >= len * 1.5, `wind ${wind}: ${ch} ${cells.length} px of a ribbon ${len} long`);
@@ -153,7 +170,7 @@ describe("weather and temperature", () => {
         assert.ok(Math.max(...xs) - Math.min(...xs) >= (wind === 3 ? len - 1 : len * 0.5), `wind ${wind}: ${ch} streams`);
       }
     }
-    assert.notEqual(I.birch({ wind: 1, flip: 0 }).join("\n"), I.birch({ wind: 1, flip: 1 }).join("\n"), "they stir");
+    assert.notEqual(I.birch({ rib: 4, wind: 1, flip: 0 }).join("\n"), I.birch({ rib: 4, wind: 1, flip: 1 }).join("\n"), "they stir");
   });
 });
 
@@ -172,8 +189,10 @@ describe("sprite data", () => {
     assert.ok(I.BIRCH[0].length <= I.HOUSE[0].length + 2);
     const px = (f, set) => f.join("").split("").filter((c) => set.includes(c)).length, bare = I.birch({ rib: 0 });
     assert.ok(px(I.CARRIED[0], "GJL") > 0.7 * px(bare, "GJL"), "the whole crown");
-    for (const ch of ["r", "O", "u", "P"]) { assert.equal(px(I.CARRIED[0], ch), 0); assert.ok(px(I.CARRIED[1], ch) >= 5, ch); }
-    assert.ok(!/[rOuP]/.test(I.CARRIED[1].slice(0, 8).join("")), "the ribbons hang from under the crown");
+    for (const ch of ["P", "O", "y", "u"]) { assert.equal(px(I.CARRIED[0], ch), 0); assert.ok(px(I.CARRIED[5], ch) >= 5, ch); }
+    assert.equal(I.CARRIED.length, 10, "bare and ribboned, each at five angles of the swing");
+    const top = (f) => f.findIndex((r) => /[GJL]/.test(r));
+    assert.ok(top(I.CARRIED[9]) < top(I.CARRIED[5]) - 8, "upright it stands higher than on the shoulder");
   });
   test("looking up: the head goes back, the eyes a row higher", () => {
     const eyes = (f) => f.findIndex((r) => r.includes("sksk"));
@@ -198,25 +217,39 @@ describe("sprite data", () => {
     }
   });
   test("a slender birch: white bark with dark marks, fresh leaves, ribbons of several colours; bare it has none", () => {
-    assert.equal(I.BIRCH.length, 48);
-    assert.equal(I.birchFrame(1, 2, 3, 1), 47);
-    const art = I.birch().join("");
-    for (const ch of ["n", "k", "J", "L", "r", "O", "u", "P"]) assert.ok(art.includes(ch), ch);
-    assert.ok(!/[rOuP]/.test(I.birch({ rib: 0 }).join("")));
+    assert.equal(I.BIRCH.length, 144);
+    assert.equal(I.birchFrame(4, 2, 3, 1), 119);
+    const art = I.birch({ rib: 4 }).join("");
+    for (const ch of ["n", "k", "J", "L", "y", "O", "u", "P"]) assert.ok(art.includes(ch), ch);
+    assert.ok(!/[yOuP]/.test(I.birch({ rib: 0 }).join("")));
+    for (let rib = 1; rib <= 4; rib++) assert.equal(["P", "O", "y", "u"].filter((c) => I.birch({ rib }).join("").includes(c)).length, rib, "one more ribbon each time");
+    assert.ok(!/[POyu]/.test(I.birch({ rib: 4, wind: 0, flip: 1 }).join("")), "wet, they are dark");
+    assert.match(I.birch({ rib: 4, wind: 0 }).join(""), /P/, "calm, they keep their colours");
     for (const row of I.birch({ rib: 0 }).slice(24, 32)) assert.ok((row.match(/[nwk]/g) || []).length <= 4, "a thin trunk");
     // not a maypole: nothing but bark, leaves and their outlines above the
     // ribbons, so no wreath of any colour, and no more colours than the ribbons'
     for (const leaf of [0, 1]) {
       assert.match(I.birch({ rib: 0, leaf }).join(""), /^[.nwkaqmGJLB]+$/);
-      assert.match(I.birch({ leaf }).slice(0, 14).join(""), /^[.nwkaqmGJLB]+$/);
-      assert.match(I.birch({ leaf }).join(""), /^[.nwkaqmGJLBrOuP]+$/);
+      assert.match(I.birch({ rib: 4, leaf }).slice(0, 8).join(""), /^[.nwkaqmGJLB]+$/);
+      assert.match(I.birch({ rib: 4, leaf }).join(""), /^[.nwkaqmGJLByOuP]+$/);
     }
+  });
+  test("the Pfingstl shows no face and no hands", () => {
+    for (const f of I.PFINGSTL) assert.ok(!f.join("").includes("s"));
+  });
+  test("coats and caps in the cold, his jacket at night, her cardigan at dawn", () => {
+    assert.equal(I.bodyOf("lad", ctx("lead", 0, "night")), "ladJ");
+    assert.equal(I.bodyOf("lass", ctx("day", 0, "dawn")), "lassC");
+    assert.equal(I.bodyOf("wm", ctx("day", 0, "morning", { band: "freezing" }), true), "wmWH");
+    assert.equal(I.bodyOf("oxled", ctx("day", 0, "morning", { family: "snow" })), "oxledW");
   });
   test("figures: the walk, jump and pose frames they are used with; the farmer and his ox are one picture", () => {
     for (const fs of [I.LAD, I.LADEN, I.LASS, I.FARMER]) for (const v of Object.values(I.FR)) assert.ok(v < fs.length);
     assert.equal(I.PFINGSTL.length, 8);
-    assert.equal(I.OX.length, 4);
-    assert.equal(I.LED.length, 6, "walk, jump, slip");
+    assert.equal(I.OX.length, 5, "walking, and its head down to the grass");
+    assert.equal(I.LED.length, 8, "walk, jump, slip, grazing, the tug");
+    assert.equal(I.CHILD.length, 9);
     assert.deepEqual([I.LED[0][0].length, I.LED[0].length], [42, 19]);
+    for (const k of [0, 1, 2, 3, 6, 7]) assert.equal(I.LED[k][11].slice(31, 34), "ass", `frame ${k}: a hand on the rope's end`);
   });
 });

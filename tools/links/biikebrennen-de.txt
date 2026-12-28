@@ -1,17 +1,15 @@
-Lead dawn: one adult adds brushwood beside the sea | biikebrennen-de:lead,sunny,dawn,rising,7
-Lead morning: two builders, brushwood and a dry fir in the half pile | biikebrennen-de:lead,partlycloudy,morning,rising,9
-Lead afternoon in snow: two dry firs lie in the white ready pile | biikebrennen-de:lead,snowy,afternoon,freezing,-2
-Lead small hours: one late adult at the low pile | biikebrennen-de:lead,clear-night,night,rising,6
-Lead evening: two adults wait by the unlit pile | biikebrennen-de:lead,clear-night,night,rising:0,6
-Day dawn: one adult visits the finished pile | biikebrennen-de:day,sunny,dawn,rising,8
-Day afternoon: four adults gather round the unlit pile | biikebrennen-de:day,partlycloudy,afternoon,12
-Day dusk: the small torch arrival, four adults, no fire yet | biikebrennen-de:day,clear-night,dusk,7
-Day evening: address, call, ignition and four round the burning beacon | biikebrennen-de:day,clear-night,night,rising:0,7
-Day evening rain: umbrellas, two tries and a genuinely burning beacon | biikebrennen-de:day,rainy,night,rising:0,6
-Day evening snow: snow on heads, a white pile before lighting, then flames | biikebrennen-de:day,snowy,night,rising:0,freezing,-3
-Day evening fog: the beacon reads as a bounded glow by foggy waves | biikebrennen-de:day,fog,night,rising:0,5
-Day evening wind: four stand upwind and the flames lean away | biikebrennen-de:day,windy,night,rising:0,5
-Day evening heat: the crowd stands back and the burning beacon is smaller | biikebrennen-de:day,clear-night,night,rising:0,hot,34
-After small hours: one adult beside cold ash | biikebrennen-de:after,clear-night,night,rising,5
-After free morning: an adult and child by the sea, beside the cold ash | biikebrennen-de:after,sunny,morning,rising,8
-After evening: one late adult, cold ash and the sea | biikebrennen-de:after,clear-night,night,rising:0,6
+21 February night: a dark beach with surf, a broad heap burning tall and steady, four in coats and caps upwind, two torches in hands | biikebrennen-de:day,clear-night,night,rising:0,4,2027-02-21
+21 February night: an unlit heap, a figure in a plain coat speaking to the others, a child beside him | biikebrennen-de:day,clear-night,night,rising:0,4,2027-02-21
+21 February night: a raised arm, two villagers holding torches to the foot of the heap | biikebrennen-de:day,clear-night,night,rising:0,4,2027-02-21
+21 February dusk: a file of villagers with burning torches, the heap dark | biikebrennen-de:day,partlycloudy,dusk,rising:0,5,2027-02-21
+20 February dawn: a builder pushing a bundle of twigs into a low heap with both arms | biikebrennen-de:lead,sunny,dawn,rising:1,4,2027-02-20
+20 February morning: a brown fir dragged by its trunk, then lifted by two onto the flank | biikebrennen-de:lead,sunny,morning,rising:1,6,2027-02-20
+20 February afternoon: a finished broad heap with two firs, a branch pushed in with a boot | biikebrennen-de:lead,sunny,afternoon,rising:0,8,2027-02-20
+21 February night, after the fire: a low red heap with two people, then a long table with plates of kale and no cups | biikebrennen-de:day,clear-night,night,rising:0,4,2027-02-21
+22 February morning: a round of grey ash, a grown-up and a child at the surf, a stick in the ash | biikebrennen-de:after,sunny,morning,rising:1,6,2027-02-22
+21 February night, strong wind: flames and sparks lean one way, everybody on the other side | biikebrennen-de:day,windy,night,rising:0,5,2027-02-21
+21 February night, rain: umbrellas in free hands, a first small flame that goes out, then a second that takes | biikebrennen-de:day,rainy,night,rising:0,6,2027-02-21
+21 February night, snow: a white heap before lighting, a dark ring round the fire after | biikebrennen-de:day,snowy,night,rising:0,freezing,-3,2027-02-21
+21 February night, fog: a soft bounded glow | biikebrennen-de:day,fog,night,rising:0,5,2027-02-21
+Every scene: no figure or barrel on the heap, no flag or banner, no cup | biikebrennen-de:day,clear-night,night,rising:0,4,2027-02-21
+21 February dusk at phone width with no wide card: four villagers with torches along the bottom edge | biikebrennen-de:day,partlycloudy,dusk,rising:0,5,2027-02-21
