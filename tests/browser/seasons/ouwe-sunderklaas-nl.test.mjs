@@ -28,7 +28,7 @@ const install = (p) => p.evaluate(() => {
       window.__names.add(n);
       __x[n] = [Math.min(x[0], l), Math.max(x[1], l)];
     }
-    for (const n of Object.keys(__sheets)) for (const a of __seen(n)) __sheets[n].add(a.querySelector("img").src);
+    for (const n of Object.keys(__sheets)) for (const a of __seen(n)) __sheets[n].add(a.querySelector("img.st").src);
     for (const k of ["say", "guess"]) if (document.querySelector(`#skyfolk-show .os-${k}`)) __balloons.add(k);
   }, 40);
 });
@@ -53,7 +53,7 @@ describe("Ouwe Sunderklaas", () => {
     // then without the mask: the bare sheet itself, on every player
     await sheets(p);
     await until(p, () => [["sheet-player", "sheetBare"], ["box-player", "boxBare"], ["sack-player", "sackBare"], ["cap-player", "oldBare"]]
-      .every(([n, s]) => { const a = __seen(n)[0]; return a && a.querySelector("img").src === __spr[s].url; }), null, 40000);
+      .every(([n, s]) => { const a = __seen(n)[0]; return a && a.querySelector("img.st").src === __spr[s].url; }), null, 40000);
     await until(p, () => __seen("box-player").length === 0, null, 40000);
   }, { mode: "window", cfg: cfg(NIGHT), timeout: 150000 });
 
@@ -82,7 +82,7 @@ describe("Ouwe Sunderklaas", () => {
   h.test("morning: a neighbour carries the board home under its cloth and leaves it standing by the house", async (p) => {
     await setUp(p);
     await sheets(p);
-    await until(p, () => __seen("carrier").some((a) => a.querySelector("img").src === __spr.laden.url) && !__set(".os-cloth"), null, 30000);
+    await until(p, () => __seen("carrier").some((a) => a.querySelector("img.st").src === __spr.laden.url) && !__set(".os-cloth"), null, 30000);
     await until(p, () => !!__set(".os-cloth"), null, 30000);
     await until(p, () => !__seen("carrier").length, null, 30000);
     assert.ok(await p.evaluate(() => !!__set(".os-cloth")), "the board stays when he has gone");
@@ -167,16 +167,16 @@ describe("Ouwe Sunderklaas", () => {
     await until(p, () => __seen("cap-player").length === 1 && !__seen("paper-cap").length, null, 15000);
     // and the masks come off under it as on any night
     await sheets(p);
-    await until(p, () => { const a = __seen("cap-player")[0]; return a && a.querySelector("img").src === __spr.oldBare.url; }, null, 20000);
+    await until(p, () => { const a = __seen("cap-player")[0]; return a && a.querySelector("img.st").src === __spr.oldBare.url; }, null, 20000);
   }, { mode: "window", cfg: cfg({ condition: "lightning-rainy", phase: "night", rising: false }), timeout: 120000 });
 
   h.test("the morning in rain: no umbrella while both hands hold the board, one once it stands", async (p) => {
     await setUp(p);
     await sheets(p);
-    const laden = () => p.evaluate(() => __seen("carrier").filter((a) => a.querySelector("img").src === __spr.laden.url).map((a) => !!a.querySelector('[data-look="umbrella"]')));
-    await until(p, () => __seen("carrier").some((a) => a.querySelector("img").src === __spr.laden.url), null, 30000);
+    const laden = () => p.evaluate(() => __seen("carrier").filter((a) => a.querySelector("img.st").src === __spr.laden.url).map((a) => !!a.querySelector('[data-look="umbrella"]')));
+    await until(p, () => __seen("carrier").some((a) => a.querySelector("img.st").src === __spr.laden.url), null, 30000);
     assert.deepEqual(await laden(), [false]);
-    await until(p, () => !!__set(".os-cloth") && __seen("carrier").some((a) => a.querySelector("img").src === __spr.green.url && a.querySelector('[data-look="umbrella"]')), null, 30000);
+    await until(p, () => !!__set(".os-cloth") && __seen("carrier").some((a) => a.querySelector("img.st").src === __spr.green.url && a.querySelector('[data-look="umbrella"]')), null, 30000);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "morning", rising: true }), timeout: 90000 });
 
   h.test("a phone: the players and the neighbours fit on the screen", async (p) => {

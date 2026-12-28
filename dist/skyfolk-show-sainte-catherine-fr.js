@@ -5,7 +5,7 @@ export const id = "sainte-catherine-fr";
 export const helpers = ["diary","route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, STOP, blank, blankFirst, byTop, cardLeg, cast, castPass, defineSeason, diaryMark, diaryOf, dots, evening, fadeIn, firstBox, follow, fr, frameHtml, glowHtml, grid, hl, inkCost, lampsLit, lazyArt, line, nod, out, puff, px, quietX, route, setFrame, settleIn, shadesOn, smallHours, snowTop, stamp, sway, sweat, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, STOP, blank, blankFirst, byTop, cardLeg, cast, castPass, defineSeason, diaryMark, diaryOf, dots, evening, fadeIn, firstBox, follow, fr, frameHtml, glowHtml, grid, hl, inHand, inkCost, lampsLit, lazyArt, line, nod, out, puff, px, quietX, route, setFrame, settleIn, shadesOn, smallHours, snowTop, stamp, sway, sweat, wearFrame, windOf } = K;
 { // the show's own code
 // sainte-catherine-fr: Sainte-Catherine (France, 25 November, with the day before): friends build a towering yellow and green hat, a young woman wears it with a smile among them, and a young tree is planted with a spade and trodden in (in frost it waits by the door)
 //

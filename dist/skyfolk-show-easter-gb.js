@@ -5,7 +5,7 @@ export const id = "easter-gb";
 export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, HALVES, LOOKS, PAL, basketArt, blank, blankFirst, breath, castPass, defineSeason, diaryMark, diaryOf, dots, evening, firstBox, follow, fr, frameEl, frameHtml, lazyArt, line, mirror, out, propLive, propSet, puff, px, setFrame, smallHours, snowTop, stamp, sweat, tint, upperCards, wearFrame, westernEaster } = K;
+const { $, DATE, DECOR, HALVES, LOOKS, PAL, basketArt, blank, blankFirst, breath, castPass, defineSeason, diaryMark, diaryOf, dots, evening, firstBox, follow, fr, frameEl, frameHtml, inHand, lazyArt, line, mirror, out, propLive, propSet, puff, px, setFrame, smallHours, snowTop, stamp, sweat, tint, upperCards, wearFrame, westernEaster } = K;
 { // the show's own code
 // easter-gb: Easter in the United Kingdom, Good Friday to Easter Monday (Good Friday: a quiet table with hot cross buns, one split, toasted and eaten; Saturday: eggs wrapped in onion skins come gold from the pot into a bowl; Easter Sunday: chocolate eggs in foil are given and eaten and a child finds eggs in a garden; Easter Monday: children roll decorated eggs down a grassy slope with a crowd along it)
 //

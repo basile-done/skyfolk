@@ -23,6 +23,48 @@ describe("toolkit: building frames", () => {
   });
 });
 
+describe("toolkit: the hand on the umbrella", () => {
+  // 12 wide, 20 tall: a head (rows 0-7), a red coat (8-14), legs; hand: where its own hand is
+  const body = (hand, ch = "s") => { const f = Array.from({ length: 20 }, (_, y) => (y < 8 ? "..kkkkkkkk.." : y < 15 ? "..rrrrrrrr.." : "..kk....kk..")); f[3] = `..kk${ch.repeat(6)}..`; f[4] = f[3]; return hand ? K.dots(f, [[...hand, ch]]) : f; };
+  const fist = (g) => g.cells.filter(([, , c]) => c === "H").map(([c, r]) => [c, r]), sleeve = (g) => g.cells.filter(([, , c]) => c === "J");
+  test("beside the body: the fist on the shaft (column 8) in the holder's skin, no sleeve where the coat is next to it", () => {
+    const g = K.umbrellaGrip({ frames: [body()] }, 2, -3); // the shaft at column 10, the coat's edge at 9
+    assert.deepEqual(fist(g), [[8, 13], [8, 14], [9, 13], [9, 14]]);
+    assert.equal(sleeve(g).length, 0);
+    assert.deepEqual([g.skin, g.sleeve, g.rows], [K.PAL.s, K.PAL.r, 17]);
+  });
+  test("clear of the body: a sleeve of its coat reaches the fist, on the body's side", () => {
+    const g = K.umbrellaGrip({ frames: [body()] }, 5, -3), left = K.umbrellaGrip({ frames: [body()] }, -10, -3);
+    assert.deepEqual([...new Set(sleeve(g).map(([c]) => c))], [7, 6, 5]);
+    assert.deepEqual([...new Set(sleeve(left).map(([c]) => c))], [9, 10, 11]);
+    assert.deepEqual(fist(left).map(([c]) => c), [8, 8, 7, 7]);
+  });
+  test("its own hand at the shaft in every step holds it there, the shaft drawn down to a lower one; a swinging hand does not", () => {
+    const low = body([10, 14]), g = K.umbrellaGrip({ frames: [low, low, low, low] }, 2, -3);
+    assert.deepEqual([fist(g)[0], g.rows], [[8, 17], 20]);
+    assert.equal(fist(K.umbrellaGrip({ frames: [low, body(), low, body()] }, 2, -3))[0][1], 13);
+    assert.equal(fist(K.umbrellaGrip({ frames: [low, low, low, low] }, 2, -3, 11))[0][1], 11, "a row asked for");
+  });
+  test("another letter for the skin, and a palette of the show's own", () => {
+    assert.equal(K.umbrellaGrip({ frames: [body(null, "S")], pal: { S: "#8a5a3c" } }, 2, -3).skin, "#8a5a3c");
+    assert.equal(K.umbrellaGrip({ frames: [body()], pal: { s: "#c68a5e" } }, 2, -3).skin, "#c68a5e");
+  });
+  test("an umbrella placed high: the fist is level with the shoulder, not beside the head, with a sleeve to it", () => {
+    const g = K.umbrellaGrip({ frames: [body()] }, 4, -10); // row 13 would be the face
+    assert.deepEqual([fist(g)[0], g.rows], [[8, 19], 22]);
+    assert.ok(sleeve(g).length > 0);
+  });
+  test("a hand at the shaft's end in a later frame only (a pose for the umbrella) is where the fist goes", () => {
+    const f = body();
+    assert.equal(fist(K.umbrellaGrip({ frames: [f, f, f, f, body([10, 13])] }, 2, -3))[0][1], 16);
+  });
+  test("a mask: the skin of the hands, not of the mask; an animal: its own colour", () => {
+    const mask = K.dots(body(null, "M"), [[9, 13, "s"]]), fur = body(null, "k");
+    assert.equal(K.umbrellaGrip({ frames: [mask], pal: { M: "#cf9455" } }, 2, -3).skin, K.PAL.s);
+    assert.equal(K.umbrellaGrip({ frames: [fur.map((r) => r.replace(/[^.]/g, "e"))], pal: { e: "#8c8c90" } }, 2, -3).skin, "#8c8c90");
+  });
+});
+
 describe("toolkit: snowTop", () => {
   const F = ["..a", ".aa", "aaa"];
   test("on the outlined grid: the top pixel of each column within maxRow", () => {
@@ -506,7 +548,7 @@ describe("toolkit: arcs, throws and holds", () => {
   });
   // a cast on a stand-in run: every animation finishes at once and is logged
   const castOf = () => {
-    const moves = [], run = { dead: false, sleep: async () => true, later: () => {}, fx: (el, kf, o) => { moves.push({ kf: kf.map((k) => k.transform), ms: o.duration, easing: o.easing }); return { finished: Promise.resolve(), effect: { getKeyframes: () => kf }, cancel() {} }; } };
+    const moves = [], run = { dead: false, sleep: async () => true, later: () => {}, fx: (el, kf, o) => { if (kf[0].transform) moves.push({ kf: kf.map((k) => k.transform), ms: o.duration, easing: o.easing }); return { finished: Promise.resolve(), effect: { getKeyframes: () => kf }, cancel() {} }; } };
     const C = K.cast(run, true);
     const a = { el: { style: {}, fl: { style: {} } }, walk: [], strips: [], w: 10, h: 10, x: 100, y: 200, d: 1 };
     return { C, a, moves };
@@ -523,10 +565,11 @@ describe("toolkit: arcs, throws and holds", () => {
   });
   // frameEl on a stand-in document: each picture { html, style, img, isConnected }
   const tossOf = () => {
-    const c = castOf(), added = [], keep = document.createElement;
-    document.createElement = () => ({ set innerHTML(html) { const img = { style: {} }; this.content = { firstChild: { html, style: {}, img, firstChild: {}, querySelector: () => img } }; } });
+    const c = castOf(), added = [], keep = document.createElement, style = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = () => ({ opacity: "0" }); // its fades (inHand) are the browser tests' (hands.test.mjs)
+    document.createElement = () => ({ set innerHTML(html) { const img = { style: {} }; this.content = { firstChild: { html, style: {}, img, firstChild: {}, querySelector: () => img, getBoundingClientRect: () => ({ left: 0, top: 0, width: 8, height: 6 }) } }; } });
     c.C.run.stage = { appendChild: (el) => { added.push(el); el.isConnected = true; el.remove = () => { el.isConnected = false; }; } };
-    return { ...c, added, done: () => { document.createElement = keep; } };
+    return { ...c, added, done: () => { document.createElement = keep; globalThis.getComputedStyle = style; } };
   };
   const SP = { url: "data:x", w: 8, h: 6, n: 3 };
   test("C.toss: a picture on the stage along arcFrames (its bottom centre, or o.mid), removed when it lands; o.keep leaves it there", async () => {

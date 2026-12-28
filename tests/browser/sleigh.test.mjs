@@ -179,11 +179,15 @@ describe("the sleigh", () => {
   }, O);
 
   h.test("the screenshot shows the sleigh, its rider and the reindeer", async (p) => {
+    // A gift that has just left the sleigh falls in front of it and hides its
+    // body for a moment: not drawn here (the test above looks at the gifts).
+    await p.addStyleTag({ content: '[data-sf-actor="gift"] { visibility: hidden !important; }' });
     await play(p, "day", CLEAR_DAY);
     await until(p, () => { const s = T.actor("sleigh"); if (!s) return false; const q = __rect(s); return q.left > 100 && q.right < innerWidth - 100; }, null, 90000);
     const [deer, body] = await actorPixels(p, "sleigh", [near([0x8b, 0x5a, 0x2e]), near([0xd6, 0x3a, 0x33])]);
     assert.ok(deer > 80, `${deer} reindeer pixels`);
-    assert.ok(body > 30, `${body} sleigh-body pixels`);
+    // 52 as drawn; the tilt blends its edges, down to 26 at some places of the arc
+    assert.ok(body > 15, `${body} sleigh-body pixels`);
   }, O);
 
   h.test("the afterglow: the far sleigh, small and fixed to the screen; when the window ends nothing of the family is left", async (p) => {

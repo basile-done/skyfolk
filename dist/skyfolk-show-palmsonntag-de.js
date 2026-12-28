@@ -5,7 +5,7 @@ export const id = "palmsonntag-de";
 export const helpers = ["church","diary","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, NAMES, PAL, STOP, blank, blankCost, blankFirst, breath, byTop, cast, castPass, cell, defineSeason, diaryMark, diaryOf, evening, fadeIn, firstBox, frameHtml, grid, hl, lampsLit, lazyArt, legDir, line, onCardEl, out, ownCard, pen, plainCross, propLive, propSet, px, rise, roofSnow, safe, shown, snowTop, stamp, steadyGlowHtml, sweat, tint, walkOff, walkRoute, wearFrame, westernEaster, windOf } = K;
+const { $, DATE, DECOR, LOOKS, NAMES, PAL, STOP, blank, blankCost, blankFirst, breath, byTop, cast, castPass, cell, defineSeason, diaryMark, diaryOf, evening, fadeIn, firstBox, frameHtml, grid, hl, inHand, lampsLit, lazyArt, legDir, line, onCardEl, out, ownCard, pen, plainCross, propLive, propSet, px, rise, roofSnow, safe, shown, snowTop, stamp, steadyGlowHtml, sweat, tint, walkOff, walkRoute, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
 // palmsonntag-de: Palmsonntag (Western Easter − 7, one day: children carry tall bundles of willow catkins and box, bright with ribbons, along the cards to the church where the priest waits beside the door, walk in through the doorway and come out again; in the afternoon a green twig is tucked behind the plain wall cross at home; at dawn the bundle leans by the door, at dusk and at night the twig stands behind the cross in the lamp light)
 //

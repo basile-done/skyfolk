@@ -5,7 +5,7 @@ export const id = "april-fools-day-us";
 export const helpers = ["props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KF, LOOKS, PAL, WILD, blank, breath, cardLeg, cast, castPass, cell, defineSeason, dots, edgeLeg, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, grid, lampsLit, lazyArt, legDir, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, propDrop, propLive, propSet, px, rise, route, routeStepIn, routeStepOut, routeToCard, routeVia, setFrame, shadesAt, shadesOn, snowTop, stamp, steadyGlowHtml, stretchLeg, tint, walkRoute, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KF, LOOKS, PAL, WILD, blank, breath, cardLeg, cast, castPass, cell, defineSeason, dots, edgeLeg, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, grid, inHand, lampsLit, lazyArt, legDir, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, propDrop, propLive, propSet, px, rise, route, routeStepIn, routeStepOut, routeToCard, routeVia, setFrame, shadesAt, shadesOn, snowTop, stamp, steadyGlowHtml, stretchLeg, tint, walkRoute, wearFrame, windOf } = K;
 { // the show's own code
 // april-fools-day-us: April Fools' Day (USA, 1 Apr; one day): the newest of three workmates is sent to fetch a tool that does not exist, searches the cards and comes back empty-handed to two grins and a shared laugh; around that errand the day's small tricks (an unlikely story in the morning paper or on a phone, the untied shoelace that is tied, a teacher's brown-paper brownies, a purse on a string), and in the evening the trick returned in a wrapped box that is empty
 //

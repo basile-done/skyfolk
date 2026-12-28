@@ -14,7 +14,9 @@ describe("stepping indoors is seen", { concurrency: 2 }, () => {
     const r = await p.evaluate(async () => {
       const { LOOKS, sharedArt } = sfTest.TOOLKIT, run = sfTest.SHOW.run, u = sharedArt().umbrella, fold = sharedArt().umbrellaFold;
       const actor = (name) => { const a = run.actor(u, name); a.style.transform = "translate(400px,300px)"; return a; };
+      const worn = async () => { await T.until(() => ![...T.stage().querySelectorAll("img[data-look]")].some((e) => e.getAnimations().length), 3000); }; // put on in sight: faded in
       const a = actor("probe"), w = run.wear(a, u, 4, -10, "umbrella"), s = run.wear(a, u, null, null, "snow");
+      await worn();
       const box = () => (w.nextElementSibling && w.nextElementSibling.querySelector ? w.nextElementSibling : null), img = () => box().querySelector("img");
       const vis = (e) => getComputedStyle(e).visibility, op = (e) => +getComputedStyle(e).opacity;
       // what is seen of the change at t ms, its clock held still
@@ -50,25 +52,30 @@ describe("stepping indoors is seen", { concurrency: 2 }, () => {
       await T.until(() => !box() && !s.sfFade, 3000);
       out.turned = [vis(w), op(w), vis(s), op(s)];
       const b = actor("hidden"), v = run.wear(b, u, 4, -10, "umbrella");
+      await worn();
       b.style.opacity = "0";
       LOOKS.inside(b);
       out.unseen = [vis(v), v.getAnimations().length, v.nextElementSibling === null];
       // under a roof out of doors only the umbrella goes
       const e = actor("eaves"), eu = run.wear(e, u, 4, -10, "umbrella"), es = run.wear(e, u, null, null, "snow");
+      await worn();
       LOOKS.stow(e, "umbrella");
       out.eaves = [vis(eu), !!eu.sfFold, vis(es), "sfIndoor" in e.dataset];
       // an umbrella in a show's own colours folds in them
-      const c = actor("own"), own = { ...u, fold: { ...fold, url: u.url } }, x = run.wear(c, own, 4, -10, "umbrella");
+      const c = actor("own"), own = { ...u, fold: { ...fold } }, x = run.wear(c, own, 4, -10, "umbrella");
+      await worn();
       LOOKS.inside(c);
-      out.own = x.nextElementSibling.querySelector("img").src === u.url;
+      out.own = x.nextElementSibling.querySelector("img").src === x.sfWorn.sp.fold.url;
       // an umbrella of a show's own without the frames fades; one the show has faded out stays out
       const plain = (a) => { const e = run.wear(a, { ...u }, 4, -10, "umbrella"); return e; };
       const seen = (e) => [e.style.visibility, !!e.sfFold, !!e.sfFade];
       const f = actor("plain"), g = actor("faded"), fu = plain(f), gu = run.wear(g, u, 4, -10, "umbrella");
+      await worn();
       gu.style.opacity = "0";
       LOOKS.stow(f, "umbrella"); LOOKS.stow(g, "umbrella");
       out.plain = [seen(fu), seen(gu)];
       const m = actor("moved"), mu = run.wear(m, u, 4, -10, "umbrella");
+      await worn();
       m.fl.style.transform = "scaleX(-1)";
       mu.style.top = "-4px";
       const left = mu.getBoundingClientRect().left;

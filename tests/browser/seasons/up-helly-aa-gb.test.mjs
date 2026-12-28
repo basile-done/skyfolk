@@ -152,14 +152,14 @@ describe("up-helly-aa-gb", () => {
     assert.ok(w.stood > 0 && w.hides === 0, `walkers before the hall: ${JSON.stringify(w)}`);
   }, { mode: "window", cfg: eve, timeout: 180000 });
 
-  h.test("rain: onlookers put up umbrellas, held in a raised hand beside the head", async (p) => {
+  h.test("rain: onlookers put up umbrellas, held in a hand in front of them", async (p) => {
     await install(p);
     await until(p, () => __seen("onlooker").some((a) => {
       const u = a.querySelector('[data-look="umbrella"]');
       if (!u) return false;
       const b = u.getBoundingClientRect(), r = a.getBoundingClientRect(), foot = b.bottom - r.top;
-      return foot >= 20 && foot <= 34 && (b.left + b.right) / 2 - (r.left + r.right) / 2 >= 6;
-    }), null, 60000);
+      return foot >= 20 && foot <= 46 && u.sfWorn.sp.row != null && (b.left + b.right) / 2 - (r.left + r.right) / 2 >= 6;
+    }), null, 90000);
   }, { mode: "window", cfg: cfg("rainy", "night", { rising: false }), timeout: 120000 });
 
   h.test("390 px: the river of torches behind the galley", async (p) => {

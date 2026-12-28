@@ -198,8 +198,10 @@ The same tokens work on a real dashboard: open it with
 ## Wiki pages
 
 `node tools/wiki.mjs <holidays.json> <output folder>` writes one page per
-country and one per holiday from the country's research and the shows' about
-files. The pages are only ever written by the script: a change made in the
+calendar and one per holiday from the country's research and the shows' about
+files; `node tools/wiki.mjs --home <folder>` then writes the front page from the
+calendar pages in that folder. The pages say "calendar" for a set of holidays,
+never "country". The pages are only ever written by the script: a change made in the
 wiki by hand is lost at the next run.
 
 `tools/wiki/<country>.json` holds what a country's pages need by hand: an

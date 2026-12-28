@@ -287,18 +287,19 @@ const CONFETTI = ["#d63a33", "#f2c443", "#2d5ea8", "#3f9a4a", "#f49ac1", "#a46bd
 
 // ---- the children
 // Where the front hand is (px on the outlined frame), the umbrella's top-left
-// and the mouth (from the centre, from the top); the prop each one carries.
+// (in the other hand where the prop is held up in front) and the mouth (from
+// the centre, from the top); the prop each one carries.
 const HAND = [22, 20];
 const KIDS = {
   bell: { name: "bell", key: "bell", prop: "bell", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
-  whip: { name: "whip", key: "whip", prop: "whip", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
+  whip: { name: "whip", key: "whip", prop: "whip", umbrella: [-12, -16], mouth: [6, 14], glow: 64 },
   plough: { name: "plough", key: "plough", prop: null, umbrella: [32, -14], mouth: [18, 14], glow: 80 },
   buhai: { name: "buhai", key: "buhai", prop: "buhai", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
   drum: { name: "drum", key: "drum", prop: "drum", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
   friend: { name: "friend", key: "girl", prop: null, umbrella: [4, -14], mouth: [6, 14], glow: 64 },
   mate: { name: "mate", key: "whip", prop: null, umbrella: [4, -14], mouth: [6, 14], glow: 64 },
-  sparkler: { name: "sparkler", key: "whip", prop: "sparkler", umbrella: [4, -14], mouth: [6, 14], glow: 70 },
-  sorcova: { name: "sorcova", key: "girl", prop: "sorcova", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
+  sparkler: { name: "sparkler", key: "whip", prop: "sparkler", umbrella: [-12, -16], mouth: [6, 14], glow: 70 },
+  sorcova: { name: "sorcova", key: "girl", prop: "sorcova", umbrella: [-12, -16], mouth: [6, 14], glow: 64 },
   sweeper: { name: "sweeper", key: "girl", prop: "broom", umbrella: [4, -14], mouth: [6, 14], glow: 64 },
 };
 // Props: the sprite, its top-left on the child, the point it turns round (px in the prop).
@@ -694,7 +695,7 @@ defineSeason({
   id: "anul-nou-ro",
   name: "Anul Nou",
   since: "0.1.0",
-  version: 2,
+  version: 3,
   aka: ["Revelion"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(12, 31, 1, 1),

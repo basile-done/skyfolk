@@ -5,7 +5,7 @@ export const id = "vingt-deux-me-fr";
 export const helpers = ["route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, blankCost, blankFirst, boxesOf, breath, byTop, cardLeg, cast, castPass, defineSeason, edgeLeg, fadeFrame, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, hl, imgHtml, lazyArt, line, onCardEl, out, ownCard, puff, px, quietX, setFrame, sharedArt, shown, steadyGlowHtml, sweat, tint, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, blankCost, blankFirst, boxesOf, breath, byTop, cardLeg, cast, castPass, defineSeason, edgeLeg, fadeFrame, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, hl, imgHtml, inView, lazyArt, line, onCardEl, out, ownCard, puff, px, quietX, setFrame, sharedArt, shown, steadyGlowHtml, sweat, tint, windOf } = K;
 { // the show's own code
 // vingt-deux-me-fr: 22 mé (Martinique, 22 May), the abolition of slavery: a conch shell at daybreak and rows of drummers astride their drums, people walking up a hill road, a singer, a chorus and two dancers before the drum with dominoes nearby, and at dusk and night a line of torches
 //

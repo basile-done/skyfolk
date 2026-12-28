@@ -5,7 +5,7 @@ export const id = "korindjanje-rs";
 export const helpers = ["diary","doors","route","spots"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, PAL, STOP, WILD, actorAt, blankFirst, bob, cardSpots, castPass, cell, defineSeason, diaryMark, diaryOf, evening, frameHtml, grid, lampsLit, lazyArt, onActor, out, pen, px, rise, routeStepOut, setFrame, shadesOn, shown, snowTop, spotFrame, steadyGlowHtml, throughDoor, upperCards, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, STOP, WILD, actorAt, blankFirst, bob, cardSpots, castPass, cell, defineSeason, diaryMark, diaryOf, evening, frameHtml, grid, inHand, lampsLit, lazyArt, onActor, out, pen, px, rise, routeStepOut, setFrame, shadesOn, shown, snowTop, spotFrame, steadyGlowHtml, throughDoor, upperCards, wearFrame, windOf } = K;
 { // the show's own code
 // korindjanje-rs: Korinđanje, 6 Jan in Vojvodina (from the afternoon: children go from gate to gate with a cloth bag, sing and are given walnuts, dried plums, fruit and sweets; at dusk the song at the lit gate, in the evening one more gate and home with a full bag; in the small hours a shut gate and a householder with a lantern)
 //

@@ -5,7 +5,7 @@ export const id = "saint-nicolas-fr";
 export const helpers = ["props","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, blankCost, breath, breather, castPass, cell, defineSeason, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, grid, lampsLit, lazyArt, line, out, pen, pickCard, propLeg, propLive, puff, px, setDecor, settleIn, shadesAt, shadesOn, shown, snowTop, spotNeed, steadyGlowHtml, sway, wearFrame, windOf, zoneBox } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, blankCost, breath, breather, castPass, cell, defineSeason, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, grid, heldArt, lampsLit, lazyArt, line, out, pen, pickCard, propLeg, propLive, puff, px, setDecor, settleIn, shadesAt, shadesOn, shown, snowTop, spotNeed, steadyGlowHtml, sway, wearFrame, windOf, zoneBox } = K;
 { // the show's own code
 // saint-nicolas-fr: La Saint-Nicolas, 6 December (the eve, 5 Dec: a baker's window of gingerbread by day; at dusk a child sets shoes, a carrot, oats and a glass of milk by the door; in the night a grey donkey comes and eats the carrot, a bishop waiting behind it; the day: in the morning a gingerbread bishop and an orange lie where the carrot was and a baker sets out little brioche men; in the afternoon St Nicholas goes door to door with his donkey and gives a child a gingerbread; from dusk the shoes are back on their rack, with orange peel and hoof prints by the door)
 //

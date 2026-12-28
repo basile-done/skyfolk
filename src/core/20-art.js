@@ -162,8 +162,8 @@ function basilPot(more) {
 // A clay jug (jarro), 6 × 8, its handle on the right: T clay, t its shade,
 // f the glaze's light.
 const CLAY_JUG = ["TTTT..", ".TTt..", "TTTTTT", "TfTTtT", "TfTTtT", "TTTTT.", ".TTt..", ".ttt.."];
-// Umbrella, 17 × 17: canopy and shaft (col 8 ends in the holder's hand). Any
-// character can carry it (LOOKS.dress).
+// Umbrella, 17 × 17: canopy and shaft (col 8). Any character can carry it
+// (LOOKS.dress); the hand on the shaft is the holder's own (heldUmbrella).
 const UMBRELLA = [
   "......uuuuu......", "....uuvvvvvuu....", "..uuvvvvvvvvvuu..", ".uvvvvvvvvvvvvvu.", "uuuuuuuuuuuuuuuuu",
   "u.u.u.u.k.u.u.u.u", ...Array(11).fill("........k........"),
@@ -180,7 +180,7 @@ const UMBRELLA_FOLD = [
 
 // Paint frames side by side into one image (once, on first use). ring adds
 // the 1-pixel transparent border and dark outline. pal: the palette.
-// → { url (data: PNG), w, h (one frame, px), n (frames) }
+// → { url (data: PNG), w, h (one frame, px), n (frames), from }
 function paint(frames, k, ring = true, pal = PAL) {
   const b = ring ? 1 : 0, rows = frames[0].length, cols = frames[0][0].length, n = frames.length;
   const W = cols + 2 * b, H = rows + 2 * b;
@@ -195,7 +195,7 @@ function paint(frames, k, ring = true, pal = PAL) {
     img.data.set([...SF.hex2rgb(pal[ch] || PAL[ch]), 255], ((y + b) * W * n + f * W + x + b) * 4);
   }
   g.putImageData(img, 0, 0);
-  return { url: c.toDataURL(), w: W * k, h: H * k, n };
+  return { url: c.toDataURL(), w: W * k, h: H * k, n, from: { frames, k, ring, pal } }; // from: what it was painted from (heldUmbrella reads a body's colours)
 }
 
 // A season's art: { name: { frames, scale = 2, ring = true, pal = PAL } }.

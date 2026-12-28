@@ -186,6 +186,18 @@ describe("routes beside the altar", () => {
     assert.equal(I.overJump([{ x1: 184, y: 310 }], b, { W: 390, dir: 1 }), false, "away from it");
     assert.equal(I.overJump([{ x1: 184, y: 310 }], b, { W: 390, dir: -1 }), true, "across it");
   });
+  test("leaving: never over the saint, and from below the altar to the nearer side", () => {
+    const b = { x: 82, y: 310, w: 88, h: 48 };
+    assert.equal(I.exitSide(184, 310, b, 390, 1), 1, "beside it, away from it");
+    assert.equal(I.exitSide(184, 310, b, 390, -1), 1, "beside it, turned round");
+    // a phone, at the table on the card below: both ways touch the box
+    for (const d of [1, -1]) {
+      assert.equal(I.overJump([{ x1: 102, y: 408 }], b, { W: 390, dir: d }), true);
+      assert.equal(I.exitSide(102, 408, b, 390, d), -1, "left of its middle");
+      assert.equal(I.exitSide(150, 408, b, 390, d), 1, "right of its middle");
+      assert.equal(I.exitSide(102, 408, null, 390, d), d, "no altar");
+    }
+  });
   test("the bottom edge's walk runs through the altar only when the altar sits low on the screen", () => {
     assert.equal(I.edgeOverAltar({ x: 82, y: 740, w: 88, h: 48 }, 800), true, "its box on the bottom lane");
     assert.equal(I.edgeOverAltar({ x: 82, y: 650, w: 88, h: 48 }, 800), false, "well above it");

@@ -5,7 +5,7 @@ export const id = "calennig-gb";
 export const helpers = ["diary","doors","route","spots","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, STOP, WILD, actorAt, blank, blankCost, blankFirst, breath, cardLeg, cardSpots, castPass, defineSeason, diaryMark, diaryOf, edgeLeg, frameHtml, grid, lazyArt, line, mirror, onLeg, out, pen, px, rise, routeStepOut, safe, setFrame, snowTop, spotFrame, steadyGlowHtml, sway, throughDoor, upperCards, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, STOP, WILD, actorAt, blank, blankCost, blankFirst, breath, cardLeg, cardSpots, castPass, defineSeason, diaryMark, diaryOf, edgeLeg, frameHtml, grid, inHand, lazyArt, line, mirror, onLeg, out, pen, px, rise, routeStepOut, safe, setFrame, snowTop, spotFrame, steadyGlowHtml, sway, throughDoor, upperCards, wearFrame, windOf } = K;
 { // the show's own code
 // calennig-gb: Calennig (the apple on three sticks at the door), 1 Jan only, at dawn and in the morning (dawn: three children come out of their door, one holding the apple on its three sticks, and set out; morning: at a door they sing and hold the apple up, the householder hands over a copper coin or bread and cheese, and after two doors they walk home; after midday nothing plays)
 //
