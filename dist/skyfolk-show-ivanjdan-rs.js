@@ -5,7 +5,7 @@ export const id = "ivanjdan-rs";
 export const helpers = ["diary","embers","props","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, EMBER, EMBER_LEAN, LOOKS, PAL, SEASONS, bob, castPass, cell, defineSeason, diaryMark, diaryOf, dots, evening, fadeFrame, fadeIn, fadeOut, firstBox, follow, fr, frameEl, frameHtml, grid, lazyArt, line, onCardEl, out, ownCard, pen, pickCard, propLive, puff, px, rise, setDecor, shadesAt, shadesOn, shown, snowTop, stamp, steadyGlowHtml, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, EMBER, EMBER_LEAN, LOOKS, PAL, SEASONS, bob, castPass, cell, defineSeason, diaryMark, diaryOf, dots, evening, fadeFrame, fadeIn, fadeOut, firstBox, follow, fr, frameEl, frameHtml, grid, inHand, lazyArt, line, onCardEl, out, ownCard, pen, pickCard, propLive, puff, px, rise, setDecor, shadesAt, shadesOn, shown, snowTop, stamp, steadyGlowHtml, sway, wearFrame, windOf } = K;
 { // the show's own code
 // ivanjdan-rs: Ivanjdan, St John's Day by the old calendar (Serbia, 7 July; lead-up 6 July, the eve: by day a girl sows wheat in a pot on the window sill, at dusk and night a fire glows on a hilltop and people dance and sing at the foot of the hill; the day: at dawn flowers and herbs are picked and plaited, in the morning a new wreath with red thread and a clove of garlic goes up over the house door and last year's dry one comes down, then the household lives under it; 8 and 9 July: the wreath stays, a little drier each day, and the wheat shows its first green)
 //

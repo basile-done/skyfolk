@@ -781,7 +781,16 @@ const sprites = lazyArt(ART);                       // sprites().hero → { url,
   frame (4) and a slip frame (5); other layouts with `frames: { walk, jump, slip }`.
 - `UMBRELLA` (17 × 17, shaft in column 8) is shared (it folds with `UMBRELLA_FOLD`; an umbrella
   of a show's own fades instead, unless its sprite carries folding frames as `fold`): `LOOKS.dress` puts it in
-  any character's hand.
+  any character's hand. The core draws that hand: a fist on the shaft in the figure's own skin, and a sleeve
+  in its coat's colour where the shaft stands clear of the body (`heldUmbrella`, read from the sheet's first
+  four frames), level with the shoulder. Where the figure's own hand is at the shaft or up to five rows under its end in all four, the
+  fist is there and the shaft reaches down to it; where what the figure carries covers the fist, it goes
+  higher up. So place the umbrella with its shaft at the edge of the body, and draw no hand for it. This holds
+  for `LOOKS.dress` and `run.wear(…, x, y, "umbrella")`; one drawn into a decoration's HTML needs its hand
+  from the show. A figure given no `umbrella` place in `LOOKS.dress` (`umbrella: null`) has none while the
+  others in the scene keep theirs: both hands busy, a crown of candles, a hood or a mask. A figure with both
+  hands busy wears an overcoat in rain and storms instead (drawn by the show, a sheet of its own or a `tint`),
+  and does what it came to do.
 - Shared pictures of things (rows; colours from your palette, so name them
   in it): `basilPot(more)` the June saints' basil pot, 9 × 14, three frames
   (0 bare, 1 with its folded paper flag on a stick, 2 the flag and the dome
@@ -815,7 +824,7 @@ of a season file, where the build reads its art):
 | Call | Does |
 | --- | --- |
 | `run.actor(sprite, name)` | a sprite element on the show overlay (fixed, above cards and decorations, taps pass through) with layers `.sq` (squash), `.fl` (mirror), `.fr` (frame window); `data-sf-actor=name` |
-| `run.wear(el, sprite, x?, y?, name?)` | pins another sprite: without x/y a strip on the same frame grid that steps with the body; with x/y a fixed picture |
+| `run.wear(el, sprite, x?, y?, name?)` | pins another sprite: without x/y a strip on the same frame grid that steps with the body; with x/y a fixed picture. On a figure that is seen it fades in ("Things in a hand", below) |
 | `run.glow(parent, size, x, y)` | a warm pulsing lantern glow |
 | `run.move(el, keyframes, ms, easing)` | animate transform/opacity; `false` if cancelled |
 | `run.fx(el, keyframes, opts)` | a one-off effect nobody waits for |
@@ -892,14 +901,14 @@ after a walk or landing), `jumpMax` (ms, 1400). Every call of `C` resolves
 | --- | --- |
 | `C.actor(sp, name, { speed, cycle, n, jumpK, who, dress(el, a) })` | an actor `a` = `{ el, sp, w, h, x, y, d, … }` (`y` its feet), card-tied or fixed like the scene |
 | `C.pose(a, frame, dir)`, `C.cycle(a, from, n, ms, dir)` | `-1` the walk cycle, a frame, or a loop over `n` frames from `from` |
-| `C.place(a, x, y, d)`, `C.swap(a, sp)` | put it there now; another sheet of the same size for its body |
+| `C.place(a, x, y, d)`, `C.swap(a, sp)` | put it there now; another sheet of the same size for its body: on a figure that is seen the new one fades in over the old, never a cut and never see-through |
 | `C.wear(a, sp, name)` | pin one more strip on the body mid-scene (an overlay on its frame grid, `data-look=name`: a soot smudge when the dab lands); it shows the body's frame now and steps with it from the next pose; → the img |
 | `a.carry`, `a.still` | how an actor walks laden (the walk cycle of `C.pose(a, -1)` and `C.walk`): `a.carry` a frame, two frames from it at half the cycle (an armful); `a.still` a frame held (an apron held up); unset, the walk cycle |
 | `C.drop(a, g, x, d)` | drop in onto leg `g` at `x` (from under the strip, fading in) |
 | `C.walk(a, g, x1)`, `C.jump(a, x1, y1, lift, frame, ms)`, `C.land(a, g)` | walk (footprints in caps), jump on an arc, the squash and puff of a landing |
 | `C.exit(a, d)`, `C.stroll(a, d, ms)` | jump off the screen; walk along the bottom edge (no cards). Both go further by as far as a picture in `a.el.fl` (worn at x, y, or a `frameEl` box) sticks out behind the body |
 | `C.lob(a, x1, y1, lift, { up, down, at, top })` | a thing thrown up and caught (a pancake, a mace): from where `a` is, `lift` px up to the top (`at` its x; halfway) in `up` ms easing out, `top()` there (a pose, a pause, a step; `false` stops), down to (x1, y1) in `down` ms (`up`) easing in; a spin or a fade is yours |
-| `C.toss(sp, f, from, to, lift, ms, { mid, wait, f0, spin, keep, attrs })` | a little picture thrown on the stage (a coin, a chestnut, a gift): frame `f` of `sp` from `from` to `to` (`{ x, y }`: its bottom centre; `mid`: its centre) on `arcFrames`, `lift` px up, in `ms` (700); `wait` ms shown at `from` first (frame `f0`), `spin` degrees turned in flight. Removed when it lands (`keep`: left there, and it resolves to the element: remove it yourself) and at once on a halt; `false` once halted |
+| `C.toss(sp, f, from, to, lift, ms, { mid, wait, f0, spin, keep, attrs })` | a little picture thrown on the stage (a coin, a chestnut, a gift): frame `f` of `sp` from `from` to `to` (`{ x, y }`: its bottom centre; `mid`: its centre) on `arcFrames`, `lift` px up, in `ms` (700); `wait` ms shown at `from` first (frame `f0`), `spin` degrees turned in flight. It fades in and out unless it comes from a hand there or goes into one ("Things in a hand", below). Removed when it lands (`keep`: left there, and it resolves to the element: remove it yourself) and at once on a halt; `false` once halted |
 | `C.hold([[a, frame, dir], …], ms, every)` | hold poses for `ms`: a frame, or `[f, g, …]` stepped every `every` ms (420); `dir` the facing (its own) |
 | `C.move(el, kf, ms, easing, delay)`, `C.wait(ms)` | any animation of the scene; a pause a halt cuts short |
 
@@ -1101,6 +1110,28 @@ every draw (their `frac` is the wish), so a show places nothing along a strip
 itself to dodge the card above; read where a picture ended up from its spot
 (`cx`, `x0`).
 
+### Things in a hand
+
+What `run.wear`, `C.wear`, `wearFrame` and `C.toss` give, and what is taken
+off with `propDrop` or the picture's own `remove()`, never comes or goes in a
+cut (`inHand`, in the core). A show does nothing for it:
+
+- on a figure that is seen, it fades in over 200 ms, and out when removed;
+  before the figure is on the screen (its dress) it is there at once, and
+  what `C.toss` throws is solid from the start (it was in a hand);
+- a removed thing is gone from the page at once, so a scene may look for it;
+  a copy marked `data-sf-leaving` stays for the fade;
+- the same picture taken off one place and put on within 26 px in the same
+  moment is one thing moving on (a hand to the air, one hand to the next)
+  and stays solid: take it off and put it on without waiting between;
+- a fade of the show's own wins: a thing faded out with `run.fx` or
+  `run.move` before its `remove()` does not come back.
+
+A thing drawn into a figure's frames, or switched with `visibility`,
+`setFrame` or a decoration's redraw, is not covered. `C.swap`
+fades between two sheets with the body in the same place in both; where it
+is not, both bodies show for a moment.
+
 ### Props
 
 Helper family `props`: a show's own decorations kept by name for the
@@ -1112,7 +1143,7 @@ the story goes), and what a figure carries.
 | `propLive(d, leaving)` | `d` while it stands (made and not retired), else `null`; `leaving`: one with your own `d.leaving` mark counts as gone |
 | `propSet(run, d, f, dip)` | frame `f` (or an object of data fields, `{ open: 2, lit: 1 }`, set at once) and a redraw, with a 300 ms dip of its opacity so the change reads; `dip: false` for none (something counted down many times a minute). Nothing when `d` is gone or shows it already |
 | `propLeg(run, d, h)` | a leg along the card `d` stands on (26 px in), when it has `h` px of room over it; else along the widest card with that room, 120 px wide at least. → `{ leg, box (d's box there, or null) }` or `null` |
-| `propDrop(a, look)` | actor `a` puts down what it carries: the picture pinned with `run.wear(…, look)` (`look` "prop" by default) is taken off |
+| `propDrop(a, look)` | actor `a` puts down what it carries: the picture pinned with `run.wear(…, look)` (`look` "prop" by default) is taken off, with a short fade where it is seen |
 
 ### What the date has seen
 
@@ -1239,7 +1270,7 @@ All of them draw at whole pixels, pixelated.
 | `frameEl(sp, f, x, y, o)` | the same as an element (for something you animate and remove: a falling petal, a star) |
 | `setFrame(el, sp, f)` | show frame `f` in a box made by `frameHtml` (its first image) |
 | `imgHtml(sp, x, y, o)` | the whole image of `sp` at (x, y) (rounded), absolutely placed; `o`: `cls`, `attrs`, `style` (e.g. a rotation) |
-| `wearFrame(el, sp, x, y, look, f)` | a frame window pinned on an actor (it moves and mirrors with it), `data-look="look"`; → the box, for `setFrame` |
+| `wearFrame(el, sp, x, y, look, f)` | a frame window pinned on an actor (it moves and mirrors with it), `data-look="look"`; it fades in on a figure that is seen, and out when you `remove()` it; → the box, for `setFrame` |
 | `glowHtml(size, x, y, bg)` | a warm glow centred at (x, y); `bg`: another radial gradient |
 | `steadyGlowHtml(size, x, y, o)` | the same glow held still, for candle and fire light, which never pulses: `o`: `opacity` (fixed), `bg` (another gradient), `attrs` (more attributes) |
 | `churchRows(w, h, o)` | (helper family `church`) rows of a small village church seen from the side, facing right (`h` at least 20): the bell tower at the west end with its pointed roof and the plain cross on top, the nave, the lower apse. `U` wall, `V` roof, `K` an opening, `L` a lit window, `C` the cross (give them in the palette). `o`: `nave` (the nave wall's height, 6), `bell` (an open belfry), `lit` (the index of the nave window that is lit), `slit` (a slit window lower down a tall tower) |

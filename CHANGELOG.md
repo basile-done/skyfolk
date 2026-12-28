@@ -60,12 +60,27 @@
   **Maios** the shirt thrown to the doll fades as the doll takes shape.
 - **Fèt Kaf**: those with a hand fan keep it in the hand while the others
   clap, and the tasters at the stalls keep their spoons.
-- **Pfingsten**: the ribbons and the birch fade from the hand to their place,
-  and the two on the picnic cloth sit clear of a card's value.
+- Five German shows are drawn anew, closer to how the day is kept:
+  - **Pfingsten**: the ribbons are tied to the birch one by one and move with
+    the real wind, the birch is swung into its place, the Pfingstl is handed a
+    loaf, and the two on the picnic cloth sit clear of a card's value.
+  - **Georgiritt**: flowers from a basket are plaited into the manes at dawn,
+    the whole column rides past the small church on its hill, and six dancers
+    close a ring with their swords held point to hilt.
+  - **Biikebrennen**: the pile grows load by load, two villagers light it with
+    their torches after the speech in Frisian, and it burns down to embers.
+  - **Wolfauslassen**: three pairs ring in one step, and the bells fall silent
+    when the herdsman raises his stick.
+  - **Martinisingen**: the children ring, sing and get three things into three
+    bags, which fill from door to door.
 - **Pancake Day**: the bell's sound marks come from the bell, and each egg
   fades into the jug.
 - **La Saint-Médard**: the house fades in before its door opens, the hand fan
   fades in and out, and the umbrella is seen closing.
+- In every show, a hand holds the shared umbrella, in the figure's own skin
+  and sleeve colours, also while it folds.
+- In every show, a thing taken up or put down fades in and out of the hand
+  instead of appearing and vanishing in one step (#215).
 - In every show, what a figure carries behind it leaves the screen with it
   and no longer hangs at the edge.
 - The editor lists `puddles` under "Also set in YAML" when it is set.

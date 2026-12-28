@@ -36,6 +36,8 @@ class ShowRun {
     const el = document.createElement("div");
     el.className = "a";
     if (name) el.dataset.sfActor = name;
+    el.sfRun = this;
+    el.sfBody = sp;
     el.style.cssText = `width:${sp.w}px;height:${sp.h}px;transform:translate(-999px,-999px)`;
     el.innerHTML = `<div class="sq"><div class="fl"><div class="fr"><img class="st" alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}"></div></div></div>`;
     el.sq = el.firstChild;
@@ -44,18 +46,23 @@ class ShowRun {
     this.stage.appendChild(el);
     return el;
   }
-  // Pin a sprite: a strip on the body's frame grid, or a picture at x, y.
+  // Pin a sprite: a strip on the body's frame grid, or a picture at x, y. The
+  // umbrella gets the holder's hand on its shaft (heldUmbrella). On a figure
+  // that is seen it fades in, and out when it is removed (inHand).
   wear(el, sp, x, y, look) {
+    const whole = sp; // as given, without a hand
+    if (look === "umbrella" && x != null) sp = heldUmbrella(el.sfBody, sp, x, y);
     const img = document.createElement("img");
     img.alt = "";
     img.dataset.look = look || "";
-    img.sfWorn = { run: this, sp, x }; // LOOKS.inside puts it away and takes it out where that can be seen
+    img.sfWorn = { run: this, sp, x, y, whole }; // LOOKS.inside puts it away and takes it out where that can be seen
     img.src = sp.url;
     img.width = sp.w * sp.n;
     img.height = sp.h;
     if (x == null) { img.className = "st"; el.fr.appendChild(img); }
     else { img.style.cssText = `left:${x}px;top:${y}px`; el.fl.appendChild(img); }
-    return img;
+    if (sp !== whole) queueMicrotask(() => gripClear(el, img)); // once the figure is dressed
+    return inHand(this, img, el);
   }
   // A lantern glow centred at x, y, behind the sprite.
   glow(parent, size, x, y) {
@@ -156,7 +163,8 @@ class ShowRun {
   // for a delay, instead of showing at the top-left corner of the screen.
   fx(el, kf, opts) {
     if (opts && typeof opts === "object" && opts.delay > 0 && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
-    const a = el.animate(this.clear(el, kf), opts);
+    const a = el.animate(this.clear(el, kf), opts), last = Array.isArray(kf) && kf[kf.length - 1];
+    if (last && last.opacity != null) el.sfOut = +last.opacity === 0 ? a : null; // faded out by its show: nothing left to fade as it is removed
     this._a.add(a);
     a.onfinish = a.oncancel = () => this._a.delete(a);
     return a;

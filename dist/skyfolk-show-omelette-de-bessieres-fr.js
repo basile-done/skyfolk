@@ -5,7 +5,7 @@ export const id = "omelette-de-bessieres-fr";
 export const helpers = ["diary","embers","props","route"];
 export default function (K) {
 "use strict";
-const { $, CSS, DATE, DECOR, EMBER, LIT, LOOKS, PAL, STOP, castPass, cell, defineSeason, diaryMark, diaryOf, dots, emberFire, emberSet, evening, fadeIn, fadeOut, firstBox, follow, fr, frameEl, frameHtml, grid, lazyArt, line, onCardEl, out, ownCard, pen, pickCard, propLive, px, rise, routeStepIn, setDecor, setFrame, snowTop, steadyGlowHtml, tint, wearFrame, westernEaster, windOf } = K;
+const { $, CSS, DATE, DECOR, EMBER, HAND_MS, LIT, LOOKS, PAL, STOP, castPass, cell, defineSeason, diaryMark, diaryOf, dots, emberFire, emberSet, evening, fadeIn, fadeOut, firstBox, follow, fr, frameEl, frameHtml, grid, lazyArt, line, onCardEl, out, ownCard, pen, pickCard, propLive, px, rise, routeStepIn, setDecor, setFrame, snowTop, steadyGlowHtml, tint, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
 // omelette-de-bessieres-fr: L'omelette géante de Bessières, Easter Monday (the day: a giant pan over low embers, volunteers in yellow and white cracking eggs at a long table as the shells pile up, cooks in tall white hats stirring with long poles, free plates handed out; before it the pan waits clean, after it the pan stands empty beside a heap of shells)
 //

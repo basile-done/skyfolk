@@ -290,6 +290,13 @@ const overJump = (legs, b, o = {}) => !!b && !!legs && legs.some((L, i) => {
   const N = legs[i + 1] || (o.W && { x0: (o.dir || legDir(L)) > 0 ? o.W + 40 : -40, y: L.y + 100 }), a = N && Math.min(L.x1, N.x0 - JUMP_REACH), z = N && Math.max(L.x1, N.x0 + JUMP_REACH);
   return !!N && a < b.x + b.w && z > b.x && Math.min(L.y, N.y) - 30 - 0.15 * (z - a) - (o.h || 90) < b.y + b.h && Math.max(L.y, N.y) > b.y - 30;
 });
+// The side to jump off the screen from x, y: d, or the other one when d leads
+// over box b (never over the saint); below the box, where both ways touch
+// it, the nearer side.
+function exitSide(x, y, b, W, d) {
+  const over = (k) => overJump([{ x1: x, y }], b, { W, dir: k });
+  return !over(d) ? d : !over(-d) ? -d : x < b.x + b.w / 2 ? -1 : 1;
+}
 // The bottom edge's walk (edgeLeg, feet at innerHeight - 2) through box b: a
 // figure and its arch stand up to 90 px tall.
 const edgeOverAltar = (b, H = innerHeight) => !!b && b.y < H - 2 && b.y + b.h > H - 2 - 90;
@@ -458,13 +465,17 @@ async function walkAltar(X, m, x, on) {
 }
 async function dropAt(X, m, L, x, d) { await $(X.C.drop(m.a, L, clearX(X.st, L, x), d)); po(X, m, F.stand, d); return m; }
 async function walkTo(X, m, x) { await $(X.C.walk(m.a, X.R && X.R.L, X.R ? onLeg(X.R.L, x) : x)); po(X, m, F.stand); return true; }
-function leave(X, m, d) {
+async function leave(X, m, d) {
   if (m.gone) return true;
   m.gone = true;
   po(X, m, F.stand);
-  const over = (k) => overJump([{ x1: m.a.x, y: m.a.y }], altarBox(X.st), { W: innerWidth, dir: k });
-  d = d || m.out || (m.altar ? 1 : -X.R.d);
-  return X.C.exit(m.a, over(d) && !over(-d) ? -d : d); // never over the saint
+  const b = altarBox(X.st), L = X.R && X.R.L, k = exitSide(m.a.x, m.a.y, b, innerWidth, d || m.out || (m.altar ? 1 : -X.R.d));
+  // below the altar: out from under it on foot first
+  if (L && !m.altar && !m.out && overJump([{ x1: m.a.x, y: m.a.y }], b, { W: innerWidth, dir: k })) {
+    if (!(await X.C.walk(m.a, L, onLeg(L, k < 0 ? b.x - 20 : b.x + b.w + 20)))) return false;
+    po(X, m, F.stand);
+  }
+  return X.C.exit(m.a, k);
 }
 const after = (X, ms, fn) => X.C.wait(ms).then((ok) => ok && fn());
 const at = (X, off) => onLeg(X.R.L, X.R.cx + X.R.d * off);
@@ -853,6 +864,7 @@ defineSeason({
   id: "santo-antonio-pt",
   name: "Santo António",
   since: "0.2.8",
+  version: 2,
   cultures: ["portugal"],
   date: DATE.fixed(6, 12, 6, 13),
   region: "Lisboa",
@@ -867,7 +879,7 @@ defineSeason({
     decor: { name: "the doorstep altar", id: "trono", min: 1 },
   },
   internals: {
-    LIT, ART, GRELHA, GRILL_STATES, TRONO, PAPEIS, ENFEITES, CHAMAS, HAND, F, NAMES, TX, CANDLE_AT, overJump, edgeOverAltar, JUMP_REACH, grillerOut,
+    LIT, ART, GRELHA, GRILL_STATES, TRONO, PAPEIS, ENFEITES, CHAMAS, HAND, F, NAMES, TX, CANDLE_AT, overJump, exitSide, edgeOverAltar, JUMP_REACH, grillerOut,
     sceneOf, stageAt, stage0At, coinsAt, grillAt, tableAt, table0At, garlandsAt, garlands0At, potsAt, pots0At, plan,
   },
 });

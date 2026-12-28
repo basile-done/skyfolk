@@ -23,7 +23,7 @@ const T_OUT = 120000;
 // by who they are, the children's sheets (by their body image's source:
 // plain, belled, twig), ring marks seen, umbrellas, the shelf's frames in
 // order, the church, the lamp's glow, the bottom edge, the children's frames
-// seen (8: the hop), the most pulses one ring mark carried at once.
+// seen (8: the hop), the most pulses one ring mark carried at once (a pulse: 650 ms; the mark itself fades in when put on).
 const watch = (p, ms, stop = "") => p.evaluate(async ([ms, stop]) => {
   const out = { who: new Set(), sheets: new Set(), ring: false, umbrella: 0, shelf: [], church: 0, lamp: false, bottom: true, kids: 0, frames: new Set(), pulses: 0 };
   const t0 = performance.now(), done = stop ? new Function(`return (${stop})`)() : () => false;
@@ -41,7 +41,7 @@ const watch = (p, ms, stop = "") => p.evaluate(async ([ms, stop]) => {
       }
       const r = a.querySelector('[data-look="ring"]');
       if (r && +getComputedStyle(r).opacity > 0.2) out.ring = true;
-      if (r) out.pulses = Math.max(out.pulses, r.getAnimations().length);
+      if (r) out.pulses = Math.max(out.pulses, r.getAnimations().filter((n) => n.effect.getTiming().duration === 650).length);
       if (a.querySelector('[data-look="umbrella"]')) out.umbrella++;
       if (rc.bottom < innerHeight - 8) out.bottom = false;
     }

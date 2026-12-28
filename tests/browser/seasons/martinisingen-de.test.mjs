@@ -1,10 +1,6 @@
-// Martinisingen on the mock dashboard: at dusk three children, one with the
-// beet lantern, reach a doorway and sing, the notes rising from their heads,
-// a treat flies into each bag; in wind a hand round each lantern, held clear
-// of the bag; in rain umbrellas; the small hours' cat and unlit beet with no
-// child; the doorway on the bottom edge without cards and on one row of
-// cards; the standing places and the paths on a phone. Scrolling, dialogs and teardown: the
-// conformance suites.
+// Martinisingen on the mock dashboard: the lit door and the three with their
+// lanterns, the song, the smallest nudged, the takings, the bag looked into;
+// night, the small hours, each weather, and a phone without a wide card.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -12,157 +8,82 @@ import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "martinisingen-de";
-const cfg = (wx) => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01", temperature: 8, ...wx } });
-const dusk = { condition: "sunny", phase: "dusk" };
+const cfg = (wx) => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { date: "2027-11-10", temperature: 8, condition: "sunny", phase: "dusk", rising: false, ...wx } });
+// A recorder, every 40 ms: the states seen together.
 const install = (p) => p.evaluate(() => {
-  window.__kids = () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="kid"]')].filter((a) => {
-    const r = __rect(a);
-    return +getComputedStyle(a).opacity > 0.5 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
-  });
-  window.__doors = () => [...(T.decor("doors") || []), ...document.querySelectorAll('#skyfolk-show [data-ms="screen-door"]')];
-  window.__frame = (el) => {
-    const img = el && (el.tagName === "IMG" ? el : el.querySelector("img"));
-    if (!img) return null;
-    return Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / img.parentElement.offsetWidth) || 0;
-  };
-  window.__open = () => __doors().map((d) => __frame(d.querySelector("[data-spot]")));
-  window.__treats = () => document.querySelectorAll('#skyfolk-show [data-ms="treat"]').length;
-  window.__heaps = () => __kids().map((a) => __frame(a.querySelector('[data-look="heap"]')));
-  // every frame for ms: the worst overlap of two children at rest, and of a child with a doorway
-  window.__watch = async (ms) => {
-    const t0 = performance.now(), worst = { pairs: 0, door: 0, path: 0, still: 0 };
-    let before = [];
-    while (performance.now() - t0 < ms) {
-      const now = __kids().map((a) => ({ a, r: __rect(a) }));
-      const still = now.filter((k) => before.some((b) => b.a === k.a && Math.abs(b.r.left - k.r.left) < 0.5 && Math.abs(b.r.top - k.r.top) < 0.5));
-      const doors = __doors().map((d) => __rect(d.querySelector("[data-spot]") || d));
-      for (let i = 0; i < still.length; i++) {
-        for (let j = i + 1; j < still.length; j++) if (Math.abs(still[i].r.bottom - still[j].r.bottom) < 4) worst.pairs = Math.max(worst.pairs, Math.min(still[i].r.right, still[j].r.right) - Math.max(still[i].r.left, still[j].r.left));
-        for (const d of doors) if (Math.abs(still[i].r.bottom - d.bottom) < 8) worst.door = Math.max(worst.door, Math.min(still[i].r.right, d.right) - Math.max(still[i].r.left, d.left));
-      }
-      // walking too: on a doorway's own card nobody crosses it
-      for (const k of now) for (const d of doors) if (Math.abs(k.r.bottom - d.bottom) < 3) worst.path = Math.max(worst.path, Math.min(k.r.right, d.right) - Math.max(k.r.left, d.left));
-      worst.still = Math.max(worst.still, still.length);
-      before = now;
-      await new Promise((r) => requestAnimationFrame(r));
+  const frame = (el) => { const i = el && el.querySelector("img.st, img"); if (!i) return -1; return Math.round(-new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 / i.parentElement.offsetWidth) || 0; };
+  const kid = (n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
+  const house = () => { const el = document.querySelector('[data-sf-decor="ms-house"] [data-spot], #skyfolk-show .ms-edge'); return el ? frame(el) : -1; };
+  const R = (window.__r = { sing: false, nudge: false, reach: false, over: 0, peek: false, slip: false, ring: false, note: false, breath: false, ajarFirst: false, shutAt: 0, singAt: 0, bag0: null, lamps: 0, width: 0, looks: {}, edge: 0, mouths: 0, gap: 999 });
+  setInterval(() => {
+    const g = kid("tall-girl"), b = kid("boy"), s = kid("small-child"), d = house();
+    const f = [g, b, s].map((a) => (a ? frame(a) : -1));
+    if (d === 1 && f[0] !== 13) R.ajarFirst = R.ajarFirst || !R.ring;
+    if (f[0] === 13) R.ring = true;
+    if (g && b && s) {
+      if (R.bag0 === null) R.bag0 = [g, b, s].map((a) => +a.dataset.sfBag);
+      const lamps = [g, b, s].map((a) => a.querySelector("[data-lamp]")).filter(Boolean);
+      R.lamps = Math.max(R.lamps, lamps.length);
+      R.width = Math.max(R.width, ...lamps.map((l) => parseFloat(l.style.width)));
+      for (const [n, a] of [["girl", g], ["boy", b], ["small", s]]) for (const w of a.querySelectorAll("[data-look]")) (R.looks[n] = R.looks[n] || {})[w.dataset.look] = true;
+      if (document.querySelector("#skyfolk-show .ms-edge")) R.edge = 3;
     }
-    return worst;
-  };
+    if (d === 2 && f.every((x) => x === 7 || x === 8)) { R.sing = true; R.singAt = R.singAt || performance.now(); }
+    if (f[2] === 9 && f[1] === 10 && d === 2) R.nudge = true;
+    if (d >= 3 && d <= 5 && f.includes(11)) R.reach = true;
+    // the thing over the open bag: how long it is held
+    if (f.includes(18)) { R.overAt = R.overAt || performance.now(); R.over = Math.max(R.over, performance.now() - R.overAt); R.open = R.open || [g, b, s][f.indexOf(18)].querySelector('[data-look="bag"]').style.left === "24px"; } else R.overAt = 0;
+    if (d === 0 && f[2] === 14) { R.peek = true; }
+    if (R.singAt && d === 0 && !R.shutAt) R.shutAt = performance.now();
+    if (f[0] === 5 && f[1] === 15) { R.slip = true; R.caughtAt = R.caughtAt || performance.now(); R.held = performance.now() - R.caughtAt; }
+    if (R.shutAt && g && b && s) { const x = [g, b, s].filter((a) => +getComputedStyle(a).opacity > 0.9).map((a) => a.getBoundingClientRect().left).sort((m, n) => m - n); for (let i = 1; i < x.length; i++) R.gap = Math.min(R.gap, x[i] - x[i - 1]); }
+    R.note = R.note || !!document.querySelector("#skyfolk-show .ms-note");
+  }, 40);
 });
+const run = async (p, done, ms = 40000) => { await install(p); await until(p, done, null, ms); return p.evaluate(() => window.__r); };
+const scene = (name, wx, done, check, o = {}) => h.test(name, async (p) => check(await run(p, done), p), { mode: "window", cfg: cfg(wx), timeout: 90000, ...o });
 
 describe("Martinisingen", () => {
-  h.test("dusk: doorways; three children, one with the lit beet lantern; notes rise from a singer's head; the door opens; a treat lands in each bag", async (p) => {
-    await install(p);
-    await until(p, () => __doors().length >= 1, null, 15000);
-    await until(p, () => __kids().length === 3, null, 30000);
-    const got = await p.evaluate(() => __kids().map((a) => {
-      const b = a.querySelector('[data-look="beet"]');
-      return { beet: b ? __frame(b) : null, lamp: !!a.querySelector('[data-look="lantern"]'), halo: !!a.querySelector("[data-halo]") };
-    }));
-    assert.equal(got.filter((g) => g.beet === 1).length, 1);
-    assert.equal(got.filter((g) => g.lamp).length, 2);
-    assert.ok(got.every((g) => g.halo));
-    assert.ok((await p.evaluate(() => __heaps())).every((f) => f === 0));
-    // a note starts just over a child's head (its bottom at most 30 px above the head, never below it)
-    await until(p, () => !!document.querySelector("#skyfolk-show .ms-note"), null, 30000);
-    const note = await p.evaluate(() => {
-      const r = __rect(document.querySelector("#skyfolk-show .ms-note"));
-      return __kids().map(__rect).map((k) => ({ over: Math.min(r.right, k.right) - Math.max(r.left, k.left), up: Math.round(k.top - r.bottom) }));
-    });
-    assert.ok(note.some((k) => k.over > 0 && k.up >= -6 && k.up <= 30), JSON.stringify(note));
-    await until(p, () => __open().some((f) => f === 3), null, 40000);
-    await until(p, () => __treats() > 0, null, 15000);
-    await until(p, () => __kids().length === 3 && __heaps().every((f) => f >= 1), null, 20000);
-    // then on to the second doorway, which opens too, and the bags fill further
-    await until(p, () => {
-      const o = __open(), seen = (window.__opened = window.__opened || new Set());
-      if (o.length >= 2) o.forEach((f, i) => { if (f === 3) seen.add(i); });
-      return seen.size >= 2;
-    }, null, 40000);
-    await until(p, () => __kids().length === 3 && __heaps().every((f) => f >= 2), null, 20000);
-  }, { mode: "window", cfg: cfg(dusk), timeout: 150000 });
-
-  h.test("the evening: the bags come already begun", async (p) => {
-    await install(p);
-    await until(p, () => __kids().length === 3, null, 30000);
-    assert.ok((await p.evaluate(() => __heaps())).every((f) => f >= 1));
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 60000 });
-
-  h.test("wind: a hand round each lantern, the lantern above the bag, and the glow does not pulse", async (p) => {
-    await install(p);
-    await until(p, () => __kids().length === 3, null, 30000);
-    const r = await p.evaluate(() => __kids().map((a) => {
-      const g = a.querySelector("[data-halo]"), lamp = __rect(a.querySelector('[data-look="lantern"], [data-look="beet"]')), heap = __rect(a.querySelector('[data-look="heap"]'));
-      return { hand: !!a.querySelector('[data-look="hand"]'), still: getComputedStyle(g).animationName === "none" && g.getAnimations().length === 0, bag: lamp.bottom <= heap.top + 0.5 };
-    }));
-    assert.deepEqual(r, Array(3).fill({ hand: true, still: true, bag: true }));
-  }, { mode: "window", cfg: cfg({ condition: "windy", phase: "dusk" }), timeout: 60000 });
-
-  h.test("rain: three umbrellas, each lantern held close by a hand, drips from the gables", async (p) => {
-    await install(p);
-    await until(p, () => __kids().length === 3, null, 30000);
-    assert.equal(await p.evaluate(() => __kids().filter((a) => a.querySelector('[data-look="umbrella"]')).length), 3);
-    assert.equal(await p.evaluate(() => __kids().filter((a) => a.querySelector('[data-look="hand"]') && !a.querySelector('[data-look="stick"]')).length), 3);
-    await until(p, () => __doors().some((d) => d.querySelector("[data-drip]")), null, 10000);
-  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "dusk" }), timeout: 60000 });
-
-  h.test("small hours: a dark doorway, the unlit beet and the cat beside it, and no child", async (p) => {
-    await install(p);
-    await until(p, () => __doors().some((d) => d.querySelector('[data-ms="cat"]')), null, 30000);
-    await p.evaluate(() => {
-      window.__step = () => {
-        const d = __doors()[0], rc = (s) => __rect(d.querySelector(s)), door = rc("[data-spot]"), beet = rc('[data-ms="step-beet"]'), cat = rc('[data-ms="cat"]');
-        // the beet and the cat stand inside the door's measured spot, either side of the door (26 art px, 52 px, between them)
-        const inside = (a) => a.left >= door.left - 0.5 && a.right <= door.right + 0.5;
-        return { beet: __frame(d.querySelector('[data-ms="step-beet"]')), inside: inside(beet) && inside(cat), gap: Math.round(cat.left - beet.right), doors: __doors().length, door: [door.left, door.right], b: [beet.left, beet.right], c: [cat.left, cat.right] };
-      };
-    });
-    // once the doorway has settled in from its foot
-    await until(p, () => __step().inside, null, 5000).catch(() => {});
-    const r = await p.evaluate(() => __step());
-    assert.equal(r.beet, 0);
-    assert.equal(r.doors, 1);
-    assert.ok(r.inside, JSON.stringify(r));
-    assert.ok(r.gap >= 52, JSON.stringify(r));
-    await until(p, () => __frame(__doors()[0].querySelector('[data-ms="cat"]')) === 5, null, 30000);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="kid"]').length), 0);
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
-
-  h.test("on a phone: standing children never overlap each other or a doorway", async (p) => {
-    await install(p);
-    await until(p, () => __kids().length >= 1, null, 30000);
-    const w = await p.evaluate(() => __watch(20000));
-    assert.ok(w.still >= 3, JSON.stringify(w));
-    assert.ok(w.pairs <= 2, JSON.stringify(w));
-    assert.ok(w.door <= 2, JSON.stringify(w));
-    assert.ok(w.path <= 2, JSON.stringify(w));
-  }, { mode: "window", cfg: cfg(dusk), viewport: PHONE, timeout: 90000 });
-
-  h.test("small hours in the rain: the cat stays curled, breathing", async (p) => {
-    await install(p);
-    await until(p, () => __doors().some((d) => d.querySelector('[data-ms="cat"]')), null, 30000);
-    const seen = await p.evaluate(async () => {
-      const f = new Set();
-      for (let t = 0; t < 10000; t += 100) { f.add(__frame(__doors()[0].querySelector('[data-ms="cat"]'))); await new Promise((r) => setTimeout(r, 100)); }
-      return [...f];
-    });
-    assert.deepEqual(seen.sort(), [2, 3]);
-  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "night", rising: true }), timeout: 60000 });
-
-  // no cards, and one row of narrow cards (none wide enough for a door and the line)
-  for (const [name, query] of [["without cards", { tiles: "0", stack: "0" }], ["on one row of cards", { sections: "4", tiles: "2", stack: "0" }]]) {
-    h.test(`${name}: the doorway on the bottom edge, the children beside it, apart`, async (p) => {
-      await install(p);
-      await until(p, () => !!document.querySelector('#skyfolk-show [data-ms="screen-door"]'), null, 30000);
-      await until(p, () => __open().some((f) => f === 3), null, 40000);
-      const r = await p.evaluate(() => {
-        const k = __kids().map(__rect).sort((a, b) => a.left - b.left);
-        return { kids: k.map((a) => Math.round(innerHeight - a.bottom)), apart: k.every((a, i) => !i || a.left >= k[i - 1].right - 2), decor: (T.decor("doors") || []).length };
-      });
-      assert.equal(r.kids.length, 3);
-      assert.ok(r.kids.every((b) => b >= 0 && b < 8), `${r.kids}`);
-      assert.ok(r.apart, JSON.stringify(r));
-      assert.equal(r.decor, 0);
-    }, { mode: "window", cfg: cfg(dusk), query, timeout: 90000 });
-  }
+  scene("dusk: the song, the nudge, the takings, the door shut and the bag looked into", {}, () => __r.peek, (r) => {
+    assert.ok(r.ring && r.sing && r.note && r.nudge && r.reach, JSON.stringify(r));
+    assert.equal(r.lamps, 3);
+    assert.ok(r.over >= 500 && r.open, `${r.over}`);
+    assert.deepEqual(r.bag0, [0, 0, 0]);
+  });
+  scene("the way off: nobody passes or covers another", {}, () => __r.shutAt > 0 && !document.querySelector("#skyfolk-show [data-sf-actor]"), (r) => {
+    assert.ok(r.gap >= 20 && r.gap < 999, `${r.gap}`);
+  });
+  scene("night: brighter lamps, bags a little filled on arrival", { condition: "clear-night", phase: "night" }, () => __r.lamps === 3, (r) => {
+    assert.deepEqual(r.bag0, [1, 1, 1]);
+    assert.ok(r.width >= 40, `${r.width}`);
+  });
+  h.test("the small hours: a dark door, the beet and the cat, no child", async (p) => {
+    await until(p, () => !!document.querySelector('[data-sf-decor="ms-house"] [data-spot] img'), null, 20000);
+    await p.waitForTimeout(2000);
+    const r = await p.evaluate(() => { const i = document.querySelector('[data-sf-decor="ms-house"] [data-spot] img'); return [Math.round(-new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 / i.parentElement.offsetWidth), document.querySelectorAll("#skyfolk-show [data-sf-actor]").length]; });
+    assert.ok(r[0] === 6 || r[0] === 7, `${r}`);
+    assert.equal(r[1], 0);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 60000 });
+  scene("wind: lanterns cupped, scarves out", { condition: "windy" }, () => __r.sing, (r) => {
+    assert.equal(r.lamps, 3);
+    for (const n of ["girl", "boy", "small"]) assert.ok(r.looks[n].scarf, n);
+  });
+  scene("rain: two umbrellas, the smallest hooded and none of his own", { condition: "rainy" }, () => __r.sing, (r) => {
+    assert.ok(r.looks.girl.umbrella && r.looks.boy.umbrella && r.looks.small.hood && !r.looks.small.umbrella, JSON.stringify(r.looks));
+  });
+  scene("storm: a quick visit", { condition: "lightning-rainy" }, () => __r.shutAt > 0, (r) => {
+    assert.ok(r.reach && r.shutAt - r.singAt < 7000, `${r.shutAt - r.singAt}`);
+  });
+  scene("snow: snow on the caps", { condition: "snowy", temperature: -2 }, () => __r.sing, (r) => {
+    for (const n of ["girl", "boy", "small"]) assert.ok(r.looks[n].snow, n);
+  });
+  scene("frost: a slip on the step, caught by the arm and held", { temperature: -4 }, () => __r.sing, (r) => assert.ok(r.slip && r.held >= 1500, `${r.held}`));
+  scene("fog: wider halos", { condition: "fog" }, () => __r.sing, (r) => assert.ok(r.width >= 48, `${r.width}`));
+  scene("15 degrees: the door ajar before the bell, coats open", { temperature: 15 }, () => __r.sing, (r) => {
+    assert.ok(r.ajarFirst && r.looks.girl.open, JSON.stringify(r));
+  });
+  scene("a phone with no wide card: the doorway at the bottom of the screen", {}, () => __r.sing && __r.edge === 3, async (r, p) => {
+    const b = await p.evaluate(() => [document.querySelector("#skyfolk-show .ms-edge").getBoundingClientRect().bottom, innerHeight]);
+    assert.ok(Math.abs(b[0] - b[1]) < 4, `${b}`);
+  }, { viewport: PHONE, query: { cols: "4", stack: "0" } });
 });

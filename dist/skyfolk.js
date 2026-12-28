@@ -907,8 +907,8 @@ function basilPot(more) {
 // A clay jug (jarro), 6 × 8, its handle on the right: T clay, t its shade,
 // f the glaze's light.
 const CLAY_JUG = ["TTTT..", ".TTt..", "TTTTTT", "TfTTtT", "TfTTtT", "TTTTT.", ".TTt..", ".ttt.."];
-// Umbrella, 17 × 17: canopy and shaft (col 8 ends in the holder's hand). Any
-// character can carry it (LOOKS.dress).
+// Umbrella, 17 × 17: canopy and shaft (col 8). Any character can carry it
+// (LOOKS.dress); the hand on the shaft is the holder's own (heldUmbrella).
 const UMBRELLA = [
   "......uuuuu......", "....uuvvvvvuu....", "..uuvvvvvvvvvuu..", ".uvvvvvvvvvvvvvu.", "uuuuuuuuuuuuuuuuu",
   "u.u.u.u.k.u.u.u.u", ...Array(11).fill("........k........"),
@@ -925,7 +925,7 @@ const UMBRELLA_FOLD = [
 
 // Paint frames side by side into one image (once, on first use). ring adds
 // the 1-pixel transparent border and dark outline. pal: the palette.
-// → { url (data: PNG), w, h (one frame, px), n (frames) }
+// → { url (data: PNG), w, h (one frame, px), n (frames), from }
 function paint(frames, k, ring = true, pal = PAL) {
   const b = ring ? 1 : 0, rows = frames[0].length, cols = frames[0][0].length, n = frames.length;
   const W = cols + 2 * b, H = rows + 2 * b;
@@ -940,7 +940,7 @@ function paint(frames, k, ring = true, pal = PAL) {
     img.data.set([...SF.hex2rgb(pal[ch] || PAL[ch]), 255], ((y + b) * W * n + f * W + x + b) * 4);
   }
   g.putImageData(img, 0, 0);
-  return { url: c.toDataURL(), w: W * k, h: H * k, n };
+  return { url: c.toDataURL(), w: W * k, h: H * k, n, from: { frames, k, ring, pal } }; // from: what it was painted from (heldUmbrella reads a body's colours)
 }
 
 // A season's art: { name: { frames, scale = 2, ring = true, pal = PAL } }.
@@ -3016,6 +3016,8 @@ class ShowRun {
     const el = document.createElement("div");
     el.className = "a";
     if (name) el.dataset.sfActor = name;
+    el.sfRun = this;
+    el.sfBody = sp;
     el.style.cssText = `width:${sp.w}px;height:${sp.h}px;transform:translate(-999px,-999px)`;
     el.innerHTML = `<div class="sq"><div class="fl"><div class="fr"><img class="st" alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}"></div></div></div>`;
     el.sq = el.firstChild;
@@ -3024,18 +3026,23 @@ class ShowRun {
     this.stage.appendChild(el);
     return el;
   }
-  // Pin a sprite: a strip on the body's frame grid, or a picture at x, y.
+  // Pin a sprite: a strip on the body's frame grid, or a picture at x, y. The
+  // umbrella gets the holder's hand on its shaft (heldUmbrella). On a figure
+  // that is seen it fades in, and out when it is removed (inHand).
   wear(el, sp, x, y, look) {
+    const whole = sp; // as given, without a hand
+    if (look === "umbrella" && x != null) sp = heldUmbrella(el.sfBody, sp, x, y);
     const img = document.createElement("img");
     img.alt = "";
     img.dataset.look = look || "";
-    img.sfWorn = { run: this, sp, x }; // LOOKS.inside puts it away and takes it out where that can be seen
+    img.sfWorn = { run: this, sp, x, y, whole }; // LOOKS.inside puts it away and takes it out where that can be seen
     img.src = sp.url;
     img.width = sp.w * sp.n;
     img.height = sp.h;
     if (x == null) { img.className = "st"; el.fr.appendChild(img); }
     else { img.style.cssText = `left:${x}px;top:${y}px`; el.fl.appendChild(img); }
-    return img;
+    if (sp !== whole) queueMicrotask(() => gripClear(el, img)); // once the figure is dressed
+    return inHand(this, img, el);
   }
   // A lantern glow centred at x, y, behind the sprite.
   glow(parent, size, x, y) {
@@ -3136,7 +3143,8 @@ class ShowRun {
   // for a delay, instead of showing at the top-left corner of the screen.
   fx(el, kf, opts) {
     if (opts && typeof opts === "object" && opts.delay > 0 && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
-    const a = el.animate(this.clear(el, kf), opts);
+    const a = el.animate(this.clear(el, kf), opts), last = Array.isArray(kf) && kf[kf.length - 1];
+    if (last && last.opacity != null) el.sfOut = +last.opacity === 0 ? a : null; // faded out by its show: nothing left to fade as it is removed
     this._a.add(a);
     a.onfinish = a.oncancel = () => this._a.delete(a);
     return a;
@@ -3350,6 +3358,134 @@ function sweat(run, x, y, o = {}) {
   }
 }
 
+// ---- things in a hand
+// A thing put on a figure that is seen fades in, and fades out when it is
+// taken off with remove() (propDrop too): never a cut. What is removed is gone
+// from the page at once, as a scene expects; a copy without its data marks
+// stays in its place for the fade. The same picture taken off one place and
+// put on another beside it in the same moment (a hand to the air, one hand to
+// the other) is one thing moving on: it stays solid. Nothing fades on a figure
+// not on the screen yet (its dress), nor once the show has faded it out
+// itself. node: the picture; el: the actor that has it, or null (C.toss: on
+// the stage). → node.
+const HAND_MS = 200, HAND_NEAR = 26, HAND_SAME = 50; // ms of a fade; px and ms within which it is the same thing moving on
+const middleOf = (n) => { const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const urlOf = (n) => { const i = n.tagName === "IMG" ? n : n.querySelector("img"); return i ? i.src : ""; };
+// The moves of this moment (run.hands), without what is older; the one that
+// is the same thing as node (kind "off" or "on"), taken off the list.
+function sameThing(run, kind, url, at) {
+  const now = performance.now();
+  run.hands = (run.hands || []).filter((m) => now - m.t < HAND_SAME);
+  const i = run.hands.findIndex((m) => m.kind === kind && m.url === url && Math.hypot(m.at[0] - at[0], m.at[1] - at[1]) <= HAND_NEAR);
+  return i < 0 ? null : run.hands.splice(i, 1)[0];
+}
+// An actor on the screen (placed: not at -999, where run.actor leaves it) and shown.
+const inView = (el) => shown(el) && getComputedStyle(el).transform !== "none" && new DOMMatrixReadOnly(getComputedStyle(el).transform).m41 > -900;
+function inHand(run, node, el) {
+  const off = node.remove, gone = () => node.sfOut === true || (node.sfOut && node.sfOut.playState !== "idle"), seen = () => !run.dead && node.isConnected && (!el || inView(el));
+  node.remove = () => {
+    if (seen() && !gone() && shown(node) && getComputedStyle(node).visibility !== "hidden") {
+      const url = urlOf(node), at = middleOf(node), on = sameThing(run, "on", url, at);
+      if (on) on.drop();
+      else {
+        const copy = node.cloneNode(true);
+        for (const [c, n] of [[copy, node], ...[...copy.querySelectorAll("*")].map((c, i) => [c, node.querySelectorAll("*")[i]])]) {
+          for (const k of Object.keys(c.dataset)) delete c.dataset[k];
+          c.style.transform = getComputedStyle(n).transform; // where a running animation has it
+        }
+        copy.classList.remove("st"); // no strip of the body any more, but placed as one
+        copy.dataset.sfLeaving = "";
+        node.after(copy);
+        const a = run.fx(copy, [{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], { duration: HAND_MS, easing: "ease-in", fill: "forwards" }), done = () => copy.remove();
+        a.finished.then(done, done);
+        run.hands.push({ kind: "off", t: performance.now(), url, at, drop: () => { copy.remove(); a.cancel(); } });
+      }
+    }
+    off.call(node);
+  };
+  if (seen()) {
+    const url = urlOf(node), at = middleOf(node), left = sameThing(run, "off", url, at);
+    if (left) left.drop();
+    else if (el) { // (a thing thrown is solid from the start: it was in a hand, or drawn in one)
+      const a = run.fx(node, [{ opacity: 0 }, {}], { duration: HAND_MS, easing: "ease-out" }); // to whatever opacity the scene gives it
+      run.hands.push({ kind: "on", t: performance.now(), url, at, drop: () => a.cancel() });
+    } else run.hands.push({ kind: "on", t: performance.now(), url, at, drop() {} });
+  }
+  return node;
+}
+// The umbrella sp at (x, y) on a figure of the sheet body, held: a fist of
+// the holder's skin on the shaft, where a hand of the figure touches it, else
+// near its end, and a sleeve to it where the shaft stands clear of the body.
+// The folding frames have the same hand. Painted once for each holder. sp as
+// it is when the figure's or the umbrella's art is not known (17 × 17, the
+// shaft in column 8, as UMBRELLA).
+const heldArt = new WeakMap();
+function heldUmbrella(body, sp, x, y, row = null) {
+  const fold = sp.fold || (sp === sharedArt().umbrella ? sharedArt().umbrellaFold : null);
+  if (!body || !body.from || (fold && !fold.from) || !sp.from || sp.from.frames[0].length !== 17 || sp.from.frames[0][16][8] === "." || body.from.k !== sp.from.k) return sp;
+  let of = heldArt.get(body);
+  if (!of) heldArt.set(body, of = new Map());
+  const key = `${x},${y},${row}`, had = of.get(key);
+  if (had && had.sp === sp) return had.held;
+  const g = umbrellaGrip(body.from, Math.round(x / sp.from.k), Math.round(y / sp.from.k), row);
+  const long = (f) => [...f, ...Array(g.rows - f.length).fill(f[16])]; // the shaft down to a hand lower than its end
+  const paintHeld = (s) => paint(s.from.frames.map((f) => dots(long(f), g.cells)), s.from.k, s.from.ring, { ...s.from.pal, H: g.skin, J: g.sleeve });
+  const held = { ...paintHeld(sp), ...(fold ? { fold: paintHeld(fold) } : {}), row: g.cells[0][1] };
+  of.set(key, { sp, held });
+  return held;
+}
+// What the figure carries, put on with the umbrella img, may lie over the fist:
+// the hand then holds the shaft higher up, where it is seen (the figure's own
+// hand has the load). Nothing changes when it is covered there too.
+function gripClear(el, img) {
+  const w = img.sfWorn, at = (n, k) => parseFloat(n.style[k]) || 0;
+  if (!w || w.sp.row == null || !img.isConnected) return;
+  const k = w.sp.from.k, over = [], put = (row) => { w.sp = heldUmbrella(el.sfBody, w.whole, w.x, w.y, row); img.src = w.sp.url; img.height = w.sp.h; };
+  if (at(img, "left") !== w.x || at(img, "top") !== w.y) { w.x = at(img, "left"); w.y = at(img, "top"); put(null); } // the show moved it as it put it on
+  for (let n = img.nextElementSibling; n; n = n.nextElementSibling) if (n !== el.fr && n.className !== "glow" && !["umbrella", "hand", "hold"].includes(n.dataset.look)) over.push([at(n, "left"), at(n, "top"), at(n, "width") || +n.width || 0, at(n, "height") || +n.height || 0]);
+  const x = at(img, "left") + 9 * k, covered = (row) => { const y = at(img, "top") + (row + 2) * k; return over.some(([l, t, wd, h]) => x >= l && x <= l + wd && y >= t && y <= t + h); };
+  if (!covered(w.sp.row)) return;
+  const row = [19, 17, 15, 13, 11, 9, 7].find((q) => q < w.sp.row && !covered(q));
+  if (row != null) put(row);
+}
+// Skin: a warm tone, from pale to dark brown.
+const isSkin = (hex) => { const [r, g, b] = SF.hex2rgb(hex); const t = (g - b) / (r - b); return r > g && g > b && r - b > 24 && r > 70 && t > 0.2 && t < 0.7; };
+// Where the hand goes: { skin, sleeve (colours), cells: [[col, row, "H" the
+// fist | "J" the sleeve]] on the umbrella's grid, rows (of that grid: 17, or more
+// for a hand lower than the shaft's end) }. from: { frames, pal } of
+// the body; dx, dy: the umbrella's place on it, art px; fixed: the fist's row, when the hand is
+// not to be looked for. Pure.
+function umbrellaGrip({ frames, pal }, dx, dy, fixed = null) {
+  const f = frames[0], S = 8 + dx, hex = (ch) => (pal && pal[ch]) || PAL[ch];
+  const at = (c, r) => { const ch = f[r] && f[r][c]; return ch && ch !== "." && hex(ch) ? ch : null; };
+  // the holder: what stands within a body's width of the shaft (an actor may be several people)
+  const cells = [];
+  for (let r = 0; r < f.length; r++) for (let c = Math.max(0, S - 10); c <= S + 10; c++) { const ch = at(c, r); if (ch) cells.push([c, r, ch]); }
+  const top = cells.length ? cells[0][1] : 0, neck = top + Math.round((f.length - top) * 0.45), hip = top + Math.round((f.length - top) * 0.7);
+  const most = (list) => { const n = new Map(); for (const [, , ch] of list) n.set(ch, (n.get(ch) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1]).map(([ch]) => ch)[0]; };
+  const head = cells.filter(([, r, ch]) => r < neck && isSkin(hex(ch))), low = new Set(cells.filter(([, r]) => r >= neck).map(([, , ch]) => ch));
+  // the skin of its hands (the ends of the rows under the neck) before that of the
+  // head, which may be a mask; an animal's is its own colour
+  const ends = cells.filter(([c, r, ch]) => r >= neck && ch === "s" && isSkin(hex(ch)) && !(at(c - 3, r) && at(c + 3, r)));
+  const skin = ends.length || head.some(([, , ch]) => ch === "s") ? "s" : most(head.filter(([, , ch]) => low.has(ch))) || most(head) || most(cells) || "s";
+  const torso = cells.filter(([, r, ch]) => r >= neck && r < hip && ch !== skin), sleeve = most(torso) || skin;
+  const mid = torso.length ? torso.reduce((n, [c]) => n + c, 0) / torso.length : S, to = mid <= S ? -1 : 1; // the way to the body
+  // a hand of its own at the shaft, or up to five rows under its end, in every
+  // step of the walk holds it there (the shaft is drawn down to it), or one at
+  // the shaft's end in another frame (a pose made for the umbrella); else the
+  // fist is two rows above the shaft's end, or lower, level with the shoulder
+  const has = (g, r) => [-1, 0, 1].some((i) => g[r + dy] && g[r + dy][S + i] === skin), walk = frames.slice(0, 4), own = (r) => walk.every((g) => has(g, r)) || (r >= 13 && r <= 18 && frames.slice(4).some((g) => has(g, r)));
+  const hands = Array.from({ length: 13 }, (_, i) => 9 + i).filter((r) => r + dy >= neck - 1 && own(r));
+  const row = fixed != null ? fixed : hands.length ? hands.sort((a, b) => Math.abs(a - 13) - Math.abs(b - 13))[0] : Math.max(13, Math.min(21, neck - dy)), rows = Math.max(17, row + 3);
+  const out = [[8, row, "H"], [8, row + 1, "H"], [8 - to, row, "H"], [8 - to, row + 1, "H"]], arm = [];
+  for (let i = 0; i <= 7; i++) {
+    const r = row + dy < neck ? Math.min(15, row + i) : row;
+    if ((r + dy >= neck || fixed != null) && (at(S + to * i, r + dy) || at(S + to * i, r + 1 + dy))) return { skin: hex(skin), sleeve: hex(sleeve), rows, cells: [...out, ...arm] };
+    if (i) arm.push([8 + to * i, r, "J"], [8 + to * i, r + 1, "J"]);
+  }
+  return { skin: hex(skin), sleeve: hex(sleeve), rows, cells: out }; // no body beside it: the hand alone
+}
+
 // Weather looks, the same for every character, in every weather (every
 // family, band and time of day: docs/DECISIONS.md, "A deliberate look in
 // every weather"). acc: umbrella (rain, storm) > snow on the head > shades (hot);
@@ -3384,7 +3520,7 @@ function umbrellaFolds(w, on) {
 // Snow on the head, shades, an umbrella without folding frames: a short fade.
 function wearFades(w, on) {
   if (w.sfFade) return w.sfFade.reverse();
-  const seen = (opacity) => ({ opacity, visibility: "visible" }), done = () => { w.sfFade = null; };
+  const seen = (opacity) => ({ opacity, visibility: "visible" }), done = () => { w.sfFade = w.sfOut = null; };
   w.sfFade = w.sfWorn.run.fx(w, on ? [seen(1), seen(0)] : [seen(0), seen(1)], { duration: 300 });
   w.sfFade.finished.then(done, done);
 }
@@ -3652,10 +3788,12 @@ function setFrame(el, sp, f) {
 }
 // The whole sheet as an <img> at (x, y); o: cls, attrs, style.
 const imgHtml = (sp, x = 0, y = 0, o = {}) => `<img alt=""${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};left:${Math.round(x)}px;top:${Math.round(y)}px;${o.style || ""}">`;
-// A frame window pinned on an actor (data-look=look). → the box.
+// A frame window pinned on an actor (data-look=look); on one that is seen it
+// fades in, and out when it is removed (inHand). → the box.
 function wearFrame(el, sp, x, y, look = "", f = 0) {
   el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, f, x, y, { attrs: `data-look="${look}"` }));
-  return el.fl.lastElementChild;
+  const box = el.fl.lastElementChild;
+  return el.sfRun ? inHand(el.sfRun, box, el) : box;
 }
 // A glow centred at (x, y) (bg: another gradient).
 const glowHtml = (size, x, y, bg) => `<div class="glow" style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px${bg ? `;background:${bg}` : ""}"></div>`;
@@ -3910,7 +4048,8 @@ function cast(run, tied, o = {}) {
     a.d = dir;
     a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
     const f = frame !== -1 ? frame : a.still != null ? a.still : a.carry ? { from: a.carry, n: 2, ms: a.cycle / 2 } : { from: 0, n: a.n, ms: a.cycle };
-    a.strips.forEach((img) => {
+    [...a.strips, ...(a.old ? [a.old.img] : [])].forEach((img) => {
+      if (a.old && a.old.img === img && (typeof f === "object" ? f.from + f.n : f + 1) * a.w > img.width) return; // a frame the sheet going out has not: it keeps its own
       if (typeof f !== "object") { img.style.transform = `translateX(${-f * a.w}px)`; return; }
       const k = (i) => ({ transform: `translateX(${-i * a.w}px)` });
       img.style.transform = k(f.from).transform;
@@ -3918,8 +4057,28 @@ function cast(run, tied, o = {}) {
     });
   };
   C.cycle = (a, from, n, ms, dir = a.d) => C.pose(a, n > 1 ? { from, n, ms } : from, dir);
-  // Another sheet of the same size for the body (a hat comes off).
-  C.swap = (a, sp) => { a.strips[0].src = sp.url; };
+  // Another sheet of the same size for the body (a hat comes off, a load is
+  // set down). On a figure that is seen, the new one fades in over the old,
+  // which then fades out from under it, so the body never turns see-through.
+  C.swap = (a, sp) => {
+    const img = a.strips[0];
+    if (img.src === sp.url) return;
+    if (a.old) a.old.done();
+    if (![...a.el.fr.querySelectorAll("img.st")].some((i) => i !== img && i.src === sp.url) && inView(a.el) && !C.halted && !run.dead) {
+      const old = img.cloneNode(true), ms = HAND_MS;
+      old.style.transform = getComputedStyle(img).transform;
+      old.classList.remove("st");
+      delete old.dataset.look;
+      old.dataset.sfLeaving = "";
+      img.before(old);
+      for (const w of img.getAnimations()) { const kf = w.effect.getKeyframes(); if (w.playState === "running" && kf[0].transform) { const o = run.fx(old, kf, w.effect.getTiming()); o.currentTime = w.currentTime; a.walk.push(o); } } // in step with the walk
+      const on = run.fx(img, [{ opacity: 0 }, {}], { duration: ms }), off = run.fx(old, [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: 2 * ms, fill: "forwards" });
+      const done = () => { on.cancel(); off.cancel(); old.remove(); if (a.old && a.old.img === old) a.old = null; };
+      a.old = { img: old, done };
+      off.finished.then(done, done);
+    }
+    img.src = sp.url;
+  };
   // Pin one more strip on the body mid-scene (an overlay on its frame grid,
   // data-look=name): it shows the body's frame now and steps with it from
   // the next pose. → the img.
@@ -3960,7 +4119,9 @@ function cast(run, tied, o = {}) {
   // A picture (frame f of sp) thrown on the stage along arcFrames from `from`
   // to `to` (its bottom centre; o.mid: its centre), lift px, in ms: o.wait ms
   // shown at `from` first (frame o.f0), o.spin degrees turned in flight,
-  // o.attrs. Removed when it lands (o.keep: left there) and on a halt.
+  // o.attrs. It is solid from the start and fades out where it lands, unless
+  // it goes into a hand there (inHand). Removed when it lands
+  // (o.keep: left there) and on a halt.
   // → true (o.keep: the element) once landed, false if halted.
   C.toss = async (sp, f, from, to, lift, ms = 700, o = {}) => {
     const dy = o.mid ? sp.h / 2 : sp.h, at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - dy)}px)` });
@@ -3968,6 +4129,7 @@ function cast(run, tied, o = {}) {
     let ok = false;
     Object.assign(el.style, at(from.x, from.y));
     run.stage.appendChild(el);
+    inHand(run, el, null);
     air.add(el);
     try {
       if (o.wait && !(await C.wait(o.wait))) return false;
@@ -3975,7 +4137,7 @@ function cast(run, tied, o = {}) {
       if (o.spin) run.fx(el.firstChild, [{ transform: "rotate(0deg)" }, { transform: `rotate(${o.spin}deg)` }], { duration: ms });
       ok = await C.move(el, arcFrames(from, to, lift, at), ms);
       return ok && (o.keep ? el : true);
-    } finally { if (!ok || !o.keep) { el.remove(); air.delete(el); } }
+    } finally { if (!ok || !o.keep) { if (!ok) el.sfOut = true; el.remove(); air.delete(el); } }
   };
   // Hold poses for ms: [[a, frame or [f, g, …] stepped every `every` ms, dir]].
   C.hold = async (list, ms, every = 420) => {
@@ -4021,7 +4183,7 @@ function cast(run, tied, o = {}) {
     for (const an of live) stop(an);
     live.clear();
     for (const a of C.actors) if (a.el.isConnected) a.el.getAnimations().forEach(stop);
-    for (const el of air) el.remove();
+    for (const el of air) { el.sfOut = true; el.remove(); }
     air.clear();
     if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
@@ -4194,7 +4356,7 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, settleIn, SETTLE_IN, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, UMBRELLA_FOLD, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, settleIn, SETTLE_IN, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, heldUmbrella, umbrellaGrip, inHand, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, UMBRELLA_FOLD, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
 
 // ==== core/75-settings.js ====
 // ---------------------------------------------------------------- settings
@@ -5361,7 +5523,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HALVES, HELD_K, ICONS, INK_HEAVY, INK_ICON, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PERCH_NODES, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, SKY_TAGS, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, better, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, diwali, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, homeFrom, hopOut, imgHtml, inkCost, inkMark, inkSeen, inkText, innermost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, midAutumn, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puddlesOn, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotCost, spotNeed, stamp, steadyGlowHtml, sweat, tint, trailing, turnOf, turnReach, upperCards, viewRoot, wearFrame, westernEaster, wetOf, windOf, zoneBox });
+const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HALVES, HAND_MS, HELD_K, ICONS, INK_HEAVY, INK_ICON, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PERCH_NODES, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, SKY_TAGS, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, better, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, diwali, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, heldArt, hl, homeFrom, hopOut, imgHtml, inHand, inView, inkCost, inkMark, inkSeen, inkText, keepChoice, keepClear, kit, lampsLit, lazyArt, line, midAutumn, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puddlesOn, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotCost, spotNeed, stamp, steadyGlowHtml, sweat, tint, trailing, turnOf, turnReach, upperCards, viewRoot, wearFrame, westernEaster, wetOf, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

@@ -5,7 +5,7 @@ export const id = "epiphanie-fr";
 export const helpers = ["diary","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SHOW, blank, blankCost, cast, castPass, defineSeason, diaryMark, diaryOf, dots, evening, fr, frameHtml, glowHtml, grid, hl, lazyArt, line, mirror, onActor, out, pickCard, propDrop, propLeg, propLive, propSet, puff, px, settleIn, smallHours, snowTop, stamp, tint, walkRoute } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SHOW, blank, blankCost, cast, castPass, defineSeason, diaryMark, diaryOf, dots, evening, fr, frameHtml, glowHtml, grid, hl, inHand, lazyArt, line, mirror, onActor, out, pickCard, propDrop, propLeg, propLive, propSet, puff, px, settleIn, smallHours, snowTop, stamp, tint, walkRoute } = K;
 { // the show's own code
 // epiphanie-fr: Épiphanie in France, the Sunday after 1 January only (before dawn a baker sets cakes in the shop window; at dawn a grown-up stops at its door and goes home with a paper bag; in the morning the cake waits in its paper with a paper crown folded on top and a child looks at it; in the afternoon the cake is cut into one slice more than there are people, the child crawls under the table and calls who gets each one, someone holds up the charm and is crowned or crowns the child; from dusk the crown stays on, the extra slice waits, crumbs)
 //
