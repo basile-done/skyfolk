@@ -349,6 +349,7 @@ function kidActor(X, kind) {
     if (P.snow && look.acc !== "snow" && !P.umbrellas.includes(kind)) run.wear(el, S[`${name}Snow`], null, null, "snow");
     if (P.hood.includes(kind)) run.wear(el, S[`${kind}Hood`], null, null, "hood");
     if (P.open) run.wear(el, S[`${kind}Open`], 0, 0, "open");
+    if (P.mode === "wind") el.dataset.sfReach = "2"; // the scarf end turns in the wind, at the neck: nothing above the head
     if (P.mode === "wind") sway(wearFrame(el, S[`${kind}Scarf`], 8, (2 + k.face) * 2, "scarf"), windOf(X.ctx), { origin: "100% 0%", k: 1.6 });
     el.querySelector(".fl").insertAdjacentHTML("afterbegin", steadyGlowHtml(Math.round((P.bright ? 40 : 28) * P.halo), 0, 0, { bg: lampLight(P.bright || P.halo > 1 ? 0.9 : 0.6), attrs: "data-lamp" }));
     lamp = el.querySelector("[data-lamp]");

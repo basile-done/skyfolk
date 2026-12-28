@@ -539,6 +539,9 @@ async function showUp(C, L, a, x, d, f = F.STAND) {
 }
 const walk = async (C, L, a, x) => $(C.walk(a, L, x));
 const pose = (C, a, f, d = a.d) => C.pose(a, f, d);
+// A part that starts now and is waited for later: when the scene stops in between, nobody is
+// waiting yet, and the stop must not become an error of the page.
+const begun = (p) => { p.catch(() => {}); return p; };
 const vanish = (C, a) => $(fadeActor(C, a, 1, 0, 600));
 async function goHome(C, L, a, x = L.x0) { await walk(C, L, a, x); return vanish(C, a); }
 const wait = async (C, ms) => $(C.wait(ms));
@@ -721,8 +724,8 @@ const gather = (X) => go(X, async (C, L, g) => {
   // the child first, to its own place; then the villagers one by one, each
   // stopping short of those who stand there already
   const first = sp.child != null ? 1 : 0;
-  const kid = first ? come("child", at(sp.child), 0) : null;
-  const all = Promise.all(who.map((n, i) => come(n, at(sp.villagers[i]), i + first)));
+  const kid = first ? begun(come("child", at(sp.child), 0)) : null;
+  const all = begun(Promise.all(who.map((n, i) => come(n, at(sp.villagers[i]), i + first))));
   const c = kid && await kid;
   if (c) {
     // once round the heap: out in front, back behind it
@@ -811,7 +814,7 @@ const fire = (X) => {
       pose(C, talker, F.RAISE, s);
       if (kid) { kid.x = at(clear + 24); pose(C, kid, F.STAND, to); }
     };
-    const back = stepBack();
+    const back = begun(stepBack());
     await wait(C, 300);
     await Promise.all([back, ...lighters.map((a, i) => walk(C, L, a, spots[i]))]);
     for (const a of lighters) {
