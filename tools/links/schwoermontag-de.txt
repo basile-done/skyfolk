@@ -1,12 +1,15 @@
-small hours: a raft half built under a lamp, two at it, one passes with a plank | schwoermontag-de:day,clear-night,night,rising,16
-dawn: the raft finished, a spare ring, a pump, one passes with a barrel | schwoermontag-de:day,sunny,dawn,rising,15
-morning: a quiet crowd looks up at the empty balcony, a latecomer stops too | schwoermontag-de:day,sunny,morning,mild,20
-afternoon: rafts across the bottom of the screen, waving and splashing | schwoermontag-de:day,sunny,afternoon,mild,23
-afternoon, hot: swimmers between the rafts | schwoermontag-de:day,sunny,afternoon,34
-afternoon, rain: the rafts go anyway, drips and splashes, umbrellas on the bank | schwoermontag-de:day,rainy,afternoon,cool,16
-afternoon, storm: the river empty, the rafts on the bank, crews beside them | schwoermontag-de:day,lightning-rainy,afternoon,mild,19
-dusk: rafts pulled up wet, a towel, one passes with a paddle | schwoermontag-de:day,sunny,dusk,19
-evening: the raft dry, one sitting, a lamp, one passes with a ring | schwoermontag-de:day,clear-night,night,16
-morning, rain: umbrellas in front of the balcony | schwoermontag-de:day,rainy,morning,cool,15
-morning, snow: snow on heads | schwoermontag-de:day,snowy,morning,freezing,-6
-afternoon, fog: pale rafts on grey water | schwoermontag-de:day,fog,afternoon,cool,12
+Afternoon, sunny: water along the bottom, a raft of four barrels with two waving, a tub, a yellow boat, the bank waving back | schwoermontag-de:day,sunny,afternoon,rising:0,24,2027-07-19
+Afternoon, at 14 s: water flung between the rubber boat and the tub | schwoermontag-de:day,sunny,afternoon,rising:0,25,2027-07-19
+Afternoon, the page scrolled: the river stays at the bottom | schwoermontag-de:day,partlycloudy,afternoon,rising:0,23,2027-07-19
+Morning: a plain front, an empty balcony, the bell swinging, five looking up, a child pointing | schwoermontag-de:day,sunny,morning,rising:1,20,2027-07-19
+Morning, first sequence: a latecomer, cap in hand, looking up | schwoermontag-de:day,partlycloudy,morning,rising:1,19,2027-07-19
+Small hours: a half-built raft under a lamp, a plank handed over | schwoermontag-de:day,clear-night,night,rising:1,15,2027-07-19
+Dawn: a finished raft, a foot on a pump, a swelling ring | schwoermontag-de:day,sunny,dawn,rising:1,16,2027-07-19
+Dusk: a dripping raft pulled up by a rope, a towel on a line | schwoermontag-de:day,partlycloudy,dusk,rising:0,21,2027-07-19
+Night: a towel over the raft, bare feet, a ring round a passer's neck | schwoermontag-de:day,clear-night,night,rising:0,17,2027-07-19
+Afternoon, 34 degrees: crews in the water beside empty craft, then climbing back | schwoermontag-de:day,sunny,afternoon,rising:0,34,2027-07-19
+Afternoon, rain: soaked crews, rain coats with hoods on the bank, no umbrella | schwoermontag-de:day,rainy,afternoon,rising:0,19,2027-07-19
+Afternoon, storm: an empty river, crews under a tarpaulin on the bank | schwoermontag-de:day,lightning-rainy,afternoon,rising:0,20,2027-07-19
+Morning, rain: hoods up before the balcony, one pushed back | schwoermontag-de:day,rainy,morning,rising:1,16,2027-07-19
+Nobody on the balcony, no writing, banner or flag on any craft | schwoermontag-de:day,cloudy,afternoon,rising:0,22,2027-07-19
+Afternoon, 390 px: the river and three craft across the bottom | schwoermontag-de:day,sunny,afternoon,rising:0,24,2027-07-19
