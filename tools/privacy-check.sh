@@ -59,7 +59,10 @@
 # Your own words to look for (names, host names, places, device names) go in
 # a file called .privacy-local in the repository root, one extended regular
 # expression per line, matched without regard to case; start a line with cs:
-# to match the case exactly; lines starting with # are comments. That file is
+# to match the case exactly; lines starting with # are comments. A line
+# "merged-name:<name>" is not a word to look for: that exact name (the whole
+# name, same case) passes as the author or committer of a merge commit that is
+# already on origin/main, and nowhere else. That file is
 # git-ignored and must never be committed: it is itself a list of what you
 # want to keep private. They are matched against the file contents, the added
 # lines, the commit and tag messages, the file paths, the author, committer
@@ -157,6 +160,7 @@ TAB=$(printf '\t')
 # "<line number><tab><pattern>" for every pattern line. Its contents are never
 # printed, only line numbers.
 : > "$TMP/words"
+: > "$TMP/mergednames"
 if [ -f "$LOCAL" ]; then
   case "$(head -c 2 "$LOCAL" | od -An -tx1 | tr -d ' \n')" in
     fffe|feff) die ".privacy-local is UTF-16; save it as UTF-8";;
@@ -170,6 +174,11 @@ if [ -f "$LOCAL" ]; then
     case "$pat" in *$'\r'*) die "line $n of .privacy-local contains a carriage return: the file has CR-only line ends (or a stray CR); save it with LF or CRLF line ends";; esac
     while [ "${pat% }" != "$pat" ]; do pat="${pat% }"; done
     case "$pat" in ''|'#'*) continue;; esac
+    case "$pat" in merged-name:*)
+      body="${pat#merged-name:}"
+      case "$body" in ''|' '*|"$TAB"*|*"$TAB") die "line $n of .privacy-local has no name right after merged-name:, or a blank around it; fix that line";; esac
+      printf '%s\n' "$body" >> "$TMP/mergednames"; continue;;
+    esac
     body="${pat#cs:}"
     case "$body" in
       ''|' '*|"$TAB"*|*"$TAB") die "line $n of .privacy-local starts with a blank, ends with a tab or is empty after cs:, so it would not match what you mean; fix that line";;
@@ -347,15 +356,23 @@ done
 N=$(git rev-list --count "${RANGE[@]}" 2>/dev/null) || { echo "privacy-check: bad range $(printf '%s ' "${RANGE[@]}" | redact)" >&2; exit 2; }
 LOG=(git -c core.quotepath=false log --no-show-signature --no-color --no-relative --no-ext-diff --no-textconv --no-renames -m --root)
 
+# the merge commits already on origin/main: public, so a name the word list
+# gives as merged-name: passes as their author or committer (only there)
+: > "$TMP/merged"
+if [ -s "$TMP/mergednames" ] && git rev-parse -q --verify "refs/remotes/origin/main^{commit}" > /dev/null; then
+  git rev-list --merges refs/remotes/origin/main > "$TMP/merged" || die "could not list the merge commits of origin/main"
+fi
+
 # 1. messages, authors and committers, in one pass
 "${LOG[@]}" --no-patch --format="%x01%H%x1f%ae%x1f%ce%x1f%an%x1f%cn%n%B" "${RANGE[@]}" > "$TMP/log" || die "git log failed (messages)"
 MAILOK="$MAILOK" awk -v m="$SEP" -v fs="$US" -v d="$TMP/" '
+  BEGIN { while ((getline l < (d "merged")) > 0) pub[l] = 1; while ((getline l < (d "mergednames")) > 0) ok[l] = 1 }
   index($0, m) == 1 {
-    k++; split(substr($0, 2), f, fs); c = substr(f[1], 1, 10)
+    k++; split(substr($0, 2), f, fs); c = substr(f[1], 1, 10); p = f[1] in pub
     if (f[2] !~ ENVIRON["MAILOK"]) print "e-mail of the author of " c ": " f[2] >> (d "badmail")
     if (f[3] !~ ENVIRON["MAILOK"]) print "e-mail of the committer of " c ": " f[3] >> (d "badmail")
-    print f[4] >> (d "names"); print "author of " c >> (d "names.loc")
-    print f[5] >> (d "names"); print "committer of " c >> (d "names.loc")
+    if (!(p && (f[4] in ok))) { print f[4] >> (d "names"); print "author of " c >> (d "names.loc") }
+    if (!(p && (f[5] in ok))) { print f[5] >> (d "names"); print "committer of " c >> (d "names.loc") }
     next
   }
   { print >> (d "msgs"); print "message " c >> (d "msgs.loc") }

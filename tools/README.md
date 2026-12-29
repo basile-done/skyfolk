@@ -383,3 +383,9 @@ line ends; a line that starts with a blank or ends with a tab, NUL bytes,
 UTF-16 or CR-only line ends stop the check, naming the line. They are matched against the contents, the messages, the
 file paths, the people's names and the ref names. That file is git-ignored:
 it is itself a list of what you want to keep private.
+
+A line `merged-name:<name>` in it is the one exception it can hold: that exact
+name (the whole name, same case) passes as the author or committer of a merge
+commit already on `origin/main`. GitHub writes the profile name into the merges
+it makes, and merging `main` into a branch puts them in the pushed range. The
+name still blocks everywhere else, and an ordinary commit never passes with it.

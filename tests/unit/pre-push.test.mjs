@@ -317,6 +317,42 @@ test("messages: own words and the line rules", { skip }, () => {
   }
 });
 
+// main merged into a branch brings main's merge commits into the pushed range
+test("merged-name: passes one exact name, only as the author or committer of a merge already on origin/main", { skip }, () => {
+  const NAME = `Ana ${WORD}`, by = (name) => ({ GIT_AUTHOR_NAME: name, GIT_COMMITTER_NAME: name });
+  // a side branch, a merge made under `name`, and the check of the range
+  function run({ local = `${LOCAL}merged-name:${NAME}\n`, name = NAME, onMain = true, merge = true, msg = "merge", after }) {
+    const r = repo({ local });
+    r.git(["checkout", "-q", "-b", "side"]);
+    r.commit("side.txt", "clean\n");
+    r.git(["checkout", "-q", "main"]);
+    r.commit("main.txt", "clean\n");
+    if (merge) r.git(["merge", "-q", "--no-ff", "-m", msg, "side"], by(name)); else r.commit("b.txt", "clean\n", msg, by(name));
+    if (onMain) r.git(["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    return r.push(branch(r, after ? after(r) : r.git(["rev-parse", "HEAD"]), "x"));
+  }
+  const ok = run({});
+  assert.equal(ok.status, 0, ok.out);
+  // without the line; a merge not on origin/main yet; an ordinary commit on it; another name, or the name in other letters or with more around it
+  for (const o of [{ local: LOCAL }, { onMain: false }, { merge: false }, { name: `Eve ${WORD}` }, { name: NAME.toUpperCase() }, { name: `${NAME} Jr` }]) {
+    const p = run(o);
+    blocked(p);
+    assert.match(p.out, /author of [0-9a-f]{10}: /);
+    assert.match(p.out, /committer of [0-9a-f]{10}: /);
+  }
+  // everything else stays checked: the merge's message, a file, a new commit's author
+  blocked(run({ msg: `merge for ${NAME}` }));
+  blocked(run({ after: (r) => r.commit("c.txt", `${NAME}\n`) }));
+  blocked(run({ after: (r) => r.commit("c.txt", "clean\n", "change", by(NAME)) }));
+});
+
+test("merged-name: without a name stops the check", { skip }, () => {
+  for (const l of ["merged-name:", "merged-name: Ana"]) {
+    const r = repo({ local: `${LOCAL}${l}\n` });
+    crashed(r.push(branch(r, r.commit("a.txt", "clean\n"))), /line 4 of \.privacy-local/);
+  }
+});
+
 test("the committer's name and e-mail are checked", { skip }, () => {
   const r1 = repo();
   const p1 = r1.push(branch(r1, r1.commit("a.txt", "clean\n", "change", { GIT_COMMITTER_NAME: `Ana ${WORD}` })));
