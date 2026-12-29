@@ -198,6 +198,7 @@ preview:                      # force any subset of the inputs
   # elevation: 3              # or a raw sun elevation in degrees ...
   # rising: false             # ... plus rising (dawn/morning vs dusk/afternoon)
   # noon: true                # the hour after solar noon (the shows' ctx.noon)
+  # last_phase: dusk          # the phase the date ends in: night | dusk | afternoon (the shows' ctx.lastPhase)
   temperature: -4             # in the weather entity's units
   humidity: 80                # %
   wind_speed: 20              # in the weather entity's units (km/h by default)
@@ -219,6 +220,8 @@ preview:                      # force any subset of the inputs
   (`rising: false` the evening, `true` the small hours); without it a forced
   night leaves the shows' `ctx.rising` unknown (`null`). A forced phase or
   elevation also leaves `ctx.noon` unknown unless `noon` is forced too.
+  `ctx.lastPhase` follows the home's location and the (forced) date, unless
+  `last_phase` forces it.
   Without `band`, the band comes from the (forced) temperature, humidity and
   wind through the normal feels-like calculation, so that path can be tested.
 - Forced values are merged into the entity states and then go through the
@@ -582,12 +585,13 @@ The value is comma-separated tokens in any order (case does not matter):
 | `puddles`, `puddles:<0-4>` | force the puddles' level (`puddles` alone: 4, full) |
 | `rising`, `rising:<0\|1>` | force the sun rising (`rising` alone: yes, with `night` the small hours) or setting (`rising:0`, with `night` the evening) |
 | `noon`, `noon:<0\|1>` | force the hour after solar noon (`noon` alone: yes; the shows' `ctx.noon`), or any other time (`noon:0`); combine with `afternoon` for a whole scene |
+| `last:<night\|dusk\|afternoon>` | force the phase the date ends in (the shows' `ctx.lastPhase`): `last:dusk` a day without a night, `last:afternoon` one without a dusk either; combine with that phase |
 | `sky:<0\|1>` | the sky off (`sky:0`: no layer, no view variables, no puddles unless `puddles: true`; the strip and the shows stay) or on (`sky:1`), over the card's `sky` option; the PREVIEW tag says `sky 0` or `sky 1` (`sky` alone: on) |
 | `force` | play even when the device asks for reduced motion (this page only; nothing is changed or stored) |
 | `off` | alone: clear a remembered URL preview without reloading |
 
 Separate parameters do the same, for readability: `sf_season`, `sf_weather`,
-`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_noon=<0|1>`, `sf_sky=<0|1>`, `sf_motion=force` (each must be
+`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_noon=<0|1>`, `sf_last=<night|dusk|afternoon>`, `sf_sky=<0|1>`, `sf_motion=force` (each must be
 of its kind). Only the first token of each kind counts; `sf_preview` comes
 before the separate parameters, and the hash wins over the query for the same
 parameter. Unknown or repeated tokens are ignored and listed once in a

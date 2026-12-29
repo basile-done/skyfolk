@@ -179,6 +179,24 @@ describe("the sun computed in the browser (no sun.sun)", () => {
     assert.deepEqual(dayOf(-77.85, 166.67, "2026-06-21T12:00:00Z"), ["night"], "McMurdo in June");
     for (const lat of [90, -90]) assert.ok(Number.isFinite(SF.sunAt(lat, 0, Date.parse("2026-06-21T12:00:00Z")).elevation), `the pole itself (${lat})`);
   });
+  test("lastPhase: the phase a date ends in: night, dusk where no night comes, afternoon where no dusk does", () => {
+    const at = (lat, y, m, d) => SF.lastPhase({ lat, lon: 15 }, new Date(y, m - 1, d, 12));
+    assert.equal(at(69.65, 2027, 5, 15), "dusk", "Tromsø in May");
+    assert.equal(at(69.65, 2027, 12, 21), "night", "Tromsø's polar night");
+    assert.equal(at(78.22, 2027, 6, 21), "afternoon", "Longyearbyen's midnight sun, high all night");
+    assert.equal(at(-77.85, 2027, 12, 21), "afternoon", "McMurdo");
+    assert.equal(at(54.8, 2027, 6, 21), "night", "the north of Germany has a night");
+    assert.equal(at(61, 2027, 6, 21), "dusk", "no night in the far north's June");
+    assert.equal(at(61, 2027, 5, 1), "night");
+    for (const [p, d] of [[null, new Date()], [{ lat: 70, lon: 15 }, null], [{ lat: 70, lon: 15 }, new Date(NaN)]]) assert.equal(SF.lastPhase(p, d), "night", "unknown: a night, as usual");
+    const north = card({}, { ...hass("sunny", { temperature: 3 }, { state: "above_horizon", attributes: { elevation: 30, rising: true } }), config: { latitude: 69.65, longitude: 18.96 } });
+    north.setPreview({ date: "2027-05-15" });
+    assert.equal(T.seasonCtx(north).lastPhase, "dusk", "known in the morning, from the location and the effective date");
+    north.setPreview({ date: "2027-05-15", last_phase: "night" });
+    assert.equal(T.seasonCtx(north).lastPhase, "night", "forced");
+    north.setPreview({ date: "2027-12-15", last_phase: "noon" });
+    assert.equal(T.seasonCtx(north).lastPhase, "night", "a value it does not know is ignored");
+  });
   test("the card: sun.sun first; missing or unavailable, the sun computed from Home Assistant's location; neither, the clock sun", () => {
     const at = Date.parse("2026-12-21T15:00:00Z"), loc = { latitude: 48.8566, longitude: 2.3522 };
     const withSun = (sun, config) => ({ ...hass("sunny", { temperature: 3 }, sun), ...(config ? { config } : {}) });

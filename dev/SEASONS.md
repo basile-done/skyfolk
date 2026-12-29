@@ -663,6 +663,7 @@ any moment, e.g. between steps):
 | `phase` | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
 | `rising` | the sun is on its way up (solar midnight to noon): `true` at dawn and in the morning, `false` in the afternoon and at dusk; at night `false` for the evening and `true` for the small hours; `null` when unknown |
 | `noon` | the hour after the sun's highest point (solar noon): `true` for that hour, else `false`; read from the sun entity (its `next_noon`, else 12 hours before its `next_midnight`), never from the clock; `null` when unknown (no sun entity, or a preview that forces the phase or elevation without `noon`). The preview token `noon` forces it |
+| `lastPhase` | the phase this date ends in, known all day: `night` nearly everywhere, `dusk` where no night comes that day (the far north in May), `afternoon` where no dusk does either; from the home's location and the date (`night` without a location). The preview token `last:dusk` forces it |
 | `wet` | how wet the cards are: the puddles' level the core keeps from the weather entity, `0` (dry) to `4` (full); it rises while it rains and drops about a level an hour after, so `wet > 0` with a dry `family` is rain that has just stopped. `0` with `puddles: false`; a preview's `puddles` forces it |
 | `temperature`, `feelsLike` | °C |
 | `dark`, `date` | dark theme; the effective local date, which changes at solar midnight (its calendar day only: never read the hour from it) |
@@ -709,6 +710,10 @@ sky").
   sequence, with a scene for every phase: "the rockets at night, else the
   plough". Never wait inside `play()` for a phase to begin or end, and never
   make a sequence depend on a phase having come earlier that day.
+- What the story keeps for the night, and would miss (the birch put up at
+  Pfingsten), may play in the last light where no night comes: when
+  `ctx.phase === ctx.lastPhase`. `ctx.lastPhase` says all day which phase
+  the date ends in.
 
 <!-- /builder -->
 
@@ -1071,7 +1076,7 @@ box): draw at whole pixels (the toolkit's `frameHtml` rounds).
 | Helper | Does |
 | --- | --- |
 | `setDecor(d, k, v)` | `d.data[k] = v` and `DECOR.redraw(d)`, only when it changes; nothing once `d` is gone |
-| `fadeFrame(run, d, v, ms = 2000, k = "f")` | `d.data[k]` to `v` by a cross-fade, never a cut: the boxes as they are fade out over the boxes drawn anew (`data[k]` is `v` from the start, so a redraw meanwhile shows it); at once while the decorations are not shown; a call while a fade runs waits for it. → Promise (`false` once the decoration or the run went in it). A fire of embers has `emberSet` |
+| `fadeFrame(run, d, v, ms = 2000, k = "f")` | `d.data[k]` to `v` by a cross-fade, never a cut: the boxes as they are fade out as the boxes drawn anew fade in, and what both show stays solid all through (`data[k]` is `v` from the start, so a redraw meanwhile shows it); at once while the decorations are not shown; a call while a fade runs waits for it. → Promise (`false` once the decoration or the run went in it). A fire of embers has `emberSet` |
 | `onCardEl(el)` | a `pick` for one card: `pick: onCardEl(card.el)` |
 | `fadeIn(box, ms = 900)`, `fadeOut(group, ms = 2000)` | a `grow` (the box fades in, easing out) and a `leave` (the group fades out; its promise): `grow: fadeIn, leave: fadeOut`, or `grow: (b) => fadeIn(b, 1500)` |
 | `settleIn(run, box, o)` | a `grow` that sets the thing down in place from its foot: it swells up from a smaller self at its bottom centre (`SETTLE_IN`), squats a little (lower, never wider: a box slid flush against the text beside it never covers it, #114, #124) and stands, never reaching above its box (a drop from above, `translateY(-n px)`, reaches over the card above, or over the keep-clear line on a box lowered onto a stand-in card). `o`: `el` (one part of the box instead of the whole box, settling from its own foot: a figure among others, a spot's picture: `grow: (b) => b.el.querySelectorAll(".kid").forEach((el, i) => settleIn(run, b, { el, delay: i * 350 }))`), `hang` (a thing hanging from its top, a coat on a line, a shelter under a card: it unfolds from its top centre instead), `ms` (500), `delay`, `easing` (`"ease-out"`); the settling thing's own transform origin comes back once it stands: `grow: (b) => settleIn(run, b, { delay: b.i * 160 })`. → the Animation |

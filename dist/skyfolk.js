@@ -421,6 +421,18 @@ const SF = {
     const r = sun && sun.attributes ? sun.attributes.rising : undefined;
     return typeof r === "boolean" ? r : null;
   },
+  // The phase the solar day of `date` (a Date on that day, its local noon)
+  // ends in: the sun's at the solar midnight that ends it, its lowest point.
+  // "night" nearly everywhere; "dusk" where no night comes that day (the far
+  // north in May: the sun stays above -6°), "afternoon" where not even a dusk
+  // does (it stays above 8°). From the home's location (SF.homePlace; none:
+  // "night", as the clock sun has it), so it is known from the morning on.
+  lastPhase(place, date) {
+    const at = date instanceof Date ? date.getTime() : NaN;
+    if (!place || !Number.isFinite(at)) return "night";
+    const low = SF.sunAt(place.lat, place.lon, Date.parse(SF.sunAt(place.lat, place.lon, at).next_midnight));
+    return SF.phase({ attributes: { elevation: low.elevation, rising: false } });
+  },
   // Steadman apparent temperature (Australian BOM form). T °C, rh %, wind m/s.
   feelsLike(T, rh, windMs) {
     if (!Number.isFinite(T)) return T;
@@ -3706,25 +3718,43 @@ function turnReach(w, h, degs, o = {}) {
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
 // A decoration's data[k] to v, redrawn only when it changes (none once it is gone).
 const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
+// Two pictures of one thing (nu on the page, old put just under it) that
+// cross-fade, the one's opacity from 1 to 0 as the other's goes from 0 to 1:
+// what is the same in both stays solid (one over the other, two half-clear
+// pictures let the card show through), what is only in the old one fades out
+// and what is only in the new one fades in. The two are added up
+// ("plus-lighter") inside a box of their own (isolation), so nothing else is
+// added to; a browser without that blending draws them over each other.
+// → end(): the old one goes, the new one is drawn as usual again. It stays
+// in the box: taking it out would start its CSS animations (a glow) again.
+function blendPair(old, nu) {
+  const w = document.createElement("div");
+  w.style.isolation = "isolate";
+  nu.before(w);
+  w.append(old, nu);
+  nu.style.mixBlendMode = "plus-lighter";
+  return () => { old.remove(); nu.style.mixBlendMode = ""; w.style.isolation = ""; };
+}
 // A decoration's data[k] (k "f": its frame) to v by a cross-fade of ms
-// (2000): its boxes as they are fade out over the boxes drawn anew (data.k
-// is v from the start), never a cut; at once while the decorations are not
+// (2000): its boxes as they are fade out as the boxes drawn anew fade in
+// (data.k is v from the start), never a cut, and what both show stays solid
+// all through (blendPair); at once while the decorations are not
 // shown. A call while a fade runs waits for it. → Promise (false once the
 // decoration or the run is gone in it; true with nothing to do).
 function fadeFrame(run, d, v, ms = 2000, k = "f") {
   if (!d || d.dead) return Promise.resolve(true);
   if (d.fading) return d.fading.then(() => fadeFrame(run, d, v, ms, k));
   if (d.data[k] === v) return Promise.resolve(true);
-  const old = new Map([...d.boxes].map(([c, b]) => [c, b.el])), fades = [], o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
+  const old = new Map([...d.boxes].map(([c, b]) => [c, b.el])), fades = [], ends = [], o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
   d.data[k] = v;
   DECOR.redraw(d);
   for (const [c, b] of DECOR.state === "shown" ? d.boxes : []) {
     const e = old.get(c);
     if (!e || e === b.el) continue;
-    d.g.insertBefore(e, b.el);
+    ends.push(blendPair(e, b.el));
     fades.push(run.fx(e, [{ opacity: 1 }, { opacity: 0 }], o).finished, run.fx(b.el, [{ opacity: 0 }, { opacity: 1 }], o).finished);
   }
-  const done = () => { d.fading = null; for (const e of old.values()) if (![...d.boxes.values()].some((b) => b.el === e)) e.remove(); return !d.dead && !run.dead; };
+  const done = () => { d.fading = null; ends.forEach((end) => end()); return !d.dead && !run.dead; };
   return (d.fading = Promise.all(fades).then(done, done));
 }
 // A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
@@ -5437,7 +5467,7 @@ function seasonCtx(o) {
   const sc = o._sc || {};
   return {
     date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase, phaseBy: sc.phaseBy === "weather" ? "weather" : "sun",
-    rising: sc.rising === undefined ? null : sc.rising, noon: typeof sc.noon === "boolean" ? sc.noon : null, wet: wetOf(o), temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
+    rising: sc.rising === undefined ? null : sc.rising, noon: typeof sc.noon === "boolean" ? sc.noon : null, lastPhase: sc.lastPhase || "night", wet: wetOf(o), temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
   };
 }
 // How wet the cards are: the puddles' level (PUDDLES.state: 0 dry … 4 full,
@@ -6060,7 +6090,7 @@ function selfTest(card, options) {
 // on view changes), never stored; ignored with sf_selftest.
 let URLP = null; // { season, overrides, force, label } or null
 const URLP_WARNED = new Set();
-const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising", sf_noon: "noon", sf_sky: "sky" };
+const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising", sf_noon: "noon", sf_last: "last_phase", sf_sky: "sky" };
 
 // Pure: the address parts → null or { selftest, off, season, overrides,
 // force, unknown, later, label }. Never throws. Without seasonIds (the
@@ -6079,6 +6109,7 @@ function parseUrlPreview(search, hash, seasonIds) {
       if (t === "force") return ["force", true];
       if (/^rising(:[01])?$/.test(t)) return ["rising", t.length > 6 ? t.slice(7) === "1" : true];
       if (/^noon(:[01])?$/.test(t)) return ["noon", t.length > 4 ? t.slice(5) === "1" : true];
+      if (/^last:(night|dusk|afternoon)$/.test(t)) return ["last_phase", t.slice(5)];
       if (/^sky(:[01])?$/.test(t)) return ["sky", t.length > 3 ? t.slice(4) === "1" : true];
       if (/^puddles(:[0-4])?$/.test(t)) return ["puddles", t.length > 7 ? +t.slice(8) : 4];
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(t)) {
@@ -6095,7 +6126,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     };
     const seen = new Set();
     const take = (t, want, label) => {
-      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : (want === "rising" || want === "noon" || want === "sky") && /^[01]$/.test(t) ? [want, t === "1"] : kind(t);
+      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : (want === "rising" || want === "noon" || want === "sky") && /^[01]$/.test(t) ? [want, t === "1"] : want === "last_phase" ? kind(`last:${t}`) : kind(t);
       if (!k && open && (!want || want === "season") && /^[a-z][a-z0-9-]*(:|$)/.test(t)) return r.later.push(label);
       if (!k || (want && k[0] !== want) || seen.has(k[0])) return r.unknown.push(label);
       seen.add(k[0]);
@@ -6108,7 +6139,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     for (const t of tokens) take(t, null, t);
     for (const [k, want] of Object.entries(URLP_PARAMS)) if (params.has(k)) take(params.get(k).trim().toLowerCase(), want, `${k}=${params.get(k)}`);
     const o = r.overrides;
-    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, o.rising != null ? (o.rising ? "rising" : "rising 0") : null, o.noon != null ? (o.noon ? "noon" : "noon 0") : null, o.sky != null ? `sky ${o.sky ? 1 : 0}` : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
+    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, o.rising != null ? (o.rising ? "rising" : "rising 0") : null, o.noon != null ? (o.noon ? "noon" : "noon 0") : null, o.last_phase ? `last ${o.last_phase}` : null, o.sky != null ? `sky ${o.sky ? 1 : 0}` : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
     return r;
   } catch (e) {
     return null;
@@ -6187,6 +6218,9 @@ function sunOf(hass, id, at = Date.now()) {
   const a = place ? SF.sunAt(place.lat, place.lon, at) : SF.clockSunAt(at);
   return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true, clock: !place };
 }
+
+// The phases a solar day can end in (SF.lastPhase).
+const LAST_PHASES = ["night", "dusk", "afternoon"];
 
 // Is this card the live preview of a suggestion in the card picker?
 const inSuggestion = (card) => ancestors(card).some((n) => n.localName === "hui-suggestion-card");
@@ -6336,13 +6370,16 @@ class SkyfolkCard extends HTMLElement {
     // unknown with a forced phase or elevation, else from the sun entity.
     const sa = sun && sun.attributes;
     const noon = o.noon != null ? !!o.noon : SF.PHASE[o.phase] || o.elevation != null || !sa ? null : afterNoon(sa.next_noon, sa.next_midnight);
+    // The phase this date ends in: forced (preview last_phase), else from the
+    // home's location and the effective date (SF.lastPhase).
+    const lastPhase = LAST_PHASES.includes(o.last_phase) ? o.last_phase : SF.lastPhase(SF.homePlace(hass.config), this._date());
     // No weather entity at all (none set, none found): a clear sky plays, and
     // the strip says what is missing (docs/DECISIONS.md, "The sky"). A set
     // entity that is missing or unavailable keeps the neutral sky.
     const noWeather = !entity && !w;
     if (noWeather) condition = phase === "night" ? "clear-night" : "sunny";
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, sunClock: !!found.clock, noWeather, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, lastPhase, sunComputed: found.computed, sunClock: !!found.clock, noWeather, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {

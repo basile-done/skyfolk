@@ -283,6 +283,24 @@ describe("Pfingsten", () => {
     }, { mode: "window", cfg: cfg(`${ID}:day`, { wind_speed: speed }), timeout: 60000 });
   }
 
+  h.test("far north, no night: the birch goes up at dusk after the tying, the window dark", async (p) => {
+    await install(p);
+    await p.evaluate(() => {
+      window.__lit = 0;
+      const look = () => { if (T.decor("pfingsten-door").length && __window()) window.__lit++; requestAnimationFrame(look); };
+      look();
+    });
+    await until(p, () => __ribboned("pfingsten-stand"), null, 60000);
+    await until(p, () => __ribboned("pfingsten-door") && __birch("pfingsten-door") === 1, null, 100000);
+    assert.equal(await p.evaluate(() => __lit), 0);
+    // the card knows it from the home's location, on that day alone
+    const last = await p.evaluate(() => {
+      const el = document.querySelector("skyfolk-card"), at = (latitude, date) => { el.setPreview({ date }); el.hass = { ...el._hass, config: { ...el._hass.config, latitude, longitude: 19 } }; return el._sc.lastPhase; };
+      return [at(69.6, "2027-05-15"), at(69.6, "2027-12-15"), at(52, "2027-05-15"), at(78.2, "2027-05-15")];
+    });
+    assert.deepEqual(last, ["dusk", "night", "night", "afternoon"]);
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { date: "2027-05-15", phase: "dusk", last_phase: "dusk" }), timeout: 180000 });
+
   h.test("Sunday morning in a strong wind: the ribbons stream", async (p) => {
     await install(p);
     await until(p, () => __birch() === 1 && __ribboned("pfingsten-door"), null, 20000);

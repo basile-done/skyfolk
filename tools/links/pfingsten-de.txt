@@ -1,5 +1,6 @@
 Saturday, night, at 10 s: a house front with a lit lamp; a young man swinging a ribboned birch down from his shoulder beside the door; the window dark | pfingsten-de:lead,clear-night,night,rising:0,12,2027-05-15
 Saturday, night, at 14 s: the window lit; the birch upright against the wall; the young man walking off, looking back; nothing left at the edge after him | pfingsten-de:lead,clear-night,night,rising:0,12,2027-05-15
+Saturday, dusk where no night comes, at 50 to 62 s, after the ribbons are tied: a young man with a ribboned birch at the house front, then the birch upright beside the door; the window dark throughout | pfingsten-de:lead,clear-night,dusk,last:dusk,rising:0,12,2027-05-15
 Saturday, afternoon, at 16 s: a standing birch with two ribbons; two ribbons still in the young woman's bunch; the young man at the trunk | pfingsten-de:lead,partlycloudy,afternoon,rising:0,19,2027-05-15
 Saturday, afternoon, at 25 s: four ribbons on the birch, empty hands, both stepped back | pfingsten-de:lead,partlycloudy,afternoon,rising:0,19,2027-05-15
 Saturday, morning: a birch on a shoulder, crown behind; a young woman behind with a bunch of ribbons | pfingsten-de:lead,sunny,morning,rising:1,16,2027-05-15

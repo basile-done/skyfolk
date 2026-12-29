@@ -23,8 +23,9 @@
 //                    the Pfingstl with a child behind (once), then a walk.
 //                    Afternoon: the Pfingstl (once), then the cloth. Dusk: a
 //                    walk. Night: the lantern.
-// Where no night comes (far north), the fastening is Saturday's last
-// sequence, by daylight, without the lit window.
+// Where no night comes (the far north: ctx.lastPhase), the birch goes up in
+// the last light of Saturday, once the ribbons are on, beside a window that
+// stays dark, and she finds it on Sunday's dawn or, without one, its morning.
 // What the date has seen is kept from window to window. All walks go along
 // the top of one card (in from its side of the screen, or faded in at its
 // end); on a page with nothing wide enough, along the bottom edge.
@@ -484,8 +485,10 @@ const sprites = lazyArt(ART);
 // The birch's leaves: snow on them, limp in a freeze, else fresh.
 const leafOf = (ctx) => (ctx.family === "snow" ? 2 : ctx.band === "freezing" ? 1 : 0);
 // The house front's frame: the lamp lit when lamps are, snow on the eaves,
-// the window lit in the evening and in fog (at night the house sleeps).
-const houseFrame = (ctx) => (ctx.family === "snow" ? 2 : 0) + (lampsLit(ctx) ? 1 : 0) + (ctx.phase === "dusk" || ctx.family === "fog" ? 8 : 0) + (ctx.phase === "night" ? 32 : 0);
+// the window lit in the evening and in fog (at night the house sleeps), but
+// not where no night comes.
+const bright = (ctx) => (ctx.lastPhase || "night") !== "night";
+const houseFrame = (ctx) => (ctx.family === "snow" ? 2 : 0) + (lampsLit(ctx) ? 1 : 0) + ((ctx.phase === "dusk" || ctx.family === "fog") && !bright(ctx) ? 8 : 0) + (ctx.phase === "night" ? 32 : 0);
 // Cold enough for coats and caps.
 const winter = (ctx) => ctx.family === "snow" || ctx.band === "freezing";
 // What the weather and the light change on a birch, and on the house with its
@@ -527,11 +530,12 @@ function plan(ctx, seen = {}) {
     p.birch = "none";
     if (c === 3) Object.assign(p, { opener: "tie", stand: true });
     if (c === 4) Object.assign(p, seen.tied ? { stand: false } : { opener: "tie", stand: true });
-    if (c === 5) Object.assign(p, { opener: "fasten", birch: "fasten" });
+    // the night, or the last of the light where none comes, after the tying
+    if (c === 5 || (bright(ctx) && ctx.phase === ctx.lastPhase && (seen.tied || seen.birch))) Object.assign(p, { opener: "fasten", scene: "admire", birch: "fasten", stand: false });
   } else if (!ctx.dayIndex) {
     if (c === 0) Object.assign(p, { scene: "quiet", opener: "fasten", birch: "fasten" });
     else if (c === 1) p.opener = "greet";
-    else if (c === 2) p.opener = "ox";
+    else if (c === 2) p.opener = bright(ctx) && !seen.found ? "greet" : "ox";
     else if (c === 3) Object.assign(p, { scene: picnic, opener: "ox" });
     else if (c === 4 && ctx.band === "hot" && sitsOut(ctx)) p.scene = "picnic"; // the heat of the day over
     else if (c === 5) p.scene = "lantern";
@@ -915,7 +919,7 @@ function fasten(run, st, ctx) {
   const who = { kind: "lad", carry: "ribboned" }, c = cardOf(run, st, st.door);
   const put = (A) => { dropLook(run, A.lad, "carried"); showBirch(st); };
   if (!c) return along(run, st, ctx, 1, [who], { pass: put });
-  const lit = lampsLit(ctx), light = (on) => {
+  const lit = lampsLit(ctx) && !bright(ctx), light = (on) => {
     const d = st.door;
     if (!d || d.dead || d.data.window === on) return;
     d.data.window = on;
@@ -1237,7 +1241,7 @@ defineSeason({
   id: "pfingsten-de",
   name: "Pfingsten",
   since: "0.3.4",
-  version: 3,
+  version: 4,
   aka: ["Pfingstbaum", "Pfingstbirke", "Pfingstmaien"],
   cultures: ["germany"],
   date: DATE.westernEaster(49, 2),

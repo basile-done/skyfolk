@@ -108,6 +108,15 @@ describe("parseUrlPreview", () => {
     assert.deepEqual(P("?sf_noon=yes").unknown, ["sf_noon=yes"]);
   });
 
+  test("last: the phase the date ends in, the token and sf_last, bad values", () => {
+    for (const v of ["night", "dusk", "afternoon"]) {
+      assert.deepEqual(P(`?sf_preview=dusk,last:${v}`).overrides, { phase: "dusk", last_phase: v });
+      assert.equal(P("", `#sf_last=${v}`).overrides.last_phase, v);
+    }
+    assert.equal(P("?sf_preview=dusk,last:dusk").label, "dusk · last dusk");
+    for (const bad of ["last", "last:", "last:dawn", "last:1"]) assert.deepEqual(P(`?sf_preview=${bad}`).unknown, [bad], bad);
+    assert.deepEqual(P("?sf_last=morning").unknown, ["sf_last=morning"]);
+  });
   test("noon reaches the card and the shows' context", () => {
     const el = card({}, hass("sunny", { temperature: 20 }));
     at("?sf_preview=afternoon,noon");

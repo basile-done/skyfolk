@@ -47,6 +47,9 @@ function sunOf(hass, id, at = Date.now()) {
   return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true, clock: !place };
 }
 
+// The phases a solar day can end in (SF.lastPhase).
+const LAST_PHASES = ["night", "dusk", "afternoon"];
+
 // Is this card the live preview of a suggestion in the card picker?
 const inSuggestion = (card) => ancestors(card).some((n) => n.localName === "hui-suggestion-card");
 
@@ -195,13 +198,16 @@ class SkyfolkCard extends HTMLElement {
     // unknown with a forced phase or elevation, else from the sun entity.
     const sa = sun && sun.attributes;
     const noon = o.noon != null ? !!o.noon : SF.PHASE[o.phase] || o.elevation != null || !sa ? null : afterNoon(sa.next_noon, sa.next_midnight);
+    // The phase this date ends in: forced (preview last_phase), else from the
+    // home's location and the effective date (SF.lastPhase).
+    const lastPhase = LAST_PHASES.includes(o.last_phase) ? o.last_phase : SF.lastPhase(SF.homePlace(hass.config), this._date());
     // No weather entity at all (none set, none found): a clear sky plays, and
     // the strip says what is missing (docs/DECISIONS.md, "The sky"). A set
     // entity that is missing or unavailable keeps the neutral sky.
     const noWeather = !entity && !w;
     if (noWeather) condition = phase === "night" ? "clear-night" : "sunny";
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, sunClock: !!found.clock, noWeather, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, lastPhase, sunComputed: found.computed, sunClock: !!found.clock, noWeather, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {

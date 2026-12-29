@@ -59,6 +59,23 @@ describe("the story", () => {
     for (const c of ["small", "dawn", "morning", "afternoon", "dusk"]) assert.equal(I.plan(ctx("lead", 0, c)).birch, "none", `${c}: no birch at the door yet`);
     assert.equal(I.plan(ctx("lead", 0, "night")).birch, "fasten");
   });
+  test("where no night comes, the birch goes up in Saturday's last light, after the tying, and is found first thing on Sunday", () => {
+    const at = (part, c, lastPhase, seen) => I.plan(ctx(part, 0, c, { lastPhase }), seen);
+    assert.deepEqual(sceneList(at("lead", "afternoon", "dusk", { tied: true })), ["walk"], "a dusk is still to come");
+    assert.deepEqual(sceneList(at("lead", "dusk", "dusk")), ["tie", "carry"], "the ribbons first");
+    for (const c of ["dusk", "afternoon"]) {
+      const p = at("lead", c, c, { tied: true });
+      assert.deepEqual([...sceneList(p), p.birch, p.stand], ["fasten", "admire", "fasten", false], c);
+      const q = at("lead", c, c, { tied: true, birch: true });
+      assert.deepEqual([...sceneList(q), q.birch], ["admire", "stands"], `${c}: once`);
+    }
+    assert.deepEqual(sceneList(at("lead", "dusk", "night", { tied: true })), ["carry"], "with a night to come it waits for it");
+    assert.equal(at("day", "morning", "afternoon", {}).opener, "greet", "no dawn came");
+    assert.equal(at("day", "morning", "dusk", { found: true }).opener, "ox");
+    assert.equal(at("day", "morning", "night", {}).opener, "ox");
+    assert.equal(I.houseFrame(ctx("lead", 0, "dusk", { lastPhase: "dusk" })), 1, "the window stays dark");
+    assert.equal(I.houseFrame(ctx("lead", 0, "dusk", { lastPhase: "night" })), 9);
+  });
   test("the night to Whit Sunday goes on after midnight; from dawn the birch stands", () => {
     assert.deepEqual(sceneList(I.plan(ctx("day", 0, "small"))), ["fasten", "quiet"]);
     for (const c of ["dawn", "morning", "afternoon", "dusk", "night"]) assert.equal(I.plan(ctx("day", 0, c)).birch, "stands", c);
