@@ -1,52 +1,29 @@
 {
   "id": "groningens-ontzet-nl",
-  "summary": "Groningens Ontzet, usually on 28 August, recalls that the city of Groningen held out against a siege in 1672; people also call it Bommen Berend. There is a funfair and music, and in the afternoon the traditional inspection of horses, which one source calls the oldest horse event in the country. One source adds a market and a children's festival, another trotting races.",
+  "summary": "Groningens Ontzet, 28 August, recalls that the city of Groningen held out against a siege in 1672. The day opens with the bells of the Martini tower and a wreath for the commander of the defence. Then come a funfair, music, dragon boat races and a children's festival, and in the afternoon the traditional inspection of horses on a city square, the oldest horse event in the country.",
   "days": [
     {
-      "match": {
-        "part": "day"
-      },
-      "title": "Groningens Ontzet",
-      "phases": {
-        "small": null,
-        "dawn": null,
-        "morning": [
-          "bells",
-          "fair"
-        ],
-        "afternoon": [
-          "horses",
-          "fair"
-        ],
-        "dusk": null,
-        "night": null
-      }
+      "match": { "part": "day" },
+      "title": "Groningens Ontzet, also called Bommen Berend",
+      "phases": { "morning": ["bells", "fair", "boats"], "afternoon": ["horses", "fair"] }
     }
   ],
   "scenes": {
-    "bells": "Where a card has room for it, a tall church tower rises over two roofs with its two bells swinging, and a child, often with a grown-up, stops beside it to look up; elsewhere the two walk past. One source says the city wakes to the bells of the Martini tower. The tower drawn here is the show's own plain one.",
-    "horses": "A well-brushed horse is led on a halter up to two judges, stands, turns about and is led back; horses come one at a time. Where a card has room, this is on a square with a small crowd. In the afternoon a city square fills for the traditional inspection of horses. The square, people and horses are the show's own.",
-    "fair": "Where a card has room, a merry-go-round with wooden horses stands for the funfair: except in a storm or exceptional weather it turns with three children riding, and then someone comes to watch in the morning. This merry-go-round is the show's own picture. One source also tells of dragon boat races, which the show leaves out."
+    "bells": "A tall stone tower stands over the roofs, its two bells swinging, and a parent and a child stop at its foot to look up. One source says the city wakes to the bells of the Martini tower. The look of the tower is the show's own.",
+    "fair": "A merry-go-round turns with three children on wooden horses, and they wave to a parent beside it. A funfair stands in the city on this day; which rides it has, and how this one looks, are the show's own.",
+    "boats": "A long boat with a carved dragon's head passes on a strip of water, four paddlers dipping together to a drum, while somebody on the bank runs along and cheers. One source says dragon boats race on this day. The look of the boat is the show's own.",
+    "horses": "Groomed horses, black, chestnut and grey, are led one by one before two judges, with onlookers behind a rope. This paardenkeuring, an inspection of horses, fills a city square in the afternoon; rich farmers of the province took to keeping costly horses. The handlers' white clothes and the trotting up are the show's own."
   },
   "weather": {
-    "rain": "In rain people put up umbrellas; in the afternoon the two judges share one and the groom has his hood up.",
-    "storm": "In a storm the merry-go-round stands still and empty and people hold umbrellas; in the afternoon the groom has his hood up.",
-    "exceptional": "In exceptional weather the merry-go-round stands still and empty.",
-    "snow": "In snow, people's heads and the merry-go-round's canopy turn white, and in the morning the tower's roofs too.",
-    "fog": "In fog the lamps of the merry-go-round are lit, and in the morning the windows of the tower.",
-    "hot": "When it is hot people wear dark glasses, in the afternoon the judges and the groom too.",
-    "freezing": "When it is freezing, breath shows in the air."
+    "rain": "Everybody wears a hooded rain coat, the horses' coats are dark and shining and water splashes at their hooves (the show's own).",
+    "storm": "Horses are only walked, the merry-go-round stands still and empty, and no boat goes out (the show's own).",
+    "snow": "Snow lies on the tower, the canopy, the hats and the horses' backs (the show's own).",
+    "fog": "Lamps are lit on the merry-go-round and in the foot of the tower, and the sound of the bells is drawn soft and wide (the show's own).",
+    "freezing": "People wear jackets, and people and horses breathe out clear puffs (the show's own).",
+    "hot": "The judges are in shirts and straw hats, and a horse drinks from a bucket before its turn (the show's own)."
   },
   "sources": [
-    {
-      "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland",
-      "title": "Groningens Ontzet",
-      "url": "https://www.immaterieelerfgoed.nl/nl/groningens-ontzet"
-    },
-    {
-      "publisher": "Wikipedia",
-      "title": "Gronings Ontzet",
-      "url": "https://nl.wikipedia.org/wiki/Gronings_Ontzet"
-    }
+    { "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland", "title": "Groningens Ontzet", "url": "https://www.immaterieelerfgoed.nl/nl/groningens-ontzet" },
+    { "publisher": "Wikipedia", "title": "Gronings Ontzet (Dutch edition)", "url": "https://nl.wikipedia.org/wiki/Gronings_Ontzet" }
   ]
 }

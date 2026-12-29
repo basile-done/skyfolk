@@ -1,14 +1,15 @@
-Morning: the bells ring over the roofs, a grown-up and a child look up | groningens-ontzet-nl:day,sunny,morning,16
-Morning, partly cloudy: after the bells a parent comes to the merry-go-round | groningens-ontzet-nl:day,partlycloudy,morning,15
-Afternoon: a horse led before the judges on the square | groningens-ontzet-nl:day,sunny,afternoon,18
-Afternoon, rain: umbrellas over crowd and judges, the groom hooded | groningens-ontzet-nl:day,rainy,afternoon,12
-Afternoon, storm: the merry-go-round stands, one horse | groningens-ontzet-nl:day,lightning-rainy,afternoon,11
-Afternoon, wind: the horses' tails lifted behind them | groningens-ontzet-nl:day,windy,afternoon,15
-Afternoon, snow: snow on canopy and heads, the horses' ears | groningens-ontzet-nl:day,snowy,afternoon,freezing,-3
-Afternoon, heat: shades | groningens-ontzet-nl:day,sunny,afternoon,hot,31
-Afternoon, fog: lamps on the merry-go-round | groningens-ontzet-nl:day,fog,afternoon,9
-Afternoon, grey sky: the square | groningens-ontzet-nl:day,cloudy,afternoon,14
-Morning, rain: umbrellas by the tower | groningens-ontzet-nl:day,rainy,morning,12
-Morning, snow: snow on the roofs | groningens-ontzet-nl:day,snowy,morning,freezing,-4
-Morning, fog: tower windows and lamps lit | groningens-ontzet-nl:day,fog,morning,9
-Morning, exceptional: nobody on the merry-go-round | groningens-ontzet-nl:day,exceptional,morning,12
+Afternoon, first sequence, horses: a black horse standing before two judges, one writing, onlookers behind a rope | groningens-ontzet-nl:day,sunny,afternoon,rising:0,21,2027-08-28
+Afternoon, horses, beat 3: horse and handler running side by side | groningens-ontzet-nl:day,sunny,afternoon,rising:0,21,2027-08-28
+Afternoon, third sequence: a grey horse first | groningens-ontzet-nl:day,sunny,afternoon,rising:0,21,2027-08-28
+Afternoon, second sequence, fair: a merry-go-round with three children, a parent waving | groningens-ontzet-nl:day,sunny,afternoon,rising:0,21,2027-08-28
+Morning, first sequence, bells: two bells swinging in a tall tower, a child pointing up | groningens-ontzet-nl:day,sunny,morning,rising:1,17,2027-08-28
+Morning, second sequence: the merry-go-round | groningens-ontzet-nl:day,sunny,morning,rising:1,17,2027-08-28
+Morning, third sequence, boats: a long boat with a dragon's head, paddles together, a drummer | groningens-ontzet-nl:day,sunny,morning,rising:1,17,2027-08-28
+Afternoon, rain: hoods, shining horse, no umbrella anywhere | groningens-ontzet-nl:day,rainy,afternoon,rising:0,15,2027-08-28
+Afternoon, storm: the horse walks, then an empty ride standing still | groningens-ontzet-nl:day,lightning-rainy,afternoon,rising:0,16,2027-08-28
+Afternoon, strong wind: manes and tails to one side | groningens-ontzet-nl:day,windy,afternoon,rising:0,17,2027-08-28
+Afternoon, snow, -3 degrees: snow on hats and the horse's back, breath | groningens-ontzet-nl:day,snowy,afternoon,rising:0,freezing,-3,2027-08-28
+Morning, fog, second sequence: lamps on the ride | groningens-ontzet-nl:day,fog,morning,rising:1,11,2027-08-28
+Afternoon, 31 degrees: straw hats, a bucket | groningens-ontzet-nl:day,sunny,afternoon,rising:0,31,2027-08-28
+Afternoon, narrow cards: horse, handler and judges at the bottom of the screen | groningens-ontzet-nl:day,sunny,afternoon,rising:0,21,2027-08-28
+Every scene: no cannon, no bishop, no fireworks | groningens-ontzet-nl:day,sunny,afternoon,rising:0,21,2027-08-28
