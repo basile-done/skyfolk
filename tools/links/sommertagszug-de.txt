@@ -1,13 +1,15 @@
-Small hours: a grown-up winds a stick by the door | sommertagszug-de:day,clear-night,night,rising,cool,6
-Dawn: a child winds paper round a stick | sommertagszug-de:day,sunny,dawn,cool,7
-Morning: two children put pretzels on their sticks | sommertagszug-de:day,partlycloudy,morning,mild,12
-Afternoon, partly cloudy: the parade and the dance | sommertagszug-de:day,partlycloudy,afternoon,mild,14
-Afternoon, sun: the green cone wins at once | sommertagszug-de:day,sunny,afternoon,warm,22
-Afternoon, snow: the straw cone holds out | sommertagszug-de:day,snowy,afternoon,freezing,-2
-Afternoon, rain: umbrellas, the contest is long | sommertagszug-de:day,rainy,afternoon,cool,8
-Afternoon, storm: everyone hurries | sommertagszug-de:day,lightning-rainy,afternoon,cool,8
-Afternoon, wind: ribbons stream | sommertagszug-de:day,windy,afternoon,mild,13
-Afternoon, fog | sommertagszug-de:day,fog,afternoon,cold,3
-Afternoon, heat | sommertagszug-de:day,sunny,afternoon,hot,32
-Dusk: a child stands the stick by the door | sommertagszug-de:day,sunny,dusk,mild,12
-Evening: a last bite, good night to the green cone | sommertagszug-de:day,clear-night,night,cool,7
+Afternoon, partly cloudy, parade: drummer, trumpeter, four children with sticks and pretzels, straw and fir cones on feet | sommertagszug-de:day,partlycloudy,afternoon,rising:0,14,2027-03-07
+Afternoon, dance: the two cones circle on the widest card, band and children at the sides | sommertagszug-de:day,partlycloudy,afternoon,rising:0,13,2027-03-07
+Afternoon, dance end: the straw cone walks off with straws behind it, the green cone turns | sommertagszug-de:day,sunny,afternoon,rising:0,15,2027-03-07
+Afternoon, after the dance: both drumsticks in one hand, a pretzel into a child's raised hand | sommertagszug-de:day,sunny,afternoon,rising:0,14,2027-03-07
+Afternoon, second sequence: band, children and the green cone only | sommertagszug-de:day,partlycloudy,afternoon,rising:0,12,2027-03-07
+Afternoon, snow: white tips on both cones | sommertagszug-de:day,snowy,afternoon,rising:0,freezing,-2,2027-03-07
+Afternoon, rain: hoods up, a stick in one hand, the other empty, no umbrella | sommertagszug-de:day,rainy,afternoon,rising:0,9,2027-03-07
+Afternoon, strong wind: all ribbons to one side | sommertagszug-de:day,windy,afternoon,rising:0,13,2027-03-07
+Morning: a hand pushing a pretzel onto a stick's tip, two cones without feet | sommertagszug-de:day,sunny,morning,rising:1,9,2027-03-07
+Dawn: a child on the step, the paper unrolled along the card | sommertagszug-de:day,sunny,dawn,rising:1,6,2027-03-07
+Small hours: a grown-up by a lit door with four sticks, two still cones | sommertagszug-de:day,clear-night,night,rising:1,4,2027-03-07
+Dusk: a stick by the door with half a pretzel, only the green cone | sommertagszug-de:day,partlycloudy,dusk,rising:0,10,2027-03-07
+Night: four sticks with no pretzels, a child waving from the door | sommertagszug-de:day,clear-night,night,rising:0,6,2027-03-07
+No fire, no snowman, no costumed lady; storm: one bump, everybody hurries | sommertagszug-de:day,lightning-rainy,afternoon,rising:0,12,2027-03-07
+Afternoon, 390 px with no wide card: drummer, two children and two cones along the bottom | sommertagszug-de:day,partlycloudy,afternoon,rising:0,11,2027-03-07
