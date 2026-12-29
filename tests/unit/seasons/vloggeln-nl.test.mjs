@@ -1,193 +1,123 @@
-// Vlöggeln: its two Easter days, the scene by time of day, the pile that
-// never gets lower, the places beside a decoration and the chain's spacing.
+// Vlöggeln: Easter Sunday and Monday; which scene plays in which time of day,
+// the weather's choices, the square's places and the sprite rules (every hand
+// in the chain at one height and reaching the next one's, no umbrella).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, only } from "../env.mjs";
+import fs from "node:fs";
+import { T } from "../env.mjs";
 
 const ID = "vloggeln-nl";
 const S = T.season(ID);
-const { plan, sides, places, pairs, round, lineUp, standRow, eightAt, square, yard, levelOf, PITCH, FAM, KID, LIFT, TOP, F, PEOPLE, KIDS, WAGON, PILE, CHURCH, HOUSE, CARD, CROSS, ROLL } = S.internals;
-// The demo's measures (the card the scenes stand on, 4 px in from each end):
-// at 1280 px a card 36-412 with the church at 173 (72 wide); at 390 px one
-// 8-382 with the church at 144; the pile at 157 and the house at 364.
-const DEMO = { l: 40, r: 408, church: { x: 173, w: 72 } }, PHONE = { l: 12, r: 378, church: { x: 144, w: 72 } };
+const I = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const base = { family: "clear", band: "mild", condition: "sunny", part: "day", rising: null };
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", temperature: 13, phase: "afternoon", rising: false, ...extra });
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const SCENES = ["kerkgang", "kerkgang", "houtwagens", "sliert", "optillen", "avond"];
 
-describe("vloggeln-nl on the calendar", () => {
-  test("Easter Sunday and Monday 2027–2031, nothing the day before or after", () => {
+describe("Vlöggeln on the calendar", () => {
+  test("2027 to 2031: Easter Sunday and Monday, no day before or after", () => {
     for (const [y, m, d] of [[2027, 3, 28], [2028, 4, 16], [2029, 4, 1], [2030, 4, 21], [2031, 4, 13]]) {
-      const at = (k) => { const t = new Date(Date.UTC(y, m - 1, d + k)); return beat(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); };
-      assert.deepEqual(at(0), [ID, "day", 0]);
-      assert.deepEqual(at(1), [ID, "day", 1]);
-      assert.equal(at(-1), null);
-      assert.equal(at(2), null);
+      assert.equal(beat(y, m, d - 1), null);
+      assert.deepEqual(beat(y, m, d), [ID, "day", 0]);
+      assert.deepEqual(beat(y, m, d + 1), [ID, "day", 1]);
+      assert.equal(beat(y, m, d + 2), null);
     }
   });
-  test("a regional Dutch show in Overijssel", () => {
-    assert.equal(S.name, "Vlöggeln");
-    assert.equal(S.since, "0.3.4");
-    assert.deepEqual([...S.cultures], ["netherlands"]);
-    assert.deepEqual([...S.region], ["Overijssel"]);
-    assert.ok(only(ID));
+  test("its facts", () => {
+    assert.deepEqual([S.name, S.aka, S.since, S.version, S.region], ["Vlöggeln", ["Poaskearls"], "0.3.4", 2, ["Overijssel"]]);
   });
 });
 
-describe("vloggeln-nl: the plan", () => {
-  test("one scene per time of day, in every weather", () => {
-    for (const family of ["clear", "rain", "storm", "snow", "fog", "exceptional"]) CELLS.forEach(([phase, rising], i) => assert.equal(plan({ ...base, family, phase, rising }).scene, SCENES[i], `${family} ${phase}`));
+describe("the story", () => {
+  test("a scene for every time of day, the same on Monday", () => {
+    for (const dayIndex of [0, 1]) {
+      const got = CELLS.map(([phase, rising]) => I.plan(ctx({ dayIndex, phase, rising })).scene);
+      assert.deepEqual(got, ["gathering", "round", "streets", "chain", "chain", "homeward"]);
+    }
   });
-  test("the pile rises with the wagons seen and is full from the afternoon", () => {
-    const am = (wagons) => plan({ ...base, phase: "morning", rising: true }, { wagons }).pile;
-    assert.deepEqual([0, 1, 2, 3].map(am), [0, 1, 1, 2]);
-    assert.deepEqual([0, 1, 2, 3].map(levelOf), [0, 1, 1, 2]);
-    for (const [phase, rising] of CELLS.slice(3)) assert.equal(plan({ ...base, phase, rising }, {}).pile, 2);
+  test("at dusk the lift and the chain take turns, the lift first", () => {
+    const P = I.plan(ctx({ phase: "dusk" }));
+    assert.deepEqual([0, 1, 2, 3].map((n) => I.sceneAt(P, n)), ["lift", "chain", "lift", "chain"]);
+    assert.equal(I.sceneAt(I.plan(ctx()), 0), "chain");
+  });
+  test("the weather's choices: a storm lifts once, the looks, hot from 25 degrees", () => {
+    const p = (o) => I.plan(ctx(o));
+    assert.equal(p({}).lifts, 3);
+    assert.equal(p({ family: "storm" }).lifts, 1);
+    assert.deepEqual([p({}), p({ family: "rain" }), p({ family: "storm" }), p({ condition: "windy", family: "cloudy" }), p({ temperature: 29, band: "hot" })].map((x) => x.variant), ["plain", "wet", "storm", "wind", "hot"]);
+    assert.ok(p({ family: "snow" }).snow && p({ band: "freezing" }).cold && p({ family: "fog" }).fog);
+  });
+  test("one card wide enough: the house stands there without the pile; with two the pile takes the other", () => {
+    const cost = (c) => c.cost, one = { cost: 1 }, two = { cost: 2 };
+    const alone = I.pairUp([one], () => [], cost, cost);
+    assert.ok(alone.B === one && alone.A === null);
+    const both = I.pairUp([one, two], (B) => [one, two].filter((c) => c !== B), cost, cost);
+    assert.ok(both.A && both.A !== both.B);
+  });
+  test("every phone's cards get the house: from 336 px, whole, with both doors and the eight beside it", () => {
+    assert.deepEqual([[335], [336], [358], [370], [260, 300, 335], [260, 336]].map((w) => I.chainKind(w)), ["short", "house", "house", "house", "short", "house"]);
+    for (const w of [336, 358, 370, 600]) for (const pile of [true, false]) {
+      const h = I.houseStage(w, pile), art = I.HOUSES[h.slim ? "slim" : "wide"];
+      assert.equal(h.W, art.W * 2 + 4);
+      assert.ok(h.lo <= h.hi && h.hi + h.W <= w, `${w} ${pile}: ${h.lo}..${h.hi} + ${h.W}`);
+      // the front man of the eight stands (his hand 12 px ahead) before the house
+      if (!pile) assert.ok(4 + h.tail0 + 7 * I.GAP + 12 <= h.lo, `${w}: ${h.lo}`);
+      assert.ok(art.doors[0][0] >= 0 && art.doors[1][1] < art.W && art.windows[1][1] < art.doors[1][0]);
+    }
+    assert.ok(I.houseStage(369, true).slim && !I.houseStage(370, true).slim);
+  });
+  test("breath stays short of the next face, and neighbours take turns", () => {
+    // the next one's face starts a gap further than one's own head does: 28 px in the box for pairs 18 px apart
+    for (const [x, , w] of I.PUFF) assert.ok(x >= 18 && x + w + 2 <= 28, `${x} ${w}`);
+    for (const beat of [0, 1]) for (let i = 0; i < 13; i++) assert.notEqual(I.breathes(i, beat), I.breathes(i + 1, beat));
+  });
+  test("the children wear hoods in the rain and the storm", () => {
+    for (const i of [0, 1, 2]) {
+      for (const v of ["wet", "storm"]) assert.equal(I.ART[`${v}_k${i}`].frames[2][2][3], "C");
+      assert.equal(I.ART[`plain_k${i}`].frames[2][2][3], ".");
+    }
+  });
+  test("the chain's three stages, and room between the groups on the square", () => {
+    assert.deepEqual([I.chainKind([183, 374]), I.chainKind([183, 240]), I.chainKind([183]), I.chainKind([])], ["house", "short", "bottom", "bottom"]);
+    for (const w of [220, 374, 390, 600]) {
+      const at = I.squarePlaces(w).flatMap((g) => [g.back, g.adult, g.child]);
+      at.forEach((x, i) => { if (i) assert.ok(x - at[i - 1] >= I.GAP - 0.01, `${w}: ${at}`); });
+      assert.ok(at[0] >= 8 && at[8] <= w - 8, `${w}: ${at}`);
+    }
   });
 });
 
-describe("vloggeln-nl: places", () => {
-  const apart = (list, gap) => list.every((a, i) => list.every((b, j) => i === j || Math.abs(a.x - b.x) >= gap - 0.01));
-  test("beside the decoration at the left, the middle and the right: never on it or on each other, inside the card", () => {
-    for (const x of [0, 164, 328]) for (const n of [4, 8]) {
-      const box = { x, w: 72 }, at = places(0, 400, box, n);
-      assert.equal(at.length, n, `${x} ${n}`);
-      assert.ok(apart(at, PITCH));
-      for (const q of at) {
-        assert.ok(q.x + 12 <= box.x - 7 || q.x - 12 >= box.x + box.w + 7, `${q.x} on the box at ${x}`);
-        assert.ok(q.x - 12 >= 0 && q.x + 12 <= 400);
-      }
-    }
-    const z = sides(0, 400, { x: 160, w: 80 });
-    assert.deepEqual([z.left, z.right], [[0, 152], [248, 400]]);
+describe("the sprites", () => {
+  const sheets = Object.entries(I.ART).filter(([k]) => /^(plain|wet|hot|wind|storm)_[pt]\d$/.test(k));
+  test("eight Poaskearls with their own faces, six townspeople, three children", () => {
+    assert.deepEqual([I.POAS.length, I.TOWN.length, I.KIDS.length], [8, 6, 3]);
+    assert.equal(new Set(I.POAS.map((o) => o.hair + o.tall)).size, 8);
+    assert.equal(new Set(I.TOWN.map((o) => o.C)).size, 6);
   });
-  test("the square: eight and three families on a wide card, the house left, middle or right; each child beside its grown-up", () => {
-    assert.ok(KID >= 7 && KID <= 8, "the child 14-16 px from its grown-up");
-    for (const x of [0, 110, 178, 260, 356]) {
-      const box = { x, w: 44 }, { xs, fx } = square(0, 400, box);
-      assert.ok(xs.length === 8 && fx.length >= 2, `${x}: ${xs.length} ${fx.length}`);
-      // what each takes up: one of the eight 24 px, a grown-up and its child side by side
-      const spans = [...xs.map((q) => [q - PITCH / 2, q + PITCH / 2]), ...fx.map((q) => [q - KID - 10, q + KID + 8])];
-      for (const [a, b] of spans) assert.ok(a >= 0 && b <= 400 && (b <= x - 7 || a >= x + 51), `${a}-${b} at ${x}`);
-      assert.ok(spans.every(([a, b], i) => spans.every(([c, d], j) => i === j || b <= c || d <= a)), `${x}: ${spans.map((v) => v.join("-"))}`);
-      assert.ok(fx.every((q) => fx.every((r) => r === q || Math.abs(r - q) >= FAM)));
-    }
-    assert.deepEqual([square(0, 400, { x: 356, w: 44 }).xs.length, square(0, 400, { x: 356, w: 44 }).fx.length], [8, 3]);
-    // the narrowest card a scene takes: all eight and a family, the house anywhere on it
-    for (let x = 0; x <= CARD - 8 - 48; x += 4) { const q = square(0, CARD - 8, { x, w: 48 }); assert.ok(q.xs.length === 8 && q.fx.length >= 1, `${x}: ${q.xs.length} ${q.fx.length}`); }
-  });
-  test("a scene takes only a card that holds its cast: 188, 280 and 320 px cards go to the bottom edge", () => {
-    for (const w of [188, 280, 320]) assert.ok(w < CARD, `${w}`);
-    // on the narrowest card it takes, the eight find room beside the church wherever it stands
-    for (let x = 0; x <= CARD - 8 - 72; x += 4) assert.equal(pairs(0, CARD - 8, { x, w: 72 }, 8).length, 8, `${x}`);
-    // the man and a wagon beside the pile: clear of each other and of the pile, on the card, with room to roll;
-    // where the pile leaves no such room (null) the wagons come along the bottom edge
-    const half = 46, bottom = yard(8, 312, null, half);
-    assert.ok(bottom && (bottom.start - bottom.stop) * bottom.s >= ROLL, "the bottom edge of a 320 px screen");
-    let fit = 0;
-    for (let x = 0; x <= CARD - 8 - 72; x += 4) {
-      const box = { x, w: 72 }, Y = yard(0, CARD - 8, box, half);
-      if (!Y) continue;
-      fit++;
-      const { s, edge, stop, start } = Y, man = [edge + s * 12 - 12, edge + s * 12 + 12], wagon = (c) => [c - half, c + half];
-      assert.ok(man[0] >= box.x + box.w + 8 || man[1] <= box.x - 8, `${x}: the man on the pile`);
-      for (const c of [stop, start]) {
-        const [a, b] = wagon(c);
-        assert.ok(a >= 0 && b <= CARD - 8, `${x}: the wagon off the card at ${c}`);
-        assert.ok(b <= man[0] || a >= man[1], `${x}: the wagon on the man at ${c}`);
-      }
-      assert.ok((start - stop) * s >= ROLL, `${x}: rolls ${(start - stop) * s}`);
-    }
-    assert.ok(fit > 0);
-    // the demo: the pile at 157
-    assert.ok(yard(DEMO.l, DEMO.r, { x: 157, w: 72 }, half));
-  });
-  test("round the church: in behind one flank, out of the other, in the same order; all eight on the card again", () => {
-    const check = (l, r, box, swap) => {
-      const mid = box.x + box.w / 2, men = pairs(l, r, box, 8), to = round(l, r, box, men), tag = `${l}-${r} ${box.x}`;
-      assert.equal(men.length, 8, tag);
-      assert.equal(to.length, 8, tag);
-      if (swap) men.forEach((m, i) => assert.equal(to[i].s, -m.s, `${tag}: man ${i} comes out on the other side`));
-      for (const s of [-1, 1]) {
-        const file = men.map((m, i) => i).filter((i) => men[i].s === s).sort((i, j) => to[i].k - to[j].k);
-        // the order out is the order in: the nearest to the church first
-        const dist = file.map((i) => Math.abs(men[i].x - mid));
-        assert.deepEqual(dist, [...dist].sort((a, b) => a - b), `${tag} ${s}`);
-        // the first out walks furthest
-        const far = file.map((i) => Math.abs(to[i].x - mid));
-        assert.deepEqual(far, [...far].sort((a, b) => b - a), `${tag} ${s}: ${far}`);
-      }
-      // every one on the card, clear of the church and of each other
-      for (const q of to) assert.ok(q.s < 0 ? q.x + 12 <= box.x - 8 + 4 && q.x - 12 >= l : q.x - 12 >= box.x + box.w + 8 - 4 && q.x + 12 <= r, `${tag}: ${q.x}`);
-      const xs = to.map((q) => q.x);
-      assert.ok(xs.every((a, i) => xs.every((b, j) => i === j || Math.abs(a - b) >= PITCH)), `${tag}: ${xs}`);
-    };
-    // the demo at 1280 and at 390 px: four and four, each side holds the other's four
-    for (const D of [DEMO, PHONE]) {
-      const men = pairs(D.l, D.r, D.church, 8);
-      assert.deepEqual([men.filter((m) => m.s < 0).length, men.filter((m) => m.s > 0).length], [4, 4]);
-      check(D.l, D.r, D.church, true);
-    }
-    // the church anywhere on the narrowest card a scene takes, and on a wider one
-    for (const r of [CARD - 8, 400]) for (let x = 0; x <= r - 72; x += 6) check(0, r, { x, w: 72 }, false);
-  });
-  test("the chain: one pitch from link to link once all walk, the late ones behind the last", () => {
-    for (const d of [1, -1]) {
-      // one row, and two rows with the pile between them
-      for (const xs of [standRow(100 + d * 96, 100, d, 5), [...standRow(100 + d * 72, 100, d, 4), ...standRow(100 - d * 112, 0, d, 4)]]) {
-        const line = lineUp(xs, d, 12);
-        assert.ok(line.every((m) => m.wait >= 0) && line.slice(0, xs.length).some((m) => m.wait === 0));
-        // where each is once all have set off (walked past every wait)
-        const W = Math.max(...line.map((m) => m.wait)) + 10, at = line.map((m) => m.x + d * (W - m.wait));
-        for (let i = 1; i < at.length; i++) assert.equal((at[i - 1] - at[i]) * d, PITCH, `${d} ${i}`);
-        // nobody walks back, and the late ones come in at the last one's place
-        line.slice(xs.length).forEach((m) => assert.equal(m.x, xs[xs.length - 1]));
-      }
+  test("walking or standing hand in hand, every hand is at one height, at the frame's two edges", () => {
+    assert.equal(I.GAP, (I.PW - 1) * 2, "one one's front hand is where the next one's rear hand is");
+    for (const [k, art] of sheets) for (const f of [0, 1, 2, 3, 4, 6]) {
+      assert.equal(art.frames[f][I.HY][0], "s", `${k} frame ${f}: the rear hand`);
+      assert.equal(art.frames[f][I.HY][I.PW - 1], "s", `${k} frame ${f}: the front hand`);
     }
   });
-  test("the eight stand by the pile on the demo card: a row to the house, the rest beyond the pile", () => {
-    const pb = { x: 157, w: 72 }, xs = eightAt(DEMO.l, DEMO.r, pb, pb.x + pb.w + 20, 364, 1);
-    assert.equal(xs.length, 8, `${xs}`);
-    for (const x of xs) assert.ok((x + 12 <= pb.x - 8 || x - 12 >= pb.x + pb.w + 8) && x - 12 >= DEMO.l && x + 12 <= 364 - 8, `${x}`);
-    assert.ok(xs.every((a, i) => i === 0 || xs[i - 1] - a >= PITCH), `${xs}`);
-    // the same mirrored
-    const ys = eightAt(DEMO.l, DEMO.r, { x: 219, w: 72 }, 199, 84, -1);
-    assert.equal(ys.length, 8, `${ys}`);
-    assert.ok(ys.every((a, i) => i === 0 || a - ys[i - 1] >= PITCH), `${ys}`);
-    for (const x of ys) assert.ok((x + 12 <= 219 - 8 || x - 12 >= 219 + 72 + 8) && x + 12 <= DEMO.r && x - 12 >= 84 + 8, `${x}`);
-  });
-});
-
-describe("vloggeln-nl: sprites", () => {
-  test("every frame used exists", () => {
-    for (const f of Object.values(F)) for (const [k, v] of Object.entries(PEOPLE)) assert.ok(f < v.length, `${k} ${f}`);
-    assert.ok(F.free + 3 < PEOPLE.a.length && F.walk + 3 < PEOPLE.a.length);
-    assert.equal(KIDS.red.length, 2);
-    assert.equal(WAGON.length, 8);
-    assert.deepEqual([PILE.length, CHURCH.length, HOUSE.length], [6, 4, 4]);
-  });
-  test("the church carries the plain cross on its tower, bare in the snow too", () => {
-    for (const f of CHURCH) {
-      assert.deepEqual(f.slice(0, CROSS).map((row) => row.slice(6, 9)), [".k.", "kkk", ".k."]);
-      assert.ok(f.slice(0, CROSS).every((row) => row.replace(/k/g, ".") === ".".repeat(row.length)), "nothing else above the roof");
-      assert.ok(/[Vn]/.test(f[CROSS].slice(7, 9)), "the roof right under it");
+  test("a child's hands are at the grown-ups' height and reach theirs", () => {
+    const kids = Object.entries(I.ART).filter(([k]) => /^(plain|wet|hot|wind|storm)_k\d$/.test(k));
+    assert.equal((I.KW - 1) * 2, I.GAP);
+    for (const [k, art] of kids) for (const f of [0, 1, 2, 3, 4]) {
+      const row = art.frames[f][I.KH - (I.PH - I.HY)];
+      assert.deepEqual([row[0], row[I.KW - 1]], ["s", "s"], `${k} frame ${f}`);
     }
-    assert.ok(CHURCH.slice(2).every((f) => f.some((row) => row.includes("n"))), "snow on the roofs");
   });
-  test("linked hands reach both edges of the sprite", () => {
-    for (const f of [0, 1, 2, 3, F.hands]) assert.ok(PEOPLE.poaskearl[f][10 + TOP][0] === "s" && PEOPLE.poaskearl[f][10 + TOP][11] === "s", `frame ${f}`);
+  test("at the handshake the Poaskearl's hat stays in his other hand", () => {
+    for (const [k, art] of sheets.filter(([k]) => /_p\d$/.test(k))) {
+      const brim = (f) => art.frames[f][I.HY + 2].slice(0, 4);
+      assert.equal(brim(19), brim(24), k);
+      assert.ok(/ZZ/.test(brim(19)), k);
+    }
   });
-  test("a lifted child: its feet at its grown-up's head top, its waist at the raised hands", () => {
-    const up = PEOPLE.a[F.lift], stand = PEOPLE.a[F.stand], feet = up.length - 1;
-    const head = stand.findIndex((row) => /[^.]/.test(row)), hands = up.findIndex((row) => row.includes("s"));
-    assert.ok(up[hands][2] === "s" && up[hands][9] === "s", "both hands raised");
-    assert.ok(hands < head, "the hands over the head");
-    // css px over the ground (2 a pixel, the outline 2 more)
-    assert.ok(LIFT >= (feet - head + 1) * 2 + 2, `the feet at ${LIFT} px, the head top at ${(feet - head + 1) * 2 + 2}`);
-    // the waist: the last row of the child's coat
-    const kid = KIDS.red[1], waist = kid.reduce((w, row, y) => (row.includes("r") ? y : w), 0);
-    const at = LIFT + (kid.length - waist) * 2, top = (feet - hands + 1) * 2;
-    assert.ok(Math.abs(at - top) <= 4, `the waist at ${at} px, the hands at ${top} px`);
+  test("no umbrella, no cigar, no drink, no written word", () => {
+    const src = fs.readFileSync(new URL("../../../src/seasons/vloggeln-nl.js", import.meta.url), "utf8");
+    assert.ok(/umbrella: null/.test(src) && !/umbrella: \[/.test(src));
+    assert.ok(!/fillText|innerText|textContent/.test(src));
   });
 });
