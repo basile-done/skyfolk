@@ -184,21 +184,21 @@ describe("calendar facts", () => {
   });
 });
 
-// The README's lists (README.md, the calendar table at the top and "The
-// shows"): every holiday and everyday show of this build, each calendar's
+// The lists for users (the calendar table at the top of README.md, and the
+// wiki guide docs/guide/List-of-shows.md): every holiday and everyday show of this build, each calendar's
 // under its own heading, and the table's counts made from the same facts
 // (a calendar's holidays, national and regional; regional: a region other
 // than "nationwide"). A show in two calendars is listed in both.
-describe("the README's show lists", () => {
+describe("the README's calendar table and the guide's show list", () => {
   const md = fs.readFileSync(new URL("../../README.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const holidays = FACTS.filter((f) => !f.weather), of = (c) => holidays.filter((f) => (f.cultures || []).includes(c));
   const regional = (f) => !(f.region && f.region.length === 1 && f.region[0] === "nationwide");
   const rows = (text) => [...text.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((m) => m[1]);
-  const shows = md.slice(md.indexOf("\n## The shows\n"), md.indexOf("\n## ", md.indexOf("\n## The shows\n") + 1));
+  const shows = fs.readFileSync(new URL("../../docs/guide/List-of-shows.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const heads = [...shows.matchAll(/^\*\*([^*]+)\*\*(?: \(`([a-z]+)`)?/gm)];
   const blocks = heads.map((h, i) => ({ name: h[1], calendar: h[2] || null, ids: rows(shows.slice(h.index, i + 1 < heads.length ? heads[i + 1].index : shows.length)) }));
-  test("\"The shows\" lists every holiday under each of its calendars, once, and the everyday shows under theirs", () => {
-    assert.ok(shows.length > 1000, "the section is there");
+  test("List-of-shows.md lists every holiday under each of its calendars, once, and the everyday shows under theirs", () => {
+    assert.ok(shows.length > 1000, "the list is there");
     assert.deepEqual(blocks.filter((b) => b.calendar).map((b) => b.calendar).sort(), Object.keys(T.CULTURES).sort(), "one heading per calendar");
     assert.deepEqual(blocks.filter((b) => b.calendar).map((b) => b.calendar), [...T.CALENDAR_ORDER], "in the order of the calendar table (CALENDAR_ORDER)");
     for (const b of blocks.filter((x) => x.calendar)) {

@@ -1,0 +1,356 @@
+# The shows
+
+Dates are the window in which a show plays: lead-up, the day, afterglow.
+When two windows meet, the day itself beats a lead-up, which beats an
+afterglow, so a show may be cut short by its neighbour. Shows whose days
+fall on the same date take turns, one run each (Noël and Weihnachten share
+24 and 25 December). A regional custom names its region. Every show of
+the calendars you pick, national and regional, is on by default (a card without
+`shows: cultures:` follows the calendar of its home's country, or none when
+Skyfolk has none yet); follow only a calendar's national or regional half if
+you prefer, and switch off any show you do not want; any show of any
+calendar can be turned on. In the YAML a holiday's id
+goes under `shows: holidays:`, the snowman's and the fireflies' under
+`shows: everyday:`.
+
+The lantern walk of Martinstag is in both the German and the Dutch calendar,
+and Serbia's Ramazanski bajram is listed twice, by the Novi Pazar and the
+Belgrade calendar, with one show. France's Saints de glace plays the Dutch
+IJsheiligen show, as Germany's Eisheilige does.
+
+**Netherlands** (`netherlands`):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `driekoningen-nl` | Driekoningen zingen (Noord-Brabant): three children in paper crowns behind a star go from door to door with a rommelpot, then sing for a jury and its egg cakes, one with the bean | 6 Jan |
+| `strao-nl` | Straô (Zeeland): villagers look over a row of decorated heavy horses, the riders sit their horses in the shallow surf at Renesse while the leading rider blows a copper horn, then the band leads them home and flat spice cakes go round | The second Saturday of February, morning and afternoon only |
+| `sint-piter-nl` | Sint Piter (Friesland): the white-cloaked rider on a black Frisian horse goes through Grou with children beside him and calls at a school; on the day balloons with name cards, his boat waved off from the quay at dusk, the shoe and the sack at the door at night | 19–21 Feb (day 21 Feb) |
+| `carnaval-nl` | Carnaval (Limburg, Noord-Brabant): blue smocks on the line, the prince given the town's key, floats and the polonaise, a straw figure buried on Tuesday night, herring on Ash Wednesday | Friday before Lent to Ash Wednesday (days Western Easter − 49 to − 47) |
+| `een-april-brielle-nl` | 1 april in Brielle (Zuid-Holland): windows chalked with drawings in the night, the shopkeeper's sponge, a craft stall and a lost pair of glasses | 31 Mar – 1 Apr (day 1 Apr) |
+| `pasen-nl` | Pasen: a branch hung with eggs, eggs painted at the kitchen table, the hare at dawn, the egg hunt and the Easter loaf | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `paasvuren-nl` | Paasvuren (Overijssel, Gelderland, Drenthe): the stack of branches built, measured, and lit at dusk on Easter Sunday | Good Friday to Easter Sunday (day Easter Sunday, Western date) |
+| `vloggeln-nl` | Vlöggeln (Overijssel): eight young men in beige raincoats and hats sing round the church, wood is brought to the Easter pile, the eight lead a long hand-in-hand chain through a house and on, small children are lifted three times | Easter Sunday and Monday (Western date) |
+| `bloemencorso-bollenstreek-nl` | Bloemencorso Bollenstreek (Zuid-Holland, Noord-Holland): floats pinned with hyacinths and tulips, lit on Friday night, the Saturday parade, the floats on show on Sunday | Thursday to Sunday around the parade (day: the first Saturday on or after 17 Apr, a week earlier when that is Holy Saturday) |
+| `koningsdag-nl` | Koningsdag: spots claimed with chalk on the eve, then the children's street market in orange | 26–27 Apr (day 27 Apr; 26 Apr when the 27th is a Sunday) |
+| `meierblis-nl` | Meierblis (Noord-Holland): Texel's May bonfire, wood carried to the stack for two days, the stack lit at dusk, people round it, children roasting potatoes at a small fire of their own | 28–30 Apr (day 30 Apr; a day earlier when the 30th is a Sunday) |
+| `dia-di-rincon-nl` | Dia di Rincon (Bonaire): the festival of the village of Rincon, a pennant raised, stalls of island food, a band, and the Simadan lines walking arm in arm | 30 Apr |
+| `bevrijdingsdag-nl` | Bevrijdingsdag: runners carry the flame through the night, the flag out, the fire bowl lit on the square, a band, an evening concert on the water | 5 May |
+| `ijsheiligen-nl` | IJsheiligen: a gardener reads the thermometer each morning and covers the pots on a frosty night; the seedlings are planted out on the 15th | 11–15 May (days 11–14 May) |
+| `dauwtrappen-nl` | Dauwtrappen: a walk through the dew at dawn, cyclists, breakfast on a cloth | Ascension Day, dawn and morning only |
+| `luilak-nl` | Luilak (Noord-Holland): children wake the street before dawn with pans, lids and tin cans until the sleepy neighbour opens up | The Saturday before Pentecost (Western Easter + 48) |
+| `pinksterbruidjes-nl` | Pinksterbruidjes (Overijssel): the arches and the Whitsun crown bound with green, a rehearsal in the hall, then girls in white dancing in a ring behind the Rosa under her flowered arch, and all together under the crown | Friday to Whit Sunday (day Western Easter + 49) |
+| `keti-koti-nl` | Keti Koti: the end of slavery remembered and freedom celebrated, garlands and the pot at home on the eve, a wreath laid in the park, the walk in festive dress with white parasols, heri heri shared | 30 Jun – 1 Jul (day 1 Jul) |
+| `vierdaagse-nl` | De Vierdaagse (Gelderland): four days of walkers setting off at dawn whatever the weather, gladioli and the small medal on Friday | Four days from the third Tuesday of July |
+| `groningens-ontzet-nl` | Groningens Ontzet (Groningen): the bells over the roofs and the funfair's merry-go-round in the morning, groomed horses led before two judges on the square in the afternoon | 28 Aug (27 Aug when the 28th is a Sunday), morning and afternoon only |
+| `bloemencorso-zundert-nl` | Bloemencorso Zundert (Noord-Brabant): a giant float filled with dahlias in its tent, the Sunday parade and the jury, the floats on show on Monday | Friday to Monday (day: the first Sunday of September) |
+| `leidens-ontzet-nl` | Leidens Ontzet (Zuid-Holland): hutspot ladled at a long table as a boat comes up the canal, the herring and white loaf at the weigh-house at dawn, the fair's carousel | The evening of 2 Oct and 3 Oct (day 3 Oct; a day later when the 3rd is a Sunday) |
+| `dierendag-nl` | Dierendag: a dog, a cat and a rabbit are spoiled with treats and a long walk | 4 Oct |
+| `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk (also in the German calendar) | 10–11 Nov (day 11 Nov) |
+| `midwinterhoorn-nl` | Midwinterhoornblazen (Overijssel, Gelderland): a long wooden horn wetted and blown over a well at dusk, a second blower answering from a far farm; a maker hollows a horn by day | The first Sunday of Advent |
+| `sinterklaas-nl` | Sinterklaas: a shoe by the door with a carrot for the horse, the saint in red on the white horse over the roofs at night, the sack on the step on pakjesavond | 28 Nov – 6 Dec (day 5 Dec) |
+| `ouwe-sunderklaas-nl` | Ouwe Sunderklaas (Noord-Holland): on Texel disguised islanders act out the year's news beside a painted board after dark, then the masks come off; the leftovers the next day | 12–13 Dec (day 12 Dec) |
+| `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 24–26 Dec) |
+| `oud-en-nieuw-nl` | Oud en Nieuw: the queue at the oliebollen stall, the plate on the table, the clock striking twelve, the New Year's dive into the sea | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
+
+</details>
+
+**Germany** (`germany`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `sternsinger-de` | Sternsinger, the star singers: three children crowned as kings, with a star on a pole and a collecting tin, sing at each door and chalk the year and C+M+B over it; the blessing stays the next day | 5–7 Jan (day 6 Jan) |
+| `vogelhochzeit-de` | Vogelhochzeit (the Sorbs of Lusatia, in Saxony and Brandenburg): an empty plate on the windowsill on the eve, filled with pastry birds and sweets by the morning, the magpie bride and the raven groom leading the birds' wedding | 24–25 Jan (day 25 Jan) |
+| `biikebrennen-de` | Biikebrennen (the North Frisian islands and coast of Schleswig-Holstein): brushwood and old Christmas trees piled up by the sea, the speech, the beacon lit on the evening of the 21st, a kale supper, the ashes the next day | 20–22 Feb (day 21 Feb) |
+| `karneval-de` | Karneval: ties cut, street parades, Rosenmontag, the straw doll taken away, purses washed on Ash Wednesday | Thursday before Lent to Ash Wednesday (Western Easter − 52 to − 46) |
+| `fastnacht-de` | Fasnet (Baden-Württemberg and Bavarian Swabia): carved wooden masks, the nightshirt parade and the fools' tree on Thursday, the children's carnival, the fools' leap on Monday, purses washed on Ash Wednesday | Wednesday before Lent to Ash Wednesday (days Western Easter − 52 to − 47) |
+| `funkenfeuer-de` | Funkenfeuer (Baden-Württemberg and Bavaria, around Lake Constance, in Upper Swabia and the Allgäu): a tower of wood round a fir trunk goes up on Saturday, a small fire for the children on Sunday afternoon, the torch walk at dusk and the great fire | Saturday and first Sunday of Lent (day Western Easter − 42) |
+| `sommertagszug-de` | Sommertagszug (the old Electoral Palatinate, in Baden-Württemberg, Rhineland-Palatinate and Hesse): sticks wound in coloured paper with a pretzel on top, the children's parade behind a band, the straw Winter and the green Summer, Summer the winner | Laetare Sunday (Western Easter − 21) |
+| `palmsonntag-de` | Palmsonntag: children carry tall bundles of willow catkins and box, bright with ribbons, to the church, and a green twig is tucked behind the cross at home | Palm Sunday (Western Easter − 7) |
+| `osterbrunnen-de` | Osterbrunnen (Franconian Switzerland in Bavaria): the village well dressed with a green crown and painted eggs, and visitors who come to see it | Good Friday to the Sunday after Easter (day Easter Sunday, Western date) |
+| `osterraederlauf-de` | Osterräderlauf (Lügde in North Rhine-Westphalia): oak wheels packed with straw on Saturday, then rolled burning down the hill on the evening of Easter Sunday | Holy Saturday and Easter Sunday (Western date) |
+| `ostern-de` | Ostern: twigs hung with painted eggs, the Easter fire on Saturday evening, the hare hiding eggs at dawn and the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `georgiritt-de` | Georgiritt (Traunstein in Bavaria): flowers plaited into the manes at dawn, horses, riders and a wagon climbing the hill path past the small church, the sword dancers' ring in the afternoon | Easter Monday (Western date) |
+| `erster-mai-de` | Erster Mai: the maypole raised by hand, dancing into May on the eve, a ribboned birch at a door | 30 Apr – 2 May (day 1 May) |
+| `vatertag-de` | Vatertag, Father's Day on Ascension Day: an outing with a handcart, a picnic in the green and the way home by lantern | Ascension Day (Western Easter + 39) |
+| `eisheilige-de` | Eisheilige: a gardener reads the thermometer each morning and covers the pots on a frosty night; the plants go out after Cold Sophie (the same show as the Dutch IJsheiligen) | 11–16 May (days 11–15 May) |
+| `kindertag-de` | Kindertag, Children's Day (the eastern states): a kite, bubbles, hopscotch, balloons (the same show as the Romanian 1 Iunie) | 1 Jun |
+| `pfingsten-de` | Pfingsten: young birches carried home and hung with coloured ribbons, one stood by a front door in the night; on Whit Sunday a garlanded ox led through the village, on Whit Monday the Pfingstl covered in fresh leaves | Saturday to Whit Monday (days Western Easter + 49 and + 50) |
+| `pfingstritt-de` | Pfingstritt (Bad Kötzting in Bavaria): a long file of riders behind a cross along the valley road and back into the decorated town, the young man's tiny wreath and the Whitsun wedding walk | Whit Monday (Western Easter + 50) |
+| `geissbock-de` | Geißbockversteigerung (Lambrecht and Deidesheim in Rhineland-Palatinate): the newest married couple sets out before dawn with a billy goat, hands it over at the edge of the wood, walks it to Deidesheim, and it is sold at auction from the town hall stairway in the evening | Whit Tuesday (Western Easter + 51) |
+| `fronleichnam-de` | Fronleichnam, Corpus Christi (Baden-Württemberg, Bavaria, Hesse, North Rhine-Westphalia, Rhineland-Palatinate and Saarland): petals plucked and sorted by colour the day before, a carpet of flowers laid at sunrise between young birches, the procession under its canopy crossing it | The day before and Corpus Christi, the day at dawn and in the morning only (day Western Easter + 60) |
+| `brunnenfest-de` | Brunnenfest (Wunsiedel in Bavaria): the fountains wound with greens and flowers, a wreath and small lamps, lit at nightfall, musicians walking from fountain to fountain, the dressed fountains visited on the Sunday | Saturday and Sunday (day the Saturday before St John's Day, 17–23 Jun) |
+| `johannistag-de` | Johannistag: a well hung with flowers, the last asparagus carried past, St John's fire on the hill from dusk, and a couple jumping hand in hand over the burned-down embers | 24 Jun |
+| `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |
+| `schwoermontag-de` | Schwörmontag (Ulm in Baden-Württemberg): a raft built before dawn, people looking up at the Schwörhaus balcony in the morning, the Nabada of home-made rafts and boats down the Danube in the afternoon, the raft dried in the evening | The second-to-last Monday of July (18–24 Jul) |
+| `friedensfest-de` | Friedensfest (Augsburg in Bavaria): the long table carried onto the square before dawn, the city sharing the food it brought, the children's living peace sign in the afternoon, the table cleared and carried away | 8 Aug |
+| `mariae-himmelfahrt-de` | Mariä Himmelfahrt, the Assumption (Bavaria and Saarland): herbs gathered and bound round a tall mullein the day before, the bundles carried to church to be blessed, the bundle hung up to dry the day after | 14–16 Aug (day 15 Aug) |
+| `lambertusfest-de` | Lambertusfest (Münster and the Münsterland in North Rhine-Westphalia): a pyramid of green branches hung with lanterns, children dancing round it in a ring, the farmer in his blue smock sharing out apples | 17 Sep, at dusk and at night only |
+| `festzug-muenchen-de` | Münchner Festzug (Munich in Bavaria): on Saturday the Münchner Kindl ahead of brewery horse teams and garlanded barrel wagons, on Sunday the costume parade with musicians, dancers and a flag thrower | The Saturday after 15 Sep and the Sunday |
+| `weltkindertag-de` | Weltkindertag, World Children's Day (the western states and Thuringia): the same show as Kindertag | 20 Sep |
+| `erntedank-de` | Erntedank, harvest thanksgiving: the harvest crown bound from four grains and trimmed with flowers and ribbons the day before, the crown on the farm wagon, the procession and the gifts, the crown on the square | Saturday and first Sunday of October (day the first Sunday of October) |
+| `kirchweih-de` | Kirchweih (Bavaria): the tree wreathed and raised with poles on Saturday, couples dancing round it on Sunday and Monday, the fair "buried" with comic sobs on Monday night | Saturday to Monday (days the third Sunday of October and the Monday) |
+| `leonhardifahrt-de` | Leonhardifahrt (Upper Bavaria): manes plaited and bells hung at dawn, painted wagons drawn by four horses climbing round St Leonard's chapel on its hill, the whips cracked in rhythm, the horses fed and blanketed at night | 6 Nov |
+| `martensmann-de` | Martensmann (Schleswig-Holstein and Mecklenburg-Vorpommern): a barrel of red wine loaded on a coach in Lübeck, the road by way of Schönberg and Rehna with children running after it, the barrel handed over in Schwerin | 9–11 Nov |
+| `martinisingen-de` | Martinisingen (Lower Saxony and Bremen): children with lanterns, one a beet with a friendly face, singing at the doors and given sweets, biscuits, apples and nuts | 10 Nov, at dusk and at night only |
+| `wolfauslassen-de` | Wolfauslassen (the Bavarian Forest in Bavaria): young people with great cowbells at their hips ringing in step behind the herdsman from house to house, until the householder pays | 10 Nov, at dusk and at night only |
+| `advent-de` | Advent: one more candle lit on the wreath of fir on each Sunday, one flame on the first, four on the last | The four Sundays of Advent |
+| `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk, the bonfire where he shares his cloak, bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
+| `barbaratag-de` | Barbaratag: bare cherry twigs cut in the cold garden and stood in a vase by the window, two of them tagged, a bud swelling a little at night | 4 Dec |
+| `nikolaus-de` | Nikolaus: two boots polished and set out on the eve, filled in the night, found in the morning, then St Nicholas in bishop's cloak and mitre calls with his book and gives each child a small bag | 5–6 Dec (day 6 Dec) |
+| `weihnachten-de` | Weihnachten: the Advent wreath and calendar, baking, the tree dressed on the 24th, children waiting at the closed door until the candles are lit, the goose on the 25th | 22–26 Dec (days 24–26 Dec) |
+| `rummelpottlaufen-de` | Rummelpottlaufen (Schleswig-Holstein and Lower Saxony): masked children go from door to door, growl the Rummelpott, sing, and are thanked with sweets | 31 Dec, at dusk and at night only |
+| `silvester-de` | Silvester: lucky charms set out, doughnuts with one filled with mustard, metal pouring, glasses raised and small fireworks at midnight, a quiet first of January | 31 Dec – 1 Jan |
+
+</details>
+
+**United States** (`usa`):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `pork-and-sauerkraut-us` | New Year's pork and sauerkraut (Pennsylvania): a pig roots forward along the cards while a hen scratches backward, then the lidded pot is brought to the family table | 1 Jan |
+| `mummers-us` | Mummers Parade (Philadelphia): a string band in feathered suits struts by, a comic under a tiered umbrella in the afternoon; in rain they wait under an awning | 1 Jan |
+| `three-kings-day-us` | Three Kings Day (Puerto Rico): fresh grass cut into a shoebox for the kings' horses on the eve, presents where the grass was in the morning, then the ring cake and its tiny figure | 5–6 Jan (day 6 Jan) |
+| `epiphany-us` | Epiphany in Tarpon Springs (Florida): sponge boats at the dock, the white dove rises, boys dive from small boats and the cross is held high, then food and music on the docks | 6 Jan |
+| `slaviq-us` | Slaviq (Alaska): Orthodox Christmas, carollers following a spinning tinsel star from house to house, fed at each | 7–9 Jan |
+| `lunar-new-year-us` | Lunar New Year (Chinese, Vietnamese and Korean Americans): the cleaning and the red paper by the door, the reunion dinner on the eve, red envelopes and a lion and a dragon dance on the day, then the visits and lanterns | The two days before to the two days after the first day of the lunar year (late January to mid February) |
+| `groundhog-day-us` | Groundhog Day: a groundhog looks for its shadow under the real sky | 2 Feb |
+| `valentines-day-us` | Valentine's Day: paper-lace cards made and posted on the 13th; a card in the letterbox, schoolchildren swapping cards, roses and a heart-shaped box, two doves and a small Cupid with hearts | 13–14 Feb (day 14 Feb) |
+| `mardi-gras-us` | Mardi Gras (Gulf Coast): the king cake at home, small parades by day and by torchlight, then on Tuesday the maskers, the great parade with beads to raised hands, the trucks, and at dusk the mask hung up | Sunday to Shrove Tuesday (day Shrove Tuesday) |
+| `paczki-day-us` | Pączki Day (Polish American communities of the Midwest): a queue in winter coats at a bakery door from before dawn, white boxes carried home, round filled doughnuts at the table | Shrove Tuesday |
+| `fastnacht-day-us` | Fastnacht Day (Pennsylvania Dutch): doughnuts fried before light, the last one out of bed teased as the Fastnacht, the frying fat rubbed on the farm tools; on Ash Wednesday the same sleepyhead carries out the ashes | Shrove Tuesday and Ash Wednesday |
+| `st-urhos-day-us` | St. Urho's Day (Finnish American communities, Minnesota, Michigan): purple and green, a bearded man shouts bird-sized grasshoppers away from the grapes, a parade over at once, fish soup at dusk | 16 Mar |
+| `st-patricks-day-us` | St. Patrick's Day: shamrocks set out before dawn, the river turned green, a pipe band and step dancers over the cards, a pinch for whoever forgot green, supper at dusk | 17 Mar |
+| `st-josephs-day-us` | St. Joseph's Day (Louisiana): a three-tier altar of breads, lemons and candles, a lucky fava bean for every visitor, a meatless meal at a long table, bread carried to a neighbour | 19 Mar |
+| `maine-maple-sunday-us` | Maine Maple Sunday (Maine): a sugarhouse open for two days, buckets on the maples, the fire lit at dawn, pancakes, the boil and a taste of syrup, a hay wagon rolling past; the real frost decides whether the sap runs | The fourth Sunday of March and the Saturday before |
+| `purim-us` | Purim (Jewish communities): a quiet fast-day eve, then rattles whirled at the evening reading; costumes, three-cornered pastries in a basket for a neighbour, a parade and the feast | The eve and 14 Adar (14 Adar II in a leap year; February or March) |
+| `eid-al-fitr-us` | Eid al-Fitr (Muslim communities): a family in new clothes visits relatives, an embrace and a wrapped gift for the child, sugared cookies, a balloon fair, lit windows from dusk | 1 Shawwal (calculated; it moves through the year) |
+| `easter-us` | Easter: nests made from hats for the hare, baskets of coloured eggs at dawn, the egg hunt and Monday's egg race | Holy Saturday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `april-fools-day-us` | April Fools' Day: the newest workmate sent for a tool that does not exist, an unlikely story in the paper, the untied shoelace, brown-paper brownies and a purse on a string | 1 Apr |
+| `patriots-day-us` | Patriots' Day (Massachusetts, Maine): two lanterns in the steeple on the eve; on the day a crowd on the town green before sunrise, a rider's warning, a fife and drum parade, runners passed cups of water, a lantern walk to an old bridge | The Sunday before and the third Monday of April |
+| `arbor-day-us` | Arbor Day: schoolchildren plant a sapling in turns, a seedling handed to a child, a young tree set in by a doorstep at dusk | The last Friday of April |
+| `dyngus-day-us` | Dyngus Day (Polish American communities): children splash each other by turns and tap back with pussy willow, a walk in red and white, a polka and pierogi | Easter Monday (Western date) |
+| `pascha-us` | Greek Easter (Greek American communities): red eggs and the braided bread on Thursday, a quiet Friday, the light passed candle to candle and carried home in Sunday's small hours, the eggs knocked end to end | Holy Thursday to Easter Sunday (Orthodox date) |
+| `passover-us` | Passover (Jewish communities): the search for leaven by candlelight with a feather and spoon, the bag burned in the morning, the seder table laid, and on both evenings the reading, the four questions, the hidden matzah and the opened door | The evening before and 14–15 Nisan (March or April) |
+| `lei-day-us` | Lei Day (Hawaiʻi): a lei strung and laid over a friend's shoulders, a court of eight in the islands' colours, contest lei on a rail and the hula; on 2 May lei laid one by one on a plain stone tomb | 1–2 May (day 1 May) |
+| `boys-day-us` | Boys' Day (Hawaiʻi): carp windsocks on a bamboo pole, the father's on top and the sons' below, swimming in the wind; a leaf-wrapped rice cake for each boy | 5 May |
+| `mothers-day-us` | Mother's Day: a folded card and a single pink carnation in the morning, the family meal, a grown child arriving with flowers | The second Sunday of May |
+| `memorial-day-us` | Memorial Day: a quiet scene at the graves, the flag at half-staff until noon, small flags, flowers and a poppy, a moment of quiet, the flag taken down at dusk | The last Monday of May |
+| `juneteenth-us` | Juneteenth: a family's quiet visit to the graves, the cookout and the red table, a reading at dusk, a festival far off at night | 19 Jun |
+| `noche-de-san-juan-us` | Noche de San Juan (Puerto Rico): a family camps on the sand with a small fire and falls backwards into the sea an odd number of times in the evening, a last plunge at first light | 23–24 Jun |
+| `independence-day-us` | Independence Day: bunting, a hometown parade, a cookout and small fireworks | 3–4 Jul (day 4 Jul) |
+| `pioneer-day-us` | Pioneer Day (Utah): a family pulls a handcart, leads a parade in the morning, stops by a rodeo arena, and sups under small far fireworks | 24 Jul |
+| `labor-day-carnival-us` | Labor Day Carnival (Brooklyn's Caribbean carnival): J'Ouvert's steelband and paint before dawn, feathered mas bands, a speaker truck and the flags of seven home countries by day, one pan in the evening | The first Monday of September |
+| `rosh-hashanah-us` | Rosh Hashanah (Jewish communities): a round loaf, apples and honey on the eve, crumbs cast on running water in the afternoon, a pomegranate on the second evening | The eve and 1–2 Tishrei (September or October) |
+| `mid-autumn-us` | Mid-Autumn Festival (Chinese and Vietnamese American communities): children carry lit lanterns in a line at dusk, a family outdoors cuts a mooncake into wedges in the evening | The 15th day of the 8th lunar month (September or early October) |
+| `sukkot-us` | Sukkot (Jewish communities): the booth's roof of branches finished and hung with fruit and paper chains, candles and the first meal on the eve, then a week of meals in the booth with the stars between the branches; rain sends the plates indoors | The eve and seven days from 15 Tishrei (September or October) |
+| `halloween-us` | Halloween: pumpkins carved, then trick-or-treating card to card | 29 Oct – 1 Nov (day 31 Oct) |
+| `diwali-us` | Diwali (Indian and South Asian American communities): small clay lamps set in rows and lit at dusk, a round pattern of petals at the door, a box of sweets taken to the neighbours | The new-moon night, New Delhi's date (October or November) |
+| `thanksgiving-us` | Thanksgiving: the journey home and the pies, the dinner, then the leftovers | Tuesday to Friday (day the fourth Thursday of November) |
+| `hanukkah-us` | Hanukkah (Jewish communities): a lamp in a window gains one light each evening, lit from its helper candle, with the dreidel, latkes and a small gift | The eve and the eight days from 25 Kislev (late November to late December) |
+| `st-nicholas-day-us` | St. Nick's Day (Wisconsin and Ohio): shoes polished and set out with a carrot on the eve, full by morning with nobody seen, an orange, nuts and candy canes | 5–6 Dec (day 6 Dec) |
+| `guadalupe-us` | Our Lady of Guadalupe (Mexican American communities): pilgrims walking through the night, the dawn serenade outside a parish church, roses carried to its door all day | 11–12 Dec (day 12 Dec) |
+| `st-lucia-day-us` | St. Lucia Day (Swedish American communities): in the dark morning a girl with a crown of candles walks in with her attendants and star boys and sings, then saffron buns go round | 13 Dec |
+| `farolitos-us` | Farolitos (New Mexico): paper bags with sand and a candle set along the card tops, lit one by one at dusk, glowing at night beside a small wood fire while walkers stroll past with bowls of stew | 24 Dec |
+| `bonfires-on-the-levee-us` | Bonfires on the Levee (Louisiana): tall cones of logs topped off on the 23rd, lawn chairs set out, and in the evening of the 24th the cones lit one by one, burning with a steady glow | 23–24 Dec (day 24 Dec) |
+| `christmas-us` | Christmas: baking, house lights on at dusk, stockings by the fireplace, cookies and milk for Santa, presents by the tree in the morning | 23–25 Dec (days 24–25 Dec) |
+| `kwanzaa-us` | Kwanzaa (African American communities): a table of mat, corn, fruit, cup and seven candles, one more lit each evening, a feast on the 31st, the children's gifts on the 1st | 26 Dec – 1 Jan |
+| `new-year-us` | New Year: a crowd in winter coats watches the ball slide down its pole, paper hats, horns, confetti and fireworks at midnight | 31 Dec – 1 Jan |
+
+</details>
+
+**Romania** (`romania`). Until
+0.3.0 these ids had no `-ro` (`christmas` for Crăciun, `paste`, `rusalii`,
+…); the old ids still work wherever you give an id (`shows:`, `seasons:`,
+`seasonal_preview`, preview links), and the visual editor writes the new
+ones when you save.
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `sf-andrei-ro` | Sfântul Andrei: garlic on the cards, wolves and shy ghosts by night | 28 Nov – 2 Dec (day 30 Nov) |
+| `ziua-nationala-ro` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past, fireworks in the evening | 29 Nov – 3 Dec (day 1 Dec) |
+| `mos-nicolae-ro` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
+| `ignat-ro` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
+| `craciun-ro` | Crăciun, Christmas: the fir tree and the baking, carollers on the eve, Moș Crăciun and his sleigh in the night, then presents and the carollers' star | 21–27 Dec (days 24–27 Dec) |
+| `anul-nou-ro` | Anul Nou, New Year: Plugușorul, the goat and the bear dancing at nightfall, a child's sparkler under the midnight fireworks, a sorcova in the morning | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
+| `boboteaza-ro` | Boboteaza and Sf. Ion: frost and icicles, children calling from door to door on the eve, basil under a pillow that night, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
+| `dragobete-ro` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
+| `martisor-ro` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
+| `opt-martie-ro` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
+| `maslenita-ro` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
+| `cucii-ro` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
+| `lazarelul-ro` | Lăzărelul (Muntenia, Dobrogea): girls rehearse the chain dance; on the day the chain, one girl dressed as a bride, winds from yard to yard and shares out eggs, flour and coins; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
+| `florii-ro` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
+| `paste-ro` | Paște, Orthodox Easter: eggs dyed red; in Easter Sunday's small hours the candle light carried home from a small church far off; the hare's small presents, red eggs knocked together, the lamb | Holy Thursday to the Thursday after (days Sunday–Tuesday) |
+| `junii-brasovului-ro` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
+| `caloianul-ro` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
+| `paparuda-ro` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
+| `unu-mai-ro` | 1 Mai, Labour Day: the first grill of the year out on the grass, with mici, a ball game, a beach by the sea | 1 May |
+| `armindeni-ro` | Armindeni (Transilvania, Banat, Bucovina, Moldova): a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
+| `sambra-oilor-ro` | Sâmbra oilor (Maramureș, Țara Oașului): the fold built, the ewes milked and each one's milk measured and tallied, a meal and a dance, then the flock climbs to the mountain | Friday to Tuesday (day the first Sunday of May; the Sunday after when that is Orthodox Easter) |
+| `tanjaua-ro` | Tânjaua de pe Mara (Maramureș): pairs of lads at dressed yoke poles pull the first ploughman on his little cart to the stream for a splash, then dance by a carved gate | Friday to Monday (day the second Sunday of May) |
+| `unu-iunie-ro` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
+| `rusalii-ro` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
+| `sanziene-ro` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
+| `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first apples taken to church, the first honey | 18–22 Jul (day 20 Jul) |
+| `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors, a straw hat changed for a cap | 13–17 Aug (day 15 Aug) |
+
+</details>
+
+**France** (`france`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `epiphanie-fr` | Épiphanie: the kings' cake baked and shared, a galette of puff pastry or the south's ring of brioche, and whoever finds the fève is king or queen for the day | The first Sunday after 1 January |
+| `chandeleur-fr` | La Chandeleur: crêpes tossed with a coin in hand, candles on the cards, the crib's santons wrapped and packed away, and the real sky read for winter's end | 2 Feb |
+| `touloulou-fr` | Carnaval de Guyane (Guyane): the Touloulou, masked and covered from head to toe, asks the men to dance at the Saturday night ball, parades in the streets, King Vaval's farewell | Dimanche gras to Ash Wednesday (Western Easter − 49 to − 46), with the two days before |
+| `vaval-fr` | Le carnaval de Martinique (Martinique): Vaval, the giant carnival king, presented on Sunday, pyjama parades before sunrise and burlesque weddings on Monday, everyone in red on Tuesday, black and white on Ash Wednesday, and the vidés dancing behind a band | Dimanche gras to Ash Wednesday (Western Easter − 49 to − 46) |
+| `carnaval-de-dunkerque-fr` | Carnaval de Dunkerque (Hauts-de-France): carnavaleux walking arm in arm behind a drum major, fifes and drums, smoked herrings thrown from the town hall, the rigodon round the musicians | The Trois Joyeuses, Sunday to Shrove Tuesday (Western Easter − 49 to − 47), with the day before |
+| `schieweschlawe-fr` | Le Schieweschlawe (Alsace): a bonfire in a clearing above Offwiller, beech discs heated in its embers and struck off a sloping stone so that they fly glowing over the valley | The Sunday after Shrove Tuesday (Western Easter − 42), at dusk and at night |
+| `mi-careme-fr` | La Mi-Carême (Guadeloupe): carnival back for one day in the middle of Lent, groups in red and black parading through the town with drums | The Thursday of the third week of Lent (Western Easter − 24), in the afternoon and at dusk |
+| `paques-fr` | Pâques: the bells grow small wings and fly from the belfry on Good Friday, fly back ringing on Easter morning and drop eggs over the gardens for the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `omelette-de-bessieres-fr` | L'omelette géante de Bessières (Occitanie): a giant omelette cooked over a fire in the square, in a pan four metres wide, and shared with everyone | Easter Monday (Western Easter + 1) |
+| `poisson-d-avril-fr` | Poisson d'avril: a child sticks paper fish on unsuspecting backs | 1 Apr |
+| `premier-mai-fr` | Le 1er mai: a street seller's lily of the valley, a sprig pinned on a lapel | 1 May |
+| `saints-de-glace-fr` | Les saints de glace: a gardener reads the thermometer each morning and covers the pots on a frosty night until the three Ice Saints have passed (the same show as the Dutch IJsheiligen) | 11–14 May (days 11–13 May) |
+| `vingt-deux-me-fr` | 22 mé (Martinique): the day the abolition of slavery is remembered, drummers gathering early in the morning, a memorial march, bèlè dancing and torchlit marches towards evening | 22 May |
+| `saint-medard-fr` | La Saint-Médard: people watch the sky for the saying's rain, forty days more if it rains, unless Saint Barnabé's fine day on the 11th cuts it short | 8–11 Jun (day 8 Jun) |
+| `fete-de-la-musique-fr` | Fête de la musique: musicians tune up at dawn, a band on a lit stage at night | 21 Jun |
+| `saint-jean-fr` | Feux de la Saint-Jean: the wood brought the day before, the bonfire lit at nightfall on the 23rd, a ring dance round it and the leap once it has burned low, herbs picked in the dew on the 24th | 22–24 Jun (days 23–24 Jun) |
+| `flamme-du-canigou-fr` | Flama del Canigó (Occitanie): the flame kept in Perpignan's Castillet carried up the Canigou, a fire lit there on wood from the villages, then carried down in relays to light the bonfires of the plain | 21–24 Jun (days 23–24 Jun) |
+| `gayant-fr` | Fêtes de Gayant (Hauts-de-France): Douai's wicker giants, Gayant, Marie Cagenon and their three children, walk and dance through the town, children are lifted to kiss Binbin, and on Tuesday night the crowd walks them home | The Sunday after 5 July to the Tuesday, with two days before and one after |
+| `quatorze-juillet-fr` | Le 14 juillet: the firemen's ball on the eve, the village band, a long table, a torchlit walk and slow soft fireworks | 13–14 Jul (day 14 Jul) |
+| `braderie-de-lille-fr` | Braderie de Lille (Hauts-de-France): stalls along the streets from Saturday morning, bargain hunters, mussels and chips, and the empty shells heaped outside the restaurants | The first Sunday of September and the Saturday before, with the Friday |
+| `toussaint-fr` | La Toussaint: families take pots of chrysanthemums to the graves and light candles there | 1–2 Nov |
+| `saint-martin-fr` | La Saint-Martin (Hauts-de-France): children carve lanterns from beets, walk the streets with them after dark and are given folards, the sweet buns | 9–10 Nov (day 10 Nov) |
+| `matarii-i-nia-fr` | Matari'i i ni'a (Polynésie française): a parade of flowered floats, and the Pleiades watched as they rise in the east at sunset, with dance and song | 20 Nov, from the afternoon |
+| `sainte-catherine-fr` | Sainte-Catherine: friends make a catherinette an extravagant yellow and green hat, which she wears all day, and gardeners plant a tree | 24–25 Nov (day 25 Nov) |
+| `saint-nicolas-fr` | Saint-Nicolas (Grand Est and Hauts-de-France): shoes set out on the eve with a carrot for the saint's donkey, gingerbread and an orange found in them in the morning | 5–6 Dec (day 6 Dec) |
+| `fete-des-lumieres-fr` | Le 8 décembre (Auvergne-Rhône-Alpes): lumignons, small candles in glasses, set along Lyon's window ledges at nightfall, and a walk through the lit city | 7–8 Dec (day 8 Dec, at dusk and at night) |
+| `fet-kaf-fr` | Fèt Kaf (La Réunion): the day the abolition of slavery is remembered, with a street parade and a kabar of song, percussion and dance | 20 Dec |
+| `olentzero-fr` | Olentzero (Nouvelle-Aquitaine): the charcoal burner's straw figure carried from house to house, children singing at each door for the Christmas meal | 23–24 Dec (day 24 Dec) |
+| `noel-provencal-fr` | Noël en Provence (Provence-Alpes-Côte d'Azur): Saint Barbara's wheat green in its saucers, the crib with its santons, the big supper on three white cloths and the thirteen desserts | 17–27 Dec (days 24–25 Dec) |
+| `noel-fr` | Noël: an Advent window a day, the long supper of the 24th ending with the bûche, shoes by the tree filled by Père Noël with his basket on his back | 22–26 Dec (days 24–25 Dec) |
+| `jour-de-l-an-fr` | Jour de l'An: mistletoe over the door, the long supper and the kiss at midnight, the postal worker's calendar and good wishes in the street | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
+
+</details>
+
+**Portugal** (`portugal`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `reis-pt` | Dia de Reis: neighbours sing the Janeiras door to door, then the ring cake and its dry bean | 4–6 Jan (day 6 Jan) |
+| `santo-amaro-pt` | Santo Amaro (Madeira): the end of the Christmas season, the nativity taken down and a neighbour with a broom sweeping the cupboard of its last honey biscuits | 15 Jan |
+| `fogaceiras-pt` | Festa das Fogaceiras (Aveiro, Santa Maria da Feira): girls in white carry the peaked sweet loaves on their heads to the church door | 20 Jan |
+| `caretos-pt` | Caretos de Podence (Trás-os-Montes): masked bands in fringed wool with cowbells run and leap along the cards | Carnival Sunday to Shrove Tuesday (Western Easter − 49 to − 47) |
+| `pascoa-pt` | Páscoa: the godparent's folar, flowers strewn before the door | Good Friday to Easter Monday (day Easter Sunday, Western date) |
+| `vinte-e-cinco-de-abril-pt` | 25 de Abril: red carnations and nothing else | 25 Apr |
+| `maias-pt` | As Maias: yellow broom on every door | 30 Apr – 1 May (day 1 May) |
+| `maios-pt` | Os Maios (Algarve): life-size straw dolls on a bench, each with a card of verse | 30 Apr – 3 May (day 1 May) |
+| `dia-da-espiga-pt` | Dia da Espiga: the bunch of wheat, olive, poppies and daisies gathered and hung behind the door | Ascension Thursday (Western Easter + 39) |
+| `espirito-santo-pt` | Espírito Santo (Açores): three foliões in red, young cattle in paper flowers, the império with its red flag and white dove, a long table of bread and soup with mint for anyone who comes | Friday to Pentecost Monday (days Pentecost Sunday and Monday, Western Easter + 49) |
+| `festa-da-coca-pt` | Festa da Coca (Alto Minho): a pageant knight on a frightened white horse against the canvas dragon | Corpus Christi (Western Easter + 60) |
+| `santo-antonio-pt` | Santo António (Lisboa): a doorstep altar, the sardine grill, basil pots and the troupe under lantern arches | 10–13 Jun (days 12–13 Jun) |
+| `sao-joao-pt` | São João (Norte, Porto): the table-top hill village, basil pots, toy hammers and a jump over the embers | 22–24 Jun (days 23–24 Jun) |
+| `sao-pedro-pt` | São Pedro (Porto): Póvoa de Varzim's night for the fishermen's saint, lights over the street, sardines grilled at a door, the quarter's dancers in file with lit arches, a small ember fire jumped | 28–29 Jun |
+| `senhora-da-agonia-pt` | Romaria da Senhora d'Agonia (Viana do Castelo): giants and big-heads, the salt carpet along the card tops, the decorated boats | 18–20 Aug (day 20 Aug) |
+| `pao-por-deus-pt` | Pão-por-Deus: honey cakes baked on the eve, then children door to door with cloth bags | 31 Oct – 1 Nov (day 1 Nov, dawn to afternoon) |
+| `sao-martinho-pt` | São Martinho: the chestnut roast, the cask, the far rider with his red cloak when the sky is fair | 10–12 Nov (day 11 Nov) |
+| `nicolinas-pt` | Nicolinas (Guimarães): the students' pine hauled to the drums, pranks, gifts and the long satirical scroll | 29 Nov – 7 Dec |
+| `natal-pt` | Natal: the consoada, the fried sweets, the wheat sprouting in saucers | 22–26 Dec (days 24–25 Dec) |
+| `madeiro-pt` | Madeiro de Natal (Beira Interior): the great log pile hauled in and lit, the village round the embers | 22–26 Dec (days 24–25 Dec) |
+| `festa-dos-rapazes-pt` | Festa dos Rapazes (Bragança): masked lads in shaggy rag suits with cowbells leap along the cards, go from door to door behind a piper, and stand with the neighbours by the embers in the evening | 25 Dec |
+| `a-festa-pt` | A Festa (Madeira): music on the church steps before dawn, the market stall, the stepped nativity, visits with a covered dish | 22–28 Dec (days 24–26 Dec) |
+| `passagem-de-ano-pt` | Passagem de Ano: the twelve raisins at the twelve strokes, the step into the year with the right foot, a few soft rockets | 31 Dec – 1 Jan |
+
+</details>
+
+**Serbia** (`serbia`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `bozic-rs` | Božić: the oak badnjak, the straw, the hearth, the town's badnjak fire before a small church at dusk on Badnji dan, and the first visitor | 6–9 Jan (days 7–9 Jan) |
+| `korindjanje-rs` | Korinđanje (Vojvodina): children go from door to door at dusk on Christmas Eve, sing short comic verses and are given walnuts, dried plums and sweets | 6 Jan, from the afternoon |
+| `srpska-nova-godina-rs` | Srpska nova godina: the Serbian New Year welcomed on the evening of the 13th, then Little Christmas with the small round vasilica breads | 13–14 Jan (day 14 Jan) |
+| `bogojavljenje-rs` | Bogojavljenje: the quiet fast of the eve, then the swimmers' race through the icy river to the cross and the walk home | 18–19 Jan (day 19 Jan) |
+| `sveti-sava-rs` | Sveti Sava: the school feast, the slava bread and the boiled wheat on the table while the pupils recite, sing and dance; in the village the flock kept home and a wolf watching from the edge of the trees | 27 Jan |
+| `sveti-trifun-rs` | Sveti Trifun (Wine-growing districts): the patron-day bread taken among the bare vines, a vine pruned and wine poured over it for a good harvest | 14 Feb |
+| `sretenje-rs` | Sretenje: a bear wakes and reads its shadow from the real sky | 15–16 Feb |
+| `bele-poklade-rs` | Bele poklade: quarrels forgiven before the fast, masked children going from house to house for eggs and sweets, straw fires jumped over at dusk | The last Sunday before Lent (Orthodox Easter − 49) |
+| `procka-rs` | Pročka (Sirinićka Župa): masked young men walk as a carnival wedding party with a banner, a big drum and a bride played by a young man; at dusk burning torches are whirled before the houses | The last Sunday before Lent (Orthodox Easter − 49) |
+| `osmi-mart-rs` | Osmi mart: a flower stall heaped with bouquets, flowers carried home for women of every age, one red carnation | 8 Mar |
+| `mladenci-rs` | Mladenci: in a couple's first year of marriage the young wife bakes forty small buns brushed with honey, and family and friends call with presents for the new home | 22 Mar |
+| `vodeni-ponedeljak-rs` | Vodeni ponedeljak (Bunjevac and Croat communities): young men go visiting by carriage with bells and musicians and sprinkle the girls with water, who give flowers and decorated eggs | Easter Monday (Western Easter + 1) |
+| `vrbica-rs` | Vrbica: small bells on ribbons for the children, pussy-willow twigs carried home from a small church, the twigs in a jar by the lamp at dusk | Lazarus Saturday (Orthodox Easter − 8 days) |
+| `lazarice-rs` | Lazarice (Sirinićka Župa): girls in white dresses with red sashes go from house to house singing, and are given eggs, sweets and coins | Lazarus Saturday (Orthodox Easter − 8 days) |
+| `vaskrs-rs` | Vaskrs: the first red egg kept as the guardian of the house, eggs dyed, the Sunday washing at dawn, egg tapping and Monday visits | Good Friday to Easter Tuesday (days Sunday to Tuesday, Orthodox date) |
+| `tucanijada-rs` | Tucanijada (Banat): Mokrin's egg-tapping championship, the egg chosen by tapping it on the teeth, two eggs tapped end to end before the judge, a small cup for the champion | Orthodox Easter Sunday, with the day before |
+| `prvi-maj-rs` | Prvi maj: friends pitch a tent on the eve, then a grill, a blanket and a slow second day | 30 Apr – 2 May (days 1–2 May) |
+| `djurdjevdan-rs` | Đurđevdan: herbs gathered and wreaths woven on the eve; a wreath on the gate and on the cow, water taken at the mill wheel at dawn, the swing under the tree | 5–6 May (day 6 May) |
+| `ivanjdan-rs` | Ivanjdan: wheat sown in a pot and a fire on the hill on the eve, flowers picked at dawn and plaited into a wreath with red thread and garlic, hung over the house door for the year | 6–9 Jul (day 7 Jul) |
+| `lilanje-rs` | Lilanje (Western Serbia): children run with lilas, torches of bark on hazel sticks, at dusk on the eve of St Peter's Day, a fire at the crossroads | 9–12 Jul (day 11 Jul, at dusk and at night) |
+| `duzijanca-rs` | Dužijanca (Northern Bačka): a wreath of wheat ears plaited, the bandaš and bandašica leading the carriages, the loaf of new wheat handed over, the bandašica's round dance | 13–15 Aug (day 15 Aug) |
+| `dan-primirja-rs` | Dan primirja: the ramonda badge pinned on, and the dried rock flower that revives with water | 10–11 Nov (day 11 Nov) |
+| `nikoljdan-rs` | Nikoljdan, the most common family slava: the slava bread baked on the eve; the candle lit and the bread broken with the eldest guest, guests arriving and seen off at night | 18–19 Dec (day 19 Dec) |
+| `materice-rs` | Materice: on three Sundays a cord round the feet, the children's tied by their parents, then the mother's and the father's by the children, and each buys their freedom with sweets, cakes or presents | The third, second and first Sundays before 7 January |
+| `nova-godina-rs` | Nova godina: the decorated tree and its star, Deda Mraz in his long coat handing out packets of sweets, the countdown and fireworks at midnight | 31 Dec – 2 Jan |
+| `ramazanski-bajram-novi-pazar-rs` | Ramazanski bajram, Novi Pazar calendar (Muslim communities): the rugs aired, the baklava, children coming for bajramluk, guests at the table | The two days before and the three days from 1 Shawwal (it moves through the year) |
+| `ramazanski-bajram-beograd-rs` | Ramazanski bajram, Belgrade calendar (Muslim communities): the same show, listed by the Belgrade calendar | The two days before and the three days from 1 Shawwal |
+
+</details>
+
+**United Kingdom** (`uk`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `calennig-gb` | Calennig (Wales): three children carry an apple on three sticks, studded with hazelnuts and topped with a green sprig, from door to door and sing for a gift | 1 Jan, at dawn and in the morning |
+| `wassail-gb` | Wassailing (Somerset and Devon): villagers sing to the biggest apple tree of the orchard, bang pots and pans and hang toast in its branches | 17 Jan, at dusk and at night only |
+| `up-helly-aa-gb` | Up Helly Aa (Scotland): the squad in Viking dress marches its longship to the painted Bill and cheers it, a column of torches follows it after dark, and the torches are thrown into it | The last Tuesday of January |
+| `pancake-day-gb` | Pancake Day: a batter whisked, a pancake tossed and caught, the church bell, runners racing with frying pans, a long rope skipped on a seafront road | Shrove Tuesday (Western Easter − 47) |
+| `easter-gb` | Easter: hot cross buns on Good Friday, eggs wrapped in onion skins on the Saturday, chocolate eggs on the Sunday and eggs rolled down a grassy slope on the Monday | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `may-day-gb` | May Day (England): a college choir sings from an Oxford tower at dawn, the May Queen is crowned and children dance round the maypole until its ribbons plait | 1 May |
+| `obby-oss-gb` | 'Obby 'Oss (Cornwall): the black hobby horse dances through Padstow behind its Teaser, sinks to the ground and springs up again, followers in white with accordions | 1 May (the 2nd when the 1st is a Sunday) |
+| `notting-hill-carnival-gb` | Notting Hill Carnival (London): steel pans rolling on their racks, children in feathered headpieces on the Sunday, a mas band on the Monday | The last Monday of August and the Sunday before |
+| `braemar-gathering-gb` | Braemar Gathering (Scotland): pipers and a drummer march, the caber tossed, a dancer to a piper, runners on the hill | The first Saturday of September, morning and afternoon |
+| `horn-dance-gb` | Abbots Bromley Horn Dance (Staffordshire): six dancers fetch the old reindeer horns from the church, dance in two lines to a melodeon and carry them back | Wakes Monday (the Monday on or after 6 September) |
+| `halloween-gb` | Halloween (Scotland): a turnip lantern carved, dookin' for apples in a basin, guisers who sing or juggle at a door before they are given sweets | 31 Oct |
+| `stir-up-sunday-gb` | Stir-up Sunday: the family stirs the Christmas pudding in turns and makes a wish, then it steams and is set on a shelf until Christmas | The last Sunday before Advent |
+| `christmas-gb` | Christmas: a stocking hung by the fireplace and filled by Father Christmas, crackers and paper crowns at dinner, the pudding carried in with its blue flame, a walk on Boxing Day | 24–26 Dec (days 24–26 Dec) |
+| `hogmanay-gb` | Hogmanay (Scotland): the house swept and a new fire laid before the bells, hands joined in a ring at midnight, a dark-haired first-footer with coal, shortbread and black bun | 31 Dec – 2 Jan |
+
+</details>
+
+**Everyday shows:**
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `snowman` | A snowman, built step by step on a card | While it snows on a date without a holiday |
+| `fireflies` | Fireflies, and a cat that watches them | On a clear or partly cloudy night that feels warmer than 16 °C, on a date without a holiday |
+
+</details>

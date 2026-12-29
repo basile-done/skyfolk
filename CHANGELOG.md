@@ -122,6 +122,9 @@
   the sources leave out: what is the show's own idea is still named as such.
   **Karneval** (Cologne) and the **carnival of Martinique** no longer mention
   the burning of the straw doll and of Vaval.
+- The README is much shorter. Troubleshooting, all settings, YAML dashboards,
+  the manual install and the list of shows are now in the
+  [wiki](https://github.com/basile-done/skyfolk/wiki/Settings).
 
 ## 0.3.4
 
