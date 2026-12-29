@@ -1,131 +1,125 @@
-// Dia di Rincon (Bonaire): 30 April, one main day; the scene per time of
-// day (the morning's and the afternoon's two in turn); the places beside a
-// decoration, the lines' step and the sprites.
+// Dia di Rincon (30 April, Bonaire): the date, which scene plays in which part
+// of the day, what the date remembers, the weather's choices, the parade's
+// line and the sprite rules (one plain pennant, no umbrella, no hat).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { T } from "../env.mjs";
 
 const ID = "dia-di-rincon-nl";
 const S = T.season(ID);
 const I = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "warm", temperature: 24, phase: "afternoon", rising: false, ...extra });
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const ctx = (cell, extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "warm", phase: CELLS[cell][0], rising: CELLS[cell][1], date: new Date(2027, 3, 30), ...extra });
+const at = (i, extra) => ctx({ phase: CELLS[i][0], rising: CELLS[i][1], ...extra });
+const turns = (i, st, n = 3) => Array.from({ length: n }, (_, k) => I.cellPlan(at(i), { ...st, [`n${i}`]: k }).scene);
 
 describe("Dia di Rincon on the calendar", () => {
-  test("2027 to 2031: 30 April, nothing the day before or after", () => {
-    for (let y = 2027; y <= 2031; y++) {
-      assert.deepEqual(beat(y, 4, 30), [ID, "day", 0], `${y}`);
-      assert.equal(beat(y, 4, 29), null, `${y}: the day before`);
-      assert.equal(beat(y, 5, 1), null, `${y}: the day after`);
+  test("30 April every year, no day before or after", () => {
+    for (const y of [2027, 2028, 2029, 2030, 2031]) {
+      assert.equal(beat(y, 4, 29), null);
+      assert.deepEqual(beat(y, 4, 30), [ID, "day", 0]);
+      assert.equal(beat(y, 5, 1), null);
     }
   });
-  test("the facts: the Netherlands, Bonaire, its other name", () => {
-    assert.deepEqual(S.date.how, ["fixed", 4, 30, 4, 30]);
-    assert.deepEqual(S.cultures, ["netherlands"]);
-    assert.deepEqual(S.region, ["Bonaire"]);
-    assert.equal(S.since, "0.3.4");
-    assert.deepEqual(S.aka, ["Rincon Day"]);
-    assert.equal(S.parts.lead.days, 0);
-    assert.equal(S.parts.after.days, 0);
+  test("the fields of the show", () => {
+    assert.deepEqual([S.name, S.aka, S.since, S.version, S.cultures, S.region], ["Dia di Rincon", ["Rincon Day"], "0.3.4", 2, ["netherlands"], ["Bonaire"]]);
+    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
   });
 });
 
 describe("the story", () => {
-  test("a fresh page at each time of day", () => {
-    assert.deepEqual(CELLS.map((_, c) => I.sceneOf(ctx(c))), ["setup", "gather", "pennant", "simadan", "simadan", "lamps"]);
+  test("the table of the day, and what takes turns", () => {
+    assert.deepEqual(CELLS.map((_, i) => I.sceneOf(at(i))), [["setup"], ["tray"], ["pennant", "stall", "parade"], ["parade", "stage"], ["parade", "stage"], ["stage", "stall"]]);
+    assert.deepEqual(turns(2, {}), ["pennant", "pennant", "pennant"]);
+    assert.deepEqual(turns(2, { pennant: true }), ["stall", "parade", "stall"]);
+    assert.deepEqual(turns(3, {}), ["parade", "stage", "parade"]);
+    assert.deepEqual(turns(4, {}), ["parade", "stage", "parade"]);
+    assert.deepEqual(turns(5, {}), ["stage", "stall", "stage"]);
   });
-  test("what the date has seen: the pennant stays up, the scenes take turns", () => {
-    assert.equal(I.plan(ctx(2)).pennantUp, false);
-    assert.equal(I.plan(ctx(2), { raised: true }).pennantUp, true);
-    assert.equal(I.sceneOf(ctx(2), { raised: true, last: "pennant" }), "stalls");
-    assert.equal(I.sceneOf(ctx(2), { raised: true, last: "stalls" }), "pennant");
-    assert.equal(I.sceneOf(ctx(2), { last: "pennant" }), "pennant", "a hoist not seen to the top plays again");
-    for (const c of [3, 4]) assert.equal(I.sceneOf(ctx(c), { last: "simadan" }), "stage");
-    for (const c of [0, 1]) assert.equal(I.plan(ctx(c), { raised: true }).pennantUp, false, "bare before the morning");
-    for (const c of [3, 4, 5]) assert.equal(I.plan(ctx(c)).pennantUp, true);
+  test("the pennant and the table come from the part of the day, not from what was played", () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => I.cellPlan(at(i)).flies), [false, false, false, true, true, true]);
+    assert.equal(I.cellPlan(at(2), { pennant: true }).flies, true);
+    assert.equal(I.cellPlan(at(1), { pennant: true }).flies, false);
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => I.cellPlan(at(i)).laid), [false, true, true, true, true, true]);
   });
-  test("a hoist cut short goes on from where it was seen; up is up, bare is bare", () => {
-    assert.equal(I.plan(ctx(2)).hoist, 0);
-    assert.equal(I.plan(ctx(2), { h: 6 }).hoist, 6);
-    assert.equal(I.plan(ctx(2), { h: 6, raised: true }).hoist, I.HOISTS);
-    for (const c of [0, 1]) assert.equal(I.plan(ctx(c), { h: 6 }).hoist, 0);
-    for (const c of [3, 4, 5]) assert.equal(I.plan(ctx(c)).hoist, I.HOISTS);
+  test("lamps: dusk, night and fog; one lamp only in the small hours", () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => I.cellPlan(at(i)).lamps), [false, false, false, false, true, true]);
+    assert.equal(I.cellPlan(at(0)).stallLamp, true);
+    assert.equal(I.cellPlan(at(2, { family: "fog", condition: "fog" })).lamps, true);
   });
-  test("the stall fills and the stage is played later in the day; no child in the small hours", () => {
-    assert.deepEqual(CELLS.map((_, c) => I.plan(ctx(c)).stall), [0, 1, 2, 2, 2, 2]);
-    assert.deepEqual(CELLS.map((_, c) => I.plan(ctx(c)).stage), [null, 0, 0, 1, 1, 1]);
-    assert.ok(I.SETUP_CAST.length >= 1 && I.SETUP_CAST.every(([n]) => n.startsWith("adult")), "the small hours' cast: adults only");
+  test("the weather", () => {
+    const w = (family, condition, extra) => I.cellPlan(ctx({ family, condition, ...extra }));
+    assert.deepEqual([w("rain", "rainy").variant, w("rain", "rainy").pennant], ["W", "hang"]);
+    const storm = w("storm", "lightning-rainy");
+    assert.deepEqual([storm.players, storm.couples, storm.variant, storm.pennant], [["drummer"], 1, "WB", "hang"]);
+    assert.deepEqual([w("cloudy", "windy").pennant, w("cloudy", "windy").variant], ["taut", "B"]);
+    assert.equal(w("snow", "snowy", { band: "freezing" }).variant, "C");
+    assert.equal(w("clear", "sunny", { band: "hot" }).hot, true);
   });
-  test("weather changes how, never whether", () => {
-    for (const condition of ["rainy", "lightning-rainy", "snowy", "exceptional", "fog", "windy"]) {
-      const family = { rainy: "rain", "lightning-rainy": "storm", snowy: "snow", exceptional: "exceptional", fog: "fog", windy: "clear" }[condition];
-      CELLS.forEach((_, c) => assert.equal(I.sceneOf(ctx(c, { condition, family })), I.sceneOf(ctx(c)), condition));
-    }
-    assert.equal(I.plan(ctx(3, { family: "storm" })).pairs, 1);
-    assert.equal(I.plan(ctx(3, { family: "rain", condition: "rainy" })).wind, 0);
-    assert.equal(I.plan(ctx(3, { condition: "windy" })).wind, 2);
+  test("the parade's line: two rows from 260 px, one row under it, the band ahead", () => {
+    const wide = I.paradeLine(360), small = I.paradeLine(220);
+    assert.equal(I.paradeLine(180), null);
+    assert.deepEqual(wide.map((m) => m.k), ["drummer", "guitarist", "d0", "d1", "d2", "d3", "d4", "d5"]);
+    assert.deepEqual(small.map((m) => m.k), ["drummer", "d0", "d1", "d2"]);
+    const first = wide.filter((m) => m.row === 1), second = wide.filter((m) => m.row === 2);
+    assert.ok(second.every((m, i) => m.back > first[i].back && m.lift > 0), "a step behind and to one side");
   });
 });
 
-describe("places and steps", () => {
-  test("with the decoration at the left, the middle or the right, nobody stands in it or on another", () => {
-    for (const x of [0, 160, 336]) {
-      const box = { x, w: 64 }, spots = I.placeAt(2, 398, [box], x + 32, [24, 18, 30, 24, 30, 30]);
-      const got = spots.filter(Boolean);
-      assert.ok(got.length >= 5, `${x}: ${got.length}`);
-      for (const p of got) {
-        assert.ok(p.x - p.w / 2 >= 2 && p.x + p.w / 2 <= 398, `${x}: on the card`);
-        assert.ok(p.x + p.w / 2 <= box.x || p.x - p.w / 2 >= box.x + box.w, `${x}: ${p.x} in the box`);
-        assert.equal(p.d, p.x < x + 32 ? 1 : -1, "facing it");
+describe("coming and going", () => {
+  // cards 230, 343, 374 px and a wide one, somewhere on the screen
+  const cards = [230, 343, 374, 900].map((w) => ({ l: 40, r: 40 + w, width: w }));
+  test("a walk starts and ends with the whole body inside the card", () => {
+    for (const c of cards) {
+      const at = I.span(c);
+      assert.deepEqual([at.lo, at.hi], [c.l + 18, c.r - 18]);
+      const stage = I.stagePlaces(c.l + (c.width - 196) / 2, 2);
+      for (const side of [1, -1]) {
+        for (const e of I.entries(at, side, [...stage.dancers, stage.child])) assert.ok(e.to >= at.lo && e.to <= at.hi, `${c.width}: ${e.to}`);
       }
-      got.forEach((p, i) => got.slice(i + 1).forEach((q) => assert.ok(Math.abs(p.x - q.x) >= (p.w + q.w) / 2, `${x}: two on each other`)));
     }
-    assert.deepEqual(I.placeAt(0, 40, [{ x: 0, w: 30 }], 15, [24]), [null]);
   });
-  test("the lines step forward and back, and on the whole go forward", () => {
-    const v = 0.03, at = (t) => I.stepX(t, v);
-    assert.ok(at(I.STEP_MS * 0.7) > at(I.STEP_MS), "a step back");
-    assert.equal(Math.round(at(I.STEP_MS * 4)), Math.round(v * I.STEP_MS * 4));
-  });
-  test("the procession: conch, drum and scraper lead; three lines, two on a narrow street; a gap between all", () => {
-    const Sp = Object.fromEntries(Object.entries(I.ART).map(([n, a]) => [n, { w: (a.frames[0][0].length + 2) * 2 }]));
-    const full = I.procession(Sp, 500);
-    assert.deepEqual(full.map((m) => m.n), ["conch", "drum", "wiri", "line0", "line1", "line2"]);
-    assert.equal(I.procession(Sp, 300).length, 5);
-    full.slice(1).forEach((m, i) => assert.ok(m.off - full[i].off >= (m.w + full[i].w) / 2 + 12));
+  test("people from one end come one after another, never on the same spot", () => {
+    for (const c of cards) {
+      for (const couples of [1, 2]) {
+        const at = I.span(c), stage = I.stagePlaces(c.l + (c.width - 196) / 2, couples);
+        const way = I.entries(at, 1, [...stage.dancers, stage.child]).sort((a, b) => a.after - b.after);
+        for (let i = 1; i < way.length; i++) {
+          const gap = way[i].after - way[i - 1].after;
+          assert.ok(gap >= 800, `${c.width}: ${gap} ms`);
+          assert.ok((way[i].speed * gap) / 1000 >= 36, "a body's width behind");
+          assert.equal(way[i].speed, way[0].speed, "nobody catches up");
+          assert.ok(way[i].to >= way[i - 1].to, "the farthest bound goes first, so nobody walks through anybody");
+        }
+      }
+    }
   });
 });
 
-describe("sprites", () => {
-  test("every body has frames 0 to 5 of one size, and every letter a colour", () => {
-    for (const [n, a] of Object.entries(I.ART)) {
-      assert.equal(new Set(a.frames.map((f) => `${f.length}x${f[0].length}`)).size, 1, n);
-      for (const f of a.frames) for (const ch of f.join("")) assert.ok(ch === "." || ch === "o" || (a.pal || T.PAL)[ch], `${n}: ${ch}`);
-    }
-    for (const n of ["adult0", "kid0", "line0", "drum", "wiri", "conch"]) assert.ok(I.ART[n].frames.length >= 7, n);
+describe("the sprites", () => {
+  const src = fs.readFileSync(new URL(`../../../src/seasons/${ID}.js`, import.meta.url), "utf8");
+  test("six dancers, three women and three men; the players in white", () => {
+    const d = Object.entries(I.PEOPLE).filter(([k]) => /^d\d$/.test(k));
+    assert.equal(d.filter(([, o]) => o.woman).length, 3);
+    assert.equal(d.length, 6);
+    assert.ok(Object.values(I.BAND).every((o) => o.top === "W"));
+    assert.ok(new Set(Object.values({ ...I.PEOPLE, ...I.BAND }).map((o) => o.skin)).size >= 4);
   });
-  test("in the heat every body and every line wears dark glasses or sweats, whatever its skin", () => {
-    for (const n of I.BODIES) {
-      const sh = I.ART[`${n}Shades`];
-      if (I.SWEAT.includes(n)) { assert.equal(sh, undefined, `${n}: sweats, so no glasses`); continue; }
-      assert.ok(sh, `${n}: glasses`);
-      sh.frames.forEach((f, i) => assert.ok(f.join("").includes("k"), `${n}, frame ${i}: the glasses are blank and no sweat comes instead`));
-    }
-    assert.equal(I.ART.line0Shades.frames[0].join("").split("k").length - 1, 18, "three faces in a line, three glasses");
-    const skins = (list) => new Set(list.map((n) => I.ART[n].frames[5].join("").match(/[sxz]/)[0]));
-    assert.equal(skins(I.SWEAT).size, 3, "sweat on every skin");
-    assert.equal(skins(["adult0", "adult2", "adult4"]).size, 3, "glasses on every skin");
+  test("in the wind a woman's sheet holds each pose twice, so her skirt blows one way on screen whichever way she faces", () => {
+    const n = Object.keys(I.POSE).length;
+    assert.equal(I.ART.d0.frames.length, n);
+    for (const k of ["d0B", "d2WB", "vwomanCB"]) assert.equal(I.ART[k].frames.length, 2 * n, k);
+    assert.equal(I.ART.shades.frames.length, 2 * n);
   });
-  test("the pennant has one colour in every frame", () => {
-    assert.deepEqual([...new Set(I.PENNANT.flat().join("").replace(/\./g, ""))], ["A"]);
-    assert.equal(I.PENNANT.length, 5);
+  test("the child has a jacket and long trousers in the cold", () => {
+    const skin = (k) => I.ART[k].frames[0].slice(13, 16).join("").includes("4");
+    assert.deepEqual([skin("kid"), skin("kidC"), skin("kidWC")], [true, false, false]);
   });
-  test("the pennant climbs from the foot of the pole to the top", () => {
-    const ys = Array.from({ length: I.HOISTS + 1 }, (_, h) => I.penY(h));
-    ys.slice(1).forEach((y, i) => assert.ok(y < ys[i]));
-  });
-  test("the dancers' arms are linked: the middle of the line has no gap", () => {
-    for (const f of I.LINE) assert.ok(f.some((r) => /^\.*[^.]{32,}\.*$/.test(r)), "a row unbroken from end to end");
+  test("no umbrella, and the pennant is one plain colour with its own darker edge", () => {
+    assert.match(src, /umbrella: null/);
+    assert.doesNotMatch(src, /umbrella: \[/);
+    for (const k of ["fly", "taut", "bundle", "folded"]) assert.ok(I.ART[k].frames.every((f) => new Set(f.join("").replace(/[.o]/g, "")).size <= 2), k);
   });
 });
