@@ -3,53 +3,31 @@
   "summary": "Schwörmontag is Ulm's city holiday on the second-to-last Monday of July. In the morning the lord mayor renews an oath on the city's constitution of 1397; in the afternoon a parade of boats and home-made rafts drifts down the Danube.",
   "days": [
     {
-      "match": {
-        "part": "day"
-      },
-      "phases": {
-        "small": "build",
-        "dawn": "ready",
-        "morning": "square",
-        "afternoon": "nabada",
-        "dusk": "ashore",
-        "night": "dry"
-      }
+      "match": { "part": "day" },
+      "title": "Schwörmontag (\"oath Monday\")",
+      "phases": { "small": "build", "dawn": "ready", "morning": "square", "afternoon": "nabada", "dusk": "ashore", "night": "dry" }
     }
   ],
   "scenes": {
-    "build": "Before sunrise a raft lies half built on one card under a lamp, two people at work on it, and someone passes with a plank. These hours are the show's own: a raft being got ready for the afternoon.",
-    "ready": "At dawn the raft is finished, with a pump and a spare ring beside it, and someone carries a barrel past. The dawn is the show's own picture of the last preparations.",
-    "square": "A plain house front with a balcony, and people beside it quietly looking up; a latecomer hurries along and stops to look up too. In the morning the lord mayor renews the city's oath of 1397 from the balcony of the Schwörhaus. The show leaves the balcony empty. The oath was abolished after 1802, brought back in an altered form by the National Socialists in 1933 and reintroduced as a civic custom in 1949.",
-    "nabada": "A home-made raft, a tub and an inflatable boat drift along the bottom of the screen, with more rafts and one with a horn on a wider screen; their crews wave and splash while people on a card wave back. This is the Nabada, Swabian for bathing down: a parade on the Danube of themed boats, bands on rafts and home-made craft. The show keeps its rafts plain. It grew out of young people drifting downriver around 1800.",
-    "ashore": "At dusk the raft is pulled up on a card, two people shaking the water off, a towel hung up, and someone walks by with a paddle. The evening on the bank is the show's own.",
-    "dry": "In the evening the raft dries under a lamp with a towel over it, one person sits beside it and someone carries a swim ring home. This quiet end is the show's own."
+    "build": "Before dawn a raft of barrels and planks is built under a lamp: one builder ties, and somebody passing brings the next plank, barrel or rope, which is knocked home. Getting the raft ready is the show's own.",
+    "ready": "At dawn the raft is finished. One builder pumps up a swim ring with a foot pump while the other tries the deck. This is the show's own.",
+    "square": "At eleven the lord mayor gives an account of the year from the balcony of the Schwörhaus and renews the oath on the Great Oath Charter of 1397, which settled a quarrel between patricians and guilds. People below look up while the oath bell (named by one source) rings. The balcony is left empty: that is the show's choice.",
+    "nabada": "In the afternoon comes the Nabada, Swabian for \"bathing down\": themed boats, bands on rafts and home-made craft of every kind drift down the Danube. It grew out of young people drifting downriver around 1800 and was first held officially in 1927. The show's craft are plain.",
+    "ashore": "At dusk the raft is pulled up by a rope, the crew shake themselves dry and a towel goes on a line. This is the show's own.",
+    "dry": "At night the raft lies under a towel by a lamp while somebody sits with bare feet and another carries a swim ring home. This is the show's own."
   },
   "weather": {
-    "rain": "In rain the people on land put up umbrellas, and in the afternoon the rafts go anyway, their crews soaked by drips and splashes.",
-    "hot": "In the afternoon heat more people swim between the rafts, and for a while every crew jumps in and swims beside its empty raft.",
-    "storm": "In a storm the river in the afternoon is empty: the rafts lie on the bank and their crews wait beside them. Waiting it out is the show's own.",
-    "exceptional": "In wild weather the river in the afternoon is empty: the rafts lie on the bank and their crews wait beside them."
+    "rain": "The craft go anyway and the crews do not mind being soaked; on land people wear rain coats with hoods, and nobody has an umbrella.",
+    "storm": "The river stays empty: the craft lie on the bank and their crews sit under a tarpaulin held over their heads.",
+    "snow": "On land there are coats and caps, the crews keep their coats on and nobody swims.",
+    "fog": "The water turns grey and the craft and the people on the bank look pale.",
+    "cold": "The crews wear jackets and nobody swims.",
+    "hot": "Swimmers bob between the craft and halfway down every crew jumps in and climbs back."
   },
   "sources": [
-    {
-      "publisher": "Wikipedia (German)",
-      "title": "Schwörmontag",
-      "url": "https://de.wikipedia.org/wiki/Schwörmontag"
-    },
-    {
-      "publisher": "Wikipedia (German)",
-      "title": "Nabada",
-      "url": "https://de.wikipedia.org/wiki/Nabada"
-    },
-    {
-      "publisher": "Sonntagsblatt (epd)",
-      "title": "Ulmer Schwörmontag 2025 mit Fischerstechen und Nabada (14 July 2025)",
-      "url": "https://www.sonntagsblatt.de/artikel/epd/ulmer-schwoermontag-2025-mit-fischerstechen-und-nabada"
-    },
-    {
-      "publisher": "Deutsche UNESCO-Kommission (Bundesweites Verzeichnis Immaterielles Kulturerbe)",
-      "title": "Schwörtagstraditionen in ehemaligen Reichsstädten",
-      "url": "https://www.unesco.de/staette/schwoertagstraditionen-in-ehemaligen-reichsstaedten/"
-    }
+    { "publisher": "Deutsche UNESCO-Kommission", "title": "Schwörtagstraditionen in ehemaligen Reichsstädten", "url": "https://www.unesco.de/staette/schwoertagstraditionen-in-ehemaligen-reichsstaedten/" },
+    { "publisher": "Wikipedia (German)", "title": "Schwörmontag", "url": "https://de.wikipedia.org/wiki/Schwörmontag" },
+    { "publisher": "Wikipedia (German)", "title": "Nabada", "url": "https://de.wikipedia.org/wiki/Nabada" },
+    { "publisher": "Sonntagsblatt (epd)", "title": "Ulmer Schwörmontag 2025 mit Fischerstechen und Nabada (14 July 2025)", "url": "https://www.sonntagsblatt.de/artikel/epd/ulmer-schwoermontag-2025-mit-fischerstechen-und-nabada" }
   ]
 }

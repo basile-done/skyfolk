@@ -1,141 +1,124 @@
-// Schwörmontag (Ulm): one day, the second-to-last Monday of July, every
-// phase; the story's choices by time and weather, the things on the river,
-// the walker's room beside a scene and the places inside a scene.
+// Schwörmontag: the second-to-last Monday of July only; which scene plays in
+// which part of the day, the weather's choices, the parts of the raft, the
+// sprite rules and what the source must never hold.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { T } from "../env.mjs";
 
 const ID = "schwoermontag-de";
 const S = T.season(ID);
 const I = S.internals;
-const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part]; };
+const SRC = fs.readFileSync(new URL(`../../../src/seasons/${ID}.js`, import.meta.url), "utf8");
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", temperature: 20, phase: "afternoon", rising: false, ...extra });
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const ctx = (c, x = {}) => ({ part: "day", dayIndex: 0, family: "clear", band: "mild", phase: CELLS[c][0], rising: CELLS[c][1], ...x });
-// The sizes the sprites are painted at, without a canvas.
-const sizes = () => Object.fromEntries(Object.entries(I.ART).map(([k, d]) => [k, { w: (d.frames[0][0].length + (d.ring === false ? 0 : 2)) * 2, h: (d.frames[0].length + (d.ring === false ? 0 : 2)) * 2 }]));
-const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 
 describe("Schwörmontag on the calendar", () => {
-  test("2027 to 2031: the second-to-last Monday of July, nothing the day before or after", () => {
+  test("2027 to 2031: the second-to-last Monday of July, one day", () => {
     for (const [y, d] of [[2027, 19], [2028, 24], [2029, 23], [2030, 22], [2031, 21]]) {
-      assert.deepEqual(beat(y, 7, d), [ID, "day"], `${y}`);
       assert.equal(beat(y, 7, d - 1), null);
+      assert.deepEqual(beat(y, 7, d), [ID, "day", 0]);
       assert.equal(beat(y, 7, d + 1), null);
     }
   });
-  test("the facts: Baden-Württemberg, Germany, since 0.3.3, one day, every phase", () => {
-    assert.deepEqual(S.region, ["Baden-Württemberg"]);
-    assert.deepEqual(S.cultures, ["germany"]);
-    assert.equal(S.since, "0.3.3");
-    assert.equal(S.parts.lead.days, 0);
-    assert.equal(S.parts.after.days, 0);
-    assert.equal(S.parts.day.phases, undefined);
+  test("Ulm, the Nabada as its other name, no lead-up and no afterglow", () => {
+    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
+    assert.deepEqual(S.region, ["Ulm"]);
+    assert.deepEqual(S.aka, ["Nabada"]);
   });
 });
 
 describe("the story", () => {
-  const scenes = (x) => [0, 1, 2, 3, 4, 5].map((c) => I.plan(ctx(c, x)).scene);
-  test("by the time of day: build, ready, square, nabada, ashore, dry", () => {
-    assert.deepEqual(scenes({}), ["build", "ready", "square", "nabada", "ashore", "dry"]);
-    for (const family of ["partly", "cloudy", "rain", "snow", "fog"]) assert.deepEqual(scenes({ family }), scenes({}), family);
+  test("build, ready, square, nabada, ashore, dry through the day", () => {
+    assert.deepEqual(CELLS.map(([phase, rising]) => I.plan(ctx({ phase, rising })).scene), ["build", "ready", "square", "nabada", "ashore", "dry"]);
   });
-  test("a storm or wild weather: the rafts lie on the bank in the afternoon; in rain they go", () => {
-    for (const family of FAMILIES) {
-      const P = I.plan(ctx(3, { family })), wild = family === "storm" || family === "exceptional";
-      assert.equal(P.moored, wild, family);
-      assert.equal(P.scene, wild ? "wait" : "nabada", family);
-    }
-    assert.equal(I.plan(ctx(3, { family: "rain" })).drip, true);
-    assert.equal(I.plan(ctx(3)).drip, false);
+  test("weather: coats in the rain, an empty river in a storm, nobody swims when cold", () => {
+    const p = (o) => I.plan(ctx(o));
+    assert.deepEqual([p({}).river, p({}).coat, p({}).crew, p({}).hot, p({}).cold], [true, "", "", false, false]);
+    assert.equal(p({ temperature: 28 }).hot, true);
+    assert.equal(p({ temperature: 13 }).cold, true);
+    assert.equal(p({ temperature: 13 }).crew, "Coat");
+    assert.deepEqual([p({ family: "rain", condition: "rainy" }).coat, p({ family: "rain", condition: "rainy" }).river], ["Coat", true]);
+    const storm = p({ family: "storm", condition: "lightning-rainy", temperature: 30 });
+    assert.deepEqual([storm.river, storm.hot, storm.coat], [false, false, "Coat"]);
+    const snow = p({ family: "snow", condition: "snowy", band: "freezing", temperature: -1 });
+    assert.deepEqual([snow.coat, snow.crew, snow.cold], ["Warm", "Warm", false]);
+    assert.equal(p({ family: "rain", condition: "rainy", temperature: 30 }).hot, true);
+    assert.equal(p({ condition: "windy" }).wind, true);
+    assert.equal(p({ family: "fog", condition: "fog" }).fog, true);
   });
-  test("heat puts more swimmers between the same craft", () => {
-    for (const w of [390, 1280]) {
-      const mild = I.fleet(w, false), hot = I.fleet(w, true);
-      const n = (l) => l.filter((k) => k === "swimmer").length;
-      assert.ok(n(hot) > n(mild), `${w}`);
-      assert.deepEqual(hot.filter((k) => k !== "swimmer"), mild.filter((k) => k !== "swimmer"));
-      for (const k of I.KINDS) if (w > 1000) assert.ok(mild.includes(k), k);
-    }
-    assert.equal(I.plan(ctx(3, { band: "hot" })).swim, true);
-    assert.equal(I.plan(ctx(3)).swim, false);
+  test("the raft: two barrels and half a deck, then a plank and a barrel in turn, until one plank is missing", () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 9].map((n) => [I.partsAt(n).barrels, I.partsAt(n).planks]), [[2, 3], [2, 4], [3, 4], [3, 5], [4, 5], [4, 5]]);
+    assert.deepEqual(I.PARTS, ["plank", "barrel", "plank", "barrel"]);
+    for (let n = 0; n <= 4; n++) assert.ok(I.raftFrame(I.partsAt(n).barrels, I.partsAt(n).planks, false, false) >= 0);
+    assert.notEqual(I.raftFrame(4, 6, true, true), I.raftFrame(4, 6, true, false));
   });
-  test("a walker beside a scene stops short of it, with the scene left, middle or right, from either side", () => {
-    const card = { l: 0, r: 400 };
-    for (const x of [6, 140, 270]) for (const side of [1, -1]) {
-      const box = { x, w: 124 }, s = I.beside(box, card, side);
-      assert.ok(s, `${x} ${side}`);
-      const lo = Math.min(s.from, s.to), hi = Math.max(s.from, s.to);
-      assert.ok(hi <= box.x - 20 || lo >= box.x + box.w + 20, `${x} ${side}: ${lo}-${hi}`);
-      assert.ok(lo >= card.l && hi <= card.r);
-    }
-    assert.equal(I.beside({ x: 40, w: 124 }, { l: 0, r: 200 }, 1), null);
-  });
-  test("inside a scene no figure stands in another or in a thing it does not hold", () => {
-    const A = sizes();
-    for (const scene of ["build", "ready", "square", "nabada", "ashore", "dry"]) {
-      for (const o of [{}, { wide: true }, { low: true }, { low: true, wide: true }, { low: true, narrow: true }]) {
-        const L = I.layout(A, scene, o), men = L.men.map((m) => [m.x, m.x + A[m.who].w]);
-        assert.ok(men.length >= 2, scene);
-        men.forEach(([a, b], i) => {
-          if (i) assert.ok(a >= men[i - 1][1], `${scene}: figure ${i}`);
-          const big = L.things.filter((t) => t.sp === "hull" || t.sp.startsWith("front"));
-          for (const t of big) assert.ok(a >= t.x + A[t.sp].w || b <= t.x, `${scene}: figure ${i} in the ${t.sp}`);
-          assert.ok(b <= L.w, `${scene}: figure ${i} outside`);
-        });
-      }
+  test("the builder's part is laid on the raft's edge, a place further than the raft reached", () => {
+    for (const narrow of [false, true]) for (let n = 0; n < 4; n++) {
+      const at = I.partsAt(n), after = I.partsAt(n + 1), slot = I.slotAt(narrow, after, I.PARTS[n]);
+      assert.ok(slot > 0 && slot <= I.raftEnd(narrow, after), `${narrow} ${n}`);
+      assert.ok(slot >= I.raftEnd(narrow, at) - 16, `${narrow} ${n}: no gap back`);
     }
   });
-  test("the morning crowd looks up", () => {
-    for (const m of I.layout(sizes(), "square").men) assert.equal(m.f, I.AF.up);
+  test("the builder ties a cord: it stays on the raft, one place for each length", () => {
+    for (const narrow of [false, true]) {
+      const c = I.lashes(narrow, 4);
+      assert.ok(c.length >= 2 && c.every((x, i) => x > 0 && x < I.raftEnd(narrow, I.partsAt(4)) && (!i || x > c[i - 1])), `${narrow}: ${c}`);
+    }
+    for (const f of [I.F.cordA, I.F.cordB]) assert.ok(I.ART.p0.frames[f].some((r) => r.includes("T")), "a light cord in the frame");
   });
-  test("the morning crowd keeps three people with the low front; two only on the narrowest box", () => {
-    const A = sizes(), n = (o) => I.layout(A, "square", o).men.length;
-    assert.equal(n({}), 3);
-    assert.equal(n({ low: true }), 3);
-    assert.equal(n({ wide: true }), 4);
-    const low = I.layout(A, "square", { low: true });
-    assert.deepEqual([low.w, low.h], [76 + 4 + 3 * 28 + 2 * 2, 68]);
-    // the sizes tried go from the largest box to the smallest, and only the last has two people
-    const tries = I.TRIES.square.map((o) => I.layout(A, "square", o));
-    tries.forEach((L, i) => { if (i) assert.ok(L.w * L.h <= tries[i - 1].w * tries[i - 1].h, `${i}`); });
-    assert.deepEqual(tries.map((L) => L.men.length), [4, 3, 4, 3, 2]);
+  test("the tub seen from the side, end on, from the other side and end on again", () => {
+    const wide = (k) => Math.max(...I.tubRows(k).map((r) => r.replace(/^\.+|\.+$/g, "").length));
+    assert.ok(wide(1) <= wide(0) * 0.65 && wide(3) <= wide(2) * 0.65, "clearly narrower end on");
+    assert.equal(new Set([0, 1, 2, 3].map((k) => I.tubRows(k).join())).size, 4);
   });
-  test("the heat: every craft has a ring in the water for each of its crew, inside its box", () => {
-    const A = sizes();
-    for (const k of I.KINDS) {
-      assert.ok(I.CREW_AT[k].length >= 1, k);
-      I.CREW_AT[k].forEach((x, i) => {
-        assert.ok(x >= 0 && x + A.swimmer.w <= A.barrel.w, `${k} ${i}`);
-        if (i) assert.ok(x >= I.CREW_AT[k][i - 1] + A.swimmer.w, `${k} ${i}: rings apart`);
-      });
+  test("the craft are all on screen together at 390 px, and across in under 35 s on any width", () => {
+    for (const w of [390, 1280, 1920]) {
+      const at = I.paths(w);
+      for (const [k, width] of [["raft", 96], ["tub", 56], ["boat", 76]]) assert.ok(I.xAt(at[k], 28) <= -width + 8 && at[k][at[k].length - 1][0] === 28, `${k} ${w}`);
+      assert.ok(I.xAt(at.band, 34) < -128, "the band raft too");
+      for (let s = 9; s <= 28; s++) assert.ok(I.xAt(at.tub, s) >= I.xAt(at.raft, s) + 90 && I.xAt(at.boat, s) >= I.xAt(at.tub, s) + 56, `nobody runs into the one ahead, ${w} at ${s} s`);
+    }
+    // a hot day: the raft waits for the ring to be fished, after the swim
+    assert.ok(I.xAt(I.paths(390, true).raft, 24) > 0 && I.xAt(I.paths(390, true).raft, 31.5) <= -88);
+    const at = I.paths(390);
+    for (const [k, width] of [["raft", 96], ["tub", 56], ["boat", 76]]) {
+      const x = I.xAt(at[k], 15);
+      assert.ok(x >= -4 && x + width <= 394, `${k}: ${x}`);
     }
   });
-  test("the river runs only with room for the highest thing it draws", () => {
-    const A = sizes(), r = I.riverReach(A), top = A.barrel.h + 8;
-    assert.ok(r >= top + A.note.h + 10, "the horn's notes: from 8 px under the box's top, rising 18");
-    assert.ok(r >= top + 7, "the drips: from 10 px under the box's top, rising 17");
-    assert.ok(r >= A.manA.h + 14 + 22, "the moored crews' umbrellas: 22 px over the bank's box");
-  });
-  test("the water card declares the splash over its top", () => {
-    const A = sizes(), L = I.layout(A, "water");
-    assert.ok(I.boxReach(A, L, "water", {}) >= 4);
-  });
-  test("the balcony is empty: the front holds only the house's own colours", () => {
-    for (const tall of [true, false]) for (const row of I.front(tall)) assert.match(row, /^[VFKDIXy.]+$/, row);
-  });
-  test("the balcony stands out: a light balustrade over the dark door, its floor on brackets, wall between it and the ground door", () => {
-    for (const tall of [true, false]) {
-      const g = I.front(tall), at = (x, y) => g[y][x];
-      const b = g.findIndex((r) => r.slice(7, 29) === "D".repeat(22)); // the floor, jutting past the balustrade
-      assert.ok(b > 0, `${tall}`);
-      assert.equal(at(17, b - 6), "K", "the open door behind the balustrade");
-      for (let y = b - 4; y < b; y++) assert.equal(at(16, y), "X", "the light balustrade in the door's opening");
-      assert.equal(at(8, b + 1), "I", "the shadow under the floor");
-      assert.equal(at(10, b + 3), "D", "a bracket");
-      for (let y = b + 2; y < b + 4; y++) assert.equal(at(17, y), "F", `${tall}: wall between the balcony and the ground door`);
+  test("five people in the square, three on a narrow card, a child among them, nobody inside another", () => {
+    for (const [w, narrow, n] of [[358, false, 4], [200, true, 2]]) {
+      const spots = I.squareSpots(w, narrow);
+      assert.equal(spots.length, n);
+      assert.equal(spots[0].who, "kid");
+      assert.ok(spots.every((s, i) => !i || s.x - spots[i - 1].x >= 26));
     }
   });
-  test("every posed frame exists in the adult sheet", () => {
-    for (const [k, f] of Object.entries(I.AF)) assert.ok(f + (k === "carry" ? 1 : 0) < I.ADULT.length, k);
+});
+
+describe("the pictures", () => {
+  test("every frame of a sheet has one size; every land figure has every pose", () => {
+    for (const [name, a] of Object.entries(I.ART)) {
+      const [h, w] = [a.frames[0].length, a.frames[0][0].length];
+      assert.ok(a.frames.every((f) => f.length === h && f.every((r) => r.length === w)), name);
+    }
+    for (const n of ["p0", "p1Coat", "p2Down", "p3Warm", "p2Bare", "p2BareCoat"]) assert.equal(I.ART[n].frames.length, I.POSES.length, n);
+  });
+  test("a whole figure to jump in, with legs; one sitter's arm for the paddle", () => {
+    assert.equal(I.ART.l2Bath.frames[0].length, 22);
+    assert.ok(I.ART.l2Bath.frames[0].slice(16, 22).every((r) => /[^.]/.test(r)));
+    assert.equal(I.ART.c2Bath.frames.length, 15);
+    for (const n of ["oarBare", "oarCoat"]) assert.equal(I.ART[n].frames.length, 8, n);
+  });
+  test("no umbrella anywhere, no writing, banner or flag, the balcony empty", () => {
+    for (const m of SRC.matchAll(/umbrella: *([^,})]+)/g)) assert.equal(m[1].trim(), "null");
+    assert.ok(!/fillText|textContent|innerText|<text/.test(SRC));
+    assert.ok(!Object.keys(I.ART).some((k) => /flag|banner|mayor|umbrella/i.test(k)));
+  });
+  test("the latecomer and the ring: once a record, and from the water to a hand", () => {
+    assert.match(SRC, /if \(!D\.st\.late\) \{\s*diaryMark\(D, "late"\)/);
+    assert.match(SRC, /data-sm="floating"[\s\S]*pose\(m, 7\)[\s\S]*pose\(m, 8\)/);
   });
 });

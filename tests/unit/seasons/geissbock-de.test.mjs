@@ -1,108 +1,73 @@
-// Geißbockversteigerung: the Tuesday after Whitsun; the scene per time of
-// day, the weather's touches, the boxes and the sprites.
+// Geißbockversteigerung: the Tuesday after Whitsun; which scene plays in which
+// time of day, what the date remembers, the weather's choices, the stage on a
+// card, the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card, only } from "../env.mjs";
+import { T } from "../env.mjs";
 
 const ID = "geissbock-de";
 const S = T.season(ID);
 const I = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const ctx = (o = {}) => ({ part: "day", dayIndex: 0, partDays: 1, family: "clear", band: "mild", phase: "morning", rising: true, ...o });
+const ctx = (o = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", temperature: 16, phase: "dusk", rising: false, ...o });
+const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
+const scenes = (st) => CELLS.map(([phase, rising]) => I.plan(ctx({ phase, rising }), st).scene);
 
 describe("Geißbockversteigerung on the calendar", () => {
-  test("the Tuesday after Whitsun, one day, the sample years", () => {
+  test("2027 to 2031: the Tuesday after Whitsun alone", () => {
     for (const [y, m, d] of [[2027, 5, 18], [2028, 6, 6], [2029, 5, 22], [2030, 6, 11], [2031, 6, 3]]) {
       assert.deepEqual(beat(y, m, d), [ID, "day", 0], `${y}`);
-      assert.equal(beat(y, m, d - 1), null, `${y} the day before`);
-      assert.equal(beat(y, m, d + 1), null, `${y} the day after`);
+      assert.equal(beat(y, m, d - 1), null);
+      assert.equal(beat(y, m, d + 1), null);
     }
   });
-  test("facts: Germany, Rhineland-Palatinate, one day, no phase limits, snow caps", () => {
-    assert.deepEqual(S.cultures, ["germany"]);
+  test("one day, Rhineland-Palatinate, its other names", () => {
+    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
     assert.deepEqual(S.region, ["Rhineland-Palatinate"]);
-    assert.equal(S.parts.lead.days, 0);
-    assert.equal(S.parts.after.days, 0);
-    assert.equal(S.parts.day.phases, undefined);
-    assert.equal(S.snowCaps, true);
-  });
-  test("through the card, with the others switched off", () => {
-    const at = (date) => { const b = T.seasonFor(card({ ...only(ID), preview: { date } })); return b && [b.id, b.part]; };
-    assert.deepEqual(at("2027-05-18"), [ID, "day"]);
-    assert.equal(at("2027-05-17"), null);
-    assert.equal(at("2027-05-19"), null);
+    assert.deepEqual(S.aka, ["Geißbock", "Pfingstdienstag", "Tributbock"]);
   });
 });
 
-describe("Geißbockversteigerung: the plan", () => {
-  test("a scene for every time of day, in the day's order", () => {
-    const sc = (phase, rising) => I.plan(ctx({ phase, rising })).scene;
-    assert.deepEqual(
-      [sc("night", true), sc("dawn", true), sc("morning", true), sc("afternoon", false), sc("dusk", false), sc("night", false)],
-      ["setout", "handover", "road", "arrive", "auction", "supper"],
-    );
+describe("the story", () => {
+  test("a scene for every time of day; the goat is sold once", () => {
+    assert.deepEqual(scenes(), ["setout", "handover", "road", "arrive", "auction", "supper"]);
+    assert.deepEqual(scenes({ sold: true }), ["setout", "handover", "road", "arrive", "sold", "supper"]);
   });
-  test("the weather changes the walk and never drops a scene", () => {
-    for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"]) {
-      for (const phase of ["dawn", "morning", "afternoon", "dusk", "night"]) assert.ok(I.plan(ctx({ family, phase })).scene, `${family} ${phase}`);
-    }
-    assert.equal(I.plan(ctx({ family: "rain" })).shelter, true);
-    assert.equal(I.plan(ctx({ band: "hot" })).shelter, true);
-    assert.equal(I.plan(ctx()).shelter, false);
-    assert.ok(I.plan(ctx({ family: "storm" })).speed > I.plan(ctx()).speed);
-    assert.ok(I.plan(ctx({ family: "fog" })).gap < I.plan(ctx()).gap);
+  test("the flower: eaten in the afternoon's first sequence; bare at dusk and night, seen or not", () => {
+    const bare = (phase, st) => I.plan(ctx({ phase }), st).bare;
+    assert.deepEqual([bare("afternoon"), bare("afternoon", { flower: true }), bare("dusk"), bare("night")], [false, true, true, true]);
   });
-  test("the warden and the soldier are there at dawn only; no child before dawn", () => {
-    const names = (scene, narrow) => I.layout(scene, narrow).map((e) => e[1]);
-    for (const scene of ["setout", "road", "arrive", "auction", "supper"]) {
-      assert.ok(!names(scene).includes("warden") && !names(scene).includes("soldier"), scene);
-    }
-    assert.ok(names("handover").includes("warden") && names("handover").includes("soldier"));
-    assert.ok(!names("setout").includes("child"));
-    assert.ok(names("auction").includes("child"));
+  test("weather: strokes, quicker in a storm, lying down in rain or heat, a second mouthful when warm, the lantern", () => {
+    const p = (o) => I.plan(ctx(o));
+    assert.deepEqual([p({}).strokes, p({ family: "storm" }).strokes], [12, 6]);
+    assert.ok(p({ family: "storm" }).pace > 1);
+    assert.equal(p({ family: "rain" }).lies, true);
+    assert.deepEqual([p({ temperature: 28, band: "hot" }).lies, p({ temperature: 28, band: "hot" }).tied], [true, true]);
+    assert.equal(p({ family: "rain", temperature: 30, band: "hot" }).tied, false);
+    assert.deepEqual([p({ temperature: 19 }).mouthfuls, p({ temperature: 20 }).mouthfuls, p({ temperature: 28 }).mouthfuls], [1, 2, 1]);
+    assert.equal(p({ band: "freezing", temperature: -2 }).frost, true);
+    assert.equal(p({ family: "fog" }).lantern, true);
+    assert.equal(p({ phase: "night", rising: true }).lantern, true);
+    assert.equal(p({ condition: "windy" }).wind, true);
   });
-  test("the crowd and the bidder who wins stand on the floor clear of the flights, and nobody on another", () => {
-    for (const narrow of [false, true]) {
-      const c = I.gbC(narrow), crowd = I.layout("auction", narrow).filter((e) => ["a", "b", "child", "winner"].includes(e[0]));
-      assert.ok(crowd.some((e) => e[0] === "winner"), `the winner is in the crowd (narrow ${narrow})`);
-      for (const e of crowd) {
-        assert.ok(e[2] + (e[1] === "child" ? 9 : 12) <= c, `${e[0]} clear of the flight (narrow ${narrow})`);
-        assert.equal(e[3], 0, `${e[0]} on the floor (narrow ${narrow})`);
-      }
-      for (let i = 1; i < crowd.length; i++) assert.ok(crowd[i][2] - crowd[i - 1][2] >= 24, `${crowd[i][0]} beside ${crowd[i - 1][0]}`);
-    }
+  test("the stage: two flights and four below from 240 px, one and two from 170 px, none below", () => {
+    assert.equal(I.stageOn(169), null);
+    assert.deepEqual([I.stageOn(170).flights, I.stageOn(239).crowd], [1, 2]);
+    assert.deepEqual([I.stageOn(240).flights, I.stageOn(358).crowd], [2, 4]);
+    for (const w of [170, 200, 240, 358, 600]) assert.ok(I.stageOn(w).width <= w, `${w}`);
   });
-  test("the winner's way up ends on the landing, where the auctioneer stands", () => {
-    for (const narrow of [false, true]) {
-      const L = I.layout("auction", narrow), w = L.find((e) => e[0] === "winner"), au = L.find((e) => e[0] === "auctioneer"), [x, up] = I.WINNER_PATH.at(-1);
-      assert.equal(up, au[3], "on the landing's floor");
-      assert.ok(au[2] - (w[2] + x) >= 24, "beside the auctioneer, not on him");
-    }
+  test("the steps rise to a landing at head height", () => {
+    const at = I.stageOn(358), top = at.x0 + 88;
+    assert.deepEqual([0, 4, 12, 20, 40, 60].map((d) => I.stepUp(at, top + d)), [40, 32, 24, 16, 8, 0]);
   });
-  test("the bell's swing ends still, and its last stroke comes after the bids", () => {
-    const kf = I.SWING_KF, rot = (k) => +/rotate\((-?\d+)deg\)/.exec(k.transform)[1];
-    assert.equal(rot(kf[0]), 0);
-    assert.equal(rot(kf.at(-1)), 0);
-    assert.ok(kf.every((k, i) => i === 0 || k.offset > kf[i - 1].offset));
-    assert.ok(I.SWING_LAST > 700 + 3 * 1000 + 2 * 300 + 400, "after the three bids and the raised hammer");
+  test("the hammer's head comes down onto the railing's top edge", () => {
+    const hand = I.ART.pointArm.frames[0], edge = I.ART.auc.frames[4].length - I.ART.rail.frames[0].length;
+    const rows = hand.map((r, y) => (/q/.test(r.slice(0, 3)) ? y : -1)).filter((y) => y >= 0);
+    assert.equal(Math.max(...rows), edge);
   });
-});
-
-describe("Geißbockversteigerung: the sprites", () => {
-  test("every sprite's frames are of one size; people and goat have the frames posed", () => {
-    for (const [name, a] of Object.entries(S.art)) {
-      const [f0] = a.frames;
-      for (const f of a.frames) {
-        assert.equal(f.length, f0.length, name);
-        for (const row of f) assert.equal(row.length, f0[0].length, `${name}: ${row}`);
-      }
-    }
-    for (const k of ["husband", "wife", "auctioneer", "owner", "townsman", "townswoman", "warden", "soldier"]) assert.equal(S.art[k].frames.length, 9, k);
-    assert.equal(I.GOAT.length, 11);
-  });
-  test("a raised arm reaches above the head", () => {
-    const top = (f) => f[0].slice(10);
-    assert.notEqual(top(I.GB_MAN[7]), "..");
-    assert.equal(top(I.GB_MAN[6]), "..");
+  test("sprites: a goat frame for every collar point; no umbrella in the show's art", () => {
+    assert.equal(I.COLLAR.length, I.GOAT_POSES.length);
+    assert.equal(I.ART.goat.frames.length, I.GOAT_POSES.length);
+    assert.ok(Object.keys(I.ART).every((n) => !/umbrella/i.test(n)));
   });
 });

@@ -3,27 +3,51 @@
   "summary": "The Lambertusfest is a children's lantern evening in Münster and the Münsterland on 17 September. Children hang lanterns in a pyramid of green branches, dance round it singing play songs, and end with the Low German farmer's song.",
   "days": [
     {
-      "match": { "part": "day" },
-      "title": "17 September: the lantern evening",
-      "phases": { "small": "small", "dusk": "dusk", "night": "evening" }
+      "match": {
+        "part": "day"
+      },
+      "title": "17 September: Lambertusabend",
+      "phases": {
+        "small": "ready",
+        "dawn": null,
+        "morning": null,
+        "afternoon": null,
+        "dusk": [
+          "call",
+          "ring"
+        ],
+        "night": [
+          "farmer",
+          "ring"
+        ]
+      }
     }
   ],
   "scenes": {
-    "dusk": "A pointed pyramid dressed with green branches and late flowers stands on a card, and children dance round it in a ring, hand in hand. One child runs along another card calling the others out, and two children hang the last two lanterns. By tradition children call their friends out to join. Neighbourhoods and schools also sing on other evenings around the 17th.",
-    "evening": "All the lanterns are lit. A farmer in a blue smock and wooden shoes, a basket on his back, walks inside the ring and beckons, and a child follows him a few steps. Then he shares out apples, as at the end of the last song. Where the custom comes from is not known; one explanation is that craftsmen marked the evening from which they worked by lamplight.",
-    "small": "A scene of the show's own for the first hours of the 17th, before the evening: the dressed pyramid stands ready with no lanterns yet, and the farmer, alone, sees that all is in order, setting his basket down for a moment."
+    "ready": "In the small hours the pyramid of green branches and late flowers stands dressed, without lanterns. The farmer of the song walks round it, tucks a loose branch in and goes. This quiet scene is the show's own.",
+    "call": "At dusk a child runs along a house front and calls up to a window, where another child looks out and nods. Children fetch each other with the rhyme \"Kinder, kommt runter, Lambertus ist munter\", which means: children, come down, Lambert is lively.",
+    "ring": "Children hang their lanterns in a pointed pyramid of green branches and late flowers, take hands and dance round it in a ring, singing old play songs, which are called the Käskenspiel. Where the custom comes from is not known. One source says that lanterns are made and the songs practised at school in the weeks before.",
+    "farmer": "The last song is the Low German \"O Buer, wat kost dien Hei?\". A farmer, de Buer, walks inside the ring, picks companions, is chased off in fun and shares out apples from his basket. His blue smock, red neckerchief, wooden shoes and cap are described by one source. Here the ring opens to two halves beside the pyramid so that he has the ground in front of it; he picks two companions, the children stamp and wave, and each steps out to him for an apple."
   },
   "weather": {
-    "rain": "Hoods go up, the lanterns wear little caps and at dusk the child who calls takes an umbrella.",
-    "storm": "Hoods go up, the ring holds tighter, leaning in with quicker, smaller steps, and the capped lanterns swing hard in among the branches.",
-    "snow": "Snow settles on the branches, on the children's heads and on the farmer's cap.",
-    "fog": "The lanterns' halos grow wide and soft.",
-    "freezing": "Scarves come out and breath shows in the cold.",
-    "cold": "The children wear scarves.",
-    "hot": "The dancers slow down and sweat a little."
+    "rain": "Hoods are up, each lantern has a small cap, and there is no umbrella: all hands are busy. This is the show's own.",
+    "storm": "The ring holds closer, leans in and takes quick small steps while the lanterns sway.",
+    "snow": "Snow lies on the branches, the hoods or heads and the farmer's cap.",
+    "fog": "The lanterns have wide, soft halos.",
+    "freezing": "The children wear scarves and their breath shows as they sing.",
+    "warm": "The jackets are off and the steps are slower.",
+    "hot": "The jackets are off and the steps are slower."
   },
   "sources": [
-    { "publisher": "U.S. Army Garrison Benelux", "title": "Bits of the Benelux: Münsterland keeps historic traditions alive with Lambertusfest (7 September 2023)", "url": "https://www.army.mil/article/269716/bits_of_the_benelux_munsterland_keeps_historic_traditions_alive_with_lambertusfest" },
-    { "publisher": "Wikipedia (German)", "title": "Lambert von Lüttich (section Brauchtum)", "url": "https://de.wikipedia.org/wiki/Lambert_von_L%C3%BCttich" }
+    {
+      "publisher": "Wikipedia (German)",
+      "title": "Lambert von Lüttich, Brauchtum",
+      "url": "https://de.wikipedia.org/wiki/Lambert_von_L%C3%BCttich"
+    },
+    {
+      "publisher": "U.S. Army Garrison Benelux",
+      "title": "Münsterland keeps historic traditions alive with Lambertusfest",
+      "url": "https://www.army.mil/article/269716/bits_of_the_benelux_munsterland_keeps_historic_traditions_alive_with_lambertusfest"
+    }
   ]
 }

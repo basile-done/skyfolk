@@ -1,16 +1,19 @@
-Saturday small hours: the trunk on trestles, a lad with a lantern | kirchweih-de:lead,clear-night,night,rising,8
-Saturday dawn: a lad and a girl tie the wreath on | kirchweih-de:lead,sunny,dawn,10
-Saturday morning: poles push the tree halfway | kirchweih-de:lead,sunny,morning,13
-Saturday afternoon: the tree comes upright | kirchweih-de:lead,partlycloudy,afternoon,15
-Saturday dusk: villagers look up at the tree | kirchweih-de:lead,partlycloudy,dusk,rising:0,12
-Sunday small hours: the watch | kirchweih-de:day,clear-night,night,rising,8
-Sunday dawn: sweeping | kirchweih-de:day,sunny,dawn,10
-Sunday morning: couples gather | kirchweih-de:day,sunny,morning,12
-Sunday afternoon: the ring, flowers, the alarm clock | kirchweih-de:day,sunny,afternoon,18
-Sunday evening: the slow ring by lamplight | kirchweih-de:day,clear-night,night,rising:0,11
-Sunday afternoon rain: dancing under the roof | kirchweih-de:day,rainy,afternoon,12
-Sunday afternoon windy: leaves through the ring | kirchweih-de:day,windy,afternoon,14
-Sunday afternoon snow: snow on tree and dancers | kirchweih-de:day,snowy,afternoon,-2
-Monday morning: the ring again | kirchweih-de:day:1,sunny,morning,13
-Monday dusk: mourners gather with the crate | kirchweih-de:day:1,partlycloudy,dusk,rising:0,12
-Monday evening: the fair is buried | kirchweih-de:day:1,clear-night,night,rising:0,10
+Sunday afternoon, ring: the tree with its wreath, four couples round it, the bunch between two pairs, the clock on its stool | kirchweih-de:day,sunny,afternoon,rising:0,14,2027-10-17
+Sunday afternoon, ring at the end: the clock rings, the pair with the red dress holds the flowers with both free arms up, the others clap | kirchweih-de:day,partlycloudy,afternoon,rising:0,14,2027-10-17
+Sunday afternoon, second sequence: a slow ring, no clock, no lamps, the flowers with the red dress | kirchweih-de:day,cloudy,afternoon,rising:0,14,2027-10-17
+Saturday morning, raise-half: the trunk rises to half height on two pairs' poles, a woman and child watch | kirchweih-de:lead,sunny,morning,rising:1,11,2027-10-16
+Saturday afternoon, raise-up at the start: the trunk at half height | kirchweih-de:lead,sunny,afternoon,rising:0,14,2027-10-16
+Saturday afternoon, raise-up at the end: upright, poles on the ground, clapping | kirchweih-de:lead,partlycloudy,afternoon,rising:0,14,2027-10-16
+Saturday dawn, tie: the wreath lifted over the end of the lying trunk by two | kirchweih-de:lead,sunny,dawn,rising:1,7,2027-10-16
+Saturday dawn, second sequence: the men sit on the lying trunk with its wreath | kirchweih-de:lead,partlycloudy,dawn,rising:1,7,2027-10-16
+Saturday small hours: the trunk on trestles, a man with a lantern lays a hand on it | kirchweih-de:lead,clear-night,night,rising:1,6,2027-10-16
+Sunday dawn: a broom at the tree's foot, a man with flowers behind his back | kirchweih-de:day,sunny,dawn,rising:1,7,2027-10-17
+Sunday night: lamps, a slow ring, the flowers with the red dress | kirchweih-de:day,clear-night,night,rising:0,8,2027-10-17
+Monday dusk: four with the small crate, white handkerchiefs, shaking shoulders | kirchweih-de:day:1,partlycloudy,dusk,rising:0,11,2027-10-18
+Monday night, burial: the crate at the tree's foot, leaves let fall on it | kirchweih-de:day:1,clear-night,night,rising:0,8,2027-10-18
+Monday night, burial at the end: a heap of leaves, four walk off arm in arm, one waves | kirchweih-de:day:1,clear-night,night,rising:0,7,2027-10-18
+Monday night, second sequence: the tree, the heap, nobody | kirchweih-de:day:1,cloudy,night,rising:0,8,2027-10-18
+Sunday afternoon, rain: the ring under a roof's edge, hoods, no umbrella | kirchweih-de:day,rainy,afternoon,rising:0,11,2027-10-17
+Sunday afternoon, wind: leaves through the ring, the wreath swung | kirchweih-de:day,windy,afternoon,rising:0,12,2027-10-17
+Sunday afternoon, snow: snow on tree and heads | kirchweih-de:day,snowy,afternoon,rising:0,freezing,-1,2027-10-17
+Sunday afternoon, a phone with no wide card: two couples along the bottom passing the flowers | kirchweih-de:day,sunny,afternoon,rising:0,13,2027-10-17

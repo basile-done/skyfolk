@@ -1,11 +1,15 @@
-Dusk: the stairway, the crowd, the goat climbs | geissbock-de:day,sunny,dusk,mild,18
-Afternoon: at the foot of the empty stairway | geissbock-de:day,sunny,afternoon,warm,23
-Morning: the walk over the cards | geissbock-de:day,sunny,morning,mild,15
-Dawn: the edge of the wood, two in old uniform | geissbock-de:day,partlycloudy,dawn,cool,10
-Before dawn: setting out with a lantern | geissbock-de:day,clear-night,night,rising,cool,9
-Evening: the goat eats hay beside its new owner | geissbock-de:day,clear-night,night,mild,14
-Rain at dusk: umbrellas below the stairway | geissbock-de:day,rainy,dusk,mild,13
-Rain on the walk: the goat lies down and is coaxed | geissbock-de:day,rainy,morning,mild,12
-Snow at dusk | geissbock-de:day,snowy,dusk,freezing,-4
-Hot walk | geissbock-de:day,sunny,morning,hot,33
-Fog at dawn | geissbock-de:day,fog,dawn,cold,4
+Dusk: a two-sided stone stairway, the horned goat alone on the landing with a rope on its back, four below, the bell swinging with slow marks | geissbock-de:day,partlycloudy,dusk,rising:0,17,2027-05-18
+Dusk, second sequence: no crowd, the buyer and goat on one flight, rope slack, the couple at the foot | geissbock-de:day,partlycloudy,dusk,rising:0,17,2027-05-18
+Dusk: the hammer on the railing and the pointing arm | geissbock-de:day,sunny,dusk,rising:0,17,2027-05-18
+Dusk: the rope's end passing from hand to hand on the landing, a handshake | geissbock-de:day,cloudy,dusk,rising:0,17,2027-05-18
+Dawn: three trees, two in plain long coats and broad hats, empty hands, a handshake, the goat sniffs a hat | geissbock-de:day,sunny,dawn,rising:1,10,2027-05-18
+Morning, the stop: the goat eats with a slack rope, the couple wait behind | geissbock-de:day,sunny,morning,rising:1,16,2027-05-18
+Morning, the tuft: the woman holds grass ahead, the goat walks after it | geissbock-de:day,partlycloudy,morning,rising:1,16,2027-05-18
+Afternoon, first sequence: empty stairway, the couple on the lowest step, the goat with a red flower in its mouth | geissbock-de:day,sunny,afternoon,rising:0,18,2027-05-18
+Small hours: a lit doorway, lantern and rope in hand, the goat yawns, a neighbour lifts a hand | geissbock-de:day,clear-night,night,rising:1,9,2027-05-18
+Night: goat at the hay, a hand between its horns, the couple walk off hand in hand, one bare stalk in the tub | geissbock-de:day,clear-night,night,rising:0,12,2027-05-18
+Dusk, rain: the auctioneer's hand raised, hands up below, hoods, no umbrella | geissbock-de:day,rainy,dusk,rising:0,13,2027-05-18
+Morning, rain: the goat lies under a tree, a tuft held out | geissbock-de:day,rainy,morning,rising:1,12,2027-05-18
+Dusk, snow: snow on steps and horns, the goat alone on the flight | geissbock-de:day,snowy,dusk,rising:0,freezing,-2,2027-05-18
+Dawn, fog: a lantern in the woman's hand, a handshake, three walkers close | geissbock-de:day,fog,dawn,rising:1,8,2027-05-18
+Dusk, 390 px with no wide card: the stairway group on the bottom edge | geissbock-de:day,partlycloudy,dusk,rising:0,17,2027-05-18

@@ -1,160 +1,188 @@
-// Martensmann on the mock dashboard: the loading on the 9th, the children on
-// the 10th, the handing over on the 11th, the coach swapped in place at both
-// ends and the middle of its card, the weather, the phone and a dashboard
-// without cards. Scrolling, dialogs and teardown: the conformance suites.
+// martensmann-de on the mock dashboard, one test per review link: the coach
+// at its halt and on the road, the closed barrel and the pair as the day and
+// the time of day have them, the scenes, the weather, and a narrow phone.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness, PHONE } from "../lib/browser.mjs";
+import { harness } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "martensmann-de";
-const cfg = (day, wx) => ({ ...only(ID), seasonal_preview: `${ID}:day:${day}`, preview: { date: "2026-12-01", temperature: 12, ...wx } });
-const install = (p) => p.evaluate(() => {
-  const root = () => document.querySelector("#skyfolk-show");
-  window.__actors = (name) => [...(root() ? root().querySelectorAll(`[data-sf-actor="${name}"]`) : [])].filter((a) => +getComputedStyle(a).opacity > 0.5);
-  window.__frame = (el) => {
-    if (!el) return null;
-    const img = el.querySelector("img"), m = new DOMMatrixReadOnly(getComputedStyle(img).transform);
-    return Math.round(-m.m41 / img.parentElement.offsetWidth) || 0;
-  };
-  // a layer of the coach as it is shown: the actor's while it plays, else the decoration's
-  window.__layer = (name) => {
-    const a = __actors("coach")[0], d = T.decor("mm-rig")[0];
-    return (a || d)?.querySelector(`[data-l="${name}"]`) || null;
-  };
-  // the worst overlap (px) of any person with another or with the coach, over time
-  window.__watch = () => {
-    window.__worst = { pair: 0, coach: 0, seen: new Set() };
-    const tick = () => {
-      const people = ["martensmann", "driver", "townsman", "townswoman", "child"].flatMap((n) => __actors(n).map((el) => ({ n, el, r: __rect(el) }))).filter((q) => q.r.right > 0 && q.r.left < innerWidth); // on the screen
-      const cart = __layer("cart"), c = cart && __rect(cart);
-      for (const q of people) __worst.seen.add(q.n);
-      people.forEach((a, i) => {
-        // the art sits inside a clear margin: 6 px of each box's edge
-        if (c && __actors("coach").length) __worst.coach = Math.max(__worst.coach, Math.min(a.r.right - 6, c.right - 4) - Math.max(a.r.left + 6, c.left + 4));
-        for (const b of people.slice(i + 1)) {
-          const by = Math.abs(a.r.bottom - b.r.bottom) < 8 ? Math.min(a.r.right - 6, b.r.right - 6) - Math.max(a.r.left + 6, b.r.left + 6) : 0;
-          if (by > __worst.pair) { __worst.pair = by; __worst.who = [a.n, Math.round(a.r.left), Math.round(a.r.bottom), b.n, Math.round(b.r.left), Math.round(b.r.bottom)]; }
-        }
-      });
-      requestAnimationFrame(tick);
-    };
-    tick();
+const NOV = (d) => `2027-11-${String(d).padStart(2, "0")}`;
+const cfg = (day, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:day:${day - 9}`, preview: { condition: o.condition || "sunny", phase, date: NOV(day), rising: ["dawn", "morning"].includes(phase), temperature: 8, ...o } });
+
+// window.mm(): what is on the dashboard now. halt: the parts of the standing
+// coach ({ coach, pair, barrel, … }, each once shown); a: the actors shown, by
+// name, each { x, y, w, h, looks, src }.
+const watch = (p) => p.evaluate(() => {
+  window.mm = () => {
+    const halt = {}, a = {}, stage = document.querySelector("#skyfolk-show");
+    const decor = T.decor("mm-halt")[0];
+    if (decor) for (const e of decor.querySelectorAll("[data-mm]")) halt[e.dataset.mm] = e.getBoundingClientRect();
+    if (stage) for (const e of stage.querySelectorAll("[data-sf-actor]")) {
+      if (+getComputedStyle(e).opacity < 0.5) continue;
+      const r = e.querySelector(".fr").getBoundingClientRect();
+      (a[e.dataset.sfActor] ||= []).push({ x: r.left, y: r.top, w: r.width, h: r.height, el: e, looks: [...e.querySelectorAll("[data-look]:not([data-sf-leaving])")].map((i) => i.dataset.look) });
+    }
+    return { scene: stage && stage.dataset.mmScene, halt, a, decor, house: !!(decor && decor.querySelector("[data-house]")) };
   };
 });
-
-describe("Martensmann", () => {
-  h.test("9 November, morning: the barrel waits on the ground, two townspeople roll it up, the coach sets out with it", async (p) => {
-    await install(p);
-    await until(p, () => __frame(__layer("tail")) === 2, null, 20000);
-    assert.equal(await p.evaluate(() => __frame(__layer("load"))), 0, "nothing aboard yet");
-    await until(p, () => __actors("barrel").length === 1, null, 30000);
-    assert.equal(await p.evaluate(() => __actors("townsman").length + __actors("townswoman").length), 2);
-    await until(p, () => __frame(__layer("load")) === 1 && __frame(__layer("tail")) === 0, null, 30000);
-    const x0 = await p.evaluate(() => __rect(__actors("coach")[0]).left);
-    await until(p, (x) => __actors("coach").length && Math.abs(__rect(__actors("coach")[0]).left - x) > 40, x0, 30000);
-    // the next sequence does not load again: once the coach has driven on
-    // and stands as the decoration again
-    await until(p, () => !__actors("coach").length && __frame(__layer("load")) != null, null, 40000);
-    assert.equal(await p.evaluate(() => __frame(__layer("load"))), 1);
-    assert.equal(await p.evaluate(() => __frame(__layer("tail"))), 0);
-  }, { mode: "window", cfg: cfg(0, { condition: "sunny", phase: "morning" }), timeout: 120000 });
-
-  h.test("10 November, morning: two children trot after the coach and stop behind it, nobody on anybody", async (p) => {
-    await install(p);
-    await p.evaluate(() => __watch());
-    await until(p, () => __actors("child").length === 2, null, 40000);
-    await until(p, () => __actors("child").every((k) => __frame(k) === 7), null, 30000);
-    const w = await p.evaluate(() => ({ pair: __worst.pair, coach: __worst.coach, child: __actors("child").map((k) => __rect(k).left), coachAt: __rect(__layer("cart")), dir: __layer("cart").closest("[data-rig]").style.transform }));
-    assert.ok(w.pair <= 0, `people ${w.pair}`);
-    assert.ok(w.coach <= 0, `on the coach ${w.coach}`);
-    for (const x of w.child) assert.ok(w.dir ? x > w.coachAt.right - 8 : x < w.coachAt.left, "behind the coach");
-  }, { mode: "window", cfg: cfg(1, { condition: "sunny", phase: "morning" }), timeout: 120000 });
-
-  h.test("11 November, afternoon: handshakes, the barrel comes down and is rolled away, the coach stands empty", async (p) => {
-    await install(p);
-    await p.evaluate(() => __watch());
-    await until(p, () => __frame(__layer("load")) === 1, null, 20000);
-    await until(p, () => __actors("martensmann").some((m) => __frame(m) === 7), null, 30000);
-    await until(p, () => __actors("barrel").length === 1, null, 30000);
-    assert.equal(await p.evaluate(() => __frame(__layer("load"))), 0);
-    await until(p, () => !__actors("coach").length && __frame(__layer("load")) === 0, null, 40000);
-    const w = await p.evaluate(() => ({ pair: __worst.pair, who: __worst.who, coach: __worst.coach, seen: [...__worst.seen] }));
-    assert.ok(w.pair <= 0 && w.coach <= 0, JSON.stringify(w));
-    assert.ok(["martensmann", "townsman", "townswoman"].every((n) => w.seen.includes(n)), `${w.seen}`);
-  }, { mode: "window", cfg: cfg(2, { condition: "sunny", phase: "afternoon" }), timeout: 150000 });
-
-  for (const at of [0, 0.5, 1]) for (const side of [1, -1]) {
-    h.test(`the coach swapped in place with its card spot at ${at}, asked to face ${side}`, async (p) => {
-      await install(p);
-      await p.evaluate(([at, side]) => Object.assign(sfTest.season("martensmann-de").internals.SPOT, { at, side }), [at, side]);
-      await p.evaluate(() => {
-        const snap = (root) => [...root.querySelectorAll("[data-l]")].map((e) => { const r = e.getBoundingClientRect(), i = e.querySelector("img"); return [e.dataset.l, Math.round(r.left), Math.round(r.top), i.style.transform, e.closest("[data-rig]").style.transform]; });
-        window.__swaps = [];
-        let last = null;
-        const tick = () => {
-          const a = __actors("coach")[0], d = T.decor("mm-rig")[0];
-          const deco = d && d.querySelector("[data-rig]");
-          if (a && last && last.kind === "deco") __swaps.push([last.pic, snap(a)]);
-          if (!a && deco && last && last.kind === "actor") __swaps.push([last.pic, snap(d)]);
-          last = a ? { kind: "actor", pic: snap(a) } : deco ? { kind: "deco", pic: snap(d) } : null;
-          requestAnimationFrame(tick);
-        };
-        tick();
-      });
-      await until(p, () => __swaps.length >= 2, null, 60000);
-      const swaps = await p.evaluate(() => __swaps.slice(0, 2));
-      for (const [was, now] of swaps) assert.deepEqual(now.map((q) => q.slice(0, 3)), was.map((q) => q.slice(0, 3)), "same place");
-      for (const [was, now] of swaps) assert.deepEqual(now.map((q) => q[4]), was.map((q) => q[4]), "same way");
-    }, { mode: "window", cfg: cfg(2, { condition: "sunny", phase: "morning" }), timeout: 90000 });
+// Wait until fn(mm()) holds.
+const when = async (p, src, timeout = 60000) => {
+  const t = Date.now();
+  await watch(p);
+  await until(p, `(() => { const s = window.mm(); return !!(${src}); })()`, null, timeout).catch((e) => { throw new Error(`not seen in ${Math.round((Date.now() - t) / 1000)} s: ${src}`, { cause: e }); });
+};
+// Sampled all through `ms`: no coach rolls without its pair, none rolls
+// while one stands at the halt, and nobody has an umbrella, glass or tap.
+const rules = (p, ms) => p.evaluate(async (ms) => {
+  const bad = [];
+  for (const t0 = performance.now(); performance.now() - t0 < ms;) {
+    const s = window.mm(), c = s.a.coach;
+    if (c && !c[0].looks.includes("pair")) bad.push("a coach without its pair");
+    if (c && s.halt.coach) bad.push("two coaches");
+    if (document.querySelector('#skyfolk-show [data-look="umbrella"], #skyfolk-show [data-look="shades"]')) bad.push("an umbrella or shades");
+    await new Promise((r) => setTimeout(r, 50));
   }
+  return [...new Set(bad)];
+}, ms);
+// Somebody of that name passes behind the actor `front` (they overlap).
+const behind = (name, front) => `(s.a.${front} && (s.a.${name} || []).some((q) => { const f = s.a.${front}[0]; return +q.el.style.zIndex < +f.el.style.zIndex && q.x + q.w / 2 > f.x && q.x + q.w / 2 < f.x + f.w; }))`;
+const opts = (c, o = {}) => ({ mode: "window", cfg: c, timeout: 120000, ...o });
+const scene = (name) => `s.scene === "${name}"`;
 
-  h.test("rain on the 10th: a cloth on the barrel and umbrellas", async (p) => {
-    await install(p);
-    await until(p, () => __frame(__layer("load")) === 2, null, 20000);
-    await until(p, () => __actors("child").some((k) => k.querySelector('[data-look="umbrella"]')), null, 40000);
-  }, { mode: "window", cfg: cfg(1, { condition: "rainy", phase: "morning" }), timeout: 90000 });
+describe("martensmann-de", () => {
+  h.test("A1 9 Nov afternoon: the coach rolls, the barrel on it, both men on the box", async (p) => {
+    await when(p, `${scene("road")} && s.a.coach && s.a.coach[0].looks.includes("barrel") && s.a.coach[0].looks.includes("martensmann") && s.a.coach[0].looks.includes("driver")`);
+    assert.deepEqual(await rules(p, 8000), []);
+  }, opts(cfg(9, "afternoon")));
 
-  h.test("the evening of the 9th: the lantern lit on the box and in the Martensmann's hand, its glow held still", async (p) => {
-    await install(p);
-    await until(p, () => __actors("martensmann").length === 1, null, 30000);
-    const g = await p.evaluate(() => [...__actors("martensmann")[0].querySelectorAll(".glow")].map((e) => getComputedStyle(e).animationName));
-    assert.deepEqual(g, ["none"]);
-    // back on the box, the lantern there glows too, as still
-    await until(p, () => {
-      const a = __actors("coach")[0], d = T.decor("mm-rig")[0], e = (a || d)?.querySelector("[data-rig] .glow");
-      return !!e && __actors("martensmann").length === 0 && getComputedStyle(e).animationName === "none";
-    }, null, 40000);
-  }, { mode: "window", cfg: cfg(0, { condition: "clear-night", phase: "night", rising: false }), timeout: 60000 });
+  h.test("A2 9 Nov small hours: no horses, the barrel on the ground, the man with the lantern", async (p) => {
+    await when(p, `${scene("wait")} && s.halt.coach && !s.halt.pair && s.a.barrel && s.a.barrel[0].x + s.a.barrel[0].w < s.halt.coach.left + 20 && s.a.martensmann && s.a.martensmann[0].looks.includes("lantern")`);
+    await when(p, behind("martensmann", "barrel"));
+  }, opts(cfg(9, "night", { rising: true })));
 
-  h.test("on a phone the people stay on the screen, apart", async (p) => {
-    await install(p);
-    await p.evaluate(() => __watch());
-    await until(p, () => __actors("townsman").length >= 1 && __actors("townswoman").length >= 1, null, 40000);
-    await until(p, () => __actors("townswoman").some((k) => __frame(k) === 8), null, 30000);
-    const w = await p.evaluate(() => ({ pair: __worst.pair, off: ["townsman", "townswoman"].flatMap((n) => __actors(n).map((e) => __rect(e))).filter((r) => r.left < -1 || r.right > innerWidth + 1).length }));
-    assert.ok(w.pair <= 0, `${w.pair}`);
-    assert.equal(w.off, 0);
-  }, { mode: "window", viewport: PHONE, cfg: cfg(1, { condition: "cloudy", phase: "dusk" }), timeout: 90000 });
+  h.test("A3 9 Nov dawn: the driver backs two horses to the coach, then they stand hitched", async (p) => {
+    await when(p, `${scene("hitch")} && s.a.pair && s.a.driver && s.a.driver[0].looks.includes("reins")`);
+    const x = await p.evaluate(() => window.mm().a.pair[0].x);
+    await when(p, `s.a.pair && s.a.pair[0].x < ${x} - 20`);
+    await when(p, `s.halt.pair`);
+    await when(p, `${scene("wait")} && s.halt.pair && s.halt.barrel`);
+  }, opts(cfg(9, "dawn")));
 
-  h.test("without cards the children come after the coach along the bottom edge, never under it", async (p) => {
-    await install(p);
-    await p.evaluate(() => __watch());
-    await until(p, () => __actors("child").length >= 1 && __actors("child").every((k) => __frame(k) === 7), null, 40000);
-    const w = await p.evaluate(() => ({ coach: __worst.coach, pair: __worst.pair, h: innerHeight, kid: __rect(__actors("child")[0]).bottom }));
-    assert.ok(w.coach <= 0 && w.pair <= 0, JSON.stringify(w));
-    assert.ok(w.h - w.kid < 12, JSON.stringify(w));
-  }, { mode: "window", query: { tiles: 0 }, cfg: cfg(1, { condition: "sunny", phase: "morning" }), timeout: 90000 });
+  h.test("A4 A5 9 Nov morning: a man each side rolls the barrel up the plank; then it rolls with the coach", async (p) => {
+    await when(p, `${scene("load")} && s.a.barrel && s.a.plank && s.a.man && s.a.man.length === 2 && s.a.barrel[0].y < s.a.plank[0].y + 6
+      && s.a.man.some((m) => m.x + m.w / 2 < s.a.barrel[0].x + 10) && s.a.man.some((m) => m.x + m.w / 2 > s.a.barrel[0].x + 14)`);
+    await when(p, `s.halt.barrel && s.halt.coach && s.a.woman`);
+    await when(p, `s.a.coach && s.a.coach[0].looks.includes("barrel")`);
+    await when(p, `${scene("road")} && s.a.coach && s.a.coach[0].looks.includes("barrel") && s.a.coach[0].looks.includes("pair")`);
+  }, opts(cfg(9, "morning")));
 
-  h.test("without cards the coach and the people pass along the bottom edge", async (p) => {
-    await install(p);
-    await p.evaluate(() => __watch());
-    await until(p, () => __actors("coach").length === 1 && __actors("townsman").length === 1, null, 40000);
-    const r = await p.evaluate(() => ({ coach: __rect(__actors("coach")[0]).bottom, man: __rect(__actors("townsman")[0]).bottom, h: innerHeight, decor: T.decor("mm-rig").length }));
-    assert.ok(r.h - r.coach < 12 && r.h - r.man < 12, JSON.stringify(r));
-    assert.equal(r.decor, 0);
-    await until(p, () => __actors("townswoman").some((k) => __frame(k) === 8), null, 30000);
-    assert.ok((await p.evaluate(() => __worst.pair)) <= 0);
-  }, { mode: "window", query: { tiles: 0 }, cfg: cfg(1, { condition: "cloudy", phase: "dusk" }), timeout: 90000 });
+  h.test("A6 9 Nov dusk: four townspeople round the standing coach, a handshake", async (p) => {
+    await when(p, `${scene("welcome")} && s.halt.coach && s.halt.pair && (s.a.man || []).length === 2 && (s.a.woman || []).length === 2`);
+    const round = behind("man", "coach");
+    await when(p, `s.a.martensmann && [...(s.a.man || []), ...(s.a.woman || [])].some((q) => { const m = s.a.martensmann[0]; return Math.abs(m.y - q.y) < 4 && Math.abs(m.x - q.x) < 30; })`);
+    await when(p, round);
+  }, opts(cfg(9, "dusk")));
+
+  h.test("A7 9 Nov night: the driver asleep on the box, the man walks round", async (p) => {
+    await when(p, `${scene("halt")} && s.a.coach && s.a.martensmann && ${behind("martensmann", "coach")}`);
+    assert.equal(await p.evaluate(() => [...window.mm().a.coach[0].el.querySelectorAll('[data-look="driver"]')].some((i) => i.src === sfTest.season("martensmann-de").internals.sprites().dSleep.url)), true);
+  }, opts(cfg(9, "night", { rising: false })));
+
+  h.test("A8 10 Nov dawn: the two climb onto the box, the coach rolls", async (p) => {
+    await when(p, `${scene("setout")} && s.halt.martensmann && s.halt.driver`);
+    await when(p, `s.a.coach && s.a.coach[0].looks.includes("martensmann") && s.a.coach[0].looks.includes("driver")`);
+  }, opts(cfg(10, "dawn")));
+
+  h.test("A9 10 Nov morning: two children with caps behind the stopped coach, the hat lifted", async (p) => {
+    await when(p, `${scene("children")} && s.a.coach && s.a.child && s.a.child.length === 2 && s.a.child.every((k) => k.x < s.a.coach[0].x + 20 && k.looks.includes("cap"))`);
+    await until(p, () => { const c = window.mm().a.coach; return !!c && [...c[0].el.querySelectorAll('[data-look="martensmann"]')].some((i) => i.src === sfTest.season("martensmann-de").internals.sprites().mHatL.url); }, null, 30000);
+    assert.equal(await p.evaluate(() => (window.mm().a.coin || []).length), 0);
+    assert.deepEqual(await rules(p, 5000), []);
+  }, opts(cfg(10, "morning")));
+
+  h.test("A10 10 Nov dusk: the coach rolls in, four wave, the man stands up", async (p) => {
+    await when(p, `${scene("arrive")} && s.a.coach && s.a.man && s.a.woman && s.a.man.length + s.a.woman.length === 4`);
+    await until(p, () => { const c = window.mm().a.coach; return !!c && [...c[0].el.querySelectorAll('[data-look="martensmann"]')].some((i) => i.src === sfTest.season("martensmann-de").internals.sprites().mStand.url); }, null, 30000);
+    await when(p, `${scene("welcome")} && s.halt.coach && s.halt.pair`);
+  }, opts(cfg(10, "dusk")));
+
+  h.test("A11 A12 10 Nov night: the driver leads both horses off; then the watch with the barrel", async (p) => {
+    await when(p, `${scene("unhitch")} && s.a.pair && s.a.driver && s.a.driver[0].looks.includes("reins")`);
+    const x = await p.evaluate(() => window.mm().a.pair[0].x);
+    await when(p, `s.a.pair && s.a.pair[0].x > ${x} + 30`);
+    await when(p, `${scene("watch")} && s.halt.coach && !s.halt.pair && s.halt.barrel`);
+  }, opts(cfg(10, "night", { rising: false })));
+
+  h.test("A13 11 Nov small hours: the watch, though the 10th was never played", async (p) => {
+    await when(p, `${scene("watch")} && s.halt.coach && !s.halt.pair && s.halt.barrel && s.a.martensmann`);
+  }, opts(cfg(11, "night", { rising: true })));
+
+  h.test("A14 11 Nov morning: two townspeople look up at the barrel", async (p) => {
+    await when(p, `${scene("callers")} && s.halt.barrel && !s.halt.pair && s.a.martensmann && (s.a.man || []).length + (s.a.woman || []).length === 2`);
+  }, opts(cfg(11, "morning")));
+
+  h.test("A15 A16 11 Nov afternoon: the barrel rolled down the plank; then the empty coach and the stretch", async (p) => {
+    await when(p, `${scene("handover")} && s.a.barrel && s.a.plank && (s.a.man || []).length === 2 && s.a.barrel[0].y > s.a.plank[0].y - 14 && s.a.barrel[0].y < s.a.plank[0].y + 4 && s.a.barrel[0].x < s.a.plank[0].x + 20 && !s.halt.barrel`);
+    // a man goes back for the plank and carries it off
+    await when(p, `s.a.plank && (s.a.man || []).length === 1 && Math.abs(s.a.man[0].x + s.a.man[0].w / 2 + 30 - (s.a.plank[0].x + s.a.plank[0].w / 2)) < 8`);
+    await when(p, `${scene("done")} && s.halt.coach && !s.halt.barrel && !s.halt.pair`);
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-mm="lantern-down"]'), null, 40000);
+  }, opts(cfg(11, "afternoon")));
+
+  h.test("A17 11 Nov night: the empty coach, the hat lifted to it", async (p) => {
+    await when(p, `${scene("empty")} && s.halt.coach && !s.halt.barrel && !s.halt.pair && s.a.martensmann`);
+  }, opts(cfg(11, "night", { rising: false })));
+
+  h.test("A18 rain: a cloth on the barrel, hoods on the children, no umbrella", async (p) => {
+    await when(p, `${scene("children")} && s.a.coach && s.a.coach[0].looks.includes("cloth") && s.a.child`);
+    assert.equal(await p.evaluate(() => { const S = sfTest.season("martensmann-de").internals.sprites(); return window.mm().a.child.every((k) => [S.kid1H.url, S.kid2H.url].includes(k.el.querySelector("img.st").src)); }), true);
+    assert.deepEqual(await rules(p, 6000), []);
+  }, opts(cfg(10, "morning", { condition: "rainy" })));
+
+  h.test("C14 wind: both horses' manes blow, rolling and standing", async (p) => {
+    const both = (el) => `[...${el}.querySelectorAll('[data-look="mane"], [data-mm="mane"]')].filter((m) => m.getAnimations({ subtree: true }).length).length === 2`;
+    await when(p, `s.a.coach && ${both("s.a.coach[0].el")}`);
+    await when(p, `${scene("welcome")} && s.halt.pair && ${both("s.decor")}`);
+  }, opts(cfg(10, "dusk", { condition: "windy" })));
+
+  h.test("A19 storm: one child behind the coach", async (p) => {
+    await when(p, `${scene("children")} && s.a.child && s.a.child.length === 1`);
+  }, opts(cfg(10, "morning", { condition: "lightning-rainy" })));
+
+  h.test("A20 snow: snow on the barrel, a slower coach", async (p) => {
+    await when(p, `${scene("children")} && s.a.coach && s.a.coach[0].looks.includes("snowlid")`);
+    const I = await p.evaluate(() => { const i = sfTest.season("martensmann-de").internals; return [i.rollSecs(400, 1), i.rollSecs(400, 0.7)]; });
+    assert.ok(I[1] > I[0]);
+  }, opts(cfg(10, "morning", { condition: "snowy", temperature: -2 })));
+
+  h.test("A21 fog: the man walks ahead of the horses with the lantern", async (p) => {
+    await when(p, `${scene("road")} && s.a.coach && s.a.martensmann && !s.a.coach[0].looks.includes("martensmann") && s.a.martensmann[0].x > s.a.coach[0].x + s.a.coach[0].w - 20 && s.a.martensmann[0].el.querySelector('.glow')`);
+  }, opts(cfg(10, "afternoon", { condition: "fog" })));
+
+  h.test("A22 frost at night: blankets on the standing horses", async (p) => {
+    await when(p, `s.halt.pair && s.halt.blankets`);
+  }, opts(cfg(10, "night", { rising: false, temperature: -6 })));
+
+  h.test("A23 hot on the 11th: no horses, no bucket", async (p) => {
+    await when(p, `s.halt.coach && !s.halt.pair && !s.halt.bucket && s.a.martensmann`);
+    assert.deepEqual(await rules(p, 4000), []);
+  }, opts(cfg(11, "afternoon", { temperature: 32 })));
+
+  h.test("A24 hot on the 9th: a bucket by the horses", async (p) => {
+    await when(p, `s.halt.pair && s.halt.bucket`);
+  }, opts(cfg(9, "dusk", { temperature: 32 })));
+
+  h.test("A26 no wide card: the man along the bottom, a child with a cap behind him", async (p) => {
+    await when(p, `s.a.martensmann && s.a.child && s.a.child[0].looks.includes("cap") && Math.abs(s.a.child[0].y + s.a.child[0].h - innerHeight) < 8 && !s.halt.coach`);
+    assert.equal(await p.evaluate(() => T.decor("mm-halt").length), 0);
+  }, opts(cfg(10, "morning"), { query: { cols: "4", stack: "0" } }));
+
+  h.test("halted halfway (a scroll): the halt is the date's again, no error", async (p) => {
+    await when(p, `${scene("load")} && s.a.barrel`);
+    await p.evaluate(() => window.scrollBy(0, 40));
+    await until(p, () => !window.mm().a.barrel, null, 10000);
+    await when(p, `s.halt.coach && s.halt.barrel`);
+  }, opts(cfg(9, "morning")));
 });

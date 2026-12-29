@@ -1,7 +1,7 @@
-// Brunnenfest on the mock dashboard: Saturday's dusk (dressed, the lamps come
-// on, the musicians), the serenade walked from fountain to fountain without
-// crossing one, the dressing by the hour, Sunday, rain, heat, a phone and no
-// cards. Scrolling, dialogs and teardown: the conformance suites.
+// Brunnenfest on the mock dashboard: each review link's scene (the dressing
+// from the bare fountain to the lit lamps, the serenade, Sunday's callers,
+// each weather's change, and the three along the bottom of a screen with no
+// wide card). Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -9,121 +9,138 @@ import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "brunnenfest-de";
-const ON = { ...only(ID), shows: { cultures: ["germany"], holidays: { [ID]: true } } };
-const cfg = (part, wx) => ({ ...ON, seasonal_preview: `${ID}:${part}`, preview: { date: "2026-12-01", temperature: 17, ...wx } });
-const DUSK = { condition: "sunny", phase: "dusk" }, EVENING = { condition: "clear-night", phase: "night", rising: false };
-const wide = { mode: "window", query: { cols: "1" }, timeout: 120000 };
+const cfg = (wx, part = "day") => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: { date: part === "day" ? "2027-06-19" : "2027-06-20", temperature: 17, condition: "sunny", phase: "dusk", rising: false, ...wx } });
+const view = { mode: "window", viewport: PHONE, timeout: 120000 };
+// A recorder, every 100 ms: the first fountain's state and who is seen.
 const install = (p) => p.evaluate(() => {
-  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor${name ? `="${name}"` : ""}]`)].filter((a) => {
-    const r = __rect(a);
-    return +getComputedStyle(a).opacity > 0.5 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
-  });
-  window.__founts = () => [...T.decor("brunnen"), ...T.decor("brunnen-2"), ...document.querySelectorAll("#skyfolk-show [data-sf-fountain]")];
-  window.__stage = () => __founts().map((b) => +b.querySelector("[data-body]").dataset.body);
-  window.__lit = () => __founts().map((b) => b.querySelectorAll('[data-lamp][data-lit="1"]').length);
-  // sample for ms: who stands where. bad: a figure on a fountain's card inside
-  // the fountain; crowd: two standing figures on one spot
-  window.__watch = async (ms) => {
-    const bad = [], crowd = [], near = new Set(), last = new Map();
-    for (let t = 0; t < ms; t += 100) {
-      const boxes = __founts().map((b) => __rect(b)), now = __seen().map((a) => ({ a, r: __rect(a), name: a.dataset.sfActor }));
-      for (const f of now) {
-        const x = f.r.left + f.r.width / 2;
-        f.still = Math.abs((last.get(f.a) ?? 1e9) - x) < 0.5;
-        f.x = x;
-        boxes.forEach((b, i) => {
-          if (Math.abs(f.r.bottom - b.bottom) > 6) return;
-          if (x + 12 > b.left && x - 12 < b.right) bad.push(`${f.name} in fountain ${i} at ${Math.round(x)}`);
-          else if (f.still && Math.min(Math.abs(x - b.left), Math.abs(x - b.right)) < 200) near.add(`${f.name}:${i}`);
-        });
-      }
-      for (const f of now) for (const g of now) if (f.a !== g.a && f.still && g.still && Math.abs(f.r.bottom - g.r.bottom) < 6 && Math.abs(f.x - g.x) < 30) crowd.push(`${f.name}/${g.name}`);
-      for (const f of now) last.set(f.a, f.x);
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    return { bad: bad.slice(0, 5), crowd: crowd.slice(0, 5), near: [...near] };
-  };
+  window.__rec = [];
+  setInterval(() => {
+    const show = document.querySelector("#skyfolk-show");
+    const decor = document.querySelector('[data-sf-decor="bf-fountain"]');
+    const box = decor && (decor.querySelector('[data-bf="fountain"]') || {}).parentElement;
+    const n = (k) => (box ? box.querySelectorAll(`[data-bf="${k}"]`).length : 0);
+    const lamps = box ? [...box.querySelectorAll('[data-bf="lamp"]')] : [];
+    const seen = show ? [...show.querySelectorAll("[data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.5 && a.getBoundingClientRect().right > 0 && a.getBoundingClientRect().left < innerWidth) : [];
+    const who = seen.map((a) => a.dataset.who);
+    const halo = box && box.querySelector('[data-bf="halo"]');
+    __rec.push({
+      fountains: decor ? decor.querySelectorAll('[data-bf="fountain"]').length : 0,
+      water: n("water"), garland: box && box.querySelector('[data-bf="garland"]') ? +box.querySelector('[data-bf="garland"]').dataset.k : 0,
+      flowers: n("flower"), wreath: n("wreath"), lamps: lamps.length, lit: lamps.filter((l) => l.dataset.lit === "1").length,
+      tubs: n("tub"), knot: n("knot"), over: show ? show.querySelectorAll('[data-sf-actor="bf-lamp"]').length : 0, arch: n("arch"), snow: n("snow"), ice: n("ice"), halo: halo ? parseFloat(halo.style.width) : 0, who,
+      actors: seen.map((a) => a.dataset.sfActor),
+      looks: [...new Set(seen.flatMap((a) => [...a.querySelectorAll("[data-look]")].map((e) => e.dataset.look)))],
+      hoods: seen.length > 0 && seen.every((a) => a.querySelector("img.st")), umbrella: !!(show && show.querySelector('[data-look="umbrella"]')),
+      notes: show ? show.querySelectorAll(".bf-note").length : 0, fixed: seen.some((a) => "sfFixed" in a.dataset),
+    });
+  }, 100);
 });
-const BAND = ["singer", "guitarist", "accordionist"];
-const band = (p) => until(p, (B) => B.every((n) => __seen(n).length === 1), BAND, 40000);
+const seenAt = (p, src, arg, ms = 45000) => until(p, `__rec.some(${src})`, null, ms);
+const rec = (p) => p.evaluate(() => __rec);
+const BAND = ["singer", "guitar", "accord"];
+const band = "['singer','guitar','accord'].every((w) => s.who.includes(w))";
+const scene = (name, wx, check, part, extra = {}) => h.test(name, async (p) => {
+  await install(p);
+  await check(p);
+  const r = await rec(p);
+  assert.ok(r.filter((s) => s.fountains).every((s) => s.water === 1), "water runs in every sample");
+  assert.ok(r.every((s) => !s.umbrella), "no umbrella");
+  assert.ok(r.every((s) => !s.over), "no lamp drawn over a figure");
+}, { ...view, cfg: cfg(wx, part), ...extra });
 
 describe("Brunnenfest", () => {
-  h.test("dusk, nothing remembered: the fountains stand dressed and dark, the lamps come on, then the musicians", async (p) => {
+  scene("small hours: a bare fountain, two tubs, a neighbour with flowers", { phase: "night", rising: true }, async (p) => {
+    await seenAt(p, "(s) => s.who.includes('ann') && s.looks.includes('armful') && s.tubs === 2 && !s.garland && !s.wreath && !s.lamps");
+  });
+  scene("dawn: the garland goes half round, then up the pillar", { phase: "dawn", rising: true }, async (p) => {
+    await seenAt(p, "(s) => s.garland >= 2 && s.garland <= 3 && s.who.includes('ben') && s.who.includes('ann') && s.looks.includes('strand')");
+    await seenAt(p, "(s) => s.garland === 8 && s.tubs === 2");
+  });
+  scene("morning: the garland is on, the child holds up blooms, eight flowers one by one", { phase: "morning", rising: true }, async (p) => {
+    await seenAt(p, "(s) => s.garland === 8 && s.who.includes('child') && s.looks.includes('bloom')");
+    await seenAt(p, "(s) => s.flowers === 8");
+    const r = await rec(p);
+    assert.deepEqual([...new Set(r.filter((s) => s.fountains).map((s) => s.flowers))], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+  scene("afternoon: the wreath lifted, six dark lamps set, the tubs carried off, then tend", { phase: "afternoon" }, async (p) => {
+    await seenAt(p, "(s) => s.looks.includes('wreath') && s.looks.includes('fist0') && !s.wreath");
+    // the second fountain's neighbour walks in with the lamps' basket already on her arm
+    await seenAt(p, "(s) => s.who.includes('basket_cla') && s.looks.includes('wreath')");
+    await seenAt(p, "(s) => s.wreath && s.lamps >= 1 && s.lamps <= 5 && s.lit === 0");
+    await seenAt(p, "(s) => s.lamps === 6 && s.lit === 0 && s.tubs === 0 && s.who.includes('ben') && s.who.includes('child')", null, 100000);
+  });
+  scene("dusk: three lit and three dark, then all six, the three play", {}, async (p) => {
+    await seenAt(p, "(s) => s.lamps === 6 && s.lit === 3 && s.who.includes('ben') && s.wreath");
+    await seenAt(p, `(s) => s.lit === 6 && ${band} && s.notes > 0`);
+  });
+  scene("night: lit though dusk was never played, listeners, then on to the second fountain", { phase: "night", condition: "clear-night" }, async (p) => {
+    await seenAt(p, `(s) => s.lit === 6 && s.fountains === 2 && ${band} && s.who.includes('ben') && s.who.includes('child') && s.notes > 0`);
+    await seenAt(p, "(s) => s.who.includes('cla') && s.who.includes('singer')");
+  });
+  scene("rain: the arch, glass hoods, no umbrella", { phase: "night", condition: "rainy" }, async (p) => {
+    await seenAt(p, `(s) => s.arch === 1 && s.lit === 6 && ${band}`);
+  });
+  scene("storm: the arch, nobody claps", { phase: "night", condition: "lightning-rainy" }, async (p) => {
+    await seenAt(p, `(s) => s.arch === 1 && ${band}`);
+    await seenAt(p, "(s) => s.who.includes('cla')");
+  });
+  scene("33 degrees: the loose end taken in hand and tied in, then hands in the basin", { phase: "afternoon", temperature: 33 }, async (p) => {
+    await seenAt(p, "(s) => s.looks.includes('end') && s.looks.includes('grip') && !s.knot", null, 100000);
+    await seenAt(p, "(s) => s.knot === 1 && !s.looks.includes('end')");
+    await seenAt(p, "(s) => s.wreath && s.lamps === 6 && s.tubs === 0 && s.who.includes('ben') && s.who.includes('child')", null, 100000);
+  });
+  scene("snow: snow on the fountain and heads", { phase: "night", condition: "snowy", temperature: -2 }, async (p) => {
+    await seenAt(p, "(s) => s.snow === 1 && s.looks.includes('snowcap') && s.ice === 1");
+  });
+  scene("fog: wider halos", { condition: "fog" }, async (p) => {
+    await seenAt(p, "(s) => s.halo >= 30");
+  });
+  scene("wind and frost: icicles, the lamps lit", { phase: "night", condition: "windy", temperature: -6 }, async (p) => {
+    await seenAt(p, "(s) => s.ice === 1 && s.lit === 6 && s.halo > 0 && s.halo < 30");
+  });
+  scene("Sunday small hours: lit lamps, a man with a guitar case and a neighbour", { phase: "night", rising: true }, async (p) => {
+    await seenAt(p, "(s) => s.lit === 6 && s.who.includes('case') && s.who.includes('ben')");
+  }, "after");
+  scene("Sunday dawn: the lamps put out one by one", { phase: "dawn", rising: true }, async (p) => {
+    await seenAt(p, "(s) => s.lamps === 6 && s.lit === 3 && s.who.includes('snuff_ben')");
+    await seenAt(p, "(s) => s.lamps === 6 && s.lit === 0");
+  }, "after");
+  scene("Sunday morning: the can and the old man", { phase: "morning", rising: true }, async (p) => {
+    await seenAt(p, "(s) => s.who.includes('can_ann') && s.who.includes('stick') && s.lit === 0 && s.lamps === 6");
+  }, "after");
+  scene("Sunday afternoon: two visitors", { phase: "afternoon" }, async (p) => {
+    await seenAt(p, "(s) => s.who.includes('visW') && s.who.includes('visM') && s.wreath");
+  }, "after");
+  scene("Sunday dusk: a couple, lamps dark", {}, async (p) => {
+    await seenAt(p, "(s) => s.who.includes('lovW') && s.who.includes('lovM') && s.lamps === 6 && s.lit === 0");
+  }, "after");
+  scene("Sunday night: a neighbour and the old man", { phase: "night" }, async (p) => {
+    await seenAt(p, "(s) => s.who.includes('ben') && s.who.includes('stick') && s.lit === 0");
+  }, "after");
+  scene("no wide card: three musicians along the bottom, no fountain", { phase: "night", condition: "clear-night" }, async (p) => {
+    await seenAt(p, `(s) => ${band} && s.fixed && s.notes > 0`);
+    assert.ok((await rec(p)).every((s) => !s.fountains));
+  }, "day", { query: { cols: "4", stack: "0" } });
+  h.test("stopped halfway by a scroll: no error, nobody left behind", async (p) => {
     await install(p);
-    await until(p, () => __founts().length >= 1, null, 20000);
-    assert.deepEqual(await p.evaluate(() => [__stage().every((s) => s === 3), __lit().every((n) => n === 0), __seen("singer").length]), [true, true, 0]);
-    await until(p, () => __lit().every((n) => n === 6), null, 30000);
-    await band(p);
-    assert.equal(await p.evaluate(() => __seen("neighbour").length), 1);
-  }, { ...wide, cfg: cfg("day", DUSK) });
-
-  h.test("the evening: lit from the start, three play at one fountain and walk on to the next, through neither fountain nor person", async (p) => {
+    await seenAt(p, "(s) => s.looks.includes('strand')");
+    await p.mouse.wheel(0, 300);
+    await p.waitForTimeout(1200);
+    assert.deepEqual(p.errs, []);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-sf-actor]").length), 0);
+  }, { ...view, cfg: cfg({ phase: "dawn", rising: true }) });
+  h.test("a wide dashboard: from the first fountain to the second in under a minute", async (p) => {
     await install(p);
-    await until(p, () => __founts().length === 2, null, 20000);
-    assert.deepEqual(await p.evaluate(() => __lit()), [6, 6]);
-    const r = await p.evaluate(() => __watch(30000));
-    assert.deepEqual([r.bad, r.crowd], [[], []]);
-    for (const n of BAND) for (const i of [0, 1]) assert.ok(r.near.includes(`${n}:${i}`), `${n} at fountain ${i}: ${r.near}`);
-  }, { ...wide, cfg: cfg("day", EVENING) });
-
-  h.test("Saturday morning: the flowers are tied in, a child helps", async (p) => {
+    await seenAt(p, `(s) => s.fountains === 2 && ${band}`);
+    const t0 = Date.now();
+    await seenAt(p, "(s) => s.who.includes('cla')", null, 70000);
+    assert.ok(Date.now() - t0 < 60000);
+  }, { ...view, viewport: { width: 1920, height: 900 }, cfg: cfg({ phase: "night", condition: "clear-night" }) });
+  h.test("no card on a wide screen: the three are across it in under a minute", async (p) => {
     await install(p);
-    await until(p, () => __founts().length >= 1, null, 20000);
-    assert.ok(await p.evaluate(() => __stage().every((s) => s === 1)));
-    await until(p, () => __seen("child").length === 1, null, 20000);
-    await until(p, () => __stage().every((s) => s === 2), null, 30000);
-  }, { ...wide, cfg: cfg("day", { condition: "sunny", phase: "morning", rising: true }) });
-
-  h.test("Sunday morning: dressed and unlit, the neighbour with the can and an old man", async (p) => {
-    await install(p);
-    await until(p, () => __founts().length >= 1, null, 20000);
-    assert.deepEqual(await p.evaluate(() => [__stage().every((s) => s === 3), __lit().every((n) => n === 0)]), [true, true]);
-    await until(p, () => __seen("neighbour").length === 1 && __seen("elder").length === 1, null, 30000);
-  }, { ...wide, cfg: cfg("after", { condition: "sunny", phase: "morning", rising: true }) });
-
-  h.test("Sunday afternoon: visitors", async (p) => {
-    await install(p);
-    await until(p, () => __seen("woman").length + __seen("parent").length >= 1, null, 30000);
-  }, { ...wide, cfg: cfg("after", { condition: "sunny", phase: "afternoon" }) });
-
-  h.test("rain at night: hooded lamps, the gateway, umbrellas", async (p) => {
-    await install(p);
-    await until(p, () => !!T.decor("brunnen-bogen")[0], null, 20000);
-    assert.ok(await p.evaluate(() => __founts().every((b) => b.querySelectorAll("[data-lamp] [data-hood] img").length === 6)), "a hood on every lamp");
-    await band(p);
-    await until(p, () => __seen("neighbour").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
-  }, { ...wide, cfg: cfg("day", { ...EVENING, condition: "rainy" }) });
-
-  h.test("heat: the water runs fuller, and it splashes as hands are cooled at the basin", async (p) => {
-    await install(p);
-    await until(p, () => __founts().length >= 1, null, 20000);
-    assert.ok(await p.evaluate(() => __founts().every((b) => b.querySelector("[data-water]").dataset.water === "full")));
-    await until(p, () => [...document.querySelectorAll("#skyfolk-show .pt")].some((e) => e.style.background.replace(/\s/g, "") === "rgb(154,208,255)"), null, 60000);
-  }, { ...wide, cfg: cfg("day", { condition: "sunny", phase: "afternoon", temperature: 33 }) });
-
-  h.test("a phone: a fountain on its card, the musicians apart and beside it", async (p) => {
-    await install(p);
-    await until(p, () => __founts().length >= 1, null, 20000);
-    const r = await p.evaluate(() => __watch(20000));
-    assert.deepEqual([r.bad, r.crowd], [[], []]);
-    for (const n of BAND) assert.ok(r.near.includes(`${n}:0`), `${n}: ${r.near}`);
-  }, { mode: "window", viewport: PHONE, cfg: cfg("day", EVENING), query: { stack: "0" }, timeout: 120000 });
-
-  h.test("a phone with no cards, Saturday morning: one fountain, and the flowers are still tied in", async (p) => {
-    await install(p);
-    await until(p, () => __founts().length >= 1, null, 20000);
-    assert.equal(await p.evaluate(() => __founts().length), 1);
-    await until(p, () => __seen("child").length === 1 && __seen("neighbour").length === 1, null, 20000);
-    await until(p, () => __stage().every((s) => s === 2), null, 30000);
-    assert.equal(await p.evaluate(() => __seen("neighbour2").length), 0);
-  }, { mode: "window", viewport: PHONE, cfg: cfg("day", { condition: "sunny", phase: "morning", rising: true }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
-
-  h.test("no cards: the fountain stands at the bottom of the screen and the musicians walk up to it", async (p) => {
-    await install(p);
-    await until(p, () => __founts().length >= 1, null, 20000);
-    assert.equal(await p.evaluate(() => T.decor("brunnen").length), 0);
-    const r = await p.evaluate(() => __watch(22000));
-    assert.deepEqual([r.bad, r.crowd], [[], []]);
-    for (const n of BAND) assert.ok(r.near.includes(`${n}:0`), `${n}: ${r.near}`);
-  }, { mode: "window", cfg: cfg("day", EVENING), query: { tiles: "0", stack: "0" }, timeout: 120000 });
+    await seenAt(p, `(s) => ${band} && s.fixed`);
+    const t0 = Date.now();
+    await until(p, () => __rec.length > 10 && __rec.slice(-10).every((s) => !s.who.length), null, 70000);
+    assert.ok(Date.now() - t0 < 60000);
+  }, { ...view, viewport: { width: 1920, height: 900 }, cfg: cfg({ phase: "night", condition: "clear-night" }), query: { cols: "20", stack: "0" } });
 });

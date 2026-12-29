@@ -1,15 +1,19 @@
-Morning: the children carry their bundles in at the church door, the priest beside it | palmsonntag-de:day,sunny,morning,mild,13
-Rain in the morning: under an adult's umbrella | palmsonntag-de:day,rainy,morning,cool,9
-Snow in the morning: the bundles held up high, lowered at the church door | palmsonntag-de:day,snowy,morning,freezing,-2
-Windy morning: the ribbons stream one way, there and back | palmsonntag-de:day,windy,morning,mild,12
-Fog in the morning: the glow | palmsonntag-de:day,fog,morning,cool,7
-Afternoon: a twig goes behind the wall cross; once (from about 17 s) a child brings a stick to a grandparent; then quiet looks at the twig | palmsonntag-de:day,sunny,afternoon,mild,16
-Rain in the afternoon: the twig, then once (from about 17 s) the child under an umbrella | palmsonntag-de:day,rainy,afternoon,cool,10
-Dawn: the bundle leaning by the door, a child looks up at it | palmsonntag-de:day,partlycloudy,dawn,cool,8
-Small hours: the bundle by the door, the lamp lit | palmsonntag-de:day,clear-night,night,rising:1,cold,3
-Dusk: the twig behind the cross in the lamp light | palmsonntag-de:day,partlycloudy,dusk,mild,11
-Evening: the twig behind the cross, the lamp lit | palmsonntag-de:day,clear-night,night,rising:0,cool,8
-Windy afternoon: the ribbons of the leaning bundle stream, its pole still | palmsonntag-de:day,windy,afternoon,mild,14
-Storm in the morning: hurried, under the umbrellas | palmsonntag-de:day,lightning-rainy,morning,cool,9
-Heat in the morning: sweat at the brow | palmsonntag-de:day,sunny,morning,hot,33
-Snowy afternoon: snow on the roof, and (from about 17 s) on the visiting child; none on the bundle under the eaves | palmsonntag-de:day,snowy,afternoon,freezing,-2
+Morning: the church door, the priest still beside it, three children in a file with their bundles upright | palmsonntag-de:day,sunny,morning,rising:1,6,2027-03-21
+Morning: the doorway empty, the priest unchanged | palmsonntag-de:day,sunny,morning,rising:1,9,2027-03-21
+Morning: the children walking away from the door, each bundle as before | palmsonntag-de:day,sunny,morning,rising:1,9,2027-03-21
+Morning, the house card: a door with no bundle beside it, a cross with no twig | palmsonntag-de:day,cloudy,morning,rising:1,9,2027-03-21
+Afternoon, first sequence: an arm raised to the cross with a green twig, the bundle leaning by the door | palmsonntag-de:day,sunny,afternoon,rising:0,13,2027-03-21
+Afternoon, second sequence: a child at the door, the palm stick passing to a grey-haired person, a twig behind the cross | palmsonntag-de:day,sunny,afternoon,rising:0,13,2027-03-21
+Afternoon, third sequence: a child looking up at the twig, no stick | palmsonntag-de:day,sunny,afternoon,rising:0,13,2027-03-21
+Dawn: the bundle under the eaves, a child looking up at it, no twig | palmsonntag-de:day,sunny,dawn,rising:1,5,2027-03-21
+Small hours: the lamp lit, the bundle by the door | palmsonntag-de:day,clear-night,night,rising:1,3,2027-03-21
+Dusk: the twig behind the cross in lamp light | palmsonntag-de:day,partlycloudy,dusk,rising:0,9,2027-03-21
+Morning, rain: capes with hoods up, both hands on the pole, ribbons hanging, no umbrella | palmsonntag-de:day,rainy,morning,rising:1,8,2027-03-21
+Morning, storm: the file closer together | palmsonntag-de:day,lightning-rainy,morning,rising:1,9,2027-03-21
+Morning, wind: ribbons streaming, poles upright | palmsonntag-de:day,windy,morning,rising:1,9,2027-03-21
+Morning, snow: white roof, snow on caps and shoulders, breath | palmsonntag-de:day,snowy,morning,rising:1,freezing,-2,2027-03-21
+Afternoon, snow: none on the bundle under the eaves | palmsonntag-de:day,snowy,afternoon,rising:0,freezing,-1,2027-03-21
+Morning, fog: a soft glow at the church door | palmsonntag-de:day,fog,morning,rising:1,5,2027-03-21
+Morning, 33 degrees: no jackets, no sweat, no sunglasses | palmsonntag-de:day,sunny,morning,rising:1,33,2027-03-21
+Night: the grandparent looks up at the twig; no donkey | palmsonntag-de:day,clear-night,night,rising:0,5,2027-03-21
+Morning, one row or a narrow phone: one child with its bundle along the bottom | palmsonntag-de:day,sunny,morning,rising:1,9,2027-03-21
