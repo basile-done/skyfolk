@@ -1,11 +1,15 @@
-Dusk: the ring round the pyramid, the last two lanterns hung, a child calling | lambertusfest-de:day,sunny,dusk,rising:0,18
-Dusk, later: all six lanterns lit, the ring stepping | lambertusfest-de:day,partlycloudy,dusk,rising:0,16
-Evening: the farmer beckons, a child follows, apples for everyone | lambertusfest-de:day,clear-night,night,rising:0,12
-Small hours: the dressed pyramid with no lanterns yet and the farmer alone | lambertusfest-de:day,clear-night,night,rising,9
-Rain: hoods, capped lanterns, an umbrella for the caller | lambertusfest-de:day,rainy,dusk,rising:0,13
-Storm: the ring holds tighter (leaning in, quicker small low steps), the capped lanterns in among the branches swinging hard | lambertusfest-de:day,lightning-rainy,night,rising:0,14
-Windy evening: the ring leans in towards the pyramid (small low steps), the lanterns swing wide and the pyramid sways | lambertusfest-de:day,windy,night,rising:0,12
-Fog at dusk: wide soft halos | lambertusfest-de:day,fog,dusk,rising:0,8
-Snow: white on the branches, the children's heads and the farmer's cap | lambertusfest-de:day,snowy,night,rising:0,-2
-Freezing dusk: scarves and breath | lambertusfest-de:day,sunny,dusk,rising:0,-8
-Hot evening: slower steps | lambertusfest-de:day,sunny,night,rising:0,34
+Dusk, clear, ring, beat 2 (second sequence, about 14 s): a green pyramid with yellow and white flowers, four lit lanterns, four children hand in hand, two more lifting lanterns with both hands | lambertusfest-de:day,clear-night,dusk,16,2027-09-17
+Dusk, ring, beat 3: six lanterns, a closed ring of six stepping round, notes above | lambertusfest-de:day,partlycloudy,dusk,16,2027-09-17
+Dusk, first sequence, call: a child with a hand at the mouth under a lit window, a nodding head in it | lambertusfest-de:day,sunny,dusk,16,2027-09-17
+Night, first sequence, farmer, beat 2: the farmer with his basket crooks a finger at a child; six lanterns | lambertusfest-de:day,clear-night,night,rising:0,13,2027-09-17
+Night, farmer, beat 3: two children in a tail behind him, one holding his smock | lambertusfest-de:day,cloudy,night,rising:0,13,2027-09-17
+Night, farmer, beat 4: the ring stamping and waving, the farmer with hands thrown up | lambertusfest-de:day,partlycloudy,night,rising:0,12,2027-09-17
+Night, farmer, beat 5: the basket on the ground, an apple going into a child's two hands | lambertusfest-de:day,sunny,night,rising:0,12,2027-09-17
+Small hours, ready: a dressed pyramid without lanterns, the farmer alone with a hand at a branch | lambertusfest-de:day,clear-night,night,rising:1,10,2027-09-17
+Dusk, rain: hoods on all, capped lanterns, no umbrella | lambertusfest-de:day,rainy,dusk,13,2027-09-17
+Night, wind: pyramid and lanterns sway, the ring leans in | lambertusfest-de:day,windy,night,rising:0,12,2027-09-17
+Night, snow, second sequence, ring: white on branches, heads and cap; the empty basket beside the pyramid, the farmer by it | lambertusfest-de:day,snowy,night,rising:0,freezing,-2,2027-09-17
+Dusk, fog: wide soft halos | lambertusfest-de:day,fog,dusk,10,2027-09-17
+Dusk, minus 8 degrees: scarves and breath | lambertusfest-de:day,partlycloudy,dusk,freezing,-8,2027-09-17
+Every link: steady lanterns, no bishop, no child's face behind a lantern at the front of the ring | lambertusfest-de:day,clear-night,dusk,12,2027-09-17
+Dusk at 390 px with no wide card: the group at the bottom of the screen (use cols 4) | lambertusfest-de:day,partlycloudy,dusk,16,2027-09-17
