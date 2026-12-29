@@ -1,20 +1,21 @@
-4 Dec, small hours: the bare tree, the empty vase is filled from a small jug | barbaratag-de:day,clear-night,night,rising
-4 Dec, dawn: a twig cut from the tree and brought to the vase | barbaratag-de:day,cloudy,dawn,rising
-4 Dec, morning: a twig cut, carried to the window, stood in the vase | barbaratag-de:day,sunny,morning
-4 Dec, snowy morning: snow on the tree and outside the glass | barbaratag-de:day,snowy,morning,freezing,-6
-4 Dec, rainy morning: umbrella at the tree, rain on the window | barbaratag-de:day,rainy,morning
-4 Dec, windy morning: the tree sways | barbaratag-de:day,windy,morning
-4 Dec, stormy morning: a quicker walk | barbaratag-de:day,lightning-rainy,morning
-4 Dec, hot morning: no snow claimed | barbaratag-de:day,sunny,morning,hot,33
-4 Dec, afternoon: a paper tag hung on a twig | barbaratag-de:day,cloudy,afternoon
-4 Dec, sunny afternoon: a tag hung, the blue sky behind the glass | barbaratag-de:day,sunny,afternoon
-4 Dec, dusk: the darkening window, the vase topped up from the jug | barbaratag-de:day,partlycloudy,dusk
-4 Dec, evening: the dark window, the bud at the tip of one twig swells | barbaratag-de:day,clear-night,night,rising:0
-4 Dec, foggy evening: no view behind the glass | barbaratag-de:day,fog,night,rising:0
-4 Dec, snowy evening: flakes and a white ledge outside the dark glass | barbaratag-de:day,snowy,night,rising:0,freezing,-5
-4 Dec, partly cloudy morning: small clouds behind the glass, none behind the twigs | barbaratag-de:day,partlycloudy,morning
-4 Dec, partly cloudy afternoon: the tags | barbaratag-de:day,partlycloudy,afternoon
-4 Dec, exceptional weather, morning: a quicker walk, a grey sky | barbaratag-de:day,exceptional,morning
-4 Dec, rainy dusk: rain on the window, no umbrella indoors | barbaratag-de:day,rainy,dusk
-4 Dec, snowy dusk: flakes and a white ledge outside the glass | barbaratag-de:day,snowy,dusk,freezing,-3
-4 Dec, foggy afternoon: pale fog behind the glass, the tags | barbaratag-de:day,fog,afternoon
+Morning, clear: one twig in the vase though dawn was never played, a person without a coat setting a second in | barbaratag-de:day,sunny,morning,rising:1,5,2027-12-04
+Morning: in a winter coat at the bare tree, a hand on a twig, shears in the other | barbaratag-de:day,sunny,morning,rising:1,4,2027-12-04
+Morning, third sequence: three twigs in the vase, a quiet scene, no shears | barbaratag-de:day,sunny,morning,rising:1,6,2027-12-04
+Dawn: an empty vase with water, the first twig on its way | barbaratag-de:day,sunny,dawn,rising:1,3,2027-12-04
+Small hours: an empty vase without water, filled from a small jug; a bare tree in the dark | barbaratag-de:day,clear-night,night,rising:1,2,2027-12-04
+Afternoon: three twigs, a brown tag looped over one with both hands | barbaratag-de:day,sunny,afternoon,rising:0,7,2027-12-04
+Afternoon, third sequence: two tags, each clear, a quiet scene | barbaratag-de:day,sunny,afternoon,rising:0,6,2027-12-04
+Dusk: three twigs and two tags, the jug tipped over the vase, the last light behind the glass | barbaratag-de:day,partlycloudy,dusk,rising:0,5,2027-12-04
+Night: a dark pane, one bud swells and stays brown | barbaratag-de:day,clear-night,night,rising:0,2,2027-12-04
+Night, second sequence: the swollen bud still there, a quiet scene | barbaratag-de:day,clear-night,night,rising:0,1,2027-12-04
+Morning, rain: a hooded rain coat at the tree, rain behind the glass, no umbrella | barbaratag-de:day,rainy,morning,rising:1,5,2027-12-04
+Morning, storm: a quicker walk, the crown swaying | barbaratag-de:day,lightning-rainy,morning,rising:1,6,2027-12-04
+Morning, snow, -6: snow along the boughs, a scarf, breath, a white ledge behind the glass | barbaratag-de:day,snowy,morning,rising:1,freezing,-6,2027-12-04
+Morning, wind: the crown swaying | barbaratag-de:day,windy,morning,rising:1,6,2027-12-04
+Morning, 33 degrees: no coat, no snow | barbaratag-de:day,sunny,morning,rising:1,33,2027-12-04
+Morning, partly cloudy: small clouds behind the glass, none behind the twigs | barbaratag-de:day,partlycloudy,morning,rising:1,5,2027-12-04
+Night, fog: no view behind the glass | barbaratag-de:day,fog,night,rising:0,3,2027-12-04
+Night, snow: flakes and a white ledge outside the dark glass | barbaratag-de:day,snowy,night,rising:0,freezing,-2,2027-12-04
+Dusk, rain: rain on the window, the person indoors without a hood | barbaratag-de:day,rainy,dusk,rising:0,5,2027-12-04
+Every link: no blossom, no writing, one thing in the hands, nothing ever lost | barbaratag-de:day,cloudy,afternoon,rising:0,4,2027-12-04
+Morning, narrow: a person along the bottom of the screen with one twig in the hand | barbaratag-de:day,sunny,morning,rising:1,5,2027-12-04
