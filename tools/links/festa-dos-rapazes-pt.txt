@@ -1,12 +1,17 @@
-Small hours: two lads by the lit house put their masks on, the piper last | festa-dos-rapazes-pt:day,clear-night,night,rising,cool,5
-Dawn: a leap, then the piper leads out from the house with the bare pole | festa-dos-rapazes-pt:day,sunny,dawn,cold,3
-Morning: the round at a door, a gift for the pole | festa-dos-rapazes-pt:day,sunny,morning,cool,9
-Afternoon: the long leap and the sketch for the neighbours | festa-dos-rapazes-pt:day,sunny,afternoon,cool,11
-Dusk: the party arrives at the embers | festa-dos-rapazes-pt:day,cloudy,dusk,cool,7
-Evening: round the embers, the piper playing | festa-dos-rapazes-pt:day,clear-night,night,cool,5
-Snow: snow on the heads at the door | festa-dos-rapazes-pt:day,snowy,morning,freezing,-4
-Rain: umbrellas for the neighbours, limp rags | festa-dos-rapazes-pt:day,rainy,afternoon,cool,8
-Storm in the evening: the walled embers, no neighbours out | festa-dos-rapazes-pt:day,lightning-rainy,night,mild,12
-Wind: rags stream | festa-dos-rapazes-pt:day,windy,morning,cool,9
-Fog at dusk: the embers in the fog | festa-dos-rapazes-pt:day,fog,dusk,cool,6
-Heat: a slower walk | festa-dos-rapazes-pt:day,sunny,afternoon,hot,34
+Morning, second sequence, leap: a masked lad in shaggy red rags in mid-leap, four cowbells flying out | festa-dos-rapazes-pt:day,sunny,morning,rising:1,5,2027-12-25
+Morning, leap, beat 3: three caretos, red, green and ochre, jumping together | festa-dos-rapazes-pt:day,partlycloudy,morning,rising:1,4,2027-12-25
+Afternoon, first sequence, round: a piper ahead, the pole with four gifts in a careto's both hands | festa-dos-rapazes-pt:day,sunny,afternoon,rising:0,8,2027-12-25
+Afternoon, round, beat 3: an old woman hanging a sausage on the pole at her door | festa-dos-rapazes-pt:day,partlycloudy,afternoon,rising:0,7,2027-12-25
+Morning, first sequence, loas: one careto copying another, neighbours laughing | festa-dos-rapazes-pt:day,cloudy,morning,rising:1,5,2027-12-25
+Small hours, masks: a mask lifted to a bare face by a lit window | festa-dos-rapazes-pt:day,clear-night,night,rising:1,1,2027-12-25
+Dawn: leap, masked | festa-dos-rapazes-pt:day,sunny,dawn,rising:1,1,2027-12-25
+Dusk, fire: neighbours with stretched-out hands, a careto and a child turning | festa-dos-rapazes-pt:day,cloudy,dusk,rising:0,4,2027-12-25
+Night, second sequence, supper: bare faces, masks at the belts, a loaf handed round, no glass or jug | festa-dos-rapazes-pt:day,clear-night,night,rising:0,2,2027-12-25
+Afternoon, rain: limp rags, hoods, no umbrella anywhere | festa-dos-rapazes-pt:day,rainy,afternoon,rising:0,8,2027-12-25
+Night, storm: supper, nobody at the fire | festa-dos-rapazes-pt:day,lightning-rainy,night,rising:0,9,2027-12-25
+Morning, strong wind, second sequence: rags streaming to one side | festa-dos-rapazes-pt:day,windy,morning,rising:1,6,2027-12-25
+Morning, snow, -4 degrees, third sequence, round: snow on rags and pole, breath through the mask | festa-dos-rapazes-pt:day,snowy,morning,rising:1,freezing,-4,2027-12-25
+Dusk, fog: the fire a soft disc | festa-dos-rapazes-pt:day,fog,dusk,rising:0,3,2027-12-25
+Afternoon, 34 degrees: a mask pushed up to the forehead | festa-dos-rapazes-pt:day,sunny,afternoon,rising:0,34,2027-12-25
+Afternoon, 390 px with no wide card: leaps along the bottom of the screen | festa-dos-rapazes-pt:day,sunny,afternoon,rising:0,8,2027-12-25
+Every link: no horns, no red mask, nobody chased, nobody drinking | festa-dos-rapazes-pt:day,sunny,morning,rising:1,6,2027-12-25
