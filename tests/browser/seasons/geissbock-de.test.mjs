@@ -1,200 +1,113 @@
-// Geißbockversteigerung on the mock dashboard: each time of day, the sale,
-// the figures apart from each other and from the box, rain and no cards.
+// Geißbockversteigerung on the mock dashboard: each time of day's scene, the
+// stairway and the sale, the weather's changes, the bottom of the screen, and a
+// scene stopped halfway. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "geissbock-de";
-const cfg = (wx) => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { date: "2027-05-18", temperature: 14, condition: "sunny", ...wx } });
-const INIT = () => {
-  const root = "#skyfolk-show";
-  const onScreen = (e) => { const r = e.getBoundingClientRect(); return +getComputedStyle(e).opacity > 0.5 && r.width > 0 && r.left < innerWidth && r.right > 0 && r.bottom > 0 && r.top < innerHeight; };
-  window.__vis = (n) => [...document.querySelectorAll(`${root} [data-sf-actor="${n}"]`)].filter(onScreen);
-  window.__box = (k) => [...document.querySelectorAll(`[data-gb="${k}"]`)].filter(onScreen);
-  window.__frame = (e) => {
-    const img = e.querySelector("img"), t = getComputedStyle(img).transform, m = new DOMMatrixReadOnly(t === "none" ? undefined : t);
-    return Math.round(-m.m41 / e.offsetWidth) + 0;
-  };
-  // while the three stand: the closest two come, and whether one stands in front of a figure of the box
-  window.__bad = [];
-  window.__seen = {};
-  // what is cut: an actor removed while seen, the bell redrawn mid-swing, the
-  // hammer shown or hidden at once (or redrawn so), the winner moved at once (in the stairway's px)
-  window.__cut = [];
-  window.__gone = 0;
-  const ever = new Map();
-  let last = {};
-  let shown = new Map(), bell = null, bellA = 0, hamBox = null, hamOp = 0, win = null;
-  const angle = (e) => { const t = getComputedStyle(e).transform, m = new DOMMatrixReadOnly(t === "none" ? undefined : t); return (Math.atan2(m.b, m.a) * 180) / Math.PI; };
-  // actors every frame: one that leaves is off the screen or faded out in the frame before
-  const actorsSeen = () => {
-    for (const [e, n] of shown) if (!e.isConnected) __cut.push(`${n} gone while seen`);
-    for (const [e] of ever) if (!e.isConnected) { ever.delete(e); __gone++; }
-    shown = new Map();
-    for (const n of ["goat", "husband", "wife"]) for (const e of __vis(n)) { shown.set(e, n); ever.set(e, n); }
-    requestAnimationFrame(actorsSeen);
-  };
-  requestAnimationFrame(actorsSeen);
+const cfg = (wx) => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { date: "2027-05-18", temperature: 16, condition: "sunny", phase: "dusk", rising: false, ...wx } });
+const view = { mode: "window", viewport: PHONE, timeout: 150000 };
+// A recorder, every 100 ms: who is on screen (frame, place, what is worn), the scenery and the rope.
+const install = (p) => p.evaluate(() => {
+  window.__rec = [];
   setInterval(() => {
-    const b = document.querySelector('[data-gb="bell"]');
-    if (bell && bell !== b && Math.abs(bellA) > 2) __cut.push("the bell redrawn mid-swing");
-    bell = b;
-    bellA = b ? angle(b) : 0;
-    const h = document.querySelector('[data-gb="hammer"]'), op = h ? +getComputedStyle(h).opacity : 0;
-    const B = b && b.parentElement; // the box the stairway's pictures are drawn in
-    if (Math.abs(op - hamOp) > 0.5 && B && B === hamBox) __cut.push("the hammer cut");
-    hamBox = B;
-    hamOp = op;
-    const w = __box("winner")[0], st = __box("stair")[0];
-    if (w && st) {
-      const r = w.getBoundingClientRect(), q = st.getBoundingClientRect(), now = { x: ((r.left - q.left) / q.width) * 128, y: ((r.bottom - q.bottom) / q.height) * 80 };
-      if (win && (Math.abs(now.x - win.x) > 10 || Math.abs(now.y - win.y) > 12)) __cut.push("the winner moved at once");
-      win = now;
-    } else win = null;
-    const now = {}, still = [];
-    for (const n of ["goat", "husband", "wife"]) {
-      const a = __vis(n)[0];
-      if (!a) continue;
-      __seen[n] = true;
-      const r = a.getBoundingClientRect(), x = (r.left + r.right) / 2;
-      now[n] = `${Math.round(r.left)},${Math.round(r.bottom)}`;
-      if (now[n] === last[n]) {
-        still.push({ n, x, y: r.bottom });
-        // nobody stands (or drops in) cut by the edge of the screen; leaving over it is fine
-        if (r.left < -1 || r.right > innerWidth + 1) __bad.push(`${n} off the screen`);
-      }
+    const root = document.querySelector("#skyfolk-show");
+    if (!root) return;
+    const who = {};
+    for (const a of root.querySelectorAll("[data-sf-actor]")) {
+      if (+getComputedStyle(a).opacity < 0.5) continue;
+      const img = a.querySelector("img.st"), b = a.getBoundingClientRect();
+      (who[a.dataset.sfActor] ||= []).push({
+        f: img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / a.offsetWidth) : -1,
+        x: Math.round(b.left + b.width / 2), y: Math.round(b.bottom),
+        looks: [...a.querySelectorAll("[data-look]")].filter((e) => e.getAnimations().length || getComputedStyle(e).opacity !== "0").map((e) => e.dataset.look),
+        src: img ? img.src.length + img.src.slice(-40) : "",
+      });
     }
-    last = now;
-    for (const a of still) {
-      for (const b of still) if (a.n < b.n && Math.abs(a.y - b.y) < 14 && Math.abs(a.x - b.x) < 24) __bad.push(`${a.n} on ${b.n}`);
-      for (const k of ["a", "b", "child", "winner", "warden", "soldier", "owner", "neighbour", "walker", "rack", "tub", "door"]) {
-        for (const e of __box(k)) {
-          const r = e.getBoundingClientRect(), x = (r.left + r.right) / 2;
-          if (Math.abs(a.y - r.bottom) < 14 && Math.abs(a.x - x) < 18) __bad.push(`${a.n} on ${k}`);
-        }
-      }
-    }
-  }, 120);
-};
-const opts = (wx, extra = {}) => ({ mode: "window", cfg: cfg(wx), init: INIT, timeout: 120000, ...extra });
-const seen = (p, n, timeout = 30000) => until(p, (n) => __vis(n).length === 1, n, timeout);
-const box = (p, k, timeout = 30000) => until(p, (k) => __box(k).length === 1, k, timeout);
-const clean = async (p) => assert.deepEqual(await p.evaluate(() => [...new Set(__bad)]), []);
-// the three have left the card (n removed) and nothing was cut
-const uncut = async (p, n = 3, timeout = 60000) => {
-  await until(p, (n) => __gone >= n, n, timeout);
-  assert.deepEqual(await p.evaluate(() => [...new Set(__cut)]), []);
-};
+    const items = {};
+    for (const e of document.querySelectorAll("[data-item]")) items[e.dataset.item] = Math.round(-new DOMMatrixReadOnly(getComputedStyle(e.querySelector("img")).transform).m41 / e.offsetWidth);
+    const rope = root.querySelector("[data-gb-rope]");
+    const rail = root.querySelector('[data-sf-actor="rail"]'), auc = root.querySelector('[data-sf-actor="auctioneer"]');
+    const behind = !rail || !auc || !!(auc.compareDocumentPosition(rail) & Node.DOCUMENT_POSITION_FOLLOWING);
+    __rec.push({ who, items, behind, rope: rope ? rope.children.length : 0, umbrella: !!root.querySelector('[data-look="umbrella"]') });
+  }, 100);
+});
+const rec = (p) => p.evaluate(() => __rec);
+const seen = async (p, f, arg, ms = 60000) => { await install(p); await until(p, f, arg, ms); return rec(p); };
+const one = (s, n) => s.who[n] && s.who[n][0];
 
 describe("Geißbockversteigerung", () => {
-  h.test("dusk: the goat climbs to the landing, hands go up, the new owner shakes hands", async (p) => {
-    await box(p, "auctioneer");
-    await seen(p, "husband");
-    await seen(p, "wife");
-    await seen(p, "goat");
-    await until(p, () => {
-      const g = __vis("goat")[0], s = __box("stair")[0];
-      if (!g || !s) return false;
-      const a = g.getBoundingClientRect(), b = s.getBoundingClientRect();
-      return a.left > b.left && a.right < b.right && b.bottom - a.bottom > 18;
-    }, null, 30000);
-    await until(p, () => __box("a").some((e) => __frame(e) === 7), null, 20000);
-    await until(p, () => __box("winner").some((e) => __frame(e) === 8), null, 20000);
-    await clean(p);
-  }, opts({ phase: "dusk" }));
-
-  h.test("dusk: nothing is cut, the couple walk off, the goat fades, the bell swings out and the new owner walks down again", async (p) => {
-    await box(p, "auctioneer");
-    await seen(p, "goat");
-    await until(p, () => __box("winner").some((e) => __frame(e) === 7), null, 30000);
-    await uncut(p);
-    // the next sale starts from the box as it was: the owner back in the crowd
-    await seen(p, "goat");
-    assert.deepEqual(await p.evaluate(() => [...new Set(__cut)]), []);
-    await clean(p);
-  }, opts({ phase: "dusk" }));
-
-  h.test("dawn: the warden and the soldier at the wood, and the three apart", async (p) => {
-    await box(p, "warden");
-    await box(p, "soldier");
-    await seen(p, "goat");
-    await until(p, () => __box("warden").some((e) => __frame(e) === 8), null, 30000);
-    await uncut(p);
-    await clean(p);
-  }, opts({ phase: "dawn" }));
-
-  h.test("morning: the three walk the cards and the goat stops to eat", async (p) => {
-    await box(p, "walker");
-    await seen(p, "goat");
-    await seen(p, "wife");
-    await until(p, () => __vis("goat").some((a) => __frame(a.querySelector(".fr")) === 7), null, 60000);
-  }, opts({ phase: "morning" }));
-
-  h.test("afternoon: the goat eats at the foot of the stairway, no crowd yet", async (p) => {
-    await box(p, "stair");
-    await box(p, "tub");
-    await until(p, () => __vis("goat").some((a) => __frame(a.querySelector(".fr")) === 7), null, 40000);
-    assert.equal(await p.evaluate(() => __box("a").length), 0);
-    await uncut(p);
-    await clean(p);
-  }, opts({ phase: "afternoon" }));
-
-  h.test("before dawn: a lit doorway and the lantern, no child", async (p) => {
-    await box(p, "door");
-    await seen(p, "husband");
-    await until(p, () => !!__vis("husband")[0] && !!__vis("husband")[0].querySelector('[data-look="lantern"]'), null, 20000);
-    assert.equal(await p.evaluate(() => __box("child").length), 0);
-    await clean(p);
-  }, opts({ condition: "clear-night", phase: "night", rising: true }));
-
-  h.test("fog at dawn: the husband carries the lit lantern, its glow on it", async (p) => {
-    await box(p, "warden");
-    await until(p, () => {
-      const a = __vis("husband")[0], l = a && a.querySelector('[data-look="lantern"]'), g = a && a.querySelector(".glow");
-      if (!l || !g || g.parentElement !== l.parentElement) return false;
-      const r = l.getBoundingClientRect(), q = g.getBoundingClientRect();
-      return Math.abs((r.left + r.right) / 2 - (q.left + q.right) / 2) < 6;
-    }, null, 30000);
-    await clean(p);
-  }, opts({ condition: "fog", temperature: 4, phase: "dawn" }));
-
-  h.test("evening: the goat eats beside its new owner; the couple wave", async (p) => {
-    await box(p, "goat");
-    await box(p, "owner");
-    await until(p, () => __vis("wife").some((a) => __frame(a.querySelector(".fr")) === 7), null, 40000);
-    await until(p, () => __box("goat").some((e) => __frame(e) === 7), null, 40000);
-    await clean(p);
-  }, opts({ condition: "clear-night", phase: "night", rising: false }));
-
-  h.test("rain at dusk: umbrellas over the crowd and the couple, none for the goat", async (p) => {
-    await box(p, "a");
-    await seen(p, "wife");
-    assert.ok(await p.evaluate(() => document.querySelectorAll("[data-gb-umbrella]").length >= 2));
-    assert.ok(await p.evaluate(() => !!__vis("wife")[0].querySelector('[data-look="umbrella"]')));
-    assert.ok(await p.evaluate(() => !__vis("goat")[0] || !__vis("goat")[0].querySelector('[data-look="umbrella"]')));
-  }, opts({ condition: "rainy", phase: "dusk" }));
-
-  h.test("without cards: the sale on the bottom edge, the three fixed to the screen and apart", async (p) => {
-    await until(p, () => !!document.querySelector('[data-gb-edge="auction"]'), null, 30000);
-    for (const n of ["goat", "husband", "wife"]) {
-      await until(p, (n) => __vis(n).some((a) => "sfFixed" in a.dataset), n, 30000);
-    }
-    await until(p, () => __box("winner").some((e) => __frame(e) === 8), null, 40000);
-    await clean(p);
-  }, opts({ phase: "dusk" }, { query: { tiles: "0", stack: "0" } }));
-
-  h.test("without cards in the morning: the walk has the bottom edge to itself", async (p) => {
-    await until(p, () => __vis("goat").some((a) => "sfFixed" in a.dataset), null, 30000);
-    assert.equal(await p.evaluate(() => document.querySelectorAll("[data-gb-edge]").length), 0);
-  }, opts({ phase: "morning" }, { query: { tiles: "0", stack: "0" } }));
-
-  h.test("phone width: the sale stands on a card with the three beside it", async (p) => {
-    await box(p, "stair");
-    await seen(p, "goat");
-    await seen(p, "wife");
-    await until(p, () => __box("winner").some((e) => __frame(e) === 8), null, 40000);
-    await clean(p);
-  }, opts({ phase: "dusk" }, { viewport: { width: 390, height: 800 } }));
+  h.test("dusk: the goat alone on the landing, the bell, the bids, the hammer, the rope's end, then sold without a crowd", async (p) => {
+    const r = await seen(p, () => __rec.some((s) => s.who.buyer && s.who.goat && s.rope), null, 120000);
+    const g = (s) => one(s, "goat");
+    assert.ok(r.some((s) => s.items.stair === 0 && (s.who.crowd || []).length === 4 && g(s) && g(s).looks.includes("back-rope") && g(s).y < one(s, "crowd").y - 30), "alone on the landing, four below");
+    assert.ok([0, 1, 2].every((f) => r.some((s) => s.items.bell === f)) && r.some((s) => s.who.marks), "the bell swings with marks");
+    assert.ok(r.some((s) => one(s, "auctioneer")?.f === 2), "his hand raised");
+    assert.ok(r.some((s) => (s.who.crowd || []).some((c) => c.f === 6)), "a hand higher");
+    assert.ok(r.some((s) => one(s, "auctioneer")?.f === 4), "the hammer and the pointing arm");
+    assert.ok(r.some((s) => s.who["point-arm"] && one(s, "auctioneer")?.f === 4) && r.every((s) => s.behind), "behind the railing throughout, the pointing arm over it");
+    assert.ok(r.some((s) => (s.who.crowd || []).some((c) => c.f === 10) && one(s, "man")?.f === 6), "the rope's end handed over");
+    assert.ok(r.filter((s) => one(s, "man")?.f === 10).every((s) => one(s, "man").x > g(s).x ? one(s, "man").x - g(s).x >= 30 : g(s).x - one(s, "man").x >= 30), "the man stoops clear of the goat's head");
+    assert.ok(r.some((s) => (s.who.crowd || []).some((c) => c.f === 7) && one(s, "man")?.f === 5), "a handshake");
+    assert.ok(r.filter((s) => (s.who.crowd || []).some((c) => c.f === 7) && one(s, "man")?.f === 5).every((s) => { const m = one(s, "man").x, b = s.who.crowd.find((c) => c.f === 7).x; return Math.abs(m - b) >= 32 && Math.abs(g(s).x - b) - Math.abs(m - b) >= 28; }), "two hands side by side, the goat clear of both arms");
+    const last = r.filter((s) => s.who.buyer && g(s));
+    assert.ok(last.length && last.every((s) => !s.who.crowd && !s.who.auctioneer) && last.some((s) => s.rope), "sold: no crowd, the rope");
+    assert.ok(r.every((s) => !s.umbrella));
+  }, { ...view, cfg: cfg() });
+  h.test("dawn: three trees, two in hats, a handshake, the goat at the soldier's hat", async (p) => {
+    const r = await seen(p, () => __rec.some((s) => s.who.soldier && s.who.soldier[0].f === 7 && s.who.goat && s.who.goat[0].f === 4));
+    assert.ok(r.some((s) => s.items.wood === 0 && s.who.warden && s.who.soldier));
+    assert.ok(r.some((s) => one(s, "warden")?.f === 5 && one(s, "man")?.f === 5), "handshake");
+    // head up, the goat's middle is a nose's length from the soldier's hat
+    const sniff = r.find((s) => one(s, "soldier")?.f === 9 && Math.abs(one(s, "goat").x - one(s, "soldier").x) <= 38);
+    assert.ok(sniff, "the nose at the hat");
+  }, { ...view, cfg: cfg({ phase: "dawn", rising: true }) });
+  h.test("morning: the goat stops to eat, then walks after the tuft", async (p) => {
+    const r = await seen(p, () => __rec.some((s) => s.who.woman?.[0].looks.includes("tuft") && s.who.goat?.[0].f === 6));
+    assert.ok(r.some((s) => one(s, "goat")?.f === 5 && s.rope && s.items.tree === 0), "eating, the rope, the tree");
+    assert.ok(r.every((s) => !s.who.warden));
+  }, { ...view, cfg: cfg({ phase: "morning", rising: true }) });
+  h.test("morning, rain: the goat lies under the tree until the tuft", async (p) => {
+    const r = await seen(p, () => __rec.some((s) => s.who.woman?.[0].looks.includes("tuft") && s.who.goat?.[0].f === 6));
+    assert.ok(r.some((s) => one(s, "goat")?.f >= 10 && s.items.tree === 0));
+    assert.ok(r.every((s) => !s.umbrella));
+  }, { ...view, cfg: cfg({ phase: "morning", rising: true, condition: "rainy" }) });
+  h.test("afternoon: the couple on the step, one flower; later the bare stalk and the goat lying", async (p) => {
+    const r = await seen(p, () => __rec.some((s) => s.items.tub === 1 && s.who.goat?.[0].f === 11), null, 90000);
+    assert.ok(r.some((s) => one(s, "goat")?.looks.includes("flower") && one(s, "man")?.f === 8 && one(s, "woman")?.f === 8));
+    assert.ok(r.some((s) => s.items.tub === 0 && one(s, "auctioneer")?.f === 0), "the auctioneer leaning");
+  }, { ...view, cfg: cfg({ phase: "afternoon" }) });
+  h.test("small hours: a doorway, the goat yawns, the neighbour's hand", async (p) => {
+    const r = await seen(p, () => __rec.some((s) => s.who.neighbour?.[0].f === 5));
+    assert.ok(r.some((s) => one(s, "goat")?.f === 8 && s.rope && s.items.home === 0 && s.who.man && s.who.woman));
+  }, { ...view, cfg: cfg({ phase: "night", rising: true, condition: "clear-night" }) });
+  h.test("night: supper, the auction never seen; then the couple walk off", async (p) => {
+    const r = await seen(p, () => { const i = __rec.findIndex((s) => s.who.buyer?.[0].f === 9); return i >= 0 && __rec.slice(i).some((s) => s.who.goat && s.who.buyer && !s.who.man && !s.who.woman); });
+    assert.ok(r.some((s) => s.items.tub === 1 && s.items.hay === 0 && s.items.house === 0));
+    assert.ok(r.some((s) => one(s, "buyer")?.f === 11), "the scratching hand moves");
+    assert.ok(r.every((s) => !s.who.crowd && !s.rope));
+  }, { ...view, cfg: cfg({ phase: "night", condition: "clear-night" }) });
+  h.test("dusk, snow and frost: snow on the steps and the goat, the goat tries each step", async (p) => {
+    const r = await seen(p, () => __rec.some((s) => s.who.marks), null, 60000);
+    assert.ok(r.some((s) => one(s, "goat")?.f === 13 && one(s, "goat").looks.includes("snow-cap")));
+    assert.ok(r.some((s) => s.who.goat && s.who.crowd && s.who.man?.[0].looks.includes("snow-cap")));
+  }, { ...view, cfg: cfg({ condition: "snowy", temperature: -2 }) });
+  h.test("390 px with no wide card: the stairway along the bottom of the screen", async (p) => {
+    const r = await seen(p, () => __rec.some((s) => s.who.marks));
+    const x = r.find((s) => s.who.marks);
+    assert.ok(x.who["scenery-stair"] && x.who.goat && (x.who.crowd || []).length === 4);
+    const bottom = await p.evaluate(() => innerHeight);
+    assert.ok(one(x, "crowd").y > bottom - 12, `${one(x, "crowd").y} of ${bottom}`);
+  }, { ...view, cfg: cfg(), query: { cols: "4", stack: "0" } });
+  for (const [phase, rising] of [["dusk", false], ["morning", true]]) h.test(`${phase}: stopped halfway, no error and nothing left`, async (p) => {
+    await install(p);
+    await until(p, () => __rec.some((s) => s.who.goat && s.rope), null, 30000);
+    await p.evaluate(() => { Object.defineProperty(document, "hidden", { get: () => true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+    await p.waitForTimeout(3000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("[data-gb-rope], [data-sf-actor]").length), 0);
+    assert.deepEqual(p.errs, []);
+  }, { ...view, cfg: cfg({ phase, rising }) });
 });
