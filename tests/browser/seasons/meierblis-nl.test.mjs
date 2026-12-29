@@ -1,12 +1,6 @@
-// Meierblis on the mock dashboard: the lead-up (wood carried up, the stack
-// grows; the trailer on the second afternoon), the day (the hut in the
-// afternoon; at dusk the lighting, with nobody near the stack as it catches;
-// the evening round the fire with the children's small fire and nobody on
-// either fire; one more on a fine evening; the red heap late in the dark),
-// rain, snow, strong wind and a storm keeping the stack unlit, a storm that
-// comes once it burns, a phone, one row of cards (nobody can walk on them:
-// the stack goes on with the story), and a scroll that takes the stack's card
-// away. Dialogs, keep-clear and teardown: the conformance suites.
+// Meierblis on the mock dashboard: the review links one by one (the stack's
+// states, who is on screen and doing what, the weather's changes, the narrow
+// screen). Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -14,257 +8,154 @@ import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "meierblis-nl";
-const cfg = (part, wx) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: { date: "2026-06-01", temperature: 9, ...wx } });
-const EVE = { condition: "clear-night", phase: "night", rising: false };
+const at = (tokens, query = {}) => ({ mode: "window", viewport: PHONE, timeout: 200000, cfg: only(ID), query: { shows: ID, sf_preview: tokens, ...(query.cols ? query : { demo: "home" }) } });
+const day = (cond, phase, rising, temp, more = "") => `${ID}:day,${cond},${phase},rising:${rising},${more}${temp},2027-04-30`;
+// A recorder, every 80 ms.
 const install = (p) => p.evaluate(() => {
-  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor${name ? `="${name}"` : ""}]`)].filter((a) => {
-    const r = a.getBoundingClientRect();
-    return +getComputedStyle(a).opacity > 0.5 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
-  });
-  window.__box = () => T.decor("meierblis")[0] || null;
-  // the stack's frame now (the newest while two cross-fade), and its glow
-  window.__fire = () => { const b = __box(), el = b && [...b.querySelectorAll(".ember-f")].pop(), img = el && el.querySelector("img"); return img ? Math.round(-new DOMMatrix(getComputedStyle(img).transform).m41 / parseFloat(el.style.width)) || 0 : -1; };
-  window.__kid = () => { const b = __box(), el = b && b.querySelector(".mb-kid"); return el ? el.dataset.kid : null; };
-  window.__marks = () => { const r = sfTest.SHOW.run, d = r && r.owner && r.owner.mbDate; return d ? d.st : {}; };
-  // everything the stack's box showed in ms: its frames and the small fire's
-  window.__watch = async (ms) => { const fire = new Set(), kid = new Set(); for (let t = 0; t < ms; t += 100) { fire.add(__fire()); kid.add(__kid()); await __sleep(100); } return { fire: [...fire].sort((a, b) => a - b), kid: [...kid].sort() }; };
-  // the figures of a name now showing frame f of their own picture
-  window.__posed = (name, f) => __seen(name).filter((a) => { const i = a.querySelector("img.st"); return i && Math.round(-new DOMMatrix(getComputedStyle(i).transform).m41 / a.offsetWidth) === f; }).length;
-  // the date's marks, more of them set by hand
-  window.__mark = (st) => { const d = sfTest.SHOW.run.owner.mbDate; d.st = { ...d.st, ...st }; };
-  // of the figures standing on a card, how many are on the stack's and how
-  // many on another (feet at the card's top edge)
-  window.__where = () => {
-    const b = __box(), c = b && b.getBoundingClientRect(), out = { by: 0, off: 0 };
-    for (const a of __seen()) {
-      const q = a.getBoundingClientRect(), x = (q.left + q.right) / 2;
-      const on = T.cards().some((k) => Math.abs(q.bottom - k.t) <= 4 && x >= k.l && x <= k.r);
-      if (on) out[c && Math.abs(c.bottom - q.bottom) <= 8 ? "by" : "off"]++;
-    }
-    return out;
-  };
-  window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  // the smallest gap (px, sideways) between a figure standing on the card and
-  // a fire: the stack's picture, and the children's small fire
-  window.__gap = () => {
-    const b = __box();
-    if (!b) return 999;
-    const fires = [b.querySelector(".ember-f"), b.querySelector(".mb-small")].filter(Boolean).map((e) => e.getBoundingClientRect());
-    let gap = 999;
-    for (const a of __seen()) {
-      const r = a.getBoundingClientRect();
-      for (const f of fires) if (r.bottom > f.top && r.top < f.bottom) gap = Math.min(gap, Math.max(f.left - r.right, r.left - f.right));
-    }
-    return gap;
-  };
+  window.__rec = [];
+  setInterval(() => {
+    const root = document.querySelector("#skyfolk-show");
+    if (!root) return;
+    const I = sfTest.season("meierblis-nl").internals;
+    const frame = (el) => { const img = el.querySelector("img.st") || el.querySelector("img"); return img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / img.parentElement.offsetWidth) : -1; };
+    const seen = [...root.querySelectorAll("[data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.5);
+    const people = seen.filter((a) => a.dataset.v).map((a) => { const r = a.getBoundingClientRect(); return { n: a.dataset.sfActor, v: a.dataset.v, f: frame(a), x: r.x + r.width / 2, y: r.bottom, lean: (a.querySelector(".sq") || a).style.transform, looks: [...a.querySelectorAll("[data-look]")].map((e) => e.dataset.look) }; });
+    const stacks = [...document.querySelectorAll('[data-sf-decor="meierblis"] .ember-f')];
+    const s = stacks.at(-1), box = s && s.getBoundingClientRect();
+    const state = s ? Object.keys(I.STATES).find((k) => { const v = I.STATES[k], f = frame(s); return Array.isArray(v) ? f >= v[0] && f < v[0] + v[1] : v === f; }) : null;
+    __rec.push({
+      state, sx: box ? box.x + box.width / 2 : null, people,
+      names: [...new Set(seen.map((a) => a.dataset.sfActor))], pieces: seen.filter((a) => a.dataset.sfActor === "piece").length,
+      smoke: !!document.querySelector(".mb-smoke"), small: !!document.querySelector('[data-sf-decor="meierblis-small"]'), village: !!document.querySelector('[data-sf-decor="meierblis-village"]'),
+      fog: !!document.querySelector('[data-sf-decor="meierblis"] [data-k="fog"]'), steam: !!document.querySelector(".mb-steam"), breath: !!document.querySelector(".mb-breath"),
+      umbrella: !!root.querySelector('[data-look="umbrella"]'),
+    });
+  }, 80);
 });
+const wait = async (p, fn, arg, t = 60000) => { await until(p, fn, arg, t); return p.evaluate(() => __rec); };
+const frames = (p, name) => p.evaluate((n) => sfTest.season("meierblis-nl").internals.F[n], name);
+const run = (tokens, body, query) => [async (p) => { await install(p); await body(p); }, at(tokens, query)];
+const has = (r, n, f) => r.some((s) => s.people.some((q) => q.n === n && (f == null || q.f === f)));
 
 describe("Meierblis", () => {
-  h.test("the lead-up, morning: wood carried up, the stack grows a step; nothing burns", async (p) => {
+  h.test("night: a burning stack, four grown-ups, three children with sticks at a small fire; one bites; the old man sits with a potato", ...run(day("clear-night", "night", 0, 9), async (p) => {
+    const F = await p.evaluate(() => sfTest.season("meierblis-nl").internals.F);
+    const r = await wait(p, (F) => __rec.some((s) => s.people.some((q) => q.n === "old" && q.f === F.HAS)), F);
+    assert.ok(r.every((s) => !s.state || s.state === "burn"), "burns at once, never seen lit");
+    const x = r.find((s) => s.people.length === 7);
+    assert.ok(x && x.small && x.village);
+    const kids = x.people.filter((q) => q.n === "child");
+    // (left to right: the long stick furthest out, the one held up, the one across the fire)
+    assert.deepEqual([...kids].sort((a, b) => a.x - b.x).map((q) => q.f), [F.OVER, F.HIGH, F.STICK]);
+    const adults = x.people.filter((q) => q.n !== "child");
+    assert.ok(adults.every((q) => q.x > x.sx) && Math.min(...kids.map((q) => q.x)) > Math.max(...adults.map((q) => q.x)), "the small fire apart, beyond the grown-ups");
+    for (const f of [F.TALK, F.LAUGH, F.WARM, F.BACK, F.BLOW, F.TAKE, F.BITE, F.OFFER]) assert.ok(r.some((s) => s.people.some((q) => q.f === f)), `frame ${f}`);
+    assert.ok(r.every((s) => !s.umbrella));
+  }));
+  h.test("dusk: the torch into the foot, unlit until she stands with the others, then the glow climbs", ...run(day("partlycloudy", "dusk", 0, 11), async (p) => {
+    const F = await p.evaluate(() => sfTest.season("meierblis-nl").internals.F);
+    const r = await wait(p, (F) => __rec.some((s) => s.state === "burn" && s.people.some((q) => q.f === F.POINT)), F);
+    const bend = r.findIndex((s) => s.names.includes("torch") && s.people.some((q) => q.n === "lighter" && q.f === F.BEND));
+    const lit = r.findIndex((s) => s.state === "lit1");
+    assert.ok(bend >= 0 && lit > bend);
+    assert.ok(r.slice(0, lit).every((s) => !s.state || s.state === "f"), "nothing burning before");
+    const back = r[lit].people, she = back.find((q) => q.n === "lighter"), man = back.find((q) => q.n === "man");
+    assert.ok(she && man && Math.abs(she.x - man.x) < 40, "she stands with the others");
+    const order = ["lit1", "lit2", "lit3", "burn"].map((k) => r.findIndex((s) => s.state === k));
+    assert.deepEqual([...order].sort((a, b) => a - b), order);
+    assert.ok(has(r, "child", F.POINT) && has(r, "man", F.LOOK));
+  }));
+  h.test("afternoon: the trailer's prunings onto the stack; then a child in the hut and a tower; full and unlit", ...run(day("sunny", "afternoon", 0, 12), async (p) => {
+    const F = await p.evaluate(() => sfTest.season("meierblis-nl").internals.F);
+    const r = await wait(p, (F) => __rec.some((s) => s.pieces === 4 && s.people.some((q) => q.f === F.CHEER)), F, 90000);
+    const rig = r.findIndex((s) => s.names.includes("rig")), fall = r.findIndex((s) => s.names.includes("prunings")), tipped = r.findIndex((s) => s.state === "fT");
+    assert.ok(rig >= 0 && fall > rig && tipped > fall);
+    assert.ok(r.some((s) => s.people.some((q) => q.f === F.SIT && q.n === "child")), "one sits in the hut");
+    assert.ok(r.every((s) => !s.state || s.state === "f" || s.state === "fT"));
+  }));
+  h.test("two days before, morning: a half stack, a bundle in both arms, a plank under the child's", ...run(`${ID}:lead:0,sunny,morning,rising:1,10,2027-04-28`, async (p) => {
+    const F = await p.evaluate(() => sfTest.season("meierblis-nl").internals.F);
+    const r = await wait(p, () => __rec.some((s) => s.state === "hL"), null);
+    assert.ok(r.some((s) => s.state === "h" && s.names.includes("bundle") && s.names.includes("plank")));
+    assert.ok(has(r, "man", F.HUG) && has(r, "man", F.BEND) && has(r, "child", F.BEND));
+  }));
+  h.test("the day before, dusk: three quarters, a child's arm up, the old man nods", ...run(`${ID}:lead:1,partlycloudy,dusk,rising:0,9,2027-04-29`, async (p) => {
+    const F = await p.evaluate(() => sfTest.season("meierblis-nl").internals.F);
+    const r = await wait(p, (F) => __rec.some((s) => s.people.some((q) => q.f === F.NOD)), F);
+    assert.ok(has(r, "child", F.UP));
+    assert.ok(r.every((s) => !s.state || s.state === "t"));
+  }));
+  h.test("small hours: the full stack dark, a hare, nobody", ...run(day("clear-night", "night", 1, 6), async (p) => {
+    const r = await wait(p, () => __rec.some((s) => s.names.includes("hare")), null);
+    assert.ok(r.every((s) => !s.people.length && !s.small && (!s.state || s.state === "f")));
+  }));
+  h.test("night, rain: hoods, a lower fire, steam, no umbrella", ...run(day("rainy", "night", 0, 9), async (p) => {
+    const r = await wait(p, () => __rec.some((s) => s.steam && s.people.length === 7), null);
+    assert.ok(r.every((s) => (!s.state || s.state === "low") && !s.umbrella && s.people.every((q) => q.v === "Rain")));
+  }));
+  h.test("dusk, storm: the stack dark, a shaken head, no torch", ...run(day("lightning-rainy", "dusk", 0, 10), async (p) => {
+    const F = await p.evaluate(() => sfTest.season("meierblis-nl").internals.F);
+    const r = await wait(p, (F) => __rec.some((s) => s.people.some((q) => q.f === F.SHAKE)), F);
+    assert.ok(r.every((s) => !s.names.includes("torch") && !s.small && (!s.state || s.state === "f")));
+  }));
+  h.test("afternoon, storm: after the trailer no hut, the two look at the stack", ...run(day("lightning-rainy", "afternoon", 0, 11), async (p) => {
+    const F = await p.evaluate(() => sfTest.season("meierblis-nl").internals.F);
+    const r = await wait(p, (F) => __rec.some((s) => s.people.some((q) => q.f === F.UP && q.n === "child")), F, 90000);
+    assert.ok(r.every((s) => !s.pieces));
+  }));
+  h.test("night, strong wind: the grown-ups to windward, everybody leaning one way, smoke off the top", ...run(day("windy", "night", 0, 9), async (p) => {
+    const r = await wait(p, () => __rec.some((s) => s.smoke && s.people.length === 7), null);
+    const x = r.find((s) => s.people.length === 7);
+    assert.ok(x.people.every((q) => q.x < x.sx), "upwind of the stack");
+    // the grown-ups lean; the children sit low by their fire, upright
+    const up = x.people.filter((q) => q.n !== "child"), low = x.people.filter((q) => q.n === "child");
+    assert.equal(new Set(up.map((q) => q.lean)).size, 1);
+    assert.match(up[0].lean, /rotate\(8deg\)/);
+    assert.ok(low.length === 3 && low.every((q) => !q.lean));
+  }));
+  h.test("dusk, snow and frost: snow on heads, hands to the fire once it burns", ...run(day("snowy", "dusk", 0, -3, "freezing,"), async (p) => {
+    const F = await p.evaluate(() => sfTest.season("meierblis-nl").internals.F);
+    const r = await wait(p, (F) => __rec.some((s) => s.people.filter((q) => q.f === F.WARM).length === 4), F, 90000);
+    assert.ok(r.some((s) => s.people.some((q) => q.looks.includes("snow"))));
+    assert.ok(r.some((s) => s.breath));
+  }));
+  h.test("night, fog: a soft disc, no village", ...run(day("fog", "night", 0, 9), async (p) => {
+    const r = await wait(p, () => __rec.some((s) => s.fog && s.people.length === 7), null);
+    assert.ok(r.every((s) => !s.village));
+  }));
+  h.test("night, 31 degrees: coats off, the grown-ups further from the fire", ...run(day("clear-night", "night", 0, 31), async (p) => {
+    const r = await wait(p, () => __rec.some((s) => s.people.length === 7), null);
+    const x = r.find((s) => s.people.length === 7);
+    assert.ok(x.people.every((q) => q.v === "Hot"));
+    assert.ok(Math.min(...x.people.map((q) => q.x)) - x.sx > 92, `a step further: ${Math.min(...x.people.map((q) => q.x)) - x.sx}`);
+  }));
+  h.test("night, narrow cards: round the small fire at the bottom of the screen, no stack", ...run(day("clear-night", "night", 0, 8), async (p) => {
+    const r = await wait(p, () => __rec.some((s) => s.people.length === 4), null);
+    const x = r.find((s) => s.people.length === 4);
+    assert.ok(x.names.includes("smallfire"));
+    assert.ok(x.people.every((q) => q.y > 780));
+    assert.ok(r.every((s) => !s.state));
+  }, { cols: "4", stack: "0" }));
+  h.test("morning, narrow cards: branches carried along the bottom", ...run(day("sunny", "morning", 1, 10), async (p) => {
+    const r = await wait(p, () => __rec.some((s) => s.names.includes("bundle") && s.people.length === 2), null);
+    assert.ok(r.every((s) => !s.state));
+  }, { cols: "4", stack: "0" }));
+  const hide = (p) => p.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  h.test("stopped halfway (the tab hidden with the torch on its way, then away from the page): no error, nothing left walking", ...run(day("partlycloudy", "dusk", 0, 11), async (p) => {
+    await wait(p, () => __rec.some((s) => s.names.includes("torch")), null);
+    await hide(p);
+    await until(p, () => !document.querySelector("#skyfolk-show [data-sf-actor]"), null, 20000);
+    await p.evaluate(() => { history.pushState(null, "", "/elsewhere"); window.dispatchEvent(new CustomEvent("location-changed")); });
+    await p.waitForTimeout(3000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-sf-actor]").length), 0);
+  }));
+  h.test("reduced motion: the dusk scene leaves no error", async (p) => { await p.waitForTimeout(5000); }, { ...at(day("partlycloudy", "dusk", 0, 11)), reduced: true });
+  h.test("a wide dashboard: the carriers are done within a minute", async (p) => {
     await install(p);
-    await until(p, () => __box() && __seen("islander").length >= 1, null, 30000);
-    assert.equal(await p.evaluate(() => __fire()), 0);
-    await until(p, () => (__marks().stage || 0) >= 1 && __fire() === 1, null, 40000);
-    assert.equal(await p.evaluate(() => getComputedStyle(__box().querySelector(".ember-g")).opacity), "0");
-  }, { mode: "window", cfg: cfg("lead", { condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
+    await wait(p, () => __rec.some((s) => s.names.includes("bundle")), null);
+    const t0 = Date.now();
+    await until(p, () => !document.querySelector("#skyfolk-show [data-sf-actor]"), null, 75000);
+    assert.ok(Date.now() - t0 < 60000);
+  }, { ...at(day("snowy", "morning", 1, -3, "freezing,"), { cols: "4", stack: "0" }), viewport: { width: 1920, height: 900 } });
 
-  h.test("the second lead-up afternoon: the trailer comes, is tipped, and the stack stands full", async (p) => {
-    await install(p);
-    await until(p, () => __seen("trailer").length === 1, null, 30000);
-    assert.equal(await p.evaluate(() => __fire()), 2, "not quite full before the load");
-    // the one who pulls it stays at its drawbar the whole way
-    const far = await p.evaluate(async () => {
-      let most = 0, seen = 0;
-      for (let t = 0; t < 40000; t += 50, await __sleep(50)) {
-        const a = __seen("islander")[0], b = __seen("trailer")[0];
-        if (!b && seen) break;
-        if (!a || !b) continue;
-        const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
-        const floor = __box().getBoundingClientRect().bottom;
-        if (Math.abs(r.bottom - floor) > 4 || Math.abs(q.bottom - floor) > 4) continue; // hopping on or off (he goes a moment before it)
-        seen++;
-        most = Math.max(most, Math.abs((r.left + r.right) / 2 - (q.left + q.right) / 2));
-      }
-      return { most, seen };
-    });
-    assert.ok(far.seen > 20 && far.most <= 60, `the man at the trailer: ${JSON.stringify(far)}`);
-    assert.ok(await p.evaluate(() => __marks().tipped && __fire() === 3));
-  }, { mode: "window", cfg: cfg("lead:1", { condition: "partlycloudy", phase: "afternoon" }), timeout: 120000 });
-
-  h.test("the day, afternoon: the children's hut, no fire", async (p) => {
-    await install(p);
-    await until(p, () => __kid() === "hut2" && __seen("child").length >= 1, null, 40000);
-    assert.equal(await p.evaluate(() => __fire()), 3);
-  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "afternoon" }), timeout: 120000 });
-
-  h.test("the day, dusk: nobody near the stack as it catches; a steady glow", async (p) => {
-    await install(p);
-    await until(p, () => __box() && __seen().length >= 2, null, 30000);
-    assert.equal(await p.evaluate(() => __fire()), 3, "unlit at first");
-    await until(p, () => __posed("islander", 12) === 1 && __fire() === 3, null, 30000); // one kneels at its foot
-    await until(p, () => __fire() >= 4, null, 40000);
-    const r = await p.evaluate(async () => {
-      let gap = 999;
-      for (let t = 0; t < 8000; t += 100) { gap = Math.min(gap, __gap()); await __sleep(100); }
-      const g = __box().querySelector(".ember-g .glow");
-      return { gap, lit: !!__marks().lit, anim: getComputedStyle(g).animationName, fire: __fire() };
-    });
-    assert.ok(r.lit, "the date remembers the lighting");
-    assert.ok(r.gap >= 8, `nobody on or near the fire: ${r.gap}`);
-    assert.equal(r.anim, "none", "no pulse");
-    assert.ok(r.fire >= 5 && r.fire <= 7, `burning: ${r.fire}`);
-  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dusk" }), timeout: 120000 });
-
-  h.test("the day, evening: round the fire turn after turn, one sitting; the small fire, its potatoes, and fed again; nobody on a fire", async (p) => {
-    await install(p);
-    await until(p, () => __marks().lit && __kid() === "fire", null, 60000);
-    const r = await p.evaluate(async () => {
-      let gap = 999, sat = 0, grown = 0;
-      const kids = [], fires = new Set();
-      for (let t = 0; t < 150000 && kids.length < 4; t += 100, await __sleep(100)) {
-        gap = Math.min(gap, __gap());
-        sat = Math.max(sat, __posed("islander", 11));
-        grown = Math.max(grown, __seen("islander").length);
-        const k = __kid();
-        if (k !== null && k !== kids[kids.length - 1]) kids.push(k);
-        if (__fire() >= 0) fires.add(__fire());
-      }
-      return { gap, sat, grown, kids, fires: [...fires] };
-    });
-    assert.equal(r.grown, 3, "a fine evening, 9 °C: one more than two");
-    assert.ok(r.gap >= 4, `nobody on a fire: ${r.gap}`);
-    assert.ok(r.sat >= 1, "one sits by the fire");
-    assert.deepEqual(r.kids.slice(0, 4), ["fire", "potato", "fire", "potato"]);
-    assert.ok(r.fires.every((f) => f >= 4 && f <= 7), `burning all along: ${r.fires}`);
-  }, { mode: "window", query: { cols: "1" }, cfg: cfg("day", EVE), timeout: 240000 });
-
-  h.test("the day, evening, a grey sky: two grown-ups, no third", async (p) => {
-    await install(p);
-    await until(p, () => __marks().lit && __kid() === "potato", null, 90000);
-    const most = await p.evaluate(async () => { let n = 0; for (let t = 0; t < 4000; t += 100) { n = Math.max(n, __seen("islander").length); await __sleep(100); } return n; });
-    assert.equal(most, 2);
-  }, { mode: "window", query: { cols: "1" }, cfg: cfg("day", { ...EVE, condition: "cloudy" }), timeout: 150000 });
-
-  h.test("the day, late in the evening: at the end of a turn the stack sinks to a red heap, and stays one", async (p) => {
-    await install(p);
-    await until(p, () => __marks().lit && __marks().night && __kid() === "fire", null, 60000);
-    await p.evaluate((ms) => __mark({ night: Date.now() - ms }), await p.evaluate(() => sfTest.season("meierblis-nl").internals.SINK_AFTER));
-    await until(p, () => __fire() === 9 && __kid() === "embers" && __marks().down, null, 90000);
-    await until(p, () => __seen().length === 0, null, 30000);
-    await until(p, () => __seen("islander").length >= 1, null, 30000);
-    assert.deepEqual(await p.evaluate(() => __watch(6000)), { fire: [9], kid: ["embers"] });
-  }, { mode: "window", cfg: cfg("day", EVE), timeout: 240000 });
-
-  h.test("the day, evening, rain: the stack still stands and burns low, never high; after the rain it burns up", async (p) => {
-    await install(p);
-    await until(p, () => __fire() === 8 && __kid() === "fire", null, 60000);
-    const r = await p.evaluate(async () => {
-      let close = 999, was = "";
-      const fires = new Set();
-      for (let t = 0; t < 40000 && !(__marks().potato && !__seen().length); t += 100, await __sleep(100)) {
-        if (__fire() >= 0) fires.add(__fire());
-        const u = __seen().map((a) => a.querySelector('[data-look="umbrella"]')).filter(Boolean).map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
-        const now = u.map((b) => Math.round(b.left)).join(), still = now === was;
-        was = now;
-        if (still && __posed("islander", 11)) u.slice(1).forEach((b, i) => { close = Math.min(close, b.left - u[i].right); });
-      }
-      return { fires: [...fires], close };
-    });
-    assert.deepEqual(r.fires, [8]);
-    assert.ok(r.close >= 0 && r.close < 999, `umbrellas apart: ${r.close}`);
-    await p.evaluate((w) => wb.setPreview(w), { date: "2026-06-01", temperature: 9, ...EVE });
-    await until(p, () => __fire() >= 5 && __fire() <= 7, null, 60000);
-  }, { mode: "window", cfg: cfg("day", { ...EVE, condition: "rainy" }), timeout: 200000 });
-
-  h.test("the day, evening: a storm once it burns: it sinks to embers, two come and go; in the calm after, still a red heap", async (p) => {
-    await install(p);
-    await until(p, () => __marks().lit && __fire() >= 5 && __fire() <= 7, null, 60000);
-    await p.evaluate((w) => wb.setPreview(w), { date: "2026-06-01", temperature: 9, ...EVE, condition: "lightning-rainy" });
-    await until(p, () => __fire() === 9 && __kid() === "embers" && __marks().down, null, 60000);
-    await p.evaluate((w) => wb.setPreview(w), { date: "2026-06-01", temperature: 9, ...EVE });
-    await until(p, () => __box() && __seen("child").length >= 1 && !document.querySelector('#skyfolk-show [data-look="umbrella"]'), null, 60000);
-    assert.deepEqual(await p.evaluate(() => __watch(8000)), { fire: [9], kid: ["embers"] });
-  }, { mode: "window", cfg: cfg("day", EVE), timeout: 240000 });
-
-  h.test("the day, evening, a storm: the stack stays unlit, two come and go", async (p) => {
-    await install(p);
-    await until(p, () => __seen("child").length === 1, null, 30000);
-    const r = await p.evaluate(async () => { const seen = new Set(); for (let t = 0; t < 10000; t += 250) { seen.add(__fire()); await __sleep(250); } return { seen: [...seen], kid: __kid() }; });
-    assert.deepEqual(r, { seen: [3], kid: "none" });
-  }, { mode: "window", cfg: cfg("day", { ...EVE, condition: "lightning-rainy" }), timeout: 90000 });
-
-  h.test("on a phone in the evening: one stack, at most three people", async (p) => {
-    await install(p);
-    await until(p, () => __box() && __seen().length >= 1, null, 40000);
-    let most = 0;
-    for (let i = 0; i < 150; i++) {
-      most = Math.max(most, await p.evaluate(() => __seen().length));
-      await p.waitForTimeout(100);
-    }
-    assert.ok(most <= 3, `people: ${most}`);
-    assert.equal(await p.evaluate(() => T.decor("meierblis").length + T.decor("village").length), 1);
-  }, { mode: "window", viewport: PHONE, cfg: cfg("day", EVE), timeout: 120000 });
-
-  h.test("the day, evening, strong wind: the stack stays unlit, two come and go", async (p) => {
-    await install(p);
-    await until(p, () => __seen("child").length === 1, null, 30000);
-    assert.deepEqual(await p.evaluate(() => __watch(10000)), { fire: [3], kid: ["none"] });
-    assert.ok(!(await p.evaluate(() => __marks().lit)));
-  }, { mode: "window", cfg: cfg("day", { ...EVE, condition: "windy" }), timeout: 90000 });
-
-  h.test("the day, dusk, snow: a white cap on the unlit stack, faded before it is gone", async (p) => {
-    await install(p);
-    await until(p, () => __fire() === 3 && __box().querySelector(".mb-snow"), null, 30000);
-    const least = await p.evaluate(async () => {
-      let least = 1;
-      for (let t = 0; t < 40000; t += 30, await __sleep(30)) {
-        const e = __box() && __box().querySelector(".mb-snow");
-        if (e) least = Math.min(least, +getComputedStyle(e).opacity);
-        else if (__fire() >= 4) return least;
-      }
-      return -1;
-    });
-    assert.ok(least >= 0 && least < 0.3, `the cap's last opacity: ${least}`);
-  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "dusk", temperature: 0 }), timeout: 90000 });
-
-  const ROW = { tiles: "2", cols: "2" };
-  h.test("one row of cards, evening: nobody on the cards, and the stack is lit all the same, burns on and sinks late", async (p) => {
-    await install(p);
-    await until(p, () => __box() && __fire() === 3 && __seen().length >= 1, null, 30000);
-    await until(p, () => __marks().lit && __marks().night && __fire() >= 5 && __fire() <= 7 && __kid() === "fire", null, 40000);
-    assert.deepEqual(await p.evaluate(() => __where()), { by: 0, off: 0 });
-    await p.evaluate((ms) => __mark({ night: Date.now() - ms }), await p.evaluate(() => sfTest.season("meierblis-nl").internals.SINK_AFTER));
-    await until(p, () => __fire() === 9 && __kid() === "embers" && __marks().down, null, 60000);
-  }, { mode: "window", query: ROW, cfg: cfg("day", EVE), timeout: 180000 });
-
-  h.test("one row of cards, the second lead-up afternoon: the last load still comes onto the stack", async (p) => {
-    await install(p);
-    await until(p, () => __box() && __fire() === 2, null, 30000);
-    await until(p, () => __marks().tipped && __marks().stage === 3 && __fire() === 3, null, 40000);
-  }, { mode: "window", query: ROW, cfg: cfg("lead:1", { condition: "partlycloudy", phase: "afternoon" }), timeout: 90000 });
-
-  h.test("a scroll takes the stack's card away before the lighting: nobody plays without the stack, and the lighting is seen", async (p) => {
-    await install(p);
-    await until(p, () => __box() && __seen().length >= 1, null, 30000);
-    await p.evaluate(() => {
-      // the scroll far enough that the stack's card is out of view
-      window.__first = sfTest.SHOW.run.owner.mbDate.el;
-      return T.scrollBy(__first.getBoundingClientRect().top + 40);
-    });
-    assert.ok(await p.evaluate(() => __first.getBoundingClientRect().top < 0), "its card is out of view");
-    await p.waitForTimeout(600); // those on their way hop off
-    const r = await p.evaluate(async () => {
-      const out = { by: 0, off: 0, blind: 0 };
-      let on = 0; // samples in a row with somebody on another card (a hop may pass one)
-      for (let t = 0; t < 45000; t += 100, await __sleep(100)) {
-        const w = __where();
-        out.by = Math.max(out.by, w.by);
-        out.off = Math.max(out.off, (on = w.off ? on + 1 : 0));
-        if (__marks().lit) { if (__fire() < 4) out.blind++; else if (__fire() >= 5) break; }
-      }
-      return { ...out, fire: __fire(), moved: sfTest.SHOW.run.owner.mbDate.el !== __first };
-    });
-    assert.ok(r.off < 5, `on a card without the stack: ${JSON.stringify(r)}`);
-    assert.ok(r.by >= 1 && r.moved && r.fire >= 5 && r.fire <= 7 && r.blind <= 1, JSON.stringify(r));
-  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dusk" }), timeout: 150000 });
 });
