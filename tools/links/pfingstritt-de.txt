@@ -1,16 +1,21 @@
-Small hours: a horse dozes beside a lantern on a post | pfingstritt-de:day,clear-night,night,rising,9
-Dawn: a man ties ribbons and green to a horse's bridle | pfingstritt-de:day,sunny,dawn,rising,10
-Morning: the riders come by one after another behind the cross, the lantern and the priest, heads bowed; after about 55 s the return into the decorated town | pfingstritt-de:day,sunny,morning,16
-Afternoon: the priest hands the young man the tiny wreath, a small close view over them; then the couple leads the lads under the garland | pfingstritt-de:day,partlycloudy,afternoon,19
-Dusk: the wreath on its cushion in a lit window, a young man stops to look | pfingstritt-de:day,sunny,dusk,16
-Night: the wreath in the window, the quiet street | pfingstritt-de:day,clear-night,night,rising:0,12
-Morning, rain: capes on the riders; then the return past wet pennants | pfingstritt-de:day,rainy,morning,11
-Morning, fog: the file closer together, the lantern glowing | pfingstritt-de:day,fog,morning,8
-Morning, snow: snow on the riders and the cross, capes; then the return past snowy roofs | pfingstritt-de:day,snowy,morning,-3
-Morning, hot: a slower file, a horse resting under a tree on a card off their road | pfingstritt-de:day,sunny,morning,32
-Morning, freezing: the horses' breath drifts ahead of them | pfingstritt-de:day,sunny,morning,-6
-Afternoon, windy: the pennants and cloths stream | pfingstritt-de:day,windy,afternoon,14
-Afternoon, rain: umbrellas over the priest, the young man and the couple | pfingstritt-de:day,rainy,afternoon,12
-Afternoon, storm: the wreath and the walk under umbrellas | pfingstritt-de:day,lightning-rainy,afternoon,14
-Afternoon, hot: the wreath and the walk, dark glasses on the lads | pfingstritt-de:day,sunny,afternoon,32
-Night, snow: snow on the window, the young man with snow on his hat | pfingstritt-de:day,snowy,night,rising:0,-4
+Afternoon: the wreath in the young man's two hands, the close view above, two lads behind | pfingstritt-de:day,sunny,afternoon,rising:0,19,2027-05-17
+Afternoon, after the pinning: no close view, a gold dot on his chest | pfingstritt-de:day,partlycloudy,afternoon,rising:0,19,2027-05-17
+Afternoon, second sequence: the couple hand in hand under the garland, four lads in pairs | pfingstritt-de:day,sunny,afternoon,rising:0,18,2027-05-17
+Morning: cross, lantern, trumpet on the thigh, ribbons and green at every bridle, a grass road | pfingstritt-de:day,sunny,morning,rising:1,15,2027-05-17
+Morning: the trumpet lifted, a sound mark | pfingstritt-de:day,partlycloudy,morning,rising:1,15,2027-05-17
+Morning: five riders in a file, a horse's length apart | pfingstritt-de:day,sunny,morning,rising:1,16,2027-05-17
+Morning, second sequence: the file on paving the other way, under pennants, a woman and a child at a door | pfingstritt-de:day,sunny,morning,rising:1,14,2027-05-17
+Dawn: a man with both hands at the horse's bridle, one ribbon tied | pfingstritt-de:day,sunny,dawn,rising:1,9,2027-05-17
+Dawn, second sequence: the man brushes the decked horse | pfingstritt-de:day,partlycloudy,dawn,rising:1,9,2027-05-17
+Small hours: a horse asleep beside a lantern on a post, bare bridle | pfingstritt-de:day,clear-night,night,rising:1,8,2027-05-17
+Dusk: the wreath on a red cushion in a lit window, the young man with his hat in his hand | pfingstritt-de:day,partlycloudy,dusk,rising:0,15,2027-05-17
+Night: the same in a dark street | pfingstritt-de:day,clear-night,night,rising:0,11,2027-05-17
+Morning, rain: capes on all riders, pennants hanging, no umbrella | pfingstritt-de:day,rainy,morning,rising:1,11,2027-05-17
+Afternoon, rain: capes, both hands on the wreath | pfingstritt-de:day,rainy,afternoon,rising:0,12,2027-05-17
+Afternoon, storm: capes, the bride's hood up, pennants streaming | pfingstritt-de:day,lightning-rainy,afternoon,rising:0,14,2027-05-17
+Morning, fog: the file close together, a wide glow round the lantern | pfingstritt-de:day,fog,morning,rising:1,9,2027-05-17
+Morning, snow: capes, snow on hats and the cross, breath | pfingstritt-de:day,snowy,morning,rising:1,freezing,-3,2027-05-17
+Morning, 32 degrees: a slower file, a horse under a tree with a bucket | pfingstritt-de:day,sunny,morning,rising:1,32,2027-05-17
+Afternoon, wind: pennants and cloths streaming | pfingstritt-de:day,windy,afternoon,rising:0,15,2027-05-17
+Morning: nothing in the file's hands but reins, cross, lantern, trumpet | pfingstritt-de:day,cloudy,morning,rising:1,15,2027-05-17
+Afternoon, 390 px with no wide card: priest, young man and close view at the bottom | pfingstritt-de:day,sunny,afternoon,rising:0,17,2027-05-17
