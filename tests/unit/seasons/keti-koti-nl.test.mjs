@@ -1,112 +1,225 @@
-// Keti Koti (1 July, with 30 June): the dates, the scene of each part and
-// time of day, what stands and stays, where figures stand, the sprites.
+// Keti Koti: 30 June and 1 July; which scene plays when; the weather's
+// choices; the parade's order; the sprites (no headscarf, no flag, no chain:
+// plain dresses in one colour each; small parasols; no umbrella); one face rule
+// for every skin; capes above the hands; a garland with no rims and no chain.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "../env.mjs";
 
-const S = T.season("keti-koti-nl");
+const ID = "keti-koti-nl";
+const S = T.season(ID);
 const I = S.internals;
-const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+// the six cells of a day: small hours, dawn, morning, afternoon, dusk, night
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const ctx = (o) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: "morning", rising: true, ...o });
-const at = (part, i, o = {}) => ctx({ part, phase: CELLS[i][0], rising: CELLS[i][1], ...o });
+const ctx = (k, more) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: CELLS[k][0], rising: CELLS[k][1], ...more });
 
 describe("Keti Koti on the calendar", () => {
-  test("2027–2031: 30 June before, 1 July the day, nothing on 29 June or 2 July", () => {
-    for (const y of [2027, 2028, 2029, 2030, 2031]) {
-      assert.equal(beat(y, 6, 29), null, `${y}`);
-      assert.deepEqual(beat(y, 6, 30), ["keti-koti-nl", "lead", 0], `${y}`);
-      assert.deepEqual(beat(y, 7, 1), ["keti-koti-nl", "day", 0], `${y}`);
-      assert.equal(beat(y, 7, 2), null, `${y}`);
+  test("30 June (lead) and 1 July, 2027 to 2031, and no other day", () => {
+    for (let y = 2027; y <= 2031; y++) {
+      const days = [];
+      for (let n = T.DAY.num(y, 6, 20); n <= T.DAY.num(y, 7, 12); n++) {
+        const [b] = T.resolveAll(n, [S]);
+        if (b) days.push([T.DAY.ymd(n)[1], T.DAY.ymd(n)[2], b.part]);
+      }
+      assert.deepEqual(days, [[6, 30, "lead"], [7, 1, "day"]], String(y));
     }
   });
   test("the facts", () => {
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     assert.deepEqual(S.cultures, ["netherlands"]);
     assert.deepEqual(S.region, ["nationwide"]);
-    assert.equal(S.snowCaps, true);
+    assert.deepEqual(S.aka, ["Ketikoti", "Dag der Vrijheden"]);
+    assert.equal(S.since, "0.3.4");
+    assert.equal(S.version, 3);
   });
 });
 
-describe("the story", () => {
-  test("a scene for every part and time of day", () => {
-    const want = {
-      lead: ["paper", "paper", "garlands", "pot", "pot", "resting"],
-      day: ["ready", "gather", "wreath", ["walk", "share"], "table", "supper"],
+describe("the plan", () => {
+  test("30 June: remembering only, no parade and no sharing at any hour", () => {
+    const want = ["lamp", "lamp", "pot", "pot", "remember", "garland"];
+    want.forEach((scene, k) => assert.equal(I.plan(ctx(k, { part: "lead" })).next, scene, `cell ${k}`));
+  });
+  test("1 July: the wreath once, then the parade; parade and sharing take turns", () => {
+    assert.equal(I.plan(ctx(0)).next, "lamp");
+    assert.equal(I.plan(ctx(1)).next, "gather");
+    assert.equal(I.plan(ctx(2)).next, "wreath");
+    assert.equal(I.plan(ctx(2), { wreath: true }).next, "parade");
+    assert.equal(I.plan(ctx(3)).next, "parade");
+    assert.equal(I.plan(ctx(3), { turn: 1 }).next, "sharing");
+    assert.equal(I.plan(ctx(3), { turn: 2 }).next, "parade");
+    assert.equal(I.plan(ctx(4)).next, "sharing");
+    assert.equal(I.plan(ctx(5)).next, "table");
+  });
+  test("the wreath at the stone: there on 30 June once laid, the stone bare on 1 July", () => {
+    assert.equal(I.plan(ctx(4, { part: "lead" })).wreathThere, false);
+    assert.equal(I.plan(ctx(4, { part: "lead" }), { laid: true }).wreathThere, true);
+    assert.equal(I.plan(ctx(1), { laid: true, wreath: true }).wreathThere, false);
+  });
+  test("the garland hangs all through 1 July; the grandmother in dark on 30 June, in yellow on 1 July", () => {
+    for (let k = 0; k < 6; k++) {
+      assert.equal(I.plan(ctx(k)).garland, true);
+      assert.equal(I.plan(ctx(k)).gran, "sun");
+      assert.equal(I.plan(ctx(k, { part: "lead" })).garland, false);
+      assert.equal(I.plan(ctx(k, { part: "lead" })).gran, "dark");
+    }
+  });
+  test("the weather: the upper row wins, freezing and hot add to it", () => {
+    const w = (family, more) => I.weatherOf(ctx(3, { family, ...more }));
+    assert.deepEqual(w("clear"), { coat: 0, storm: false, wind: false, snow: false, hot: false });
+    assert.equal(w("rain").coat, 1);
+    assert.equal(w("rain", { band: "freezing" }).coat, 1);
+    assert.deepEqual([w("storm").coat, w("storm").storm, w("storm").wind], [1, true, false]);
+    assert.equal(w("clear", { condition: "windy", band: "mild" }).coat, 0);
+    assert.deepEqual([w("snow").snow, w("snow").coat], [true, 0]);
+    assert.deepEqual([w("snow", { band: "freezing" }).snow, w("snow", { band: "freezing" }).coat], [true, 2]);
+    assert.equal(w("clear", { band: "freezing" }).coat, 2);
+    assert.equal(w("clear", { band: "hot" }).hot, true);
+    assert.equal(w("fog").coat, 0);
+    assert.equal(I.plan(ctx(4, { family: "fog" })).lit, true);
+    assert.equal(I.plan(ctx(3)).lit, false);
+  });
+});
+
+describe("the parade and the pictures", () => {
+  test("260 px and more: drum and trumpet ahead, women more than a parasol apart, the child with the grandmother last", () => {
+    const list = I.paradeOn(360), kinds = list.map((m) => m.kind);
+    assert.deepEqual(kinds, ["horn", "drum", "w1", "m1", "w2", "m2", "w3", "pair"]);
+    const at = Object.fromEntries(list.map((m) => [m.kind, m.x]));
+    for (const [man, woman] of [["m1", "w2"], ["m2", "w3"]]) assert.ok(at[woman] - at[man] < 20, "in twos");
+    assert.ok(at.m1 - at.w1 > 30 && at.m2 - at.w2 > 30, "the first woman alone, a clear gap between the pairs");
+    const women = list.filter((m) => /^w/.test(m.kind)).map((m) => m.x);
+    women.slice(1).forEach((x, i) => assert.ok(x - women[i] > 34, "more than a parasol's width"));
+  });
+  test("200 to 260 px: two women, a man and the drummer", () => {
+    assert.deepEqual(I.paradeOn(230).map((m) => m.kind).sort(), ["drum", "m1", "w1", "w2"]);
+    assert.ok(Math.max(...I.paradeOn(230).map((m) => m.x)) < 120);
+  });
+  test("dresses in one colour each, no headscarf; the parasol small; a grandmother and child in one picture, hand in hand", () => {
+    for (const w of ["w1", "w2", "w3"]) assert.equal(I.WHO[w].kind, "dress");
+    assert.equal(new Set(["w1", "w2", "w3"].map((w) => I.WHO[w].top)).size, 3);
+    const none = { coat: 0, wind: false, storm: false, snow: false, hot: false };
+    const stand = I.framesOf("w1", none)[I.F("w1", "stand")];
+    const canopy = stand.slice(0, 12).filter((r) => r.includes("n"));
+    const span = Math.max(...canopy.map((r) => r.lastIndexOf("n") - r.indexOf("n") + 1));
+    assert.ok(span >= 11 && span <= 15, `parasol ${span} art px`);
+    assert.equal(I.pairFrames("granSun", none).length, I.PAIR_FRAMES.length);
+  });
+  const none = { coat: 0, wind: false, storm: false, snow: false, hot: false };
+  const row = (who, name, w, y) => I.framesOf(who, w)[I.F(who, name)][y];
+  test("every face by one rule: the same dark eye, no white in it, a mouth in a darker tone of that skin", () => {
+    for (const [sheet, who] of [["w1", "w1"], ["w2", "w2"], ["w3", "w3"], ["neigh", "neigh"]]) {
+      const lip = { 1: "5", 2: "6", 3: "7", 4: "8" }[I.WHO[who].skin];
+      const T = I.framesOf(sheet, none)[0].length - I.WHO[who].tall;
+      const eyes = row(sheet, "stand", none, T + 3).slice(9, 16), mouth = row(sheet, "stand", none, T + 5).slice(9, 16);
+      assert.ok(eyes.includes("o") && !eyes.includes("W"), `${who} eye ${eyes}`);
+      assert.ok(mouth.includes(lip) && !/[mRrW]/.test(mouth), `${who} mouth ${mouth}`);
+    }
+  });
+  test("bowed: eyes closed and no mouth; the grandmother bows too", () => {
+    const f = I.framesOf("granSun", none)[I.F("granSun", "bow")];
+    assert.ok(I.F("granSun", "bow") > 0 && f);
+    const head = f.slice(5, 11).join("");
+    assert.ok(head.includes("6") && (head.match(/6/g) || []).length === 2, "one closed eye, no mouth below");
+  });
+  test("a rain cape ends above the hands and is open in front", () => {
+    const rain = { ...none, coat: 1 };
+    for (const who of ["w1", "m1", "kid"]) {
+      const f = I.framesOf(who, rain)[I.F(who, "stand")], coat = f.map((r, i) => (/[Cc]{2}/.test(r) ? i : -1)).filter((i) => i >= 0);
+      const hand = f.length - (who === "kid" ? 7 : 11);
+      assert.ok(coat.length >= 3 && Math.max(...coat) < hand, `${who}: ${coat}`);
+    }
+  });
+  test("what is carried is in both hands: a bowl or the sweet potato with a hand at each side", () => {
+    for (const [sheet, name, thing] of [["neigh", "bowl0", "B"], ["guest", "carry0", "B"], ["kid", "sweet0", "m"]]) {
+      const f = I.framesOf(sheet, none)[I.F(sheet, name)], skin = I.WHO[sheet === "guest" ? "wg" : sheet].skin;
+      const r = f.find((x) => x.slice(14, 21).includes(thing.repeat(4)));
+      assert.ok(r, `${sheet} holds it`);
+      const hands = f.filter((x) => x[13] === skin).length;
+      assert.ok(hands >= 2 && f.some((x) => x[20] === skin || x[21] === skin), `${sheet}: two hands`);
+    }
+  });
+  test("eating: the spoon beside the face, at the mouth or lower, nothing pale under an eye", () => {
+    for (const [sheet, name, who] of [["sitMan", "eat", "m1"], ["sitWoman", "eat", "w1"], ["neigh", "eat1", "neigh"], ["guest", "eat1", "wg"], ["kid", "eat1", "kid"]]) {
+      const f = I.framesOf(sheet, none)[I.F(sheet, name)], eye = f.findIndex((r) => r[13] === "o");
+      assert.ok(eye >= 0, sheet);
+      for (const r of [eye, eye + 1]) assert.ok(!/[FWnp]/.test(f[r].slice(9, 15)), `${who}: ${r} ${f[r]}`);
+    }
+  });
+  test("the pair turns round: each stays on their own spot", () => {
+    const f = I.pairFrames("granSun", none), grey = (frame) => { const xs = frame.flatMap((r) => [...r].map((c, x) => (c === "A" ? x : -1)).filter((x) => x >= 0)); return xs.reduce((a, b) => a + b, 0) / xs.length; };
+    const stand = grey(f[I.F("pairSun", "stand")]), turned = grey(f[I.F("pairSun", "turn0")]);
+    assert.ok(Math.abs(f[0][0].length - 1 - stand - turned) < 4, `${stand} ${turned}`);
+  });
+  test("wind: a dress blows the same way on screen, whichever way the woman faces", () => {
+    const w = { ...none, wind: true };
+    const kinds = Object.keys(I.SHEETS).filter((k) => I.WHO[I.SHEETS[k](w).who].kind === "dress" && I.F(k, "stand") >= 0);
+    assert.ok(kinds.length >= 3, kinds.join());
+    // how far the skirt leans off the middle, in the art
+    const lean = (kind, lee) => { const f = I.framesOf(kind, w, lee)[I.F(kind, "stand")], xs = f.slice(-10, -4).flatMap((r) => [...r].map((c, x) => (c !== "." ? x : -1)).filter((x) => x >= 0)); return xs.reduce((a, b) => a + b, 0) / xs.length - (f[0].length - 1) / 2; };
+    // facing left the art is mirrored, facing right it is not
+    for (const kind of kinds) assert.ok(-lean(kind) > 0.5 && lean(kind, true) > 0.5, `${kind} ${-lean(kind)} ${lean(kind, true)}`);
+  });
+  test("hot: the woman looks at the child, the fan goes high and low", () => {
+    const f = (n) => I.framesOf("w3", { ...none, hot: true })[I.F("w3", `fan${n}`)];
+    const top = (n) => f(n).findIndex((r) => r.slice(0, 16).includes("S"));
+    assert.ok(top(2) - top(0) >= 4, `${top(0)} ${top(2)}`);
+    for (const n of [0, 1, 2, 3]) assert.ok(!/[HI]/.test(f(n).join("")), "no stripes");
+  });
+  test("sharing: every figure stays inside the room's walls, the pile clear of both bowls", () => {
+    const { SHARE: at, SCENE_W } = I;
+    assert.ok(SCENE_W <= 200, "no wider than the narrowest card the room stands on");
+    // how far a picture reaches from the figure's middle: [behind, in front], its rim included
+    const reach = (kind, names) => names.reduce(([back, front], n) => {
+      const f = I.framesOf(kind, none)[I.F(kind, n)], xs = f.flatMap((r) => [...r].map((c, x) => (c !== "." ? x : -1)).filter((x) => x >= 0));
+      return [Math.max(back, f[0].length - 2 * Math.min(...xs) + 2), Math.max(front, 2 * (Math.max(...xs) + 1) - f[0].length + 2)];
+    }, [0, 0]);
+    const inside = (what, x, d, [back, front]) => {
+      const l = x - (d > 0 ? back : front), r = x + (d > 0 ? front : back);
+      assert.ok(l >= 0 && r <= SCENE_W, `${what} at ${x} facing ${d}: ${l} to ${r}`);
     };
-    for (const part of ["lead", "day"]) CELLS.forEach((_, i) => assert.deepEqual(I.sceneOf(at(part, i)), want[part][i], `${part} ${i}`));
+    const walk = ["walk0", "walk1", "walk2", "walk3", "stand"], full = ["bowl2", "carry0", "carry1", "eat0", "eat1"];
+    for (const g of ["granSun", "granDark"]) {
+      inside(g, at.gran.from, 1, reach(g, walk)); inside(g, at.gran.at, 1, reach(g, [...walk, "stir0", "stir1", "pour", "bowl2"]));
+      inside(g, at.gran.eats, -1, reach(g, full)); inside(g, at.gran.eats, 1, reach(g, full));
+    }
+    inside("child", at.kid.from, 1, reach("kid", walk)); inside("child", at.kid.start, 1, reach("kid", walk));
+    inside("child", at.kid.at, -1, reach("kid", [...walk, "reach"])); inside("child", at.kid.at, 1, reach("kid", full));
+    inside("neighbour", at.neigh.from, -1, reach("neigh", walk));
+    for (const d of [1, -1]) inside("neighbour", at.neigh.at, d, reach("neigh", [...walk, "bowl0", "bowl1", "give", ...full]));
+    inside("woman", at.guest.from, -1, reach("guest", walk)); inside("woman", at.guest.meets, -1, reach("guest", [...walk, "reach", "bowl2"]));
+    inside("woman", at.guest.eats, 1, reach("guest", full)); inside("woman", at.guest.eats, -1, reach("guest", full));
+    const pile = I.ART.bowlEmpty.frames ? I.ART.bowlEmpty.frames[0][0].length * 2 : 18;
+    assert.ok(at.pile > at.kid.at + reach("kid", full)[1], "clear of the child's bowl");
+    assert.ok(at.pile + pile < at.guest.eats - reach("guest", full)[1], "clear of hers");
   });
-  test("the wreath: absent at dawn, there in the morning once seen, then it stays", () => {
-    assert.equal(I.stateOf(at("day", 1)).wreath, false);
-    assert.equal(I.stateOf(at("day", 2)).wreath, false);
-    assert.equal(I.stateOf(at("day", 2), { laid: true }).wreath, true);
-    for (const i of [3, 4, 5]) assert.equal(I.stateOf(at("day", i)).wreath, true, `${i}`);
+  test("fog: no more than the far half is paler", () => {
+    for (const w of [230, 360]) {
+      const list = I.paradeOn(w), len = Math.max(...list.map((m) => m.x)), pale = I.paleIn(list);
+      list.forEach((m, i) => assert.equal(pale[i], m.x > len / 2));
+      assert.ok(pale.filter(Boolean).length <= Math.ceil(list.length / 2));
+    }
   });
-  test("the garland only grows, and stays up once seen up", () => {
-    const g = CELLS.map((_, i) => I.stateOf(at("lead", i)).garland);
-    assert.deepEqual(g, [0, 1, 1, 2, 2, 2]);
-    assert.equal(I.stateOf(at("lead", 2), { hung: true }).garland, 2);
-  });
-  test("the weather: lid, parasol, window, lamps", () => {
-    assert.equal(I.stateOf(at("day", 3, { family: "rain" })).lid, true);
-    assert.equal(I.stateOf(at("day", 3, { family: "rain" })).parasol, 2);
-    assert.equal(I.stateOf(at("day", 3, { family: "snow" })).parasol, 1);
-    assert.equal(I.stateOf(at("lead", 3, { family: "rain" })).window, "rain");
-    assert.equal(I.stateOf(at("day", 4)).lamp, true);
-    assert.equal(I.stateOf(at("day", 3)).lamp, false);
-  });
-  test("places: left, middle and right end of a card, nobody on a box or on another", () => {
-    const card = { l: 0, r: 500 };
-    for (const x of [8, 202, 396]) for (const w of [44, 96]) {
-      const box = { x, w }, slots = I.slotsFor(card, box, 4);
-      assert.equal(slots.length, 4, `${x} ${w}`);
-      for (const s of slots) {
-        assert.ok(s.x >= 16 && s.x <= 484, `${x}: ${s.x} on the card`);
-        assert.ok(s.x <= box.x - 30 || s.x >= box.x + box.w + 30, `${x}: ${s.x} off the box`);
-        assert.equal(s.d, s.x > box.x ? -1 : 1, "faces the box");
+  test("the garland: no dark rim, flowers at least a flower apart, the string in one piece, also blown", () => {
+    for (const name of ["garland", "garlandBlown", "hang3", "hangUp", "loose2"]) {
+      const g = I.ART[name].frames[0];
+      assert.ok(!g.some((r) => r.includes("o")), `${name}: no dark rim`);
+      // the string and the flowers together are one piece
+      if (name === "loose2") continue;
+      const set = new Set();
+      g.forEach((r, y) => [...r].forEach((c, x) => c !== "." && set.add(`${x},${y}`)));
+      const seen = new Set([set.values().next().value]);
+      for (const k of seen) {
+        const [x, y] = k.split(",").map(Number);
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (set.has(`${x + a},${y + b}`)) seen.add(`${x + a},${y + b}`);
       }
-      const xs = slots.map((s) => s.x).sort((a, b) => a - b);
-      xs.forEach((v, i) => i && assert.ok(v - xs[i - 1] >= 40, `${x}: ${xs}`));
+      assert.equal(seen.size, set.size, `${name}: one piece`);
     }
+    // along the string's columns, at least a flower's width of bare string between two flowers
+    const g = I.ART.garland.frames[0], flower = [...g[0]].map((_, x) => g.some((r) => /[SnRY9H]/.test(r[x])));
+    const gaps = flower.map((v) => (v ? "#" : "-")).join("").replace(/^-+|-+$/g, "").match(/-+/g);
+    assert.ok(gaps.every((s) => s.length >= 5), String(gaps.map((s) => s.length)));
   });
-  test("places keep off a second decoration on the card", () => {
-    const other = { x: 150, w: 44 };
-    for (const s of I.slotsFor({ l: 0, r: 500 }, { x: 8, w: 96 }, 4, [other])) assert.ok(s.x <= other.x - 30 || s.x >= other.x + other.w + 30, `${s.x}`);
-  });
-});
-
-describe("the bowl to the next card", () => {
-  const from = { el: 1, l: 100, r: 400, top: 200 }, B = { x: 110, w: 96 };
-  test("a card beside: she lands on the near side, her host beyond", () => {
-    const to = I.visitSpots({ x: 300, d: -1 }, B, from, { el: 2, l: 420, r: 700, top: 200 });
-    assert.deepEqual([to.guest, to.host], [444, 488]);
-  });
-  test("a card across the table is not taken; one below is, away from the table", () => {
-    assert.equal(I.visitSpots({ x: 300, d: -1 }, B, from, { el: 2, l: 0, r: 90, top: 200 }), null);
-    const to = I.visitSpots({ x: 300, d: -1 }, B, from, { el: 3, l: 100, r: 400, top: 400 });
-    assert.deepEqual([to.guest, to.host], [300, 344]);
-    assert.equal(I.visitSpots({ x: 300, d: -1 }, B, from, { el: 4, l: 100, r: 220, top: 400 }), null);
-  });
-});
-
-describe("the sprites", () => {
-  test("every figure has all nine frames of one size", () => {
-    for (const k of ["auntie", "neighbour", "man", "child"]) {
-      const f = I.ART[k].frames;
-      assert.equal(f.length, 9, k);
-      for (const fr of f) assert.deepEqual([fr.length, fr[0].length], [f[0].length, f[0][0].length], k);
-    }
-  });
-  test("skin of several tones", () => {
-    const skins = new Set(["auntie", "neighbour", "man", "child"].map((k) => [..."1234"].find((c) => I.ART[k].frames[4].join("").includes(c))));
-    assert.ok(skins.size >= 3);
-  });
-  test("garland, paper strips, beads and necklace colours: many, none of four kept out", () => {
-    const used = (k) => new Set(I.ART[k].frames.flatMap((f) => [...f.join("")]).filter((c) => c !== "."));
-    const sets = { garland: used("garland"), paper: used("paper"), beads: new Set([...used("beads")].filter((c) => c !== "m")), necklace: used("necklace"), letters: new Set([...I.STRIPS, ...I.BEAD_C]) };
-    for (const [k, set] of Object.entries(sets)) {
-      assert.ok(set.size >= 4, k);
-      for (const c of set) assert.ok(!["e", "z", "n", "w", "r", "y"].includes(c), `${k}: ${c}`);
-    }
+  test("the palette holds no drawing of a flag or chain sprite", () => {
+    assert.deepEqual(Object.keys(I.ART).filter((n) => /flag|chain|scarf|koto|umbrella/i.test(n)), []);
   });
 });
