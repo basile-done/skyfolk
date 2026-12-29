@@ -84,7 +84,7 @@ export const START = 30, SHARD_START = 60;
 // after the demo's screen sizes, dark theme and headings were added.
 export const FILE_SECONDS = {
   "caps.test.mjs": 23, "demo.test.mjs": 135, "demo-screens.test.mjs": 155, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
-  "dialog-preview.test.mjs": 165, "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
+  "cross-fade.test.mjs": 9, "dialog-preview.test.mjs": 165, "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
   "fireworks.test.mjs": 85, "keep-clear.test.mjs": 88, "looks.test.mjs": 76, "midnight.test.mjs": 33,
   "no-sky.test.mjs": 5, // timed alone (8 December 2026)
   "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,

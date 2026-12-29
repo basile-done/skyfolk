@@ -105,6 +105,36 @@
     the calendar on every day.
   - **Barbaratag**: three twigs are cut and stood in the vase one by one, two
     get a tag, and at night a bud swells.
+- Nine Dutch and two Portuguese shows are drawn anew, closer to how the day is
+  kept:
+  - **Straô**: villagers look at the horses' legs and write their marks, the
+    sea washes round the hooves, and the band leads everybody home.
+  - **Sint Piter**: he goes into the school hand in hand with a child, a red
+    boot turns up in a shop window, and on the 21st the village waves his boat
+    off; at night the boot and a sack of presents are at the door.
+  - **Vlöggeln**: the eight sing two by two, townspeople link on one by one,
+    and the chain goes in at one door of a house and out at the other.
+  - **Meierblis**: wood is carried and a trailer tips the last load, children
+    build a hut, the stack is lit at dusk, but never in a storm, and the
+    children roast potatoes at a small fire of their own.
+  - **Dia di Rincon**: a stall is set out before dawn, the yellow pennant goes
+    up, and two rows of dancers follow the drum to the stage.
+  - **Pinksterbruidjes**: the arches and the crown are bound and then dressed
+    with flowers, the girls ring at doors and dance round Rosa, and at the last
+    dance the ring opens for the public.
+  - **Keti Koti**: a quiet wreath and bowed heads, a garland of paper flowers,
+    the parade behind drum and trumpet, and four people who share the heri
+    heri.
+  - **Groningens Ontzet**: the bells and the merry-go-round, a long boat with a
+    dragon's head, and horses led one by one before the judges.
+  - **Ouwe Sunderklaas**: the masks are sewn in secret, the players pull at a
+    cardboard fish while the neighbours guess, and then the masks come off.
+  - **São Pedro**: little fish and boats of light are hung over the street,
+    sardines are handed out on bread, couples dance with lit arches and jump
+    the small fires, and on the 29th the street is swept.
+  - **Festa dos Rapazes**: the lads mask by a lit window, leap, play a sketch
+    in the square, go from door to door behind the piper and end at a shared
+    supper.
 - **Pancake Day**: the bell's sound marks come from the bell, and each egg
   fades into the jug.
 - **La Saint-Médard**: the house fades in before its door opens, the hand fan
@@ -115,6 +145,10 @@
   instead of appearing and vanishing in one step (#215).
 - In every show, what a figure carries behind it leaves the screen with it
   and no longer hangs at the edge.
+- When a thing on a card changes (a table is laid, a door opens), what stays
+  the same no longer turns pale for a moment.
+- **Pfingsten**, where no night comes in May: the birch is put up beside the
+  door in the last light of Saturday.
 - The editor lists `puddles` under "Also set in YAML" when it is set.
 - README: the file sizes, the options without a control in the editor, and
   what the live self-test does on the page.
@@ -122,6 +156,9 @@
   the sources leave out: what is the show's own idea is still named as such.
   **Karneval** (Cologne) and the **carnival of Martinique** no longer mention
   the burning of the straw doll and of Vaval.
+- The README is much shorter. Troubleshooting, all settings, YAML dashboards,
+  the manual install and the list of shows are now in the
+  [wiki](https://github.com/basile-done/skyfolk/wiki/Settings).
 
 ## 0.3.4
 

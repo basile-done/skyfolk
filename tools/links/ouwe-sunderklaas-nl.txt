@@ -1,22 +1,18 @@
-Night, the heart: four disguises and the painted board in the street, two neighbours guessing, then the masks off | ouwe-sunderklaas-nl:day,clear-night,night,cold,3
-Dusk: three masked children play with a small board, two grown-ups watching | ouwe-sunderklaas-nl:day,partlycloudy,dusk,cool,6
-Small hours of the 12th: the shadow of somebody sewing on the drawn curtain, the board under a cloth | ouwe-sunderklaas-nl:day,clear-night,night,rising,cold,2
-Dawn: a costume being sewn behind the half-open curtain | ouwe-sunderklaas-nl:day,cloudy,dawn,cool,5
-Morning: the board carried home under a cloth and left standing by the house | ouwe-sunderklaas-nl:day,sunny,morning,cool,7
-Afternoon: somebody in a cardboard box mask peeks out and a passer-by wonders | ouwe-sunderklaas-nl:day,cloudy,afternoon,cool,7
-Night in wind: the board held with both hands, the paper cap blown off and chased | ouwe-sunderklaas-nl:day,windy,night,cool,7
-Night in rain: the awning, umbrellas over the neighbours | ouwe-sunderklaas-nl:day,rainy,night,cool,6
-Night in a storm: awning, a hurried scene | ouwe-sunderklaas-nl:day,lightning-rainy,night,mild,9
-Night in snow: snow on the disguises, the board and the lamp | ouwe-sunderklaas-nl:day,snowy,night,freezing,-3
-Night in fog: the figures come out of it one by one | ouwe-sunderklaas-nl:day,fog,night,cool,4
-Dusk in rain: the children under the awning | ouwe-sunderklaas-nl:day,rainy,dusk,cool,6
-Night in heat: they still play, the neighbours sweat | ouwe-sunderklaas-nl:day,clear-night,night,hot,30
-Small hours of the 13th: two players walk home with their masks | ouwe-sunderklaas-nl:after,clear-night,night,rising,cold,2
-13th, dawn: masks on pegs, boards against the wall | ouwe-sunderklaas-nl:after,cloudy,dawn,cool,5
-13th, morning: neighbours finish what is left | ouwe-sunderklaas-nl:after,sunny,morning,cool,6
-13th, evening: the last bites | ouwe-sunderklaas-nl:after,clear-night,night,cold,3
-Small hours of the 13th in rain: the two walk home under umbrellas, masks in the other hand | ouwe-sunderklaas-nl:after,rainy,night,rising,cool,5
-Morning in snow: snow on the carried board, the carrier, the lamp and the roof | ouwe-sunderklaas-nl:day,snowy,morning,freezing,-3
-Dusk in snow: the children, snow on their board | ouwe-sunderklaas-nl:day,snowy,dusk,freezing,-2
-Afternoon in fog: the passer-by comes out of the bank | ouwe-sunderklaas-nl:day,fog,afternoon,cool,5
-Morning in rain: the carrier has both hands on the board and no umbrella, and puts one up once it stands | ouwe-sunderklaas-nl:day,rainy,morning,cool,6
+12 December, night, play, beat 2: three absurd figures before a painted cloth, a cardboard fish pulled at, two neighbours under the lamp | ouwe-sunderklaas-nl:day,clear-night,night,rising:0,3,2027-12-12
+12 December, night, play, beat 3: a pointing neighbour, the box with its hands before its mask | ouwe-sunderklaas-nl:day,cloudy,night,rising:0,4,2027-12-12
+12 December, night, play, beat 4: three bare laughing faces, a mask in each one's hand | ouwe-sunderklaas-nl:day,partlycloudy,night,rising:0,4,2027-12-12
+12 December, dusk, children: three children with a pillow case, a saucepan and a paper beak | ouwe-sunderklaas-nl:day,partlycloudy,dusk,rising:0,5,2027-12-12
+12 December, afternoon, bundle: a rolled cloth turned away from a curious neighbour | ouwe-sunderklaas-nl:day,cloudy,afternoon,rising:0,6,2027-12-12
+12 December, small hours, sewing: a sewing shadow on a lit curtain | ouwe-sunderklaas-nl:day,clear-night,night,rising:1,2,2027-12-12
+13 December, small hours, walkhome: two with masks in hand at the lamp | ouwe-sunderklaas-nl:after,clear-night,night,rising:1,2,2027-12-13
+13 December, dawn, tidy: the cloth folded by two, the empty box | ouwe-sunderklaas-nl:after,cloudy,dawn,rising:1,3,2027-12-13
+13 December, morning, leftovers: a table with a pie, three masks on the wall, no bottle or glass | ouwe-sunderklaas-nl:after,sunny,morning,rising:1,5,2027-12-13
+13 December, night: leftovers | ouwe-sunderklaas-nl:after,clear-night,night,rising:0,3,2027-12-13
+12 December, night, rain: hoods, limp rags, no umbrella anywhere | ouwe-sunderklaas-nl:day,rainy,night,rising:0,6,2027-12-12
+12 December, night, storm: no cloth put up | ouwe-sunderklaas-nl:day,lightning-rainy,night,rising:0,8,2027-12-12
+12 December, night, strong wind: a hand on the paper cap | ouwe-sunderklaas-nl:day,windy,night,rising:0,6,2027-12-12
+12 December, night, snow, -3 degrees: snow on box and cap; breath | ouwe-sunderklaas-nl:day,snowy,night,rising:0,freezing,-3,2027-12-12
+12 December, dusk, fog: the lamp's wide halo | ouwe-sunderklaas-nl:day,fog,dusk,rising:0,4,2027-12-12
+12 December, night, 30 degrees: masks used as fans | ouwe-sunderklaas-nl:day,clear-night,night,rising:0,30,2027-12-12
+12 December, night, 390 px with no wide card: the three with the fish at the bottom of the screen | ouwe-sunderklaas-nl:day,clear-night,night,rising:0,7,2027-12-12
+Every link: no words, no uniform, no bishop, no drink | ouwe-sunderklaas-nl:day,sunny,night,rising:0,9,2027-12-12

@@ -192,7 +192,7 @@ The same tokens work on a real dashboard: open it with
 
 - Comma-separated, any order, at most one of each kind; `<id>[:lead|day|after[:index]]` picks the show and its beat.
 - A weather state (`sunny`, `snowy`, `fog`, …), a time of day (`night` … `dusk`), a band (`freezing` … `hot`), a number (temperature) or a date `YYYY-MM-DD` forces that input.
-- `puddles[:0-4]` forces the puddles' level (the shows' `ctx.wet`), `rising[:0|1]` the sun rising or setting, `noon[:0|1]` the hour after solar noon (the shows' `ctx.noon`).
+- `puddles[:0-4]` forces the puddles' level (the shows' `ctx.wet`), `rising[:0|1]` the sun rising or setting, `noon[:0|1]` the hour after solar noon (the shows' `ctx.noon`), `last:dusk|afternoon|night` the phase the date ends in (`ctx.lastPhase`: `last:dusk` is a day without a night).
 - `force` plays even under reduced motion; `off` alone clears. Full table: `dev/DEVELOPER.md`, "Preview from the page address".
 
 ## Wiki pages
@@ -222,6 +222,22 @@ A correction goes like this:
    the show's new version, or with `"no change"` when the show never drew or
    said it. The next run ticks the box (☑). The script refuses a version the
    show does not have.
+
+### Guide pages
+
+The wiki's guides (settings, troubleshooting, the list of shows and so on) have
+their source in `docs/guide/`, one file per page. Links between them are written
+as `Settings.md`; the script turns them into wiki links, and links to files of
+the repository into full addresses:
+
+```sh
+node tools/wiki-guides.mjs <clone of the wiki>   # writes the guides and _Sidebar.md
+```
+
+It writes only those files and leaves the holiday pages alone. A new guide also
+needs a line in `docs/guide/_Sidebar.md`. Run the privacy check on the clone,
+then commit and push it. Publish after the change is merged; publish a page the
+README newly links to before.
 
 ## Privacy check
 
@@ -367,3 +383,9 @@ line ends; a line that starts with a blank or ends with a tab, NUL bytes,
 UTF-16 or CR-only line ends stop the check, naming the line. They are matched against the contents, the messages, the
 file paths, the people's names and the ref names. That file is git-ignored:
 it is itself a list of what you want to keep private.
+
+A line `merged-name:<name>` in it is the one exception it can hold: that exact
+name (the whole name, same case) passes as the author or committer of a merge
+commit already on `origin/main`. GitHub writes the profile name into the merges
+it makes, and merging `main` into a branch puts them in the pushed range. The
+name still blocks everywhere else, and an ordinary commit never passes with it.

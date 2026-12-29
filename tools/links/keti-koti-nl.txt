@@ -1,16 +1,19 @@
-30 June, small hours: paper strips for the garland | keti-koti-nl:lead,clear-night,night,rising,8
-30 June, morning: the garland is fastened up | keti-koti-nl:lead,sunny,morning,10
-30 June, afternoon, rain: the pot cooks, rain at the window | keti-koti-nl:lead,rainy,afternoon,11
-30 June, evening: the covered pot and the lamp | keti-koti-nl:lead,clear-night,night,rising:0,8
-1 July, small hours: a folded cloth by the lamp | keti-koti-nl:day,clear-night,night,rising,8
-1 July, dawn: waiting with the wreath | keti-koti-nl:day,sunny,dawn,10
-1 July, morning: the wreath is laid | keti-koti-nl:day,sunny,morning,16
-1 July, afternoon: the walk with white parasols | keti-koti-nl:day,sunny,afternoon,18
-1 July, afternoon, hot: the walk | keti-koti-nl:day,sunny,afternoon,hot,31
-1 July, dusk: the meal by lamplight | keti-koti-nl:day,sunny,dusk,14
-1 July, evening: supper | keti-koti-nl:day,clear-night,night,rising:0,12
-1 July, rain: umbrellas and parasols at the plinth | keti-koti-nl:day,rainy,morning,9
-1 July, snow: the wreath | keti-koti-nl:day,snowy,morning,-3
-1 July, windy dusk | keti-koti-nl:day,windy,dusk,12
-1 July, storm: a faster walk, the parasols tilt | keti-koti-nl:day,lightning-rainy,afternoon,17
-1 July, fog: lamps lit by the table | keti-koti-nl:day,fog,dusk,11
+1 July, afternoon, first sequence, parade: women in plain bright dresses under small white parasols, no face covered, drum and trumpet ahead | keti-koti-nl:day,sunny,afternoon,rising:0,21,2027-07-01
+1 July, parade: the women turning, parasols high (about 11 s) | keti-koti-nl:day,sunny,afternoon,rising:0,21,2027-07-01
+1 July, afternoon, second sequence, sharing: the neighbour gives the child a filled bowl; then all four eat side by side | keti-koti-nl:day,sunny,afternoon,rising:0,21,2027-07-01
+1 July, morning, first sequence, wreath: leant against a plain stone by two people, heads bowed, no notes | keti-koti-nl:day,sunny,morning,rising:1,18,2027-07-01
+1 July, morning, second sequence: the parade | keti-koti-nl:day,sunny,morning,rising:1,18,2027-07-01
+1 July, dawn, gather: people waiting at a bare stone | keti-koti-nl:day,sunny,dawn,rising:1,13,2027-07-01
+1 July, night, table: four at a table under the garland, a lamp | keti-koti-nl:day,clear-night,night,rising:0,16,2027-07-01
+30 June, dusk, remember: heads bowed at the stone, no notes | keti-koti-nl:lead,partlycloudy,dusk,rising:0,18,2027-06-30
+30 June, night, garland: paper flowers tied to a string at the table | keti-koti-nl:lead,clear-night,night,rising:0,15,2027-06-30
+30 June, morning, pot: a root peeled, a big pot | keti-koti-nl:lead,sunny,morning,rising:1,17,2027-06-30
+1 July, small hours, lamp: the grandmother at the window | keti-koti-nl:day,clear-night,night,rising:1,13,2027-07-01
+1 July, afternoon, rain: rain coats, white parasols up, no umbrella of another kind | keti-koti-nl:day,rainy,afternoon,rising:0,16,2027-07-01
+1 July, afternoon, storm: parasols closed on the arm | keti-koti-nl:day,lightning-rainy,afternoon,rising:0,18,2027-07-01
+1 July, afternoon, strong wind: both hands on the parasols | keti-koti-nl:day,windy,afternoon,rising:0,18,2027-07-01
+1 July, morning, snow, -3 degrees: snow on the stone and shoulders, breath | keti-koti-nl:day,snowy,morning,rising:1,freezing,-3,2027-07-01
+1 July, dusk, fog: a lit lamp with a halo | keti-koti-nl:day,fog,dusk,rising:0,14,2027-07-01
+1 July, afternoon, 31 degrees: the neighbour's straw hat | keti-koti-nl:day,sunny,afternoon,rising:0,31,2027-07-01
+1 July, afternoon, 390 px with no wide card: the parade along the bottom of the screen | keti-koti-nl:day,sunny,afternoon,rising:0,21,2027-07-01
+No chain, no headscarf, no flag, no words on the stone | keti-koti-nl:day,sunny,morning,rising:1,19,2027-07-01

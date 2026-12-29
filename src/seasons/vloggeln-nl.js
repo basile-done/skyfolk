@@ -1,683 +1,745 @@
-// vloggeln-nl: Vlöggeln in Ootmarsum, Easter Sunday and Monday (small hours and dawn: eight men in beige raincoats and hats sing and walk round the church; morning: three horse wagons bring wood to the pile; afternoon: the eight join hands by the pile and lead a long chain through a house and on; dusk: small children are lifted three times; evening: a quiet walk home, the pile standing)
+// vloggeln-nl: Vlöggeln, Easter Sunday and Monday in Ootmarsum (eight young men in beige raincoats and hats, the Poaskearls, walk round the church early, then lead a chain of people hand in hand from the unlit fire pile through a house to the square, where small children are lifted three times)
 //
-// One play() is one scene, picked by the time of day (plan(); the unit tests
-// pin it down). The date keeps only the wagons seen in the morning, so the
-// pile never gets lower. The chain is one set of animations made in the same
-// step: one speed, one pitch, so hand stays in hand; townsfolk appear only
-// behind the last one.
+// The small hours (the eight gather by the church) and the evening (four walk
+// home under a street lamp) are the show's own, as are the townspeople's
+// clothes and everything the weather does. The fire is never lit, nobody
+// smokes or drinks, no word of a hymn is shown. No umbrellas: every hand in
+// the chain holds a hand. With no card for a scene it plays along the bottom
+// of the screen.
 
 // ---- art
 const VL_PAL = {
-  ...PAL, C: "#cdb58c", q: "#a8906a", h: "#4a3526", H: "#2b1f18", // coat, its shade, hat, hat band
-  B: "#a8553a", c: "#7d3e2c", V: "#4d5564", U: "#b98a6a", L: "#ffd98a", K: "#2b2b33", // brick, roofs, walls, windows
-  m: "#6a4a2a", t: "#8b6238", p: "#c99a63", M: "#4a3320", E: "#ead3a4", // wood, a cut end
-  z: "#7a4b2b", Z: "#3a2416", G: "#3f7a4a", // horse, cart
-  f: "#4f8a5b", i: "#7a4a78", x: "#b5623a", // jackets
+  ...PAL, B: "#d3bb8e", b: "#a98f66", Z: "#6b5844", z: "#4c3d2f", H: "#5a4129", C: "#b8433b", c: "#8a302b", L: "#343747",
+  U: "#bdb6a8", t: "#98917f", V: "#5d6272", v: "#8fc3ee", M: "#a95d46", m: "#874835", R: "#9b3f33", D: "#40694a",
+  W: "#7a5534", q: "#a47a4b", Q: "#5c3f28", I: "#2a2326", i: "#3a3033", F: "#2f3240", f: "#ffdf8a", G: "#d9a441",
 };
-
-// A grown-up, 12 × 22 (the body 18 high under TOP rows kept for the raised
-// arms), facing right. Frames: 0-3 walk hand in hand (arms out to both
-// edges), 4 stand hand in hand, 5 stand, arms down, 6 joined hands raised, 7
-// both arms straight up over the head (lifting a child: the hands TOP + 18
-// art px over the feet), 8-11 walk, arms down, 12 wave.
-const TOP = 4;
-const LEGS = [
-  ["...kk..kk...", "...kk..kk...", "...kk..kk...", "..kkk..kkk.."],
-  ["...kkkkkk...", "..kk....kk..", "..kk....kk..", ".kkk....kkk."],
-  ["....kkkk....", "....kkk.....", "....kk......", "....kkk....."],
-  ["...kkkkkk...", "...kk...kk..", "..kk.....kk.", "..kkk....kkk"],
+const PW = 12, PH = 28; // a person's grid, facing right: rows 0..6 are head room for raised arms
+const HY = 19; // the row of every adult's joined hands
+const GAP = 22; // px between the centres of two in the chain: a hand on a hand
+// The frames: 0-3 walk, hands out, singing; 4 stand, hands out; 5 stand, arms down; 6 stand, hands out, singing;
+// 7-10 walk, arms down, singing; 11 stand, singing; 12 the rear hand out; 13 the front hand out; 14 the hat lifted;
+// 15 a nod; 16 17 18 reaching to a child, holding it, holding it high; 19 a handshake; 20-23 walk, hat in hand;
+// 24 stand, hat in hand; 25 looking up; 26-29 walk, arms down, silent; 30-33 walk, the front hand out.
+const POSES = [
+  ["a", "out", 1], ["p", "out", 1], ["b", "out", 1], ["p", "out", 1], ["p", "out"], ["p", "down"], ["p", "out", 1],
+  ["a", "down", 1], ["p", "down", 1], ["b", "down", 1], ["p", "down", 1], ["p", "down", 1], ["p", "rear"], ["p", "front"],
+  ["p", "hat"], ["p", "down", 0, 1], ["p", "low"], ["p", "mid"], ["p", "high", 1], ["p", "shake"],
+  ["a", "carry"], ["p", "carry"], ["b", "carry"], ["p", "carry"], ["p", "carry"], ["p", "down", 0, -1],
+  ["a", "down"], ["p", "down"], ["b", "down"], ["p", "down"],
+  ["a", "front"], ["p", "front"], ["b", "front"], ["p", "front"],
 ];
-function man(o, arms, leg) {
-  const g = grid(12, 18 + TOP), [p, h] = pen(g), J = o.J, j = o.j;
-  const P = (x, y, ch) => p(x, y + TOP, ch), H = (a, b, y, ch) => h(a, b, y + TOP, ch);
-  if (o.hat) { H(4, 7, 0, "h"); H(3, 8, 1, "h"); H(3, 8, 2, "H"); H(1, 10, 3, "h"); }
-  else { H(4, 7, 1, o.hair); H(3, 8, 2, o.hair); H(3, 8, 3, o.hair); if (o.long) for (let y = 4; y < 8; y++) P(3, y, o.hair); }
-  for (let y = 4; y <= 6; y++) H(4, 8, y, "s");
-  P(3, 4, o.hat ? "a" : o.hair); P(7, 4, "k");
-  H(5, 6, 7, "s");
-  const hem = o.hat ? 14 : 12;
-  for (let y = 8; y <= hem; y++) { H(3, 8, y, J); P(3, y, j); }
-  if (o.hat) { for (let y = 9; y <= 14; y += 2) P(6, y, "q"); if (o.blow) { P(2, 13, J); P(2, 14, J); P(1, 14, J); } }
-  else if (o.blow) { P(2, 11, J); P(1, 11, J); }
-  LEGS[leg].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== "." && 14 + y > hem) P(x, 14 + y, ch); }));
-  const arm = (pts) => pts.forEach(([x, y], i) => P(x, y, i === pts.length - 1 ? "s" : j));
-  if (arms === "link") { arm([[2, 9], [1, 10], [0, 10]]); arm([[9, 9], [10, 10], [11, 10]]); }
-  else if (arms === "join") { arm([[2, 8], [1, 6], [1, 5], [0, 4]]); arm([[9, 8], [10, 6], [10, 5], [11, 4]]); }
-  else if (arms === "lift") for (const x of [2, 9]) arm(Array.from({ length: 9 + TOP }, (_, i) => [x, 8 - i]));
-  else { arm([[2, 9], [2, 10], [2, 11], [2, 12]]); arm(arms === "wave" ? [[9, 8], [10, 7], [10, 6], [10, 4]] : [[9, 9], [9, 10], [9, 11], [9, 12]]); }
-  return out(g);
+const hatRows = (P, L, y, dx = 0) => { L(4 + dx, 7 + dx, y, "Z"); L(4 + dx, 7 + dx, y + 1, "z"); L(2 + dx, 9 + dx, y + 2, "Z"); };
+function personFrames(o, v) {
+  const ct = 14 - (o.tall || 0), coat = o.poas ? "B" : "C", shade = o.poas ? "b" : "c";
+  return POSES.map(([legs, arms, open, head]) => {
+    const g = grid(PW, PH), [P, L] = pen(g);
+    const ln = (x0, y0, x1, y1, ch) => line(g, x0, y0, x1, y1, ch);
+    // legs and shoes
+    const trou = o.poas ? "k" : "L", [x1, x2] = legs === "a" ? [3, 8] : legs === "b" ? [5, 6] : [4, 7];
+    ln(4 + (legs === "b" ? 1 : 0), 23, x1, 26, trou); ln(7 - (legs === "b" ? 1 : 0), 23, x2, 26, trou);
+    L(x1, x1 + 1, 27, "k"); L(x2, x2 + 1, 27, "k");
+    // the coat: long on a raincoat, flared below on a woman
+    const hem = o.poas ? 23 : o.woman ? 23 : 21;
+    for (let y = ct; y <= hem; y++) {
+      const wide = o.woman && y > ct + 6 ? 1 : 0;
+      L(3 - wide, 8 + wide, y, coat); P(3 - wide, y, shade);
+    }
+    if (!o.poas && !o.woman) for (let y = hem + 1; y <= 23; y++) L(4, 7, y, "L");
+    if (o.poas) for (let y = ct + 2; y < hem; y += 3) P(7, y, shade);
+    if (v.hot) { // the raincoat open over a white shirt; townspeople's sleeves are short
+      if (o.poas) for (let y = ct; y <= ct + 6; y++) L(5, 7, y, "n");
+      else L(6, 7, ct, "n");
+    }
+    if (v.wind) { // the coat's tails and a scarf, blown back
+      for (let y = hem - 4; y <= hem; y++) L(3 - Math.min(3, y - hem + 4), 3, y, coat);
+      L(0, 1, hem, shade);
+      if (!o.poas) { L(3, 7, ct, "y"); L(1, 2, ct, "y"); P(0, ct + 1, "y"); }
+    }
+    // head
+    const hy = ct - 4 + (head === 1 ? 1 : 0);
+    for (let y = hy; y < hy + 4; y++) { L(4, 7, y, "s"); P(4, y, o.hair); }
+    P(7, hy + 1 - (head === -1 ? 1 : 0), "k");
+    if (open) { P(7, hy + 3, "d"); P(6, hy + 3, "d"); }
+    if (head === -1) P(8, hy + 1, "s");
+    const bare = arms === "hat" || arms === "carry" || arms === "shake" || !o.poas; // the hat is in a hand
+    if (bare) { L(4, 7, hy - 1, o.hair); L(4, 5, hy, o.hair); if (o.woman) for (let y = hy; y <= ct + 1; y++) L(3, 4, y, o.hair); }
+    else { hatRows(P, L, hy - 3); }
+    if (v.wet && !o.poas) { L(3, 7, hy - 1, coat); for (let y = hy; y <= ct; y++) L(3, 4, y, coat); P(8, hy, coat); }
+    if (v.wet && o.poas) { L(3, 4, ct - 2, shade); L(2, 5, ct - 1, shade); P(8, ct - 2, shade); L(8, 9, ct - 1, shade); }
+    // arms, a sleeve and a hand
+    const sy = ct + 1, short = v.hot && !o.poas;
+    const arm = (sx, x, y, sleeve = shade) => {
+      ln(sx, sy, x, y, sleeve);
+      if (short) ln(sx + (x > sx ? 1 : -1), sy + (y > sy ? 1 : -1), x, y, "s");
+      P(x, y, "s");
+    };
+    const hanging = (x, ch) => { ln(x, sy, x, HY - 1, ch); if (short) ln(x, sy + 2, x, HY - 1, "s"); P(x, HY, "s"); };
+    const carried = () => { // the hat held by its brim, clear of the coat
+      ln(4, sy, 2, HY - 2, shade); L(1, 3, HY, "Z"); L(1, 3, HY + 1, "z"); L(0, 5, HY + 2, "Z"); P(2, HY - 1, "s");
+    };
+    const outRear = () => { arm(3, 1, HY); P(0, HY, "s"); }, outFront = () => { arm(8, 10, HY); P(11, HY, "s"); };
+    if (arms === "out") { outRear(); outFront(); }
+    else if (arms === "down") hanging(5, shade);
+    else if (arms === "rear") { outRear(); hanging(7, shade); }
+    else if (arms === "front") { outFront(); hanging(4, shade); }
+    else if (arms === "hat") { hanging(4, shade); arm(8, 11, hy - 4); hatRows(P, L, hy - 7, 2); } // lifted clear of the head
+    else if (arms === "low") { arm(7, 11, HY + 2); arm(5, 9, HY + 3, coat); }
+    else if (arms === "mid") { arm(7, 11, sy); arm(5, 9, sy + 1, coat); }
+    else if (arms === "high") { ln(7, sy, 10, 7, shade); ln(10, 7, 10, 2, short ? "s" : shade); P(10, 2, "s"); P(11, 2, "s"); ln(3, sy, 2, 7, shade); ln(2, 7, 8, 3, short ? "s" : shade); P(8, 3, "s"); }
+    else if (arms === "shake") { arm(8, 11, HY - 2); if (o.poas) carried(); else hanging(4, shade); } // the hat stays in the other hand
+    else if (arms === "carry") carried();
+    return out(g);
+  });
 }
-const sheet = (o) => [
-  ...[0, 1, 0, 3].map((l) => man(o, "link", l)), man(o, "link", 0), man(o, "down", 0), man(o, "join", 0), man(o, "lift", 0),
-  ...[0, 1, 2, 3].map((l) => man(o, "down", l)), man(o, "wave", 0),
+const KW = 12, KH = 14; // a small child's grid: 0-3 walk, hands out; 4 stand, hands out; 5 stand; 6 arms up, cheering; 7 a hop
+const KY = KH - PH + HY; // its hands: at the height of the grown-ups' and, at the grid's two edges, as far apart
+function kidFrames(o, v) {
+  return ["a", "p", "b", "p", "out", "stand", "up", "hop"].map((f) => {
+    const g = grid(KW, KH), [P, L] = pen(g);
+    const [x1, x2] = f === "a" ? [3, 8] : f === "b" ? [5, 6] : [4, 7];
+    const foot = f === "hop" ? 12 : 13;
+    line(g, 5, 11, x1, foot, "L"); line(g, 6, 11, x2, foot, "L");
+    for (let y = 6; y <= 10; y++) L(4, 7, y, "C"); L(4, 4, 10, "c");
+    for (let y = 2; y <= 5; y++) { L(4, 7, y, "s"); P(4, y, o.hair); }
+    L(4, 7, 1, o.hair); L(4, 5, 2, o.hair); P(7, 3, "k");
+    if (v.wet) { L(4, 7, 0, "C"); L(3, 8, 1, "C"); for (let y = 2; y <= 6; y++) L(3, 4, y, "C"); P(3, 6, "c"); L(3, 4, 5, "c"); }
+    if (f === "up") { P(7, 5, "d"); P(6, 5, "d"); line(g, 4, 7, 2, 3, "C"); line(g, 7, 7, 9, 3, "C"); P(2, 2, "s"); P(9, 2, "s"); }
+    else if (f === "stand" || f === "hop") { line(g, 6, 7, 6, 9, "c"); P(6, 10, "s"); }
+    else { line(g, 4, 7, 1, KY, "c"); line(g, 7, 7, 10, KY, "c"); P(0, KY, "s"); P(KW - 1, KY, "s"); }
+    return out(g);
+  });
+}
+// The cast: eight Poaskearls (hair and height differ), six townspeople, three small children.
+const POAS = [["a", 2], ["y", 0], ["k", 1], ["l", 2], ["d", 1], ["k", 2], ["a", 0], ["l", 1]].map(([hair, tall]) => ({ poas: true, hair, tall }));
+const TOWN = [
+  { woman: true, hair: "a", tall: -1, C: "#b8433b", c: "#8a302b" }, { hair: "k", tall: 1, C: "#3f66a8", c: "#2f4b7c" },
+  { woman: true, hair: "y", tall: -1, C: "#4f8a54", c: "#38663d" }, { hair: "l", tall: 0, C: "#c9932f", c: "#976d1f" },
+  { woman: true, hair: "H", tall: 0, C: "#7d5298", c: "#5b3a71" }, { hair: "a", tall: -3, C: "#2f8d92", c: "#216669" },
 ];
-const F = { walk: 0, hands: 4, stand: 5, joined: 6, lift: 7, free: 8, wave: 12 };
-const FOLK = {
-  poaskearl: { hat: true, J: "C", j: "q" },
-  a: { J: "u", j: "u", hair: "a" }, b: { J: "f", j: "f", hair: "H", long: true },
-  c: { J: "i", j: "i", hair: "y" }, d: { J: "x", j: "x", hair: "b" },
+const KIDS = [{ hair: "y", C: "#e0493a", c: "#a8342a" }, { hair: "a", C: "#f0b429", c: "#b8871a" }, { hair: "k", C: "#2d9bd8", c: "#1f719f" }];
+const VARIANTS = { plain: {}, wet: { wet: true }, hot: { hot: true }, wind: { wind: true }, storm: { wet: true, wind: true } };
+const own = (o) => (o.C ? { ...VL_PAL, C: o.C, c: o.c } : VL_PAL);
+function castArt(v) {
+  const art = {};
+  POAS.forEach((o, i) => { art[`p${i}`] = { frames: personFrames(o, v), pal: own(o) }; });
+  TOWN.forEach((o, i) => { art[`t${i}`] = { frames: personFrames(o, v), pal: own(o) }; });
+  KIDS.forEach((o, i) => { art[`k${i}`] = { frames: kidFrames(o, v), pal: own(o) }; });
+  return art;
+}
+const SETS = Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) => [k, castArt(v)]));
+// snow on heads and shoulders, raindrops on brims and coats
+const strips = (snow) => {
+  const art = {};
+  for (const [k, d] of Object.entries(SETS.plain)) {
+    if (snow) { // on the head and, for the grown, on both shoulders
+      const ct = k[0] === "k" ? 0 : 14 - ((k[0] === "p" ? POAS : TOWN)[+k.slice(1)].tall || 0);
+      art[`snow_${k}`] = { frames: snowTop(d.frames, { rel: true, maxRow: 2, skip: "s" }).map((f) => (ct ? dots(f, [[4, ct + 1, "n"], [5, ct + 1, "n"], [8, ct + 1, "n"], [9, ct + 1, "n"]]) : f)), pal: VL_PAL, ring: false };
+    }
+    else if (k[0] !== "k") {
+      const ct = 14 - ((k[0] === "p" ? POAS : TOWN)[+k.slice(1)].tall || 0);
+      art[`rain_${k}`] = { frames: d.frames.map(() => dots(blank(PW + 2, PH + 2), [[3, ct - 4, "v"], [10, ct - 4, "v"], [4, ct + 2, "g"], [8, ct + 4, "v"], [5, ct + 7, "g"], [7, ct + 9, "v"]])), pal: VL_PAL, ring: false };
+    }
+  }
+  return art;
 };
-const PEOPLE = Object.fromEntries(Object.entries(FOLK).flatMap(([k, o]) => [[k, sheet(o)], [`${k}Blow`, sheet({ ...o, blow: true })]]));
-// Snow on the head, and drops of rain on the head and shoulders.
-const SNOW = snowTop(PEOPLE.poaskearl, { rel: true }), SNOWF = snowTop(PEOPLE.a, { rel: true });
-// Drops on the ringed frame grid (one art px larger all round) at [x, y].
-const dropsOf = (frames, at) => frames.map((f) => Array.from({ length: f.length + 2 }, (_, y) => Array.from({ length: f[0].length + 2 }, (_, x) => (at.some(([a, b]) => a === x && b === y) ? "g" : ".")).join("")));
-const DROPS = dropsOf(PEOPLE.poaskearl, [[5, 2 + TOP], [9, 3 + TOP], [3, 9 + TOP], [10, 10 + TOP]]);
+const SNOW = strips(true), RAIN = strips(false);
 
-// A small child, 10 × 12: 0 stands, 1 is held up.
-function child(J, up) {
-  const g = grid(10, 12), [P, H] = pen(g);
-  H(3, 6, 0, "a"); H(2, 7, 1, "a");
-  for (let y = 2; y <= 4; y++) H(3, 6, y, "s");
-  P(2, 2, "a"); P(6, 2, "k");
-  for (let y = 5; y <= 8; y++) H(3, 6, y, J);
-  for (let y = 9; y <= 10; y++) { P(3, y, "u"); P(6, y, "u"); }
-  H(2, 3, 11, "k"); H(6, 7, 11, "k");
-  if (up) { for (const [x, y] of [[2, 5], [1, 4], [7, 5], [8, 4]]) P(x, y, J); P(1, 3, "s"); P(8, 3, "s"); }
-  else { for (const y of [6, 7]) { P(2, y, J); P(7, y, J); } P(2, 8, "s"); P(7, 8, "s"); }
-  return out(g);
+// Snow lies two deep: under every whitened top, the roof's next pixel too.
+const deep = (rows, roof) => rows.map((r, y) => [...r].map((c, x) => (y && rows[y - 1][x] === "n" && roof.includes(c) ? "n" : c)).join(""));
+// The church: a plain stone side, a low tower with the plain cross, one window that is lit at night.
+function churchArt(snow, lit) {
+  const W = 58, H = 66, g = grid(W, H), [P, L] = pen(g);
+  plainCross(g, 9, 0, "Z"); P(9, 3, "Z");
+  for (let y = 4; y < 16; y++) { const hw = Math.min(8, Math.ceil((y - 3) * 0.7)); L(9 - hw, 9 + hw, y, "V"); }
+  for (let y = 16; y < H; y++) L(2, 16, y, "U");
+  for (let y = 21; y <= 27; y++) { L(5, 7, y, "F"); L(11, 13, y, "F"); }
+  for (let y = 29; y < 44; y++) { const d = y - 29; L(17 + Math.max(0, 3 - d), Math.min(54, 52 + Math.floor(d / 4)), y, "V"); }
+  for (let y = 44; y < H; y++) L(17, 53, y, "U");
+  for (let y = 18; y < H; y += 5) for (let x = 3 + (y % 3); x < 53; x += 8) { if (g[y][x] === "U") { P(x, y, "t"); if (g[y][x + 1] === "U") P(x + 1, y, "t"); } }
+  [22, 32, 42].forEach((x, i) => {
+    const ch = lit && i === 2 ? "f" : "F";
+    L(x + 1, x + 3, 48, ch); for (let y = 49; y <= 58; y++) L(x, x + 4, y, ch);
+    for (let y = 49; y <= 58; y++) P(x + 2, y, lit && i === 2 ? "G" : "t");
+  });
+  for (let y = 53; y < H; y++) L(6, 12, y, "Q"); L(7, 11, 52, "Q"); L(2, 53, H - 1, "t");
+  const rows = out(g);
+  return snow ? deep(roofSnow(rows, "V", 4), "V") : rows;
 }
-const KIDS = { red: [child("r", false), child("r", true)], yellow: [child("y", false), child("y", true)] };
-const SNOWK = snowTop(KIDS.red, { rel: true }), DROPSK = dropsOf(KIDS.red, [[4, 1], [7, 2], [3, 7]]);
-
-// A farm wagon behind a horse, 44 × 18, facing right: frames 0-3 loaded, 4-7
-// empty; the horse's legs step and the spokes turn.
-function wagon(f, load) {
-  const g = grid(44, 18), [P, H, V] = pen(g);
-  if (load) for (let x = 2; x <= 21; x++) for (let y = 3 + ((x * 7) % 3); y < 9; y++) P(x, y, "mtMtpm"[(x * 5 + y * 3) % 6]);
-  H(1, 23, 9, "G"); H(1, 23, 10, "G"); H(1, 23, 11, "Z"); V(1, 7, 11, "Z"); V(23, 7, 11, "Z");
-  H(23, 29, 11, "Z"); // the shaft
-  for (const cx of [6, 18]) {
-    for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const r = x * x + y * y; if (r <= 18 && r >= 9) P(cx + x, 13 + y, "Z"); }
-    for (let k = -2; k <= 2; k++) if (f % 2) { P(cx + k, 13 + k, "p"); P(cx + k, 13 - k, "p"); } else { P(cx + k, 13, "p"); P(cx, 13 + k, "p"); }
-    P(cx, 13, "k");
+// The fire pile: a heap of branches and split wood, never lit.
+function pileArt(snow) {
+  const W = 40, H = 44, g = grid(W, H), [P, L] = pen(g);
+  const rnd = (i) => { const n = Math.sin(i * 12.9898) * 43758.5453; return n - Math.floor(n); };
+  for (let y = 9; y < H; y++) { const hw = Math.round(3 + ((y - 9) / (H - 10)) * 15 + rnd(y) * 2 - 1); L(20 - hw, 20 + hw, y, "Q"); }
+  for (let i = 0; i < 90; i++) {
+    const y = 8 + Math.floor(rnd(i + 3) * 33), hw = 2 + ((y - 8) / 33) * 15, x = 20 + Math.round((rnd(i + 71) - 0.5) * 2 * hw);
+    const dx = (rnd(i + 131) < 0.5 ? -1 : 1) * (3 + Math.floor(rnd(i + 5) * 6));
+    line(g, x, y, Math.max(0, Math.min(W - 1, x + dx)), Math.max(0, y - 1 - Math.floor(rnd(i + 9) * 5)), ["W", "q", "W", "Q"][i % 4]);
   }
-  for (let y = 7; y <= 11; y++) H(28, 38, y, "z");
-  for (let y = 4; y <= 7; y++) H(36 + (7 - y) % 2, 39, y, "z");
-  H(37, 42, 2, "z"); H(37, 43, 3, "z"); H(40, 43, 4, "z"); P(38, 1, "z"); P(40, 3, "k");
-  V(35, 4, 7, "Z"); V(36, 3, 5, "Z"); V(27, 7, 13, "Z"); P(26, 12, "Z");
-  const step = [[0, 0, 0, 0], [1, -1, 1, -1], [0, 0, 0, 0], [-1, 1, -1, 1]][f % 4];
-  [29, 31, 35, 37].forEach((x, i) => { V(x, 12, 13, "z"); V(x + step[i], 14, 16, "z"); P(x + step[i], 17, "k"); });
-  return out(g);
+  for (const [x, y, x2, y2] of [[20, 14, 15, 0], [21, 14, 27, 2], [12, 22, 3, 13], [28, 21, 37, 14]]) line(g, x, y, x2, y2, "W");
+  for (const x of [3, 11, 19, 27]) { for (let y = 39; y < 43; y++) L(x, x + 6, y, "W"); L(x, x + 1, 40, "G"); L(x, x + 1, 41, "q"); }
+  const rows = out(g);
+  return snow ? deep(roofSnow(rows, "WqQG"), "WqQG") : rows;
 }
-const WAGON = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => wagon(f % 4, f < 4));
-// px rolled in one cycle of four frames: each turns the spokes an eighth of
-// a wheel about 17 px across (53 px round)
-const WHEEL = (4 * 53) / 8;
-const BUNDLE = [["t..p..m.t.", "tmmttmmttm", "mtmmtmtmtp", "tmmttmmttm", ".t..m..p.."]];
-
-// The wood pile, 34 × 24, three heights: branches laid every way in a heap,
-// a ragged outline with branch ends sticking out, a few pale cut ends; then
-// the same with snow.
-function pile(level) {
-  const g = grid(34, 24), [P] = pen(g), top = [13, 7, 1][level], hash = (x, y) => ((x * 73) ^ (y * 151) ^ (x * y * 7)) & 15;
-  const halfAt = (y) => Math.round(4 + 12 * Math.sqrt((y - top) / (23 - top))) + (hash(y, 5) % 3) - 1;
-  for (let y = top; y < 24; y++) for (let x = 17 - halfAt(y); x < 17 + halfAt(y); x++) P(x, y, hash(x, y) < 5 ? "M" : hash(x, y) < 9 ? "m" : "t");
-  // branches: short strokes, slanting both ways
-  for (let y = top + 1, i = 0; y < 23; y += 2, i++) {
-    const h = halfAt(y) - 2, x = 17 - h + ((i * 7) % Math.max(1, 2 * h - 4)), d = i % 2 ? 1 : -1;
-    line(g, x, y, x + 4 * d, y + (i % 3 ? 1 : 2), i % 3 ? "M" : "p");
+// The old house: two open doors, one at each end, two windows between them. The openings are clear, so
+// that who goes behind the wall is seen there and nowhere else; the dark room is a picture behind them.
+// Today's house, and a narrower one (less wall by the doors, the windows closer) for the cards of a phone.
+const HH = 46, HOUSES = {
+  wide: { W: 78, doors: [[3, 16], [61, 74]], windows: [[23, 34], [43, 54]] },
+  slim: { W: 70, doors: [[2, 15], [54, 67]], windows: [[21, 32], [37, 48]] },
+};
+function houseArt(snow, { W, doors, windows }) {
+  const g = grid(W, HH), [P, L] = pen(g);
+  for (let y = 0; y < 16; y++) L(Math.max(0, 9 - y), Math.min(W - 1, W - 10 + y), y, y % 4 === 3 ? "m" : "R");
+  for (let y = 16; y < HH; y++) { L(0, W - 1, y, "M"); if (y % 4 === 0) L(0, W - 1, y, "m"); }
+  L(0, W - 1, 16, "Q");
+  for (const [a, b] of doors) { L(a - 1, b + 1, 17, "n"); for (let y = 18; y < HH; y++) { P(a - 1, y, "Q"); P(b + 1, y, "Q"); L(a, b, y, "."); } }
+  for (const [a, b] of windows) {
+    for (let y = 21; y <= 35; y++) { P(a - 1, y, "n"); P(b + 1, y, "n"); L(a, b, y, "."); }
+    L(a - 1, b + 1, 20, "n"); L(a - 2, b + 2, 36, "n");
   }
-  // branch ends sticking out of the outline, up and out
-  for (let y = top + 2, i = 0; y < 21; y += 4, i++) {
-    const s = i % 2 ? 1 : -1, x = 17 + s * halfAt(y) - (s > 0 ? 1 : 0);
-    line(g, x, y, x + s * 3, y - 2, i % 3 ? "t" : "M");
-  }
-  // cut ends, pale
-  for (let y = top + 3, i = 0; y < 23; y += 3, i++) { const h = halfAt(y) - 2; P(17 - h + ((i * 11) % Math.max(1, 2 * h)), y, "E"); }
-  return out(g);
+  // the open door leaves, swung against the frame
+  const [[near], [, far]] = doors;
+  for (let y = 18; y < HH; y++) { L(near, near + 1, y, "D"); L(far - 1, far, y, "D"); }
+  P(near + 1, 33, "y"); P(far - 1, 33, "y");
+  const rows = out(g);
+  return snow ? deep(roofSnow(rows, "Rm"), "Rm") : rows;
 }
-const piles = [0, 1, 2].map(pile);
-const PILE = [...piles, ...piles.map((r) => roofSnow(r, "mtMpE"))];
-// The church, 34 × 39: a tower with a pointed roof, the plain cross every
-// church carries on top of it (plainCross, three rows), and a nave. Frames:
-// unlit, lit, then both with snow on the roofs under the cross.
-const CROSS = 3;
-function church(lit) {
-  const g = grid(34, 36 + CROSS), [, h] = pen(g), w = lit ? "L" : "K", H = (a, b, y, ch) => h(a, b, y + CROSS, ch);
-  plainCross(g, 7, 0, "k");
-  for (let y = 0; y <= 10; y++) H(7 - Math.round(y / 2), 8 + Math.round(y / 2), y, "V");
-  for (let y = 11; y < 36; y++) H(3, 12, y, "U");
-  for (const y of [14, 15, 16, 17]) H(6, 9, y, w);
-  for (let y = 31; y < 36; y++) H(6, 9, y, "a");
-  for (let y = 17; y <= 23; y++) H(13, 31 + Math.min(2, Math.floor((y - 17) / 3)), y, "V");
-  for (let y = 24; y < 36; y++) H(13, 32, y, "U");
-  for (const x of [15, 21, 27]) for (let y = 26; y <= 31; y++) H(x, x + 2, y, w);
+const roomArt = ({ W, doors, windows }) => {
+  const g = grid(W, HH), [, L] = pen(g);
+  for (let y = 18; y < HH; y++) for (const [a, b] of doors) L(a, b, y, y > 42 ? "i" : "I");
+  for (let y = 21; y <= 35; y++) for (const [a, b] of windows) L(a, b, y, "I");
   return out(g);
-}
-const CHURCH = [church(false), church(true), roofSnow(church(false), "V", CROSS), roofSnow(church(true), "V", CROSS)];
-// A gable house with an open door, 22 × 30; frames as the church's.
-function house(lit) {
-  const g = grid(22, 30), [, H] = pen(g);
-  [[9, 12], [7, 14], [5, 16], [3, 18]].forEach(([a, b], i) => { for (let y = i * 3; y < i * 3 + 3; y++) H(a, b, y, "B"); H(a, b, i * 3, "c"); });
-  for (let y = 12; y < 30; y++) H(2, 19, y, "B");
-  for (const y of [7, 8, 9]) H(9, 12, y, lit ? "L" : "K");
-  H(5, 16, 13, "c");
-  for (let y = 14; y < 30; y++) H(6, 15, y, "K");
+};
+const lampArt = () => {
+  const g = grid(11, 48), [P, L] = pen(g);
+  L(3, 7, 0, "F"); L(2, 8, 1, "F");
+  for (let y = 2; y <= 8; y++) { L(3, 7, y, "f"); P(2, y, "F"); P(8, y, "F"); }
+  L(2, 8, 9, "F"); L(4, 6, 10, "F");
+  for (let y = 11; y < 48; y++) L(5, 6, y, "F");
+  L(3, 8, 46, "F"); L(2, 9, 47, "F");
   return out(g);
-}
-const HOUSE = [house(false), house(true), roofSnow(house(false), "Bc"), roofSnow(house(true), "Bc")];
-const SONG = [["..k..", "...k.", "k..k.", "...k.", "..k.."]];
-
-const art = (frames, o = {}) => ({ frames, pal: VL_PAL, ...o });
+};
+const NOTE = ["..nn.", "..n.n", "..n..", "nnn..", "nnn.."];
+const CHEER = ["yy....yy....yy", ".yy...yy...yy.", "..yy..yy..yy..", "..............", "yyy........yyy"]; // bright, with the dark rim: on any card
+const STEP = ["tttttttttt", "UUUUUUUUUU", "UUUUUUUUUU", "tttttttttt", "UUUUUUUUUU"];
+const still = (rows, o) => ({ frames: [rows], pal: VL_PAL, ...o });
+const THINGS = {
+  church: still(churchArt(false, false)), churchLit: still(churchArt(false, true)), churchSnow: still(churchArt(true, false)), churchSnowLit: still(churchArt(true, true)),
+  pile: still(pileArt(false)), pileSnow: still(pileArt(true)), house: still(houseArt(false, HOUSES.wide)), houseSnow: still(houseArt(true, HOUSES.wide)), room: still(roomArt(HOUSES.wide), { ring: false }),
+  houseSlim: still(houseArt(false, HOUSES.slim)), houseSlimSnow: still(houseArt(true, HOUSES.slim)), roomSlim: still(roomArt(HOUSES.slim), { ring: false }),
+  lamp: still(lampArt()), note: still(NOTE.map((r) => r.padEnd(5, ".")), { scale: 2 }), cheer: still(CHEER), step: still(STEP),
+};
+const things = lazyArt(THINGS);
+const sheets = Object.fromEntries(Object.entries(SETS).map(([k, v]) => [k, lazyArt(v)]));
+const snowSheets = lazyArt(SNOW), rainSheets = lazyArt(RAIN);
 const ART = {
-  ...Object.fromEntries(Object.entries(PEOPLE).map(([k, v]) => [k, art(v)])),
-  ...Object.fromEntries(Object.entries(KIDS).map(([k, v]) => [k, art(v)])),
-  snow: art(SNOW, { ring: false }), snowFolk: art(SNOWF, { ring: false }), drops: art(DROPS, { ring: false }),
-  snowKid: art(SNOWK, { ring: false }), dropsKid: art(DROPSK, { ring: false }),
-  wagon: art(WAGON), bundle: art(BUNDLE), pile: art(PILE), church: art(CHURCH), house: art(HOUSE), song: art(SONG),
+  ...THINGS, ...SNOW, ...RAIN,
+  ...Object.fromEntries(Object.entries(SETS).flatMap(([v, set]) => Object.entries(set).map(([k, d]) => [`${v}_${k}`, d]))),
 };
-const sprites = lazyArt(ART);
 
-// ---- the plan (pure)
-const SCENES = ["kerkgang", "kerkgang", "houtwagens", "sliert", "optillen", "avond"]; // by cell(ctx)
-const PITCH = 24, EIGHT = 8, SPEED = 55;
-const levelOf = (wagons) => (wagons >= 3 ? 2 : wagons >= 1 ? 1 : 0);
-function plan(ctx, st = {}) {
-  const c = cell(ctx), f = ctx.family, scene = SCENES[c], wild = WILD(f);
+// ---- the story's choices (pure; the unit tests check it)
+const CELLS = ["gathering", "round", "streets", "chain", "lift", "homeward"];
+// plan(ctx) → { scene, opener (dusk: the lift first, then in turn with the chain) and the weather's choices }
+function plan(ctx) {
+  const c = cell(ctx), f = ctx.family, storm = f === "storm", wet = f === "rain" || storm;
+  const windy = windOf(ctx) >= 2;
+  const hot = ctx.band === "hot" || ctx.temperature >= 25;
+  const variant = storm ? "storm" : wet ? "wet" : windy ? "wind" : hot ? "hot" : "plain";
   return {
-    scene,
-    pile: c === 2 ? levelOf(st.wagons || 0) : c >= 3 ? 2 : 0,
-    pace: wild ? 1.3 : ctx.band === "hot" ? 0.85 : 1,
-    blow: wild || windOf(ctx) === 2,
-    lit: lampsLit(ctx), snow: f === "snow", wet: f === "rain" || f === "storm", dim: f === "fog",
+    ...(c === 4 ? { opener: "lift", scene: "chain" } : { scene: CELLS[c] }),
+    wet, storm, snow: f === "snow", fog: f === "fog", windy, hot, variant,
+    cold: ctx.band === "freezing", lit: c === 0 || c >= 4 || c === 1 || f === "fog", lifts: storm ? 1 : 3,
   };
 }
-// The free stretches of a card [l, r] beside a box { x, w } (null: none), 8 px
-// off it: [a, b] left and right of it.
-function sides(l, r, box, m = 8) {
-  if (!box) return { left: [l, l], right: [l, r] };
-  return { left: [l, Math.max(l, box.x - m)], right: [Math.min(r, box.x + box.w + m), r] };
+// The sequence of a window: the n-th (from 0).
+const sceneAt = (P, n) => (P.opener && n % 2 === 0 ? P.opener : P.scene);
+// How the chain stands: a house (on a card of HOUSE_MIN px or more, with the pile on another card of 260 px or
+// more when there is one, else the eight stand beside the house), a short chain without house and pile on a card
+// of 200 px or more, else along the bottom.
+const HOUSE_MIN = 336, HOUSE_WIDE = 370; // a phone's cards get the slim house, from HOUSE_WIDE the wide one
+const chainKind = (widths) => (widths.some((w) => w >= HOUSE_MIN) ? "house" : widths.some((w) => w >= 200) ? "short" : "bottom");
+// The house on a card of w px, with the pile elsewhere or without: its width, where the eight's last one stands
+// (without a pile) and the leftmost and rightmost place of its left side, px from the card's left edge.
+function houseStage(w, pile) {
+  const slim = w < HOUSE_WIDE, W = HOUSES[slim ? "slim" : "wide"].W * 2 + 4;
+  const tail0 = slim ? 10 : 18, s0 = tail0 + 7 * GAP;
+  // with a stretch of card on both sides: seen going in, and coming out again
+  const lo = pile ? 56 : Math.max(36, s0 + (slim ? 18 : 24)), hi = Math.max(lo, w - W - (pile ? 60 : slim ? 6 : 14));
+  return { slim, W, tail0, lo, hi };
 }
-// Where n stand, `pitch` apart, beside the box: the wider side first, from
-// the box outwards, the rest on the other side; no one where there is no room.
-// → [{ x, s }] (s: -1 left of the box, 1 right of it).
-function places(l, r, box, n, pitch = PITCH) {
-  const z = sides(l, r, box), list = [-1, 1].map((s) => ({ s, iv: s < 0 ? z.left : z.right })).sort((a, b) => b.iv[1] - b.iv[0] - (a.iv[1] - a.iv[0]));
-  const res = [];
-  for (const { s, iv } of list) for (let k = 0; res.length < n && (k + 1) * pitch <= iv[1] - iv[0]; k++) res.push({ x: s < 0 ? iv[1] - pitch * (k + 0.5) : iv[0] + pitch * (k + 0.5), s });
-  return res;
+// The square on a width w: three groups of a man behind, a lifter and a child → their places from the left.
+function squarePlaces(w) {
+  const S = Math.min(118, Math.max(68, (w - 12) / 3)), base = (w - 3 * S) / 2;
+  return [0, 1, 2].map((i) => { const back = base + i * S + 14; return { back, adult: back + 24, child: back + 46 }; });
 }
-// The eight by the church: half on each side of it, from the church outwards,
-// where each side holds half (so that each half finds room on the other side
-// after the round); else as places() puts them.
-function pairs(l, r, box, n, pitch = PITCH) {
-  const z = sides(l, r, box), cap = (iv) => Math.floor((iv[1] - iv[0]) / pitch), h = Math.ceil(n / 2);
-  if (!box || cap(z.left) < h || cap(z.right) < h) return places(l, r, box, n, pitch);
-  const res = [];
-  for (let k = 0; res.length < n; k++) for (const s of [1, -1]) if (res.length < n && (s > 0 ? k < h : k < n - h)) res.push({ x: s < 0 ? z.left[1] - pitch * (k + 0.5) : z.right[0] + pitch * (k + 0.5), s });
-  return res;
-}
-// The round of the church (box): each of men [{ x, s }] goes in behind the
-// flank on its own side and comes out of the other, the file of each side in
-// the order it went in (the nearest to the church first); where a side
-// cannot take the file of the other, everyone comes back out of the flank it
-// went in at. The first out walks furthest: to a place from the church
-// outwards. → per man { s (the side it comes out on), k (its place in its
-// file), x }.
-function round(l, r, box, men, pitch = PITCH) {
-  const z = sides(l, r, box), mid = box.x + box.w / 2, res = [], iv = (s) => (s < 0 ? z.left : z.right);
-  const cap = (s) => Math.floor((iv(s)[1] - iv(s)[0]) / pitch), count = (s) => men.filter((m) => m.s === s).length;
-  const swap = cap(-1) >= count(1) && cap(1) >= count(-1);
-  for (const s of [-1, 1]) {
-    const t = swap ? -s : s, v = iv(t);
-    const file = men.map((m, i) => i).filter((i) => men[i].s === s).sort((i, j) => Math.abs(men[i].x - mid) - Math.abs(men[j].x - mid));
-    file.forEach((i, j) => {
-      const k = file.length - 1 - j;
-      res[i] = { s: t, k: j, x: t < 0 ? v[1] - pitch * (k + 0.5) : v[0] + pitch * (k + 0.5) };
-    });
-  }
-  return res;
-}
-// The chain's line: the standing ones at xs (the leader first, each further
-// back against direction d: a row, or two rows with a gap, as on both sides
-// of the pile), the rest come on behind the last of them at its place. Each
-// waits so that, once all walk, they are one pitch apart (the front of a row
-// with a gap behind it waits for the back to close up).
-// → per member: { x, wait (px of walking before it sets off) }.
-function lineUp(xs, d, n, pitch = PITCH) {
-  const last = xs[xs.length - 1], list = Array.from({ length: n }, (_, i) => ({ x: i < xs.length ? xs[i] : last }));
-  // where each would be at walk 0 in one even line: the leader's place, a pitch back each
-  list.forEach((m, i) => { m.wait = d * (m.x - (xs[0] - d * pitch * i)); });
-  const lo = Math.min(...list.map((m) => m.wait));
-  list.forEach((m) => { m.wait -= lo; });
-  return list;
-}
-// A row of up to n from x0 against direction d (x0 the first, nearest the
-// way the chain goes), one pitch apart, its last no further than x1.
-const standRow = (x0, x1, d, n, pitch = PITCH) => Array.from({ length: Math.max(0, Math.min(n, Math.floor(((x0 - x1) * d) / pitch) + 1)) }, (_, i) => x0 - d * pitch * i);
 
-// ---- on the cards
-const phoneOf = () => innerWidth < 600;
-const legY = (c) => c.top - (c.cap ? 2 : 0);
-// The card the scene's figures stand on (its decorations go on the same
-// card): only from the platforms for characters, and only one that holds a
-// scene's whole cast (CARD px: the eight beside the church, the house or the
-// pile; the pile, the man and a wagon with room to roll); none (the bottom
-// edge of the screen) when there is none.
-const CARD = 340;
-function homeCard(run) {
-  const W = run.vl, all = DECOR.forPass(run.owner), kept = W.home && all.find((c) => c.el === W.home && c.width >= CARD);
-  if (kept) return kept;
-  const up = upperCards(all, 150).filter((q) => q.width >= CARD), own = ownCard(run);
-  const wide = up.filter((q) => q.room >= 70 && q.el !== own);
-  const c = blankFirst(wide, { w: 300, up: 40 })[0] || pickCard(up, CARD, { room: 64, own });
-  W.home = c ? c.el : null;
-  return c;
-}
-// A decoration of the show by id on card c, kept while the scene wants it.
-function decor(X, id, c, sp, frame, o = {}) {
-  const { run } = X, W = run.vl, had = W.decor[id];
-  W.want.add(id);
-  if (propLive(had) && !had.leaving && had.data.card === c.el) {
-    fadeFrame(run, had, frame);
-    return had;
+// ---- the stage
+const safeCards = (run) => DECOR.forPass(run.owner).filter((c) => c.top < innerHeight - 20);
+// The cards at least w px wide with h px above them; of those, the one where a thing fw px wide and h high
+// covers least (cost: what is drawn under it).
+const fits = (run, w, h, not) => byTop(safeCards(run), (c) => c.el !== not && c.width >= w && c.room >= h);
+const costOn = (c, fw, h) => { const wide = Math.min(fw, c.width - 4); return quietX(c, c.l + 2, wide, h, c.l + 2, Math.max(c.l + 2, c.r - wide - 2)).cost; };
+const least = (list, cost) => list.reduce((best, x) => (!best || cost(x) < best.n ? { x, n: cost(x) } : best), null)?.x || null;
+const cardFor = (run, w, h, fw = w) => least(fits(run, w, h), (c) => costOn(c, fw, h));
+// The house's card and, when there is another wide enough, the pile's: the two that cover least. With one
+// such card only, the house stands there and no pile.
+function pairUp(houses, pilesFor, costB, costA) {
+  const pairs = [];
+  for (const B of houses) {
+    const others = pilesFor(B);
+    if (others.length) for (const A of others) pairs.push({ A, B, n: costB(B) + costA(A) });
+    else pairs.push({ A: null, B, n: costB(B) });
   }
-  return (W.decor[id] = run.decorate({
-    id, zone: "centre-top", at: o.at, w: sp.w, h: sp.h, sink: 2, inset: 4, pick: onCardEl(c.el),
-    data: { f: frame, card: c.el, dim: !!X.p.dim },
-    draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0); box.el.style.opacity = box.data.dim ? "0.85" : "1"; },
-    grow: fadeIn, leave: fadeOut, keep: () => run.vl.want.has(id),
-  }));
+  const two = pairs.filter((p) => p.A);
+  return least(two.length ? two : pairs, (p) => p.n);
 }
-const houseFrame = (p) => (p.lit ? 1 : 0) + (p.snow ? 2 : 0);
-const boxOf = (d) => (propLive(d) ? firstBox(d) : null);
-
-// The actor the live self-test looks for: one of the eight.
-const MAN = { name: "poaskearl" };
-// An actor of the show, dressed for the weather.
-function figure(X, C, who, name, o = {}) {
-  const { run, p, S, look } = X, man = who === "poaskearl";
-  const a = C.actor(S[p.blow ? `${who}Blow` : who], name || (man ? MAN.name : who), {
-    dress: (el) => {
-      LOOKS.dress(run, el, look, {
-        strips: { snow: man ? S.snow : S.snowFolk }, mouth: [6, 12 + 2 * TOP], brow: [5, 8 + 2 * TOP],
-        umbrella: o.brolly ? [4, -14 + 2 * TOP] : null,
-      });
-      if (p.wet && !(o.brolly && look.acc === "umbrella")) run.wear(el, S.drops, null, null, "drops");
-    },
-  });
-  a.el.style.opacity = "0";
+const chainCards = (run) => pairUp(fits(run, HOUSE_MIN, HOUSE_H), (B) => fits(run, 260, PILE_H, B.el), (c) => costOn(c, houseStage(c.width).W, HOUSE_H), (c) => costOn(c, PILE_W, PILE_H));
+const bottomPlace = () => ({ c: null, l: 0, r: innerWidth, w: innerWidth, y: innerHeight - 2 });
+const placeOn = (c) => (c ? { c, l: c.l, r: c.r, w: c.width, y: c.top } : bottomPlace());
+const fadeInEl = (X, el, ms = 500, delay = 0) => X.C.move(el, [{ opacity: 0 }, { opacity: 1 }], ms, "linear", delay);
+const fadeAll = (X, list, ms = 500) => Promise.all(list.map((a) => fadeInElOut(X, a.el, ms)));
+const fadeInElOut = (X, el, ms) => X.C.move(el, [{ opacity: +getComputedStyle(el).opacity }, { opacity: 0 }], ms);
+// A thing that stands: its foot at (x = its middle, y).
+function thing(X, key, name, x, y, fade = 500) {
+  const a = X.C.actor(things()[key], name);
+  X.C.place(a, x, y + 1, 1);
+  X.C.pose(a, 0, 1);
+  if (fade) X.run.fx(a.el, [{ opacity: 0 }, { opacity: 1 }], { duration: fade });
   return a;
 }
-// A child, dressed for the weather as the grown-ups are.
-function kidActor(C, X, colour) {
-  const { run, p, S, look } = X;
-  const a = C.actor(S[colour], "child", {
-    dress: (el) => {
-      LOOKS.dress(run, el, look, { strips: { snow: S.snowKid }, mouth: [3, 10] });
-      if (p.wet) run.wear(el, S.dropsKid, null, null, "drops");
-    },
-  });
-  a.el.style.opacity = "0";
+function person(X, key, name, extra) {
+  const { run, P, look, C } = X, kid = key[0] === "k";
+  const a = C.actor(sheets[P.variant]()[key], name, { cycle: 560, dress: (el) => {
+    LOOKS.dress(run, el, look, { umbrella: null, strips: P.snow ? { snow: snowSheets()[`snow_${key}`] } : {}, sweat: false });
+    if (P.wet && !kid) run.wear(el, rainSheets()[`rain_${key}`], null, null, "drops");
+  } });
+  a.el.dataset.n = key;
+  a.el.dataset.v = P.variant;
+  if (extra) Object.assign(a, extra);
+  C.pose(a, 5, 1);
   return a;
 }
-const show = (C, a, x, y, f, d, ms = 500) => {
-  C.place(a, x, y, d);
-  C.pose(a, f, d);
-  return C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], ms);
-};
-const vanish = (C, a, ms = 400) => C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], ms);
-// Walk to x, hands free or in hand (from: the walk's first frame), then stand.
-async function go(C, a, x, speed, from = F.free, stand = F.stand) {
-  const d = Math.sign(x - a.x) || a.d, x0 = a.x;
-  if (Math.abs(x - x0) < 2) return true;
-  C.cycle(a, from, 4, 520, d);
-  a.x = x;
-  const ok = await C.move(a.el, [C.at(a, x0, a.y), C.at(a, x, a.y)], (Math.abs(x - x0) / speed) * 1000);
-  if (ok) C.pose(a, stand, d);
-  return ok;
-}
-const stage = (X, leg, script) => castPass(X.run, { legs: leg ? [leg] : null }, script);
-// The card as a leg, or the bottom edge of the screen.
-const ground = (c) => (c ? { c, l: c.l + 4, r: c.r - 4, y: legY(c), x0: c.l + 4, x1: c.r - 4 } : { c: null, l: 8, r: innerWidth - 8, y: innerHeight - 2, x0: 8, x1: innerWidth - 8 });
-const legOf = (G) => (G.c ? { c: G.c, x0: G.x0, x1: G.x1, y: G.y } : null);
-const centred = (G, n, pitch) => { const m = Math.min(n, Math.floor((G.r - G.l) / pitch)), x0 = (G.l + G.r - m * pitch) / 2; return Array.from({ length: m }, (_, i) => ({ x: x0 + pitch * (i + 0.5), s: 1 })); };
-
-// ---- the scenes
-// The eight by the church sing, walk round behind it and sing again: in
-// behind one flank, out of the other (round()), each file in its order.
-async function kerkgang(X) {
-  const { run, p, S } = X, c = homeCard(run), G = ground(c);
-  const box = c ? boxOf(decor(X, "kerk", c, S.church, houseFrame(p), { at: 0.5 })) : null;
-  const at = box ? pairs(G.l, G.r, box, EIGHT) : centred(G, EIGHT, PITCH + 2);
-  return stage(X, legOf(G), async (C) => {
-    const M = at.map((q) => ({ ...q, a: figure(X, C, "poaskearl") }));
-    const face = (m) => (box ? -m.s : 1);
-    await $(Promise.all(M.map((m) => show(C, m.a, m.x, G.y, F.stand, face(m)))));
-    const sing = async () => {
-      const notes = M.filter((m, i) => i % 3 === 1).map((m) => {
-        const img = run.wear(m.a.el, S.song, m.a.w - 8, 2 * TOP - 8, "song");
-        run.fx(img, [{ opacity: 0 }, { opacity: 1 }, { opacity: 1 }, { opacity: 0 }], { duration: 2600, fill: "both" });
-        return img;
-      });
-      const ok = await C.wait(2700);
-      notes.forEach((n) => n.remove());
-      return ok;
-    };
-    await $(sing());
-    const speed = 45 * p.pace, step = (PITCH * 1000) / speed;
-    if (!box) {
-      // no church: along the edge of the screen and back
-      await $(Promise.all(M.map((m) => go(C, m.a, m.x + 60, speed))));
-      await $(sing());
-      return Promise.all(M.map((m) => vanish(C, m.a)));
-    }
-    const flank = (s) => (s < 0 ? box.x + 6 : box.x + box.w - 6);
-    const to = round(G.l, G.r, box, M);
-    // into the flank on its side, all at once: the nearest gets there first,
-    // the others a pitch after each other; each fades over its last steps,
-    // going in behind the wall
-    const fade = (18 / speed) * 1000;
-    await $(Promise.all(M.map(async (m) => {
-      const dist = Math.abs(flank(m.s) - m.a.x), walk = go(C, m.a, flank(m.s), speed);
-      await $(C.wait(Math.max(0, (dist / speed) * 1000 - fade)));
-      await $(vanish(C, m.a, fade));
-      return walk;
-    })));
-    await $(C.wait(700));
-    // out of the other flank, each file in the order it went in
-    await $(Promise.all(M.map(async (m, i) => {
-      const q = to[i];
-      await $(C.wait(q.k * step));
-      await $(show(C, m.a, flank(q.s), G.y, F.stand, q.s, 250));
-      m.s = q.s;
-      await $(go(C, m.a, q.x, speed));
-      C.pose(m.a, F.stand, face(m));
-      return true;
-    })));
-    await $(sing());
-    return Promise.all(M.map((m) => vanish(C, m.a)));
+const pose = (X, a, f, d = a.d) => { a.el.dataset.f = f; X.C.pose(a, f, d); };
+const walk = (X, a, from, d = a.d) => { a.el.dataset.f = from; X.C.cycle(a, from, 4, a.cycle / (X.P.storm ? 1.5 : 1), d); };
+const mouth = (a) => { const p = actorAt(a.el); return p && { x: p.x + 8 * p.d, y: p.y - p.h + 28, p }; }; // the lips, 28 px under the frame's top
+// The breath in the cold: puffs with a blue-grey edge that start before the mouth and rise straight up, narrow
+// enough to stay in the gap to the next one's face. In a line or a row every second one breathes at a time
+// (BEAT ms each turn). They are part of the figure (in el.fl: mirrored with it and carried along).
+const BEAT = 1200;
+const PUFF = [[18, 0, 7, 4], [20, -5, 5, 3]]; // [left in the figure's box, lower than the mouth, width, height]
+const breathes = (slot, beat) => slot % 2 === beat % 2;
+function breathe(run, a) {
+  const at = 2 * (13 - ((a.el.dataset.n[0] === "p" ? POAS : TOWN)[+a.el.dataset.n.slice(1)].tall || 0));
+  PUFF.forEach(([x, dy, w, h], i) => {
+    const d = document.createElement("div");
+    d.className = "vl-breath";
+    d.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px;background:#eef3fb;border:1px solid #6f86a3;border-radius:4px`;
+    a.el.fl.appendChild(d);
+    const to = (up) => `translate(${x}px,${at + dy - up}px)`;
+    run.fx(d, [{ transform: to(0), opacity: 0 }, { transform: to(3), opacity: 1, offset: 0.2 }, { transform: to(9), opacity: 0.9, offset: 0.7 }, { transform: to(12), opacity: 0 }],
+      { duration: 800, delay: i * 130, easing: "ease-out", fill: "both" }).finished.then(() => d.remove(), () => d.remove());
   });
 }
-
-// Three wagons, one after another, each forked onto the pile.
-// Where the man and a wagon stand beside the pile (box) on [l, r]: the man
-// next to the pile on its wider side, the wagon 6 px past him, and the stretch
-// it rolls in on from the card's end (or, with no pile, from the right).
-// → { s, edge, stop, start }; null when the side cannot hold the man and a
-// wagon with ROLL px to roll (half: half the wagon's width).
-const ROLL = 40;
-function yard(l, r, box, half) {
-  const z = sides(l, r, box), s = box ? (z.right[1] - z.right[0] >= z.left[1] - z.left[0] ? 1 : -1) : 1;
-  const edge = box ? (s > 0 ? z.right[0] : z.left[1]) : (l + r) / 2 - 80;
-  const stop = edge + s * (24 + 6 + half), start = (s > 0 ? r : l) - s * half;
-  return (start - stop) * s >= ROLL ? { s, edge, stop, start } : null;
-}
-async function houtwagens(X) {
-  const { run, p, S, D } = X, half = S.wagon.w / 2;
-  let c = homeCard(run), G = ground(c);
-  let d = c ? decor(X, "stapel", c, S.pile, p.pile + (p.snow ? 3 : 0), { at: 0.1 }) : null, box = boxOf(d);
-  let Y = yard(G.l, G.r, box, half);
-  if (!Y) {
-    // the pile left no room on this card: the wagons come along the bottom edge
-    if (d) run.vl.want.delete("stapel");
-    c = null; G = ground(null); d = null; box = null;
-    Y = yard(G.l, G.r, null, half);
-  }
-  const { s, edge, stop, start } = Y;
-  return stage(X, legOf(G), async (C) => {
-    const man = figure(X, C, "a", "forker");
-    await $(show(C, man, edge + s * 12, G.y, F.stand, s));
-    const speed = 62 * p.pace;
-    for (let i = 0; i < 3; i++) {
-      // in from the card's end, fading in as it rolls
-      const w = C.actor(S.wagon, "wagon");
-      w.el.style.opacity = "0";
-      C.place(w, start, G.y, -s);
-      C.pose(w, 1, -s);
-      C.cycle(w, 0, 4, (WHEEL / speed) * 1000, -s);
-      w.x = stop;
-      await $(Promise.all([
-        C.move(w.el, [{ opacity: 0 }, { opacity: 1 }], 500),
-        C.move(w.el, [C.at(w, start, G.y), C.at(w, stop, G.y)], (Math.abs(start - stop) / speed) * 1000),
-      ]));
-      C.pose(w, 1, -s);
-      for (let k = 0; k < 2; k++) {
-        C.pose(man, F.lift, s);
-        await $(C.wait(350));
-        C.pose(man, F.stand, -s);
-        const to = { x: box ? box.x + box.w / 2 : edge - s * 34, y: box ? box.y + box.h - 10 - 12 * p.pile : G.y };
-        await $(C.toss(S.bundle, 0, { x: stop + s * 22, y: G.y - 24 }, to, 26, 650));
-        C.pose(man, F.stand, s);
+// While a scene goes on: notes over the singers, breath in the cold, splashes in the rain.
+function ambient(X, list, singing) {
+  const { run, C, P } = X;
+  let on = true, i = 0;
+  const loop = safe(async () => {
+    while (on && !C.halted) {
+      const seen = list().filter((a) => shown(a.el) && !X.hidden(a));
+      if (seen.length) {
+        const a = seen[(i++ * 5) % seen.length], m = mouth(a);
+        if (m && singing()) {
+          rise(run, run.stage, things().note, m.x + 2, m.p.y - m.p.h + (a.sp.h > 40 ? 14 : 4), { up: 24, ms: 1500, clear: true, cls: "vl-note" });
+        }
+        if (m && P.wet) puff(run, m.p.x, m.p.y - 1, { n: 2, spread: 8, colour: "#bcd8f2", ms: 420 });
       }
-      C.pose(w, 5, -s);
-      if (X.D.st.wagons === undefined || i + 1 > X.D.st.wagons) diaryMark(D, "wagons", i + 1);
-      if (d) fadeFrame(run, d, levelOf(D.st.wagons) + (p.snow ? 3 : 0));
-      await $(C.wait(300));
-      // back the way it came, fading out over the last of it
-      C.cycle(w, 4, 4, (WHEEL / speed) * 1000, s);
-      w.x = start;
-      const back = (Math.abs(start - stop) / speed) * 1000;
-      await $(Promise.all([
-        C.move(w.el, [C.at(w, stop, G.y), C.at(w, start, G.y)], back),
-        C.move(w.el, [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], back),
-      ]));
-      w.el.remove();
+      const beat = Math.floor(performance.now() / BEAT);
+      if (P.cold && singing()) for (const a of seen) {
+        if (a.sp.h < 40 || !POSES[+a.el.dataset.f]?.[2] || a.beat === beat || !breathes(a.slot || 0, beat)) continue;
+        a.beat = beat;
+        breathe(run, a);
+      }
+      await $(C.wait(P.cold ? 260 : 330));
     }
-    return vanish(C, man);
   });
+  return async () => { on = false; await loop; };
 }
-
-// Where the eight stand by the pile (pb, or null) on [l, r] before the chain
-// sets off in direction d: a row from `start` (the last, 8 px clear of the
-// pile) to its leader 8 px clear of `stop` (the house, or the card's end);
-// those it cannot hold stand on the far side of the pile, the first 8 px
-// clear of it, and close up as the chain sets off (lineUp). → their x, the
-// leader first.
-function eightAt(l, r, pb, start, stop, d) {
-  const room = Math.max(0, (stop - start) * d - 12 - 8);
-  const front = standRow(start + d * PITCH * Math.min(EIGHT - 1, Math.floor(room / PITCH)), start, d, EIGHT);
-  const back = pb ? standRow(d > 0 ? pb.x - 20 : pb.x + pb.w + 20, d > 0 ? l + 12 : r - 12, d, EIGHT - front.length) : [];
-  return [...front, ...back];
-}
-// The chain: the eight join hands by the pile and set off; townsfolk link on
-// behind; in at one door and, in the same order, out of the next.
-async function sliert(X) {
-  const { run, p, S } = X, c = homeCard(run), G = ground(c);
-  const pileD = c ? decor(X, "stapel", c, S.pile, 2 + (p.snow ? 3 : 0), { at: 0.05 }) : null;
-  const doorD = c ? decor(X, "poort-a", c, S.house, houseFrame(p), { at: 0.95 }) : null;
-  const pb = boxOf(pileD), db = boxOf(doorD);
-  const d = pb && db ? Math.sign(db.x - pb.x) || 1 : pb && c ? (pb.x + pb.w / 2 < (c.l + c.r) / 2 ? 1 : -1) : 1;
-  // the last of the standing row 8 px clear of the pile (a figure is 24 wide)
-  const start = pb ? (d > 0 ? pb.x + pb.w + 20 : pb.x - 20) : c ? (d > 0 ? G.l + 12 : G.r - 12) : 24;
-  const end = db ? db.x + db.w / 2 : c ? (d > 0 ? G.r - 8 : G.l + 8) : innerWidth + 30;
-  // the second house: the nearest other card below, else any other (a card
-  // the chain walks on: a platform for characters)
-  let next = null;
-  if (c) {
-    const others = DECOR.forPass(run.owner).filter((q) => q.el !== c.el && q.el !== ownCard(run) && q.width >= 150 && q.top < innerHeight - 20);
-    const kept = others.find((q) => q.el === run.vl.next);
-    next = kept || blankFirst(others.sort((a, b) => (a.top < c.top) - (b.top < c.top) || Math.abs(a.top - c.top) - Math.abs(b.top - c.top)), { w: S.house.w, up: S.house.h })[0] || null;
-    run.vl.next = next && next.el;
+// A line that walks as one: segs [{ x0, x1, y }] one after the other; the head goes from s0 to s1 px along them
+// in ms; each member walks `off` px behind it. A member with `join` { t, D } (ms) walks up along the ground from the first card's left end in D ms and
+// is in the line from t on. Ends fade. mirror: the walk goes from right to left.
+const EDGE = 16;
+function lineAt(segs, p) {
+  let start = 0;
+  for (let i = 0; i < segs.length; i++) {
+    const len = segs[i].x1 - segs[i].x0;
+    if (p <= start + len || i === segs.length - 1) return { i, x: segs[i].x0 + p - start, y: segs[i].y, in: p - start, len };
+    start += len;
   }
-  const passB = next ? ground(next) : null;
-  const doorB = next ? boxOf(decor(X, "poort-b", next, S.house, houseFrame(p), { at: d > 0 ? 0.9 : 0.1 })) : null;
-  let B = null;
-  if (passB && doorB) {
-    const x0 = doorB.x + doorB.w / 2, x1 = x0 - passB.l > passB.r - x0 ? passB.l + 10 : passB.r - 10;
-    B = { x0, x1, y: passB.y, d: Math.sign(x1 - x0) || 1 };
-  }
-  const stop = db ? (d > 0 ? db.x : db.x + db.w) : end;
-  const n = EIGHT + (phoneOf() ? 3 : 8), xs = eightAt(G.l, G.r, pb, start, stop, d), k = xs.length, line = lineUp(xs, d, n);
-  const speed = SPEED * p.pace;
-  return stage(X, legOf(G), async (C) => {
-    const M = line.map((q, i) => ({ ...q, a: figure(X, C, i < EIGHT ? "poaskearl" : "abcd"[i % 4], i < EIGHT ? "poaskearl" : "townsfolk") }));
-    M.forEach((m, i) => { C.place(m.a, m.x, G.y, d); C.pose(m.a, i < k ? F.stand : F.hands, d); });
-    // the eight stand by the pile and take hands
-    await $(Promise.all(M.slice(0, k).map((m) => C.move(m.a.el, [{ opacity: 0 }, { opacity: 1 }], 500))));
-    await $(C.wait(700));
-    M.slice(0, k).forEach((m) => C.pose(m.a, F.hands, d));
-    await $(C.wait(1400));
-    // one step for all: one speed, one pitch
-    // (a standing one that waits for the others to close up steps off when they reach it)
-    const step = (m) => C.cycle(m.a, F.walk, 4, 560 / p.pace, d);
-    M.forEach((m, i) => (i < k && m.wait > 0 ? C.wait((m.wait / speed) * 1000).then((ok) => ok && step(m)) : step(m)));
-    await $(Promise.all(M.map((m, i) => walkChain(C, run, m, i < k, { d, y: G.y, end, B, speed }))));
-    return true;
-  });
+  return null;
 }
-// One link of the chain: along the first leg to `end`, then (B) from the
-// second door on to B.x1; faded in and out at each end.
-function walkChain(C, run, m, standing, o) {
-  const { d, y, end, B, speed } = o, a = m.a, FADE = 14;
-  const legs = [{ x0: m.x, x1: end, y, d, in: !standing }];
-  if (B) legs.push({ x0: B.x0, x1: B.x1, y: B.y, d: B.d, in: true });
-  const total = legs.reduce((s, g) => s + Math.abs(g.x1 - g.x0), 0) || 1;
-  const kf = [], flip = [];
-  let run0 = 0;
-  for (const g of legs) {
-    const len = Math.abs(g.x1 - g.x0), dir = Math.sign(g.x1 - g.x0) || g.d, f = Math.min(FADE, len / 2);
-    const at = (px, op) => ({ ...C.at(a, g.x0 + dir * px, g.y), opacity: op, offset: Math.min(1, (run0 + px) / total) });
-    kf.push(at(0, g.in ? 0 : 1), at(f, 1), at(len - f, 1), at(len, 0));
-    const t = { transform: g.d < 0 ? "scaleX(-1)" : "scaleX(1)" };
-    flip.push({ ...t, offset: Math.min(1, run0 / total) }, { ...t, offset: Math.min(1, (run0 + len) / total) });
-    run0 += len;
-  }
-  const ms = (total / speed) * 1000, delay = (m.wait / speed) * 1000;
-  run.fx(a.el.fl, flip, { duration: ms, delay, fill: "both" });
-  a.x = legs[legs.length - 1].x1;
-  return C.move(a.el, kf, ms, "linear", delay);
-}
-
-// The square's places beside the house: the eight hand in hand, on the wider
-// side from the house outwards (any that do not fit there on the other), and
-// up to three families (FAM px each: a grown-up KID px left of the middle,
-// its child KID px right of it) where room is left, the other side first.
-// All eight wherever a family finds room beside them (the scene's card is at
-// least CARD px); only on a shorter stretch fewer of the eight (four at
-// least), so that two families find room. → { xs, fx } (their middles).
-const FAM = 40, KID = 8;
-// A lifted child's feet over the ground: at its grown-up's head top (36 px
-// with the outline), its waist at the raised hands; HIGH: px a family needs
-// free above its card for the lifted child (to its top, outline included).
-const LIFT = 36, HIGH = LIFT + 28;
-function square(l, r, box) {
-  let best = squareOf(l, r, box, EIGHT);
-  if (best.xs.length === EIGHT && best.fx.length >= 1) return best;
-  for (let n = EIGHT - 1; n >= 4; n--) {
-    const q = squareOf(l, r, box, n);
-    if (!best || q.fx.length > best.fx.length) best = q;
-    if (q.fx.length >= 2) break;
-  }
-  return best;
-}
-function squareOf(l, r, box, eight) {
-  const z = sides(l, r, box), len = (v) => v[1] - v[0];
-  const s = len(z.right) >= len(z.left) ? 1 : -1, wide = s > 0 ? z.right : z.left, narrow = box ? (s > 0 ? z.left : z.right) : [l, l];
-  const at = (side, iv, from, w) => (side > 0 ? iv[0] + from + w / 2 : iv[1] - from - w / 2);
-  const here = Math.min(eight, Math.floor(len(wide) / PITCH)), there = Math.max(0, Math.min(eight - here, Math.floor(len(narrow) / PITCH)));
-  const a = Math.min(3, Math.floor((len(narrow) - there * PITCH) / FAM)), b = Math.max(0, Math.min(3 - a, Math.floor((len(wide) - here * PITCH) / FAM)));
-  const row = (n, side, iv, from, w) => Array.from({ length: n }, (_, i) => at(side, iv, from + i * w, w));
-  return {
-    xs: [...row(here, s, wide, 0, PITCH), ...row(there, -s, narrow, 0, PITCH)],
-    fx: [...row(a, -s, narrow, there * PITCH, FAM), ...row(b, s, wide, here * PITCH, FAM)],
-  };
-}
-
-// The square: the eight hand in hand, and small children lifted three times:
-// each child stands beside its grown-up and goes up over the grown-up's
-// head, held at the waist by the raised hands, and down again to its place.
-async function optillen(X) {
-  const { run, p, S } = X, own = ownCard(run);
-  // a card with room up to the card above for a lifted child, if any (a
-  // wide one first); else the scene's own card, the lift as high
-  const roomy = upperCards(DECOR.forPass(run.owner), 150).filter((q) => q.el !== own && q.width >= CARD && q.free >= HIGH && q.room >= HIGH);
-  const c = roomy[0] || homeCard(run), G = ground(c);
-  const box = c ? boxOf(decor(X, "plein-a", c, S.house, houseFrame(p), { at: 0.95 })) : null;
-  const { xs, fx } = square(G.l, G.r, box);
-  return stage(X, legOf(G), async (C) => {
-    const M = xs.map((x) => ({ a: figure(X, C, "poaskearl"), x }));
-    const K = fx.map((x, i) => ({ x: x - KID, at: x + KID, up: figure(X, C, "abcd"[i % 4], "parent"), kid: kidActor(C, X, i % 2 ? "yellow" : "red") }));
-    await $(Promise.all([
-      ...M.map((m) => show(C, m.a, m.x, G.y, F.hands, 1)),
-      ...K.flatMap((f) => [show(C, f.up, f.x, G.y, F.stand, 1), show(C, f.kid, f.at, G.y, 0, -1)]),
-    ]));
-    await $(C.wait(1500));
-    const ms = 1100 / p.pace;
-    // beside the grown-up, then up over its head; the same way down
-    const path = (f) => [C.at(f.kid, f.at, G.y), C.at(f.kid, (f.x + f.at) / 2, G.y - LIFT * 0.7), C.at(f.kid, f.x, G.y - LIFT)];
-    for (let i = 0; i < 3; i++) {
-      K.forEach((f) => { C.pose(f.up, F.lift); C.pose(f.kid, 1); });
-      M.forEach((m) => C.pose(m.a, F.joined));
-      await $(Promise.all(K.map((f) => C.move(f.kid.el, path(f), ms, "ease-in-out"))));
-      await $(C.wait(700));
-      await $(Promise.all(K.map((f) => C.move(f.kid.el, path(f).reverse(), ms, "ease-in-out"))));
-      K.forEach((f) => { C.pose(f.up, F.stand); C.pose(f.kid, 0); });
-      M.forEach((m) => C.pose(m.a, F.hands));
-      await $(C.wait(800));
+const edgeOpacity = (q, segs) => Math.max(0, Math.min(1, q.in / EDGE, (q.len - q.in) / EDGE));
+function march(X, segs, list, s0, s1, ms, mirror) {
+  const { C } = X, total = segs.reduce((n, s) => n + s.x1 - s.x0, 0);
+  return Promise.all(list.map((m) => {
+    const a = m.a, join = m.join || 0, ts = new Set([0, ms]);
+    // where the line's end reaches the one walking up
+    const pj = join ? s0 + (s1 - s0) * (join.t / ms) - m.off : 0, from = join ? join.t - join.D : 0;
+    if (join) for (const t of [from, from + (Math.min(pj, EDGE) / pj) * join.D, join.t]) ts.add(t);
+    let start = 0;
+    const marks = [];
+    for (const s of segs) { const len = s.x1 - s.x0; marks.push([start, 0], [start + EDGE, 0], [start + len - EDGE, 0], [start + len, 1]); start += len; }
+    for (const [p, jump] of marks) {
+      const t = join && p < pj ? from + (p / pj) * join.D : ((p + m.off - s0) / (s1 - s0)) * ms;
+      if (t > 0 && t < ms) { ts.add(t); if (jump && p < total) { ts.add(t - 1); ts.add(t + 1); } }
     }
-    return Promise.all([...M.map((m) => m.a), ...K.flatMap((f) => [f.up, f.kid])].map((a) => vanish(C, a)));
-  });
+    let end = null;
+    const kf = [...ts].filter((t) => t >= 0 && t <= ms).sort((x, y) => x - y).map((t) => {
+      const p = join && t < join.t ? pj * Math.max(0, (t - from) / join.D) : s0 + (s1 - s0) * (t / ms) - m.off, q = lineAt(segs, Math.max(0, Math.min(total, p)));
+      const op = p <= 0 || p >= total ? 0 : edgeOpacity(q, segs), x = mirror ? segs[0].x0 + segs[0].x1 - q.x : q.x;
+      end = { x, y: q.y };
+      return { offset: t / ms, ...C.at(a, x, q.y), opacity: op * (m.dim == null ? 1 : m.dim) };
+    });
+    const ok = C.move(a.el, kf, ms);
+    return ok.then((done) => { if (done) Object.assign(a, end); return done; });
+  })).then((all) => all.every(Boolean));
+}
+// Walk each of `list` straight to (x, y) at speed v, fading in once past `from` when it starts before it.
+function stroll(X, a, x, v, o = {}) {
+  const { C } = X, x0 = a.x, y0 = a.y, y = o.y != null ? o.y : y0, d = Math.abs(x - x0), ms = Math.max(1, (d / v) * 1000);
+  const kf = [{ offset: 0, ...C.at(a, x0, y0), opacity: o.fadeIn ? 0 : 1 }];
+  if (o.fadeIn && d > 30) {
+    const k0 = Math.max(0, Math.min(0.8, Math.abs(o.from - x0) / d)), k1 = Math.min(0.95, k0 + 16 / d);
+    kf.push({ offset: k0, ...C.at(a, x0 + (x - x0) * k0, y0 + (y - y0) * k0), opacity: 0 }, { offset: k1, ...C.at(a, x0 + (x - x0) * k1, y0 + (y - y0) * k1), opacity: 1 });
+  }
+  if (o.fadeOut && d > 24) { const k = 1 - 22 / d; kf.push({ offset: k, ...C.at(a, x0 + (x - x0) * k, y0 + (y - y0) * k), opacity: 1 }); }
+  kf.push({ offset: 1, ...C.at(a, x, y), opacity: o.fadeOut ? 0 : 1 });
+  a.x = x; a.y = y;
+  return C.move(a.el, kf, ms);
+}
+const allOk = async (list) => { if ((await Promise.all(list)).some((v) => !v)) throw STOP; };
+const halo = (a, x, y, size) => a.el.insertAdjacentHTML("beforeend", `<div class="vl-halo" style="position:absolute;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,150,.75),rgba(255,226,150,.35) 55%,rgba(255,226,150,0))"></div>`);
+
+// ---- the church
+const CHURCH_W = 120, CHURCH_H = 134;
+function church(X, leftWish) {
+  const { run, P } = X, c = cardFor(run, 200, CHURCH_H, CHURCH_W);
+  if (!c) return { P0: bottomPlace(), a: null };
+  const P0 = placeOn(c), lo = c.l + Math.min(leftWish, Math.max(0, c.width - CHURCH_W - 4)), hi = c.l + Math.max(lo - c.l, Math.min(c.width - CHURCH_W - 56, lo - c.l + 40));
+  const x = Math.round(quietX(c, lo, CHURCH_W, CHURCH_H, lo, hi).x);
+  return { P0, x, right: x + CHURCH_W, make() {
+    const key = `church${P.snow ? "Snow" : ""}${P.lit ? "Lit" : ""}`;
+    const a = thing(X, key, "church", x + CHURCH_W / 2, P0.y);
+    if (P.lit && P.fog) halo(a, 90, 107, 56);
+    return a;
+  } };
 }
 
-// The quiet end of the day: two of the eight and two townsfolk by the pile
-// talk and walk off; two others stop to look.
-async function avond(X) {
-  const { run, p, S } = X, c = homeCard(run), G = ground(c);
-  const box = c ? boxOf(decor(X, "stapel", c, S.pile, 2 + (p.snow ? 3 : 0), { at: 0.45 })) : null;
-  const at = box ? places(G.l, G.r, box, 4, 30) : centred(G, 4, 34);
-  return stage(X, legOf(G), async (C) => {
-    const M = at.map((q, i) => ({ ...q, a: figure(X, C, ["poaskearl", "poaskearl", "b", "c"][i], i > 1 ? "townsfolk" : null, { brolly: i > 1 }) }));
-    // a child beside the last townsperson, on the side away from the pile, where there is room
-    const kx = at.length > 3 ? at[3].x + at[3].s * 22 : null;
-    const kid = kx != null && kx >= G.l + 10 && kx <= G.r - 10 ? kidActor(C, X, "red") : null;
-    const faceIn = (m, i) => (i % 2 ? m.s : -m.s);
-    await $(Promise.all(M.map((m, i) => show(C, m.a, m.x, G.y, F.stand, faceIn(m, i)))));
-    if (kid) await $(show(C, kid, kx, G.y, 0, -M[3].s));
-    for (let i = 0; i < M.length; i++) {
-      C.pose(M[i].a, F.wave);
-      await $(C.wait(1300));
-      C.pose(M[i].a, F.stand);
-      await $(C.wait(500));
-    }
-    const speed = 40 * p.pace;
-    const leave = async (m) => {
-      const x = m.s > 0 ? G.r - 8 : G.l + 8;
-      await $(go(C, m.a, x, speed));
-      return vanish(C, m.a, 300);
-    };
-    // the outermost first
-    const order = M.slice().sort((a, b) => Math.abs(b.x - (box ? box.x : G.l)) - Math.abs(a.x - (box ? box.x : G.l)));
-    await $(Promise.all([...order.map(async (m, i) => { await $(C.wait(i * 900)); return leave(m); }), kid ? vanish(C, kid, 1500) : true]));
-    const two = at.slice(0, 2).map((q, i) => ({ ...q, a: figure(X, C, "da"[i], "townsfolk", { brolly: true }) }));
-    await $(Promise.all(two.map((m) => show(C, m.a, m.x, G.y, F.stand, -m.s))));
-    await $(C.wait(2600));
-    return Promise.all(two.map((m) => vanish(C, m.a)));
-  });
+// ---- gathering: three wait by the wall, two more come and lift their hats
+async function gathering(X) {
+  const { C } = X, ch = church(X, 40), P0 = ch.P0, y = P0.y;
+  if (ch.make) ch.make();
+  const x0 = ch.make ? ch.x + 18 : P0.l + P0.w * 0.18, x1 = ch.make ? Math.min(ch.right + 14, P0.r - 40) : x0 + 104;
+  const wait = [0, 1, 2].map((i) => { const a = person(X, `p${i}`, "poaskearl"); C.place(a, x0 + i * 22, y, 1); fadeInEl(X, a.el); return a; });
+  X.cast = wait;
+  const stop = ambient(X, () => X.cast, () => false);
+  await $(C.wait(1800));
+  const come = [3, 4].map((i) => person(X, `p${i}`, "poaskearl"));
+  const from = P0.r - 2, v = Math.max(34, (from - x1) / 3.5);
+  await allOk(come.map((a, i) => { C.place(a, from + i * 24, y, -1); a.el.style.opacity = "0"; walk(X, a, 26, -1); return stroll(X, a, x1 + i * 24, v, { fadeIn: true, from }).then((ok) => { if (ok) pose(X, a, 5, -1); return ok; }); }));
+  X.cast = [...wait, ...come];
+  await $(C.wait(500));
+  come.forEach((a) => pose(X, a, 14, -1));
+  await $(C.wait(700));
+  for (let k = 0; k < 2; k++) {
+    wait.forEach((a) => pose(X, a, 15, 1));
+    await $(C.wait(450));
+    wait.forEach((a) => pose(X, a, 5, 1));
+    await $(C.wait(350));
+  }
+  come.forEach((a) => pose(X, a, 5, -1));
+  await $(C.wait(3200));
+  await stop();
 }
 
-const PLAY = { kerkgang, houtwagens, sliert, optillen, avond };
-async function play(run, ctx) {
-  const W = run.vl || (run.vl = { decor: {}, want: new Set(), home: null, next: null });
+// Eight two by two: px behind the first.
+const PAIRED = [0, 18, 42, 60, 84, 102, 126, 144];
+const eight = (X) => PAIRED.map((off, i) => ({ a: person(X, `p${i}`, "poaskearl", { slot: i }), off }));
+
+// ---- round: two by two round the church: past its front from the right, then back behind it; the last two
+// look up at the tower
+async function round(X) {
+  const { C, P } = X, ch = church(X, 36), P0 = ch.P0, segs = [segOf(P0)];
+  const M = eight(X), tail = PAIRED[7], len = P0.w - 8;
+  const a = ch.make && ch.make();
+  const at = (b) => actorAt(b.el);
+  const speed = P.storm ? 62 : 44;
+  M.forEach((m) => { m.a.el.style.opacity = "0"; });
+  X.hidden = (b) => !at(b);
+  const stop = ambient(X, () => M.map((m) => m.a), () => true);
+  if (a) { // in front of it, from the card's right end to its left
+    M.forEach((m) => { a.el.parentNode.appendChild(m.a.el); walk(X, m.a, 7, -1); });
+    const s1 = len + tail + 4;
+    await $(march(X, segs, M, 0, s1, (s1 / Math.max(speed, s1 / 17)) * 1000, true));
+    await $(C.wait(300));
+    M.forEach((m) => { m.a.el.style.opacity = "0"; a.el.parentNode.insertBefore(m.a.el, a.el); }); // behind it from here
+    X.hidden = (b) => { const p = at(b); return !p || (p.x > ch.x + 4 && p.x < ch.right - 4); };
+  }
+  const goal = a ? Math.min(len - 14, ch.right - P0.l + 16 + tail) : len * 0.8;
+  M.forEach((m) => walk(X, m.a, 7, 1));
+  await $(march(X, segs, M, 0, goal, (goal / speed) * 1000));
+  M.forEach((m) => pose(X, m.a, 11, 1));
+  await $(C.wait(500));
+  [M[6], M[7]].forEach((m) => pose(X, m.a, 25, -1));
+  await $(C.wait(3200));
+  await stop();
+  // and on their way, off the card's right end
+  M.forEach((m) => walk(X, m.a, 7, 1));
+  const off = len + tail + 4;
+  await $(march(X, segs, M, goal, off, ((off - goal) / Math.max(70, (off - goal) / 4)) * 1000));
+}
+
+// The cards a long walk goes over: up to two of them, else the bottom of the screen.
+const segOf = (P0) => ({ x0: P0.l + 4, x1: P0.r - 4, y: P0.y });
+
+// ---- streets: two by two through the old streets; a woman at the side listens until they have passed
+async function streets(X) {
+  const { C, P } = X;
+  const a = cardFor(X.run, 200, 60), b = a && least(fits(X.run, 200, 60, a.el), (c) => costOn(c, c.width, 60));
+  const places = byTop([a, b].filter(Boolean)).map(placeOn);
+  if (!places.length) places.push(bottomPlace());
+  const segs = places.map(segOf), last = places[places.length - 1];
+  const wx = last.r - 56;
+  const step = thing(X, "step", "step", wx, last.y);
+  const w = person(X, "t2", "woman");
+  C.place(w, last.r - 6, last.y, -1);
+  w.el.style.opacity = "0";
+  walk(X, w, 26, -1);
+  const come = safe(async () => {
+    await $(stroll(X, w, wx + 16, 30, { fadeIn: true, from: last.r - 8 }));
+    const up = [C.at(w, wx + 16, last.y), C.at(w, wx + 8, last.y - 13), C.at(w, wx, last.y - 10)];
+    w.x = wx; w.y = last.y - 10;
+    await $(C.move(w.el, up, 450, "ease-in-out"));
+    pose(X, w, 5, -1);
+  });
+  const M = eight(X), tail = PAIRED[7];
+  M.forEach((m) => { walk(X, m.a, 7, 1); m.a.el.style.opacity = "0"; });
+  [step, w].forEach((b) => b.el.parentNode.appendChild(b.el)); // she stands nearer than they walk: nobody hides her
+  const total = segs.reduce((n, s) => n + s.x1 - s.x0, 0), s1 = total + tail + 4, ms = (s1 / Math.max(P.storm ? 52 : 36, s1 / 17)) * 1000;
+  const stop = ambient(X, () => M.map((m) => m.a), () => true);
+  const turn = safe(async () => {
+    const passed = (ms * (total - 56 + tail + 8)) / s1;
+    await $(C.wait(passed));
+    pose(X, w, 5, 1);
+  });
+  await $(march(X, segs, M, 0, s1, ms));
+  await turn;
+  await come;
+  await stop();
+  await $(C.wait(600));
+}
+
+// ---- chain: hand in hand from the pile, townspeople linking on, through the house
+const HOUSE_H = HH * 2 + 4, PILE_W = 84, PILE_H = 90;
+async function chain(X) {
+  const { C, P, run } = X;
+  const widths = safeCards(run).filter((c) => c.room >= HOUSE_H).map((c) => c.width), kind = chainKind(widths);
+  const on = kind === "house" ? chainCards(run) : null;
+  const B = on ? on.B : kind === "short" ? cardFor(run, 200, 60) : null, A = on && on.A;
+  const pb = placeOn(B), pa = A ? placeOn(A) : null, segs = pa ? [segOf(pa), segOf(pb)] : [segOf(pb)];
+  const lenA = segs[0].x1 - segs[0].x0, total = segs.reduce((n, s) => n + s.x1 - s.x0, 0);
+  const short = kind === "short", nPoas = short ? 4 : 8, nTown = short ? 3 : 6, row = (nPoas - 1) * GAP;
+  const stage = kind === "house" ? houseStage(pb.w, !!pa) : null;
+  const tail0 = pa || !stage ? Math.max(30, Math.min(104, lenA - row - 14)) : stage.tail0, s0 = tail0 + row;
+  const slim = stage && stage.slim ? "Slim" : "";
+  let house = null, hx = 0;
+  if (pa) thing(X, P.snow ? "pileSnow" : "pile", "pile", pa.l + 6 + PILE_W / 2, pa.y);
+  if (kind === "house") {
+    const lo = pb.l + stage.lo, hi = pb.l + stage.hi;
+    hx = Math.round(quietX(B, Math.min(hi, Math.max(lo, pb.l + (pb.w - stage.W) / 2)), stage.W, HOUSE_H, lo, hi).x);
+    thing(X, `room${slim}`, "room", hx + stage.W / 2, pb.y);
+  }
+  const dim = (i) => (P.fog ? 1 - 0.5 * Math.max(0, i - 5) / 8 : 1);
+  const M = Array.from({ length: nPoas }, (_, i) => ({ a: person(X, `p${i}`, "poaskearl", { slot: i }), off: i * GAP, dim: dim(i) }));
+  // made last one first: who waits or walks up is drawn behind who is ahead
+  const T = Array.from({ length: nTown }, (_, i) => nTown - 1 - i).map((j) => ({ a: person(X, `t${j}`, "townsperson", { slot: nPoas + j }), off: (nPoas + j) * GAP, dim: dim(nPoas + j) })).reverse();
+  T.slice().reverse().forEach((m) => M[0].a.el.parentNode.insertBefore(m.a.el, M[0].a.el));
+  // the house's front is drawn over them all: behind it they are seen in the openings only
+  if (stage) house = thing(X, `house${slim}${P.snow ? "Snow" : ""}`, "house", hx + stage.W / 2, pb.y);
+  const all = [...M, ...T];
+  X.hidden = (a) => { const p = actorAt(a.el); return !p || (!!house && p.y > pb.y - 30 && p.x > hx && p.x < hx + stage.W); };
+  let singing = false;
+  const stop = ambient(X, () => all.map((m) => m.a), () => singing);
+  // 1. the eight by the pile take hands, one after another
+  M.forEach((m) => { const q = lineAt(segs, s0 - m.off); C.place(m.a, q.x, q.y, 1); pose(X, m.a, 5, 1); m.a.el.style.opacity = "0"; C.move(m.a.el, [{ opacity: 0 }, { opacity: m.dim }], 500); });
+  T.forEach((m) => { m.a.el.style.opacity = "0"; });
+  await $(C.wait(1100));
+  for (let k = 0; k < nPoas - 1; k++) {
+    pose(X, M[k].a, k ? 4 : 12, 1);
+    pose(X, M[k + 1].a, 13, 1);
+    await $(C.wait(340));
+  }
+  pose(X, M[nPoas - 1].a, 4, 1);
+  await $(C.wait(700));
+  // 2-4. off they go; each townsperson walks up from behind and takes the free hand
+  singing = true;
+  M.forEach((m) => walk(X, m.a, 0, 1));
+  const s1 = total + (all.length - 1) * GAP + 4, speed = Math.max(P.storm ? 52 : 36, (s1 - s0) / (P.storm ? 15 : 22));
+  const ms = ((s1 - s0) / speed) * 1000;
+  const up = T.map((m, j) => {
+    const t = (1800 + j * 1100) * (36 / speed), pj = s0 - m.off + (speed * t) / 1000;
+    m.join = { t, D: Math.min(t, (pj / (1.9 * speed)) * 1000) };
+    return safe(async () => {
+      await $(C.wait(t - m.join.D));
+      walk(X, m.a, 26, 1);
+      await $(C.wait(m.join.D - 450));
+      walk(X, m.a, 30, 1); // reaching for the free hand
+      await $(C.wait(450));
+      walk(X, m.a, 0, 1);
+    });
+  });
+  await $(march(X, segs, all, s0, s1, ms));
+  await Promise.all(up);
+  await stop();
+}
+
+// ---- lift: the children lifted on the square
+async function lift(X) {
+  const { C, P, run } = X;
+  const c = cardFor(run, 220, 90, 340), P0 = placeOn(c), y = P0.y, places = squarePlaces(P0.w);
+  const spot = [];
+  places.forEach((g, i) => { spot.push([`p${3 + i}`, LEADER.name, g.back, "back"], [["t0", "t1", "p0"][i], i < 2 ? "townsperson" : "poaskearl", g.adult, "adult"], [`k${i}`, "child", g.child, "child"]); });
+  // they come onto the square in one line, hand in hand; the first goes furthest
+  const L = spot.map(([key, name, x, role]) => ({ role, x: P0.l + x, a: person(X, key, name) })).reverse();
+  const rush = P.storm ? 1.5 : 1, v = Math.max(62, P0.w / 4.6) * rush; // in a storm they hurry on and off
+  X.cast = L.map((m) => m.a);
+  let cheering = false;
+  const stop = ambient(X, () => X.cast, () => false);
+  await allOk(L.map((m, k) => {
+    C.place(m.a, P0.l - 6 - k * GAP, y, 1);
+    m.a.el.style.opacity = "0";
+    walk(X, m.a, 0, 1);
+    return stroll(X, m.a, m.x, v, { fadeIn: true, from: P0.l + 2 }).then((ok) => { if (ok) pose(X, m.a, 5, 1); return ok; });
+  }));
+  const kids = L.filter((m) => m.role === "child"), adults = L.filter((m) => m.role === "adult"), back = L.filter((m) => m.role === "back");
+  kids.forEach((m) => { pose(X, m.a, 5, -1); m.a.el.parentNode.appendChild(m.a.el); });
+  await $(C.wait(600));
+  const move = (a, x, yy, ms) => { const from = C.at(a, a.x, a.y); a.x = x; a.y = yy; return C.move(a.el, [from, C.at(a, x, yy)], ms, "ease-in-out"); };
+  for (let n = 0; n < P.lifts; n++) {
+    adults.forEach((m) => pose(X, m.a, 16, 1));
+    await $(C.wait(450));
+    adults.forEach((m) => pose(X, m.a, 17, 1));
+    await allOk(kids.map((m, i) => move(m.a, adults[i].a.x + 16, y - 12, 250)));
+    kids.forEach((m) => pose(X, m.a, 6, -1));
+    await allOk(kids.map((m, i) => move(m.a, adults[i].a.x + 13, y - 24, 200)));
+    adults.forEach((m) => pose(X, m.a, 18, 1));
+    await allOk(kids.map((m, i) => move(m.a, adults[i].a.x + 10, y - 36, 220)));
+    cheering = true;
+    back.forEach((m) => pose(X, m.a, 11, 1));
+    kids.forEach((m) => { // the cheer marks stay bright while they are up there
+      rise(run, run.stage, things().cheer, m.a.x, m.a.y - m.a.h + 4, { up: 8, ms: 1300, dx: 0, clear: true, cls: "vl-cheer" });
+      run.fx(run.stage.lastElementChild, [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: 1300, fill: "both" });
+    });
+    await $(C.wait(1200));
+    cheering = false;
+    back.forEach((m) => pose(X, m.a, 5, 1));
+    kids.forEach((m) => pose(X, m.a, 4, -1));
+    await allOk(kids.map((m, i) => move(m.a, adults[i].a.x + 13, y - 24, 200)));
+    adults.forEach((m) => pose(X, m.a, 17, 1));
+    await allOk(kids.map((m, i) => move(m.a, adults[i].a.x + 16, y - 12, 180)));
+    adults.forEach((m) => pose(X, m.a, 16, 1));
+    await allOk(kids.map((m, i) => move(m.a, m.x, y, 250)));
+    kids.forEach((m) => pose(X, m.a, 5, -1));
+    adults.forEach((m) => pose(X, m.a, 5, 1));
+    await $(C.wait(400));
+  }
+  // one hops for more
+  const h = kids[1].a;
+  for (let n = 0; n < 2; n++) {
+    pose(X, h, 7, -1);
+    await $(move(h, h.x, y - 9, 180));
+    await $(move(h, h.x, y, 180));
+    pose(X, h, 5, -1);
+    await $(C.wait(200));
+  }
+  // hands again, and off
+  const lead = L[0].a.x;
+  L.forEach((m) => walk(X, m.a, 0, 1));
+  await allOk(L.map((m, k) => stroll(X, m.a, lead - k * GAP, 70 * rush, { y }).then((ok) => { if (ok) pose(X, m.a, 4, 1); return ok; })));
+  L.forEach((m) => walk(X, m.a, 0, 1));
+  const vv = Math.max(60, (P0.r - lead + 8 * GAP) / 4) * rush;
+  await allOk(L.map((m) => stroll(X, m.a, P0.r - 2, vv, { fadeOut: true })));
+  await stop();
+}
+
+// ---- homeward: four walk home with their hats in hand, shake hands under the lamp and part
+async function homeward(X) {
+  const { C, P, run } = X;
+  const c = cardFor(run, 200, 100, 120), P0 = placeOn(c), y = P0.y;
+  const mid = c ? Math.round(quietX(c, P0.l + P0.w / 2 - 12, 24, 100, P0.l + 66, Math.max(P0.l + 66, P0.r - 90)).x) + 12 : P0.l + P0.w / 2;
+  const lamp = thing(X, "lamp", "lamp", mid, y);
+  lamp.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.fog ? 90 : 52, 13, 12, { opacity: P.fog ? 1 : 0.9 }));
+  if (P.fog) halo(lamp, 13, 12, 70);
+  const at = [46, 24, -24, -46], M = at.map((dx, k) => ({ dx, a: person(X, `p${k}`, "poaskearl", { slot: k }) }));
+  X.cast = M.map((m) => m.a);
+  const stop = ambient(X, () => X.cast, () => false);
+  const v = Math.max(40, (mid + 46 - P0.l) / 4.5);
+  await allOk(M.map((m, k) => {
+    C.place(m.a, P0.l - 6 - k * 26, y, 1);
+    m.a.el.style.opacity = "0";
+    walk(X, m.a, 20, 1);
+    return stroll(X, m.a, mid + m.dx, v, { fadeIn: true, from: P0.l + 2 }).then((ok) => { if (ok) pose(X, m.a, 24, 1); return ok; });
+  }));
+  await $(C.wait(900));
+  M.forEach((m, k) => pose(X, m.a, 24, k % 2 ? 1 : -1)); // each to his neighbour
+  await $(C.wait(500));
+  M.forEach((m) => pose(X, m.a, 19));
+  for (let n = 0; n < 3; n++) { await $(C.wait(300)); M.forEach((m) => bob(run, m.a, [0, 2, 0], 300)); await $(C.wait(300)); }
+  M.forEach((m) => pose(X, m.a, 24));
+  await $(C.wait(700));
+  const far = Math.max(mid - 46 - P0.l, P0.r - mid - 46), away = Math.max(40, far / 3.6);
+  await allOk(M.map((m) => {
+    const d = m.dx < 0 ? -1 : 1, x = d < 0 ? P0.l + 2 - (m.dx + 46) : P0.r - 2 - (46 - m.dx);
+    walk(X, m.a, 20, d);
+    return stroll(X, m.a, x, away, { fadeOut: true });
+  }));
+  await stop();
+}
+
+const LEADER = { name: "poaskearl" }; // the live self-test looks for them
+const SCENES = { gathering, round, streets, chain, lift, homeward };
+async function vloggeln(run, ctx) {
   if (!(await run.settle(1500))) return;
-  const D = diaryOf(run, "vlDate", {}), p = plan(ctx, D.st);
-  const before = W.want;
-  W.want = new Set();
-  const X = { run, p, D, S: sprites(), look: LOOKS.of(ctx) };
-  // what the last scene stood on the cards stays until this one has asked for its own
-  if (W.scene === p.scene) before.forEach((id) => W.want.add(id));
-  W.scene = p.scene;
-  await PLAY[p.scene](X);
-  await run.sleep(1000);
+  const P = plan(ctx), scene = sceneAt(P, run.vlN || 0);
+  run.vlN = (run.vlN || 0) + 1;
+  const look = LOOKS.of(ctx);
+  // the scene is tied to the cards unless none takes it
+  const need = { gathering: [200, CHURCH_H], round: [200, CHURCH_H], streets: [200, 60], chain: [200, HOUSE_H], lift: [220, 90], homeward: [200, 100] }[scene];
+  const tied = !!cardFor(run, ...need) || (scene === "chain" && !!cardFor(run, 200, 60));
+  run.vlScene = scene;
+  await castPass(run, { legs: tied ? [] : null }, async (C) => {
+    const X = { run, ctx, C, P, look, cast: [], hidden: () => false };
+    await SCENES[scene](X);
+    await $(fadeAll(X, C.actors)); // what still stands (church, pile, house, lamp, people) fades: nothing is cut
+  });
 }
 
 defineSeason({
   id: "vloggeln-nl",
   name: "Vlöggeln",
   since: "0.3.4",
+  version: 2,
   aka: ["Poaskearls"],
   cultures: ["netherlands"],
   date: DATE.westernEaster(0, 2),
   region: "Overijssel",
   parts: { lead: { days: 0 }, after: { days: 0 } },
-  play,
+  play: vloggeln,
   art: ART,
   selftest: {
     part: "day",
     weather: { condition: "sunny", phase: "afternoon" },
-    actor: { name: "a man at the head of the chain", select: '[data-sf-actor="poaskearl"]' },
-    decor: { name: "the wood pile", id: "stapel", min: 1 },
+    actor: { name: "a Poaskearl", select: '[data-sf-actor="poaskearl"]' },
   },
-  internals: { ART, VL_PAL, F, TOP, PEOPLE, KIDS, WAGON, PILE, CHURCH, HOUSE, SCENES, PITCH, FAM, KID, LIFT, CARD, CROSS, ROLL, plan, sides, places, pairs, round, lineUp, standRow, eightAt, square, yard, levelOf },
+  internals: { ART, VL_PAL, POSES, PW, PH, HY, GAP, POAS, TOWN, KIDS, plan, sceneAt, chainKind, HOUSE_MIN, houseStage, HOUSES, PUFF, breathes, pairUp, squarePlaces, lineAt, KW, KH },
 });

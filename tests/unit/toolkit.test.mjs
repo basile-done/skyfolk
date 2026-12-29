@@ -1208,7 +1208,7 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
     const low = { ...part(group, T.KEEP.y + 200), classList: { contains: (c) => c === "db" } };
     assert.equal(clear(low, up), up, "a box far under the line: as given");
     const leave = [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-26px)", opacity: 0 }];
-    const g2 = { classList: { contains: () => false }, closest: () => null, dataset: { sfDecor: "share" }, parentNode: {}, style: {},
+    const g2 = { classList: { contains: () => false }, closest: () => null, dataset: { sfDecor: "share" }, parentNode: {}, style: {}, querySelectorAll(q) { return this.children.filter((b) => b.classList.contains(q.slice(1))); },
       children: [{ classList: { contains: (c) => c === "db" }, style: { top: `${T.KEEP.y + 1}px`, height: "40px" } }, { classList: { contains: () => false }, style: { top: "0px" } }] };
     assert.deepEqual(clear(g2, leave).map((k) => [k.transform, k.opacity]), [["translate(0px,0px)", 1], ["translate(0px,-1px)", 0]], "a group leaving: held from the top of its boxes (a particle in it at 0 is not one)");
     const capsGroup = { ...g2, dataset: { sfDecor: "caps", sfWeather: "" } };
@@ -1239,23 +1239,27 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
       assert.deepEqual(made.map((e) => "sfFixed" in e.dataset), [false, true], "only the one from under the floor is fixed");
     } finally { T.KEEP.floor = floor; document.createElement = keep; }
   });
-  test("fadeFrame: data[k] at once, the old boxes fade out over the new ones, removed at the end; waits for a running fade; at once when not shown", async () => {
-    const keep = [T.DECOR.redraw, T.DECOR.state];
+  test("fadeFrame: data[k] at once, the old boxes fade out as the new ones fade in, the two added up in a box of their own (what both show stays solid), the old ones removed at the end; waits for a running fade; at once when not shown", async () => {
+    const keep = [T.DECOR.redraw, T.DECOR.state, document.createElement];
     const fx = [], run = { dead: false, fx: (el, kf, o) => { const a = { el, kf, o }; a.finished = new Promise((ok) => { a.end = ok; }); fx.push(a); return a; } };
-    const mk = (tag) => ({ tag, removed: false, remove() { this.removed = true; } });
-    const g = { kids: [], insertBefore(e, b) { this.kids.splice(this.kids.indexOf(b), 0, e); } };
+    const g = { kids: [] };
+    const mk = (tag) => ({ tag, style: {}, kids: [], removed: false, remove() { this.removed = true; }, before(e) { g.kids.splice(g.kids.indexOf(this), 0, e); }, append(...es) { g.kids = g.kids.filter((k) => !es.includes(k)); this.kids.push(...es); } });
     const d = { dead: false, data: { f: 0 }, g, boxes: new Map([["c", { el: mk("old0") }]]) };
     let n = 0;
     T.DECOR.redraw = (x) => { const el = mk(`new${++n}`); x.boxes = new Map([["c", { el }]]); g.kids = [el]; };
     T.DECOR.state = "shown";
+    document.createElement = (tag) => mk(tag);
     try {
       const p1 = K.fadeFrame(run, d, 2, 1200), p2 = K.fadeFrame(run, d, 3);
       assert.equal(d.data.f, 2, "the new value from the start");
-      assert.deepEqual(g.kids.map((e) => e.tag), ["old0", "new1"], "the old box under the new one, both shown");
+      const [pair] = g.kids, [was, now] = pair.kids;
+      assert.deepEqual([g.kids.length, was.tag, now.tag], [1, "old0", "new1"], "the old box under the new one, both shown");
+      assert.deepEqual([pair.style.isolation, now.style.mixBlendMode], ["isolate", "plus-lighter"]);
       assert.deepEqual(fx.map((a) => [a.el.tag, a.kf, a.o.duration]), [["old0", [{ opacity: 1 }, { opacity: 0 }], 1200], ["new1", [{ opacity: 0 }, { opacity: 1 }], 1200]]);
       fx.forEach((a) => a.end());
       assert.equal(await p1, true);
       assert.equal(fx[0].el.removed, true, "the old box removed");
+      assert.deepEqual([now.removed, pair.style.isolation, now.style.mixBlendMode], [false, "", ""], "the new one drawn as usual");
       assert.equal(await Promise.race([p2, new Promise((ok) => setTimeout(() => ok("waiting"), 20))]), "waiting", "the second waits, then fades");
       assert.equal(d.data.f, 3);
       fx.slice(2).forEach((a) => a.end());
@@ -1265,7 +1269,7 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
       assert.equal(await K.fadeFrame(run, d, 4), true);
       assert.deepEqual([d.data.f, fx.length], [4, 4], "not shown: at once, no fade");
       assert.equal(await K.fadeFrame(run, null, 1), true);
-    } finally { [T.DECOR.redraw, T.DECOR.state] = keep; }
+    } finally { [T.DECOR.redraw, T.DECOR.state, document.createElement] = keep; }
   });
   const castWith = () => {
     const loops = [], run = { dead: false, fx: (el, kf, o) => { loops.push({ el, kf, o }); return { cancel() {} }; },

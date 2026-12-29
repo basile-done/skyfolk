@@ -1,868 +1,967 @@
-// ouwe-sunderklaas-nl: Ouwe Sunderklaas on Texel, 12 Dec (after dark disguised islanders act a scene beside a painted board, then the masks come off; on the 13th the leftovers)
+// ouwe-sunderklaas-nl: Ouwe Sunderklaas on Texel, 12 December (disguised players act before a painted cloth, children first, then the masks come off) and the leftovers the day after
 //
-// The evening of "speulen" on the island of Texel: islanders in home-made
-// disguise act out the year's news in the village streets. The show draws
-// the disguise and the playing, never whom or what a scene mocks: the boards
-// carry only painted shapes and wavy lines, no words, and nobody real is
-// drawn. The disguises are invented and plain (a spotted bedsheet, a
-// cardboard box, a sack), each with a mask of cloth or paper over the face;
-// one player wears the old costume one source describes (white trousers
-// with rags, a mask and a tall cap of stiff paper). No bear, no bishop, no
-// gifts, no jury, no drink.
-//
-// The set (a lamp post, a house with a curtained window, an awning in rain,
-// a wall with pegs, a table) is one decoration on one card; the people, the
-// board and the table's eaters are a cast standing beside it, never on one
-// another. Without cards the same stage stands on the bottom edge.
-// Weather (the show's own, nothing is sourced): in wind a player holds the
-// board with both hands and the paper cap blows off and is chased; in rain
-// the players act under an awning and the watchers hold umbrellas; snow lies
-// on the disguises, the boards, the lamp and the roof; in fog the figures
-// come out of it one by one.
+// A dark village street on a card (a house with one curtained window, a lamp
+// post, at night the painted cloth of a boat and a fish bigger than the boat),
+// with the players, the children and two neighbours as cast actors in front.
+// 12th: sewing behind the curtain (small hours, dawn), a rolled cloth carried
+// past a curious neighbour (day), the children (dusk), the play (night).
+// 13th: the way home, the cloth folded, then the leftovers at a table indoors.
+// No umbrellas: rain brings hoods, an awning and limp rags. Without a card
+// wide enough the three walk along the bottom of the screen with the fish (on
+// the 13th two walk by with a covered dish). Nobody real is drawn or aimed at.
 
 // ---- art
 const OS_PAL = {
-  ...PAL,
-  i: "#c9aee0", I: "#8f6fb4", c: "#d9ad6c", C: "#b0844a", j: "#d8c49a", J: "#ad9468", O: "#ee8a2e", p: "#f2a0ac", m: "#f6ead0", M: "#d9c49a",
-  t: "#2f7f7a", T: "#215c58", q: "#4a6a3c", Q: "#35502c", x: "#a9573f", X: "#8a4332", G: "#8d8a85", z: "#ffd98a", h: "#6b4a32", H: "#c58a4a", F: "#b9c9dc", N: "#565a70", S: "#8496b2",
-}; // i/I lilac sheet, c/C cardboard, j/J sacking, O paper nose, p cheeks, m/M paper, t/T teal, q/Q green, x/X brick, G grey, z lit window, h dark wood, H wood, F/S pale cloth, N a room by day
-
-const W16 = 16, H26 = 26;
-// Legs (12 wide, three rows): 0-3 walk, 4 jump, 5 slip, 6 stand.
-const LEGS = [
-  ["...LL..LL...", "..LL....LL..", ".FFF....FFF."], ["....LLLL....", "....LLLL....", "....FFFFF..."],
-  ["...LL..LL...", "...LL...LL..", "..FFF...FFF."], ["....LLLL....", "....LL.LL...", "....FFFFF..."],
-  ["...LL.LL....", "..LL....LL..", "..FF.....FF."], [".LL......LL.", "LL........LL", "FF........FF"],
-  ["...LL..LL...", "...LL..LL...", "..FFF..FFF.."],
-];
-// The frames of the players and the children: 0-3 walk, 4 jump, 5 slip, 6 stand, 7 arms wide (the mask off: held out,
-// a wave), 8 reach forward, 9 bow, 10 hold, 11 sway; the players alone: 12-13 walk with the board, 14 braced against it.
-const KF = { jump: 4, slip: 5, stand: 6, wide: 7, point: 8, bow: 9, hold: 10, sway: 11, laden: 12, brace: 14 };
-// The neighbours' own frames (folk): 0-6 as above.
-const NF = { stretch: 4, stand: 6, eat: 7, clap: 8, chin: 9, stoop: 10, point: 11, content: 12 };
-const LEGS_OF = [0, 1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 1, 0, 1, 5];
-const ARMS = [
-  "down", "down", "down", "down", "cheer", "slip", "down", "wide", "point", "down", "hold", "cheer", "brace", "brace", "brace",
-];
-// Arms of a grown-up: [x, y, c] ("J" sleeve, "s" hand) with the shoulder at row top.
-const armsAt = (pose, top) => ({
-  down: [[3, 0, "J"], [3, 1, "J"], [3, 2, "J"], [3, 3, "s"], [12, 0, "J"], [12, 1, "J"], [12, 2, "J"], [12, 3, "s"]],
-  wide: [[3, 0, "J"], [2, 0, "J"], [1, -1, "J"], [1, -2, "s"], [12, 0, "J"], [13, 0, "J"], [14, -1, "J"], [14, -2, "s"]],
-  cheer: [[3, 0, "J"], [2, -1, "J"], [2, -2, "J"], [2, -3, "s"], [12, 0, "J"], [13, -1, "J"], [13, -2, "J"], [13, -3, "s"]],
-  point: [[3, 0, "J"], [3, 1, "J"], [3, 2, "J"], [3, 3, "s"], [12, 0, "J"], [13, 0, "J"], [14, 0, "J"], [15, 0, "s"]],
-  hold: [[3, 1, "J"], [3, 2, "s"], [12, 1, "J"], [13, 1, "J"], [13, 2, "J"], [14, 2, "s"], [13, 3, "s"]],
-  slip: [[3, 0, "J"], [2, 0, "J"], [1, 0, "s"], [12, 0, "J"], [13, 0, "J"], [14, 0, "s"]],
-  // the mask off: it is held out at the chest, the other hand waves
-  show: [[3, 0, "J"], [2, 0, "J"], [1, -1, "J"], [1, -2, "s"], [12, 1, "J"], [13, 1, "J"], [13, 2, "J"], [14, 2, "s"], [13, 3, "s"]],
-  // both hands on the edge of the board ahead, one high and one low
-  brace: [[12, 0, "J"], [13, -1, "J"], [14, -1, "J"], [15, -1, "s"], [15, -2, "s"], [12, 4, "J"], [13, 4, "J"], [14, 4, "J"], [15, 4, "s"], [15, 5, "s"]],
-}[pose]).map(([x, y, c]) => [x, top + y, c]);
-
-// The masked heads (10 wide, rows 6-14 of the grid, from column 3).
-const MASKS = {
-  // a paper face in the sheet's hood, with a paper nose
-  sheet: ["...iiii...", ".iiiiiiii.", ".iimmmmii.", "iimkmmkmii", "iimmmmmOOO", "iimpmmpmOi", "iimmkkmmii", ".iimmmmii.", ".iiiiiiii."],
-  // a cardboard box with two square holes and painted cheeks
-  box: ["..CC..CC..", "cccccccccC", "cccccccccC", "ckkccckkcC", "ckkccckkcC", "cppccccppC", "cccrrrrccC", "cccccccccC", "CCCCCCCCCC"],
-  // a sack pulled over the head, its mouth gathered and tied on top, eye holes and a long paper nose
-  sack: ["..jjjJjj..", "....rr....", "..jjJjJj..", ".jjjjjjjj.", "jJkJjJkJjj", "jjJjjjOOOO", "JjjjjjjOOj", "jjjkkkJjjj", ".JrrrrrrJ."],
-  // the old costume's mask: pale, round, rosy
-  old: ["..........", "...mmmm...", "..mmmmmm..", ".mmkmmkmm.", ".mmmmmmmm.", ".mpmmmmpm.", ".mmkkkkmm.", "..mmmmmm..", "...mmmm..."],
+  ...PAL, L: "#c9a063", B: "#8f6a3a", c: "#f2e7c0", C: "#cbbd8e", G: "#e9dfc9", F: "#c7b99c", P: "#7d4f6d", Z: "#33486b", Y: "#d8b23c", T: "#4f7d5a",
+  h: "#a9573f", H: "#8a4332", D: "#3f5f54", W: "#ffd98a", V: "#f0bd62", q: "#5a3a2a", M: "#8f969c", m: "#c3c9ce", Q: "#e7d7b6", i: "#55699a", p: "#e79a8c", O: "#e8892f", t: "#77736e",
 };
-// The same masks in the hand, off the face.
-const HELD = {
-  sheet: [".mmmm.", "mkmmkm", "mmmOOO", ".mkkm."],
-  box: ["cccccc", "ckkckk", "ckkckk", "cprrpc", "CCCCCC"],
-  sack: [".jjJj.", "..rr..", ".jjjj.", "jkJjkJ", "jjjOOO", ".jjjj."],
-  old: [".mmmm.", "mkmmkm", "mpmmpm", ".mkkm."],
+const AW = 28, AH = 30;
+// poses: legs, the two hands [x, y] (left, right; facing right), head shift, what the face shows, what a hand holds
+const DN = [[9, 22], [18, 22]];
+const POSE = {
+  w0: { lg: 0 }, w1: { lg: 1 }, w2: { lg: 2 }, w3: { lg: 1 }, jump: { lg: 4, a: [[7, 18], [20, 18]] }, stand: {},
+  pullL: { a: [[18, 20], [25, 20]] }, pullR: { a: [[1, 20], [8, 20]] }, raise: { a: [[6, 13], [21, 13]] }, lift: { a: [[6, 5], [21, 5]] }, carry: { a: [[17, 20], [24, 20]] }, low: { a: [[17, 23], [24, 23]] }, stoop: { a: [[17, 26], [24, 26]] },
+  sit: { lg: "sit", a: [[8, 24], [19, 24]] }, sitL: { lg: "sit", a: [[18, 23], [25, 23]] }, sitR: { lg: "sit", a: [[1, 23], [8, 23]] }, sitHold: { lg: "sit", a: [[6, 19], [21, 19]] },
+  hide0: { a: [[10, 12], [16, 12]] }, hide1: { a: [[10, 12], [16, 12]], hd: -2 },
+  grab: { a: [[9, 22], [17, 13]] },
+  off: { bare: true, mask: true, a: [[9, 22], [19, 19]], mouth: "laugh" }, off2: { bare: true, mask: true, a: [[9, 22], [19, 18]] },
+  // the one by whose feet the fish lies holds his mask up, clear of it
+  offUp: { bare: true, mask: true, a: [[9, 22], [19, 15]], mouth: "laugh" },
+  // fanning: the mask beside the cheek, swung up and down
+  ...Object.fromEntries([7, 9, 11, 13, 15, 17].map((y, i) => [`fan${i}`, { bare: true, mask: true, a: [[9, 22], [19, y]], mouth: "laugh" }])),
+  pass0: { bare: true, mask: true, a: [[9, 22], [15, 22]], mouth: "laugh" }, pass1: { bare: true, mask: true, a: [[9, 22], [11, 22]], mouth: "laugh" },
+  pass2: { bare: true, mask: "l", a: [[15, 22], [18, 22]], mouth: "laugh" },
+  shake0: { bare: true, mask: "l", a: [[8, 22], [23, 20]], mouth: "laugh" }, shake1: { bare: true, mask: "l", a: [[8, 22], [23, 19]] },
+  home0: { bare: true, mask: true, cap: true, lg: 0, a: [[10, 21], [20, 21]] }, home1: { bare: true, mask: true, cap: true, lg: 2, a: [[10, 21], [20, 21]] },
+  homeStand: { bare: true, mask: true, cap: true, a: [[10, 21], [20, 21]] }, hail: { bare: true, mask: true, cap: true, a: [[10, 21], [19, 12]], mouth: "laugh" },
+  point: { a: [[9, 22], [25, 16]] }, talk: { a: [[9, 22], [19, 18]], mouth: "open" }, shrug: { a: [[5, 17], [22, 17]] }, up: { a: [[7, 9], [20, 9]], mouth: "open" },
+  clap0: { a: [[14, 18], [20, 18]], mouth: "laugh" }, clap1: { a: [[16, 18], [18, 18]], mouth: "laugh" }, laugh: { a: [[13, 21], [19, 20]], mouth: "laugh" },
+  reachOut: { a: [[9, 22], [23, 20]] }, reachOut1: { a: [[9, 22], [23, 19]] },
+  neck: { hd: 3, a: [[8, 21], [17, 21]] }, no0: { hd: -1, a: [[9, 22], [18, 22]] }, no1: { hd: 1, a: [[9, 22], [18, 22]] },
+  fold0: { a: [[18, 19], [22, 19]] }, fold1: { a: [[18, 17], [22, 17]] },
+  dish0: { lg: 0, a: [[16, 20], [21, 20]] }, dish1: { lg: 2, a: [[16, 20], [21, 20]] }, dishStand: { a: [[16, 20], [21, 20]] },
+  roll0: { lg: 0, roll: "on", a: [[9, 22], [19, 15]] }, roll1: { lg: 2, roll: "on", a: [[9, 22], [19, 15]] }, rollStand: { roll: "on", a: [[9, 22], [19, 15]] },
+  rollAway: { roll: "back", a: [[9, 22], [13, 15]], hd: -1 }, rollNo: { roll: "back", a: [[9, 22], [13, 15]], hd: 1 },
+  table: { lg: "table", a: [[9, 23], [19, 23]] }, eat: { lg: "table", a: [[9, 23], [17, 15]], mouth: "open" }, wave0: { lg: "table", a: [[9, 23], [22, 9]], mouth: "laugh" }, wave1: { lg: "table", a: [[9, 23], [25, 8]], mouth: "laugh" },
+  give: { lg: "table", a: [[9, 23], [25, 17]], mouth: "laugh" }, giveUp: { lg: "table", a: [[9, 23], [26, 11]], mouth: "laugh" }, glad: { lg: "table", a: [[10, 23], [18, 23]], mouth: "laugh" },
+  chair: { lg: "chair", a: [[12, 23], [18, 22]] }, chairEat: { lg: "chair", a: [[12, 23], [17, 15]], mouth: "open" }, chairGlad: { lg: "chair", a: [[12, 23], [19, 21]], mouth: "laugh" },
+  setDown: { a: [[21, 19], [26, 20]] }, chairTake: { lg: "chair", a: [[12, 23], [19, 9]], mouth: "laugh" }, chairOn: { lg: "chair", a: [[8, 9], [19, 9]], mouth: "laugh" },
 };
-// The bare faces, after the masks come off (ordinary people: hair, skin, eyes).
-const FACE = (hair) => ["...XXXX...", "..XXXXXX..", ".XXXXXXXX.", ".XXssssXX.", ".Xsksskss.", ".Xsssssss.", "..ssrrss..", "...ssss...", ".........."].map((r) => r.replace(/X/g, hair));
-const HAIR = { sheet: "a", box: "H", sack: "G", old: "b" };
-
-// The tall cap of stiff paper (rows 0-6 of the grid, from column 5): a tower with coloured bands.
-const CAP = ["m.mm.m", "mmmmmm", "eeeeee", "mmmmmm", "mmmmmm", "yyyyyy", "mmmmmm"];
-const COATS = {
-  sheet: { J: "i", J2: "I", L: "a", F: "k" },
-  box: { J: "t", J2: "T", L: "u", F: "a" },
-  sack: { J: "q", J2: "Q", L: "a", F: "k" },
-  old: { J: "w", J2: "F", L: "w", F: "a" },
+const POSES = Object.keys(POSE);
+const F = Object.fromEntries(POSES.map((n, i) => [n, i]));
+// who: the costume, the hair, the coat, the legs
+const WHO = {
+  box: { kind: "box", hair: "a", coat: "T", leg: "k" }, striped: { kind: "striped", hair: "y", coat: "u", leg: "k" }, old: { kind: "old", hair: "M", coat: "w", leg: "n" },
+  woman: { kind: "plain", hair: "b", coat: "P", leg: "q", scarf: "y", long: true, skirt: true }, man: { kind: "plain", hair: "a", coat: "Z", leg: "k", scarf: "r", cap: "t" },
+  pa: { kind: "plain", hair: "a", coat: "T", leg: "Z" }, pb: { kind: "plain", hair: "y", coat: "r", leg: "k", long: true }, pc: { kind: "plain", hair: "M", coat: "B", leg: "q" },
 };
-// Rows stamped on a grid that is still being drawn (stamp makes new rows).
-const stampRows = (g, rows, x0, y0) => rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== ".") px(g, x0 + x, y0 + y, c); }));
-// The old costume from the shoulders down: a plain white top, wide white
-// trousers split down to the ankles, white rags hanging over them in strips.
-function oldTrousers(P, H, f) {
-  const walk = LEGS_OF[f], together = walk === 1 || walk === 3;
-  const l = walk === 0 || walk === 2 || walk === 5 ? 2 : 3, rt = walk === 0 || walk === 2 || walk === 5 ? 9 : 8;
-  for (let y = 15; y <= 19; y++) { P(4, y, "F"); P(11, y, "F"); }
-  H(4, 11, 19, "l"); // a cord at the waist
-  H(3, 12, 20, "w"); H(3, 12, 21, "w");
-  for (let y = 22; y <= 24; y++) {
-    if (together) { H(4, 11, y, "w"); P(8, y, "F"); } else { H(l, l + 3, y, "w"); H(rt + 1, rt + 4, y, "w"); P(7, y, "."); P(8, y, "."); }
+const HAND_MASK = {
+  box: [".www.", "wkwkw", "wwwww", "wrkrw", ".rrr."], striped: ["GGGG.", "GkGk.", "GGGpp", "GGGp.", "GFFG."], old: [".GGG.", "GkGkG", "GGGGG", "GFFFG", ".GGG."],
+};
+// the same three, as big as they are held
+const HELD_MASK = {
+  box: [".nnnnn.", "nknnnkn", "nknnnkn", "nnrrrnn", "nrkkkrn", "nnrrrnn", ".nnnnn."],
+  striped: [".GGGGG.", "GkkGkkG", "GkkGkkG", "GGGpppG", "GGGpppp", "GGGGGGG", ".GFFFG."],
+  old: [".GGGGG.", "GGGGGGG", "GkkGkkG", "GGGFGGG", "GGGFGGG", "GGFFFGG", ".GGGGG."],
+};
+const lineOn = (P, x0, y0, x1, y1, ch) => {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let j = 0; j <= n; j++) { const x = Math.round(x0 + ((x1 - x0) * j) / n), y = Math.round(y0 + ((y1 - y0) * j) / n); P(x, y, ch); P(x, y + 1, ch); }
+};
+const stampOn = (P, rows, x, y) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== ".") P(x + i, y + j, c); }));
+// wx: "dry", "wet" (limp rags, dark spots on the box), "wind" (blown forward), "windB" (blown back: the same wind
+// on a figure that faces the other way), "rain" (hooded coats), "hot" (shirts)
+function adult(who, wx, pose) {
+  const w = WHO[who], q = POSE[pose], g = grid(AW, AH), [P, H] = pen(g);
+  const lg = q.lg === undefined ? -1 : q.lg, low = lg === "sit" ? 5 : lg === "chair" ? 2 : 0;
+  const kind = w.kind, blow = wx === "wind" ? 1 : wx === "windB" ? -1 : 0, masked = kind !== "plain" && !q.bare;
+  const coat = wx === "rain" && kind === "plain" ? (who === "woman" ? "Y" : "T") : wx === "hot" && kind === "plain" ? (who === "woman" ? "n" : "v") : w.coat;
+  const hood = wx === "rain" && kind === "plain";
+  const Y = (y) => y + low, HL = (x0, x1, y, ch) => H(x0, x1, Y(y), ch), PL = (x, y, ch) => P(x, Y(y), ch);
+  // legs
+  if (lg === "sit") { for (const y of [27, 28]) H(13, 21, y, kind === "old" ? "n" : kind === "striped" ? "u" : w.leg); H(22, 23, 27, "k"); H(22, 23, 28, "k"); H(22, 23, 29, "k"); }
+  else if (lg === "chair") { H(12, 19, 26, w.leg); H(12, 19, 27, w.leg); for (let y = 28; y < 29; y++) H(18, 19, y, w.leg); H(18, 21, 29, "k"); }
+  else if (lg !== "table") {
+    const off = lg === 0 ? [-1, 1] : lg === 2 ? [1, -1] : lg === 4 ? [-2, 2] : [0, 0];
+    for (const [x, o] of [[11, off[0]], [15, off[1]]]) {
+      for (let y = 24; y < 29; y++) { const s = Math.round((o * (y - 23)) / 3); H(x + s, x + 1 + s, y, w.leg); }
+      H(x + o * 2, x + 2 + o * 2, 29, "k");
+    }
   }
-  // the rags: uneven strips from the waist, each torn off at its own length
-  for (const [x, n] of [[3, 3], [4, 4], [6, 2], [9, 3], [10, 4], [12, 2]]) for (let y = 20; y < 20 + n; y++) P(x, y, "F");
-  for (const x of together ? [5, 7, 10] : [l + 1, rt + 2, rt + 4]) P(x, 24, "."); // and a torn hem
-}
-// A grown-up's frame: who (sheet, box, sack, old), f, masked (false: the mask in the hand), cap (the old costume's).
-function person(who, f, masked, cap = who === "old") {
-  const g = grid(W16, H26), [P, H] = pen(g), k = COATS[who];
-  const bow = f === KF.bow ? 2 : 0, lean = f === KF.brace ? 1 : 0;
-  const pose = masked || f === KF.slip || f >= KF.laden ? ARMS[f] : f === KF.wide || f === KF.jump ? "show" : "hold";
-  const lf = LEGS[LEGS_OF[f]];
-  if (who === "sheet" && masked) {
-    // the sheet covers from the hood to the knees, flaring
-    for (let y = 15; y <= 22; y++) { const d = y < 17 ? 4 : y < 20 ? 3 : 2; H(d + 1, 14 - d, y, "i"); P(d + 1, y, "I"); }
-    for (const [x, y] of [[6, 16], [10, 17], [5, 19], [8, 20], [12, 20], [4, 21], [10, 22], [7, 22]]) P(x, y, "I");
-    lf.forEach((row, i) => [...row].forEach((c, x) => { if (c !== "." && i === 2) P(x + 2, 23 + i, k.F); else if (c !== "." && i < 2) P(x + 2, 23 + i, k.L); }));
+  // the body
+  if (kind === "box") {
+    for (let y = 16; y <= 25; y++) HL(7, 20, y, "L");
+    HL(7, 20, 16, "c"); HL(7, 20, 25, "B"); for (let y = 16; y <= 25; y++) { PL(7, y, "B"); PL(20, y, "B"); }
+    for (const [x, y, c] of [[9, 18, "r"], [16, 17, "u"], [12, 21, "e"], [17, 22, "r"], [9, 23, "u"], [14, 18, "Y"], [15, 23, "Y"]]) { const k = wx === "wet" ? "q" : c; PL(x, y, k); PL(x + 1, y, k); PL(x, y + 1, k); PL(x + 1, y + 1, k); }
+    if (wx === "wet") for (const [x, y] of [[11, 17], [18, 20], [10, 21], [13, 24], [18, 24]]) { PL(x, y, "B"); PL(x + 1, y, "B"); }
+    HL(8, 9, 18, "k"); HL(18, 19, 18, "k");
+  } else if (kind === "striped") {
+    const end = lg === "sit" ? 23 : 28;
+    for (let y = 16; y <= end; y++) {
+      const half = 4 + Math.min(3, Math.floor((y - 16) / 3)), flare = blow ? Math.floor((y - 16) / 2) + (lg === "sit" && y > 18 ? 2 : 0) : 0;
+      for (let x = 13 - half - (blow < 0 ? flare : 0); x <= 14 + half + (blow > 0 ? flare : 0); x++) PL(x, y, ((x + 40 - blow * Math.floor((y - 16) / 3)) >> 1) % 2 ? "i" : "w");
+    }
+  } else if (kind === "old") {
+    for (let y = 16; y <= 22; y++) HL(10, 17, y, "w");
+    if (lg !== "sit" && lg !== "table") {
+      const off = lg === 0 ? -1 : lg === 2 || lg === 4 ? 1 : 0;
+      H(8, 19, 22, "n");
+      for (let y = 23; y <= 28; y++) { const o = y > 24 ? off : 0; H(7 + (lg === 4 ? -o : o), 11 + (lg === 4 ? -o : o), y, "n"); H(15 + (lg === 4 ? o : -o), 19 + (lg === 4 ? o : -o), y, "n"); for (let x = 12; x <= 14; x++) if (!o) P(x, y, "."); }
+      const o = lg === 4 ? -off : off;
+      for (let x = 0; x < AW; x++) P(x, 29, ".");
+      H(6 + o, 11 + o, 29, "k"); H(15 - o, 20 - o, 29, "k");
+    }
+    else for (let y = 22; y <= 24; y++) HL(9, 18, y, "n");
+    // the white rags
+    for (const [x, y] of [[10, 18], [15, 19], [8, 23], [10, 25], [17, 23], [16, 26], [7, 26]]) {
+      for (let j = 0; j < 4; j++) { const dx = blow * (j + 1), dy = blow ? j >> 1 : j; if (y + dy > 28 || (lg === "sit" && y + dy > 24)) break; PL(x + dx, y + dy, j === 3 ? "m" : "g"); if (wx !== "wet" || j < 2) PL(x + 1 + dx, y + dy, "m"); }
+    }
   } else {
-    for (let y = 15; y <= 21; y++) H(4, 11, y, k.J);
-    H(4, 11, 22, k.J2);
-    if (who === "box") { for (const [x, y] of [[5, 17], [6, 17], [5, 18], [9, 19], [10, 19], [10, 20]]) P(x, y, "y"); }
-    if (who === "sack") { H(4, 11, 19, "l"); P(9, 20, "l"); P(10, 21, "l"); }
-    if (who === "sheet") { H(4, 11, 15, "I"); for (let y = 16; y <= 21; y++) { P(4, y, "I"); P(11, y, "I"); } } // the sheet thrown back as a cape
-    lf.forEach((row, i) => [...row].forEach((c, x) => { if (c !== ".") P(x + 2, 23 + i, c === "L" ? k.L : k.F); }));
-    if (who === "old") oldTrousers(P, H, f);
+    for (let y = 16; y <= (w.skirt && low === 0 && lg !== "table" ? 25 : 23); y++) HL(10 - (w.skirt && y > 21 ? 1 : 0), 17 + (w.skirt && y > 21 ? 1 : 0), y, coat);
+    if (wx === "hot") { HL(10, 17, 23, "q"); PL(13, 17, "g"); PL(13, 19, "g"); PL(13, 21, "g"); }
+    else if (wx !== "rain" && w.scarf) { HL(11, 16, 16, w.scarf); HL(11, 16, 17, w.scarf); PL(11, 18, w.scarf); PL(11, 19, w.scarf); }
   }
-  // arms (the sheet's own cloth over them)
-  for (const [x, y, c] of armsAt(pose, 16 + bow)) P(x, y, c === "J" ? k.J : "s");
   // the head
-  stampRows(g, masked ? MASKS[who] : FACE(HAIR[who]), 3 + lean, 6 + bow);
-  if (cap) stampRows(g, CAP, 5 + lean, bow);
-  // the mask once it is off: in the hand at the chest, or tucked behind the arm while both hands are on the board
-  if (!masked) {
-    const held = f < KF.laden, x = held ? 10 : 0;
-    stampRows(g, HELD[who], x, 21 - HELD[who].length);
-    if (held) P(10, 20, "s");
+  const hd = q.hd || 0, X = (x) => x + hd;
+  if (masked && kind === "box") {
+    for (let y = 8; y <= 15; y++) { const e = y === 8 || y === 15 ? 2 : y === 9 || y === 14 ? 1 : 0; HL(X(9) + e, X(18) - e, y, "n"); }
+    for (const x of [12, 16]) { PL(X(x), 10, "k"); PL(X(x), 11, "k"); }
+    HL(X(13), X(15), 12, "r"); HL(X(13), X(15), 14, "r"); PL(X(12), 13, "r"); PL(X(16), 13, "r"); HL(X(13), X(15), 13, "k");
+  } else {
+    for (let y = 10; y <= 15; y++) HL(X(11), X(16), y, "s");
+    HL(X(11), X(15), 9, w.hair); HL(X(10), X(12), 10, w.hair); PL(X(10), 11, w.hair); PL(X(10), 12, w.hair);
+    if (w.long) for (let y = 11; y <= 17; y++) { PL(X(10), y, w.hair); PL(X(9), y, w.hair); }
+    if (masked && kind === "striped") {
+      for (let y = 10; y <= 15; y++) HL(X(11), X(16), y, "G");
+      PL(X(13), 11, "k"); PL(X(15), 11, "k"); HL(X(16), X(19), 12, "p"); HL(X(16), X(19), 13, "p"); PL(X(20), 13, "p"); HL(X(13), X(15), 14, "F");
+    } else if (masked && kind === "old") {
+      for (let y = 9; y <= 15; y++) HL(X(11), X(16), y, "G");
+      HL(X(12), X(13), 11, "t"); HL(X(15), X(16), 11, "t"); HL(X(13), X(15), 14, "F");
+    } else {
+      PL(X(13), 11, "k"); PL(X(15), 11, "k"); PL(X(12), 13, "p"); PL(X(16), 13, "p");
+      if (q.mouth === "laugh") { HL(X(13), X(15), 13, "d"); PL(X(14), 14, "d"); }
+      else if (q.mouth === "open") { PL(X(14), 13, "d"); PL(X(14), 14, "d"); }
+      else { HL(X(13), X(15), 14, "d"); PL(X(12), 13, "d"); PL(X(16), 13, "d"); }
+    }
+    if (kind === "striped") { HL(X(10), X(16), 8, "w"); HL(X(9), X(15), 9, "i"); for (let y = 10; y <= 16; y++) { PL(X(9), y, "w"); PL(X(10), y, "i"); } }
+  }
+  if (kind === "old" && !q.cap) {
+    for (let y = 0; y <= 8; y++) { const e = y < 3 ? 1 : 0; HL(X(11) + e, X(16) - e, y, "c"); PL(X(16) - e, y, "C"); }
+    HL(X(10), X(17), 8, "C"); HL(X(11), X(16), 4, "C");
+  }
+  if (hood) { HL(X(10), X(16), 7, coat); HL(X(9), X(17), 8, coat); HL(X(9), X(17), 9, coat); for (let y = 10; y <= 16; y++) { PL(X(9), y, coat); PL(X(10), y, coat); PL(X(17), y, coat); } }
+  else if (w.cap && wx !== "hot") { HL(X(11), X(16), 8, w.cap); HL(X(10), X(18), 9, w.cap); }
+  // a rolled cloth on the shoulder: forward as walked, or swung behind
+  if (q.roll) {
+    const x0 = q.roll === "on" ? 6 : 0, x1 = x0 + 21;
+    for (let y = 14; y <= 17; y++) HL(x0, x1, y, y === 14 ? "n" : y === 17 ? "F" : "w");
+    for (const x of [x0 + 4, x0 + 15]) for (let y = 14; y <= 17; y++) PL(x, y, "a");
+    for (const x of [x0 + 8, x0 + 9, x0 + 10]) { PL(x, 15, "u"); PL(x + 1, 16, "u"); }
+    PL(x0, 15, "F"); PL(x1, 15, "u"); PL(x1, 16, "F");
+  }
+  // arms and hands
+  const sh = kind === "box" ? [[8, 18], [19, 18]] : [[10, 17], [17, 17]];
+  const hands = (q.a || DN).map((h) => h.slice());
+  const capHand = blow && kind === "old" && !q.cap && /^(stand|w\d|jump|pull|sit|off|fan|grab)/.test(pose);
+  if (capHand) hands[0] = [10, 5]; // a hand on the paper cap
+  const sleeve = kind === "striped" ? "i" : kind === "old" ? "m" : kind === "box" ? "T" : coat;
+  hands.forEach(([hx, hy], i) => {
+    const [sx, sy] = sh[i], short = wx === "hot" && kind === "plain";
+    if (capHand && !i) for (const [o, c] of [[1, "m"], [0, "n"]]) { lineOn((x, y, ch) => PL(x, y, ch), sx + o, sy, 6 + o, 11, c); lineOn((x, y, ch) => PL(x, y, ch), 6 + o, 11, hx - 1 + o, hy + 1, c); }
+    else lineOn((x, y, c) => PL(x, y, c), sx, sy, hx, hy, short ? "s" : sleeve);
+    if (short) lineOn((x, y, c) => PL(x, y, c), sx, sy, Math.round((sx + hx) / 2), Math.round((sy + hy) / 2), coat);
+  });
+  if (q.cap && kind === "old") { for (let y = 17; y <= 21; y++) HL(4, 14, y, "c"); HL(4, 14, 21, "C"); for (let y = 17; y <= 21; y++) { PL(12, y, "C"); PL(8, y, "C"); } lineOn((x, y, c) => PL(x, y, c), sh[0][0], sh[0][1], hands[0][0], hands[0][1], sleeve); }
+  for (const [hx, hy] of hands) { HL(hx, hx + 1, hy, "s"); HL(hx, hx + 1, hy + 1, "s"); }
+  // hands held up before the mask, open, the mask's eyes over them
+  if (/^hide/.test(pose)) for (const [hx, hy] of hands) {
+    for (let y = hy; y <= hy + 3; y++) { PL(hx - 1, y, "B"); HL(hx, hx + 1, y, "s"); PL(hx + 2, y, "B"); }
+    HL(hx, hx + 1, hy - 1, "B"); PL(hx, hy, "p");
   }
   return out(g);
 }
-const personFrames = (who, masked, cap) => Array.from({ length: 15 }, (_, f) => person(who, f, masked, cap));
-
-// The neighbours and the preparers: ordinary winter coats, a knitted hat (none indoors).
-const FOLK = { red: { J: "r", J2: "d", C: "u", L: "a", F: "k", h: "a" }, green: { J: "e", J2: "Q", C: "y", L: "u", F: "k", h: "G" } };
-function folk(who, f, hat) {
-  const g = grid(12, 20), [P, H] = pen(g), k = FOLK[who], bow = f === NF.stoop ? 2 : 0;
-  const head = ["..hhhhhh..", ".hhssssss.", ".hssksskss", ".hsssssss.", "..sssrrs..", "...ssss..."];
-  stampRows(g, head.map((r) => r.replace(/h/g, k.h)), 1, 3 + bow);
-  if (hat) stampRows(g, ["....ww....", "..CCCCCC..", ".CCCCCCCC."].map((r) => r.replace(/C/g, k.C)), 1, 1 + bow);
-  for (let y = 9 + bow; y <= 15; y++) H(3, 8, y, y === 9 + bow ? k.C : y === 15 ? k.J2 : k.J);
-  const arms = {
-    down: [[2, 10, "J"], [2, 11, "J"], [2, 12, "s"], [9, 10, "J"], [9, 11, "J"], [9, 12, "s"]],
-    point: [[2, 10, "J"], [2, 11, "J"], [2, 12, "s"], [9, 10, "J"], [10, 10, "J"], [11, 10, "s"]],
-    clap: [[2, 10, "J"], [3, 11, "J"], [4, 11, "s"], [9, 10, "J"], [9, 11, "J"], [10, 10, "s"]],
-    chin: [[2, 10, "J"], [2, 11, "J"], [2, 12, "s"], [9, 10, "J"], [9, 11, "J"], [8, 9, "s"]],
-    eat: [[2, 10, "J"], [2, 11, "J"], [2, 12, "s"], [9, 11, "J"], [10, 10, "J"], [9, 8, "s"]],
-    stoop: [[9, 9, "J"], [10, 10, "J"], [11, 10, "s"], [9, 12, "J"], [10, 13, "J"], [11, 13, "s"]],
-    content: [[2, 10, "J"], [2, 11, "J"], [3, 12, "J"], [4, 12, "s"], [9, 10, "J"], [9, 11, "J"], [8, 12, "J"], [7, 12, "s"]],
-    cheer: [[2, 10, "J"], [1, 9, "J"], [1, 8, "s"], [9, 10, "J"], [10, 9, "J"], [10, 8, "s"]],
-    slip: [[2, 10, "J"], [1, 10, "J"], [0, 10, "s"], [9, 10, "J"], [10, 10, "J"], [11, 10, "s"]],
-  };
-  // 0-6 as the players, then NF: eat, clap, chin in hand, stoop (a thing set down), point, content (hands on the belly)
-  const pose = ["down", "down", "down", "down", "cheer", "slip", "down", "eat", "clap", "chin", "stoop", "point", "content"][f];
-  for (const [x, y, c] of arms[pose]) P(x, y + bow, c === "J" ? k.J : c);
-  if (pose === "eat") { P(9, 7, "l"); P(10, 7, "l"); P(10, 8, "l"); } // a bite of what is left
-  LEGS[Math.min(f, 6)].forEach((row, i) => [...row].forEach((c, x) => { if (c !== ".") P(x, 16 + i + 1, c === "L" ? k.L : k.F); }));
-  return out(g);
-}
-const folkFrames = (who, hat) => Array.from({ length: 13 }, (_, f) => folk(who, f, hat));
-// A neighbour walking with the covered board upright before him, both hands on its edge (0-6 as folk).
-const LADEN_W = 30, LADEN_BOARD = 12; // the board stands from this column on
-function laden(who, f) {
-  const g = grid(LADEN_W, 25), [P, H] = pen(g), k = FOLK[who];
-  stampRows(g, [...folk(who, NF.stand, true).slice(0, 17), ...folk(who, f, true).slice(17)], 0, 5); // only the legs move
-  stampRows(g, covered().slice(0, 23), LADEN_BOARD, 0); // off the ground: its feet end two rows up
-  P(9, 17, k.J);
-  H(9, 11, 15, k.J); H(12, 13, 15, "s"); H(9, 11, 18, k.J); H(12, 13, 18, "s");
-  return out(g);
-}
-
-// The children: smaller, in home-made masks (a paper plate, a little box, a paper bag).
-const KIDS = {
-  plate: { J: "u", L: "a", F: "k", head: ["...wwww...", "..wwwwww..", ".wwkwwkww.", ".wwwwwwww.", ".wpwkkwpw.", "..wwwwww.."] },
-  carton: { J: "y", L: "u", F: "a", head: ["..........", ".cccccccC.", ".ckkcckkC.", ".cccOOccC.", ".cpccccpC.", ".CCCCCCCC."] },
-  bag: { J: "r", L: "a", F: "k", head: [".JJJJJJJJ.", ".jjjjjjjj.", ".jjkjjkjj.", ".jjjjjjjj.", ".jpjkkjpj.", ".jjjjjjjj."] },
-};
-function kid(who, f) {
-  const g = grid(12, 17), [P, H] = pen(g), k = KIDS[who], bow = f === KF.bow ? 1 : 0;
-  stampRows(g, k.head, 1, 2 + bow);
-  for (let y = 8 + bow; y <= 12; y++) H(3, 8, y, k.J);
-  const arms = {
-    down: [[2, 9, "J"], [2, 10, "J"], [2, 11, "s"], [9, 9, "J"], [9, 10, "J"], [9, 11, "s"]],
-    cheer: [[2, 9, "J"], [1, 8, "J"], [1, 7, "s"], [9, 9, "J"], [10, 8, "J"], [10, 7, "s"]],
-    wide: [[2, 9, "J"], [1, 9, "J"], [0, 8, "s"], [9, 9, "J"], [10, 9, "J"], [11, 8, "s"]],
-    point: [[2, 9, "J"], [2, 10, "J"], [2, 11, "s"], [9, 9, "J"], [10, 9, "J"], [11, 9, "s"]],
-    hold: [[3, 10, "J"], [4, 11, "s"], [9, 10, "J"], [10, 10, "J"], [11, 10, "s"]],
-    slip: [[2, 9, "J"], [1, 9, "J"], [0, 9, "s"], [9, 9, "J"], [10, 9, "J"], [11, 9, "s"]],
-  };
-  for (const [x, y, c] of arms[ARMS[f]]) P(x, y, c === "J" ? k.J : "s");
-  LEGS[LEGS_OF[f]].forEach((row, i) => [...row].forEach((c, x) => { if (c !== ".") P(x, 13 + i, c === "L" ? k.L : k.F); }));
-  return out(g);
-}
-const kidFrames = (who) => Array.from({ length: 12 }, (_, f) => kid(who, f));
-
-// The painted boards on two legs: 0-2 shapes and wavy lines (no writing).
-function board(w, h, f) {
-  const g = grid(w, h), [P, H, V] = pen(g), top = 0, bot = h - 6;
-  for (const x of [3, w - 4]) V(x, bot, h - 1, "h");
-  for (let y = top; y <= bot; y++) H(0, w - 1, y, y === top || y === bot ? "H" : "m");
-  V(0, top, bot, "H"); V(w - 1, top, bot, "H");
-  const mid = Math.floor(w / 2);
-  const wave = (x0, x1, y, c) => { for (let x = x0; x <= x1; x++) P(x, y + ((x % 4 < 2) ? 0 : 1), c); };
-  if (f === 0) { // a sun and waves
-    for (const [dx, dy] of [[0, 0], [1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2]]) P(3 + dx, 3 + dy, "y");
-    wave(9, w - 3, 3, "u"); wave(9, w - 4, 6, "u"); wave(3, w - 3, bot - 4, "r"); wave(3, mid, bot - 2, "r");
-  } else if (f === 1) { // a ring and dashes
-    for (const [dx, dy] of [[1, 0], [2, 0], [3, 0], [0, 1], [4, 1], [0, 2], [2, 2], [4, 2], [0, 3], [4, 3], [1, 4], [2, 4], [3, 4]]) P(w - 8 + dx, 2 + dy, "r");
-    for (let y = 3; y <= bot - 5; y += 4) wave(3, w - 11, y, "u");
-    wave(3, w - 3, bot - 2, "e");
-  } else { // a zigzag and dots
-    for (let x = 2; x <= w - 3; x++) { const z = x % 6; P(x, 3 + (z < 3 ? z : 5 - z), "e"); }
-    for (let x = 4; x <= w - 4; x += 4) { P(x, bot - 6, "O"); P(x + 1, bot - 6, "O"); }
-    wave(3, w - 6, bot - 3, "u");
-  }
-  return out(g);
-}
-// The board of the preparing hours: flat and upright, a cloth hung straight over it; a bare corner of the frame shows at its foot.
-function covered() {
-  const w = 18, bot = 20, g = grid(w, 25), [P, H, V] = pen(g);
-  for (const x of [3, w - 4]) V(x, bot, 24, "h");
-  for (let y = 0; y <= bot; y++) { H(1, w - 2, y, y === bot ? "H" : "m"); P(1, y, "H"); P(w - 2, y, "H"); }
-  for (let x = 0; x < w; x++) V(x, 0, x < 11 ? 17 + [0, 1, 1, 0][x % 4] : 27 - x, "F");
-  for (const [x, y] of [[3, 17], [7, 17], [11, 15], [14, 12]]) V(x, 4, y, "S");
-  H(1, w - 2, 1, "w");
-  return out(g);
-}
-const boardFrames = (w, h) => [0, 1, 2].map((f) => board(w, h, f));
-
-// The lamp post: 0 unlit, 1 lit.
-function lamp(lit) {
-  const g = grid(9, 30), [P, H, V] = pen(g);
-  H(3, 5, 0, "k"); H(2, 6, 1, "k");
-  for (let y = 2; y <= 6; y++) { P(2, y, "k"); H(3, 5, y, lit ? "z" : "G"); P(6, y, "k"); }
-  H(2, 6, 7, "k"); V(4, 8, 27, "k"); H(3, 5, 27, "k"); H(2, 6, 28, "a"); H(2, 6, 29, "a");
-  return out(g);
-}
-// The house with its window: 0 dark; 1-2 curtain shut, the sewer's shadow on it; 3-4 curtain ajar, sewing;
-// 5 open, a masked face looks out; 6 open, nobody; 7 curtain shut, no shadow. From HOUSE_DAY the same by
-// day: no lamp in the room, so the shut curtain is plain red cloth and shows no shadow.
-const HOUSE_DAY = 8;
-function house(n) {
-  const f = n % HOUSE_DAY, day = n >= HOUSE_DAY;
-  const g = grid(32, 30), [P, H, V] = pen(g);
-  for (let y = 0; y <= 9; y++) H(15 - Math.round(y * 1.6), 16 + Math.round(y * 1.6), y, y % 3 === 2 ? "X" : "x");
-  V(24, 0, 4, "X"); V(25, 0, 5, "X");
-  for (let y = 10; y <= 29; y++) { H(2, 29, y, "h"); if (y % 4 === 1) H(2, 29, y, "a"); }
-  // the window, 16 x 14
-  for (let y = 12; y <= 25; y++) H(7, 24, y, "w");
-  const glass = f === 0 ? "k" : day ? "N" : "z";
-  for (let y = 13; y <= 24; y++) H(8, 23, y, glass);
-  if (f === 0) return out(g);
-  const curtain = (x0, x1, a = "r", b = "d") => { for (let y = 13; y <= 24; y++) for (let x = x0; x <= x1; x++) P(x, y, (x - x0) % 3 === 2 ? b : a); };
-  if (day && (f <= 2 || f === 7)) { curtain(8, 23); return out(g); }
-  if (f === 1 || f === 2) {
-    curtain(8, 23, "z", "M");
-    // the shadow on the curtain: somebody bent over the sewing, the cloth across the lap, the needle hand up or down
-    stampRows(g, ["...hhh....", ".hhhhhh...", ".hhhhhh...", "...hhhhh..", "...hhhh...", "....hh....", "..hhhhh...", ".hhhhhhh..", ".hhhhhhh..", ".hhhhhhhhh", "hhhhhhhhhhhh"], 9, 14);
-    // the arm from the shoulder: up with the thread drawn long, or down at the cloth
-    for (const [x, y] of f === 1 ? [[17, 20], [18, 19], [19, 18], [20, 17], [20, 16]] : [[17, 21], [18, 21], [19, 21], [20, 21]]) { P(x, y, "h"); P(x, y + 1, "h"); }
-    if (f === 1) V(21, 17, 23, "X");
+// the mask in a hand, on the body's frames: flat pale paper with a thin grey edge, held by that edge
+function heldMask(kind) {
+  return POSES.map((n) => {
+    const q = POSE[n], g = grid(AW + 2, AH + 2), [P, H] = pen(g);
+    if (!q.mask) return out(g);
+    // x, y: the thin edge's top left corner on the padded grid
+    const i = q.mask === "l" ? 0 : 1, [hx, hy] = q.a[i], x = (i ? hx + 1 : hx - 8) + 1, y = hy - 4 + 1;
+    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) stampOn((px0, py0) => P(px0, py0, "M"), HELD_MASK[kind], x + 1 + ox, y + 1 + oy);
+    stampOn(P, HELD_MASK[kind], x + 1, y + 1);
+    // the tie that held it, hanging loose
+    for (const [dx, dy] of i ? [[8, 5], [8, 6], [7, 7], [7, 8]] : [[0, 5], [0, 6], [1, 7], [1, 8]]) P(x + dx, y + dy, "M");
+    for (const j of [1, 2]) H(hx + 1, hx + 2, hy + j, "s");
     return out(g);
+  });
+}
+const SHEETS = {
+  box: ["dry", "wet"], striped: ["dry", "wind", "windB"], old: ["dry", "wet", "wind", "windB"], woman: ["dry", "rain", "hot"], man: ["dry", "rain", "hot"], pa: ["dry", "rain"], pb: ["dry"], pc: ["dry"],
+};
+// ---- the children
+const KW = 20, KH = 22;
+const KPOSE = { w0: 0, w1: 1, w2: 2, w3: 1, jump: 4, stand: -1, flap0: -1, flap1: -1, run0: 0, run1: 2, bow: -1, sit: "sit" };
+const KPOSES = Object.keys(KPOSE);
+const KF = Object.fromEntries(KPOSES.map((n, i) => [n, i]));
+const KIDS = { beak: { coat: "r", leg: "Z" }, pan: { coat: "e", leg: "a" }, pillow: { coat: "u", leg: "k" } };
+function child(kind, pose) {
+  const k = KIDS[kind], g = grid(KW, KH), [P, H] = pen(g), lg = KPOSE[pose];
+  const sit = lg === "sit", bow = pose === "bow", low = sit ? 4 : 0, dx = bow ? 2 : 0, dy = bow ? 3 : 0;
+  if (sit) { H(9, 15, 20, k.leg); H(9, 15, 21, k.leg); H(16, 17, 20, "k"); H(16, 17, 21, "k"); }
+  else {
+    const off = lg === 0 ? [-1, 1] : lg === 2 ? [1, -1] : lg === 4 ? [-2, 2] : [0, 0];
+    for (const [x, o] of [[7, off[0]], [11, off[1]]]) { for (let y = 17; y < 21; y++) H(x + Math.round((o * (y - 16)) / 2), x + 1 + Math.round((o * (y - 16)) / 2), y, k.leg); H(x + o * 2, x + 2 + o * 2, 21, "k"); }
   }
-  if (f === 7) { curtain(8, 23, "z", "M"); return out(g); }
-  curtain(8, f >= 5 ? 9 : 10); curtain(f >= 5 ? 22 : 21, 23);
-  if (f === 3 || f === 4) { // sewing a costume
-    stampRows(g, ["..aaaa..", ".aasssa.", ".asksks.", ".asssss.", "..ssss..", "..tttt..", ".tttttt."], 11, 14);
-    for (let y = 21; y <= 24; y++) H(11, 20, y, "i"); P(13, 22, "I"); P(17, 23, "I"); P(19, 21, "I");
-    const hy = f === 3 ? 19 : 21;
-    P(19, hy, "s"); P(20, hy - 1, "G"); P(21, hy - 2, "G"); P(12, 21, "s");
-  } else if (f === 5) {
-    stampRows(g, MASKS.box, 11, 14); // the evening's cardboard box, held on with both hands
-    H(10, 21, 23, "t"); H(10, 21, 24, "t");
-    for (const x of [10, 21]) { P(x, 20, "s"); P(x, 21, "s"); P(x, 22, "t"); }
+  for (let y = 12; y <= 16; y++) H(7 + (bow && y < 14 ? 1 : 0), 12 + (bow && y < 14 ? 2 : 0), y + low, k.coat);
+  const Y = (y) => y + low + dy, X = (x) => x + dx;
+  for (let y = 6; y <= 11; y++) H(X(7), X(12), Y(y), "s");
+  H(X(7), X(11), Y(5), "a"); H(X(6), X(7), Y(6), "a"); P(X(6), Y(7), "a");
+  if (kind === "pillow") {
+    for (let y = 4; y <= 14; y++) H(X(6), X(13), Y(y), "n");
+    H(X(6), X(13), Y(14), "G"); P(X(6), Y(3), "n"); P(X(7), Y(3), "n"); P(X(13), Y(3), "n"); P(X(12), Y(3), "n"); P(X(5), Y(2), "n"); P(X(14), Y(2), "n");
+    for (const x of [9, 11]) { P(X(x), Y(8), "k"); P(X(x), Y(7), "k"); }
+    H(X(9), X(11), Y(10), "r"); P(X(8), Y(9), "r"); P(X(12), Y(9), "r"); P(X(7), Y(5), "u"); P(X(8), Y(5), "u"); P(X(10), Y(12), "u");
+  } else if (kind === "pan") {
+    for (let y = 7; y <= 9; y++) H(X(8), X(13), Y(y), "y"); P(X(9), Y(8), "k"); P(X(12), Y(8), "k"); H(X(10), X(11), Y(11), "d");
+    for (let y = 2; y <= 6; y++) H(X(6), X(13), Y(y), "M"); H(X(6), X(13), Y(2), "m"); H(X(5), X(14), Y(6), "t"); H(X(1), X(5), Y(3), "t"); P(X(8), Y(4), "m"); P(X(8), Y(5), "m");
+  } else {
+    for (let y = 7; y <= 8; y++) H(X(9), X(13), Y(y), "w"); P(X(11), Y(7), "k"); P(X(11), Y(8), "k");
+    H(X(12), X(17), Y(9), "O"); H(X(12), X(16), Y(10), "O"); H(X(12), X(14), Y(11), "Y"); P(X(8), Y(3), "O"); P(X(9), Y(4), "O"); P(X(10), Y(3), "Y"); P(X(10), Y(4), "Y");
   }
+  const hands = pose === "flap0" || pose === "run0" ? [[2, 8], [17, 8]] : pose === "flap1" || pose === "run1" ? [[2, 15], [17, 15]] : bow ? [[5, 17], [16, 18]] : sit ? [[4, 18], [15, 18]] : [[5, 16], [14, 16]];
+  hands.forEach(([hx, hy], i) => {
+    lineOn((x, y, c) => P(x, y, c), i ? 12 : 7, 12 + low + (bow ? 1 : 0), hx, hy, kind === "pillow" ? "n" : k.coat);
+    H(hx, hx + 1, hy, "s"); H(hx, hx + 1, hy + 1, "s");
+  });
   return out(g);
 }
-// The awning the players act under in rain: a striped canvas on two poles, high enough for the tall cap.
-const AWNING_H = 34;
-function awning(w) {
-  const g = grid(w, AWNING_H), [P, , V] = pen(g), stripe = (x) => (Math.floor(x / 5) % 2 ? "w" : "e");
-  V(1, 6, AWNING_H - 1, "h"); V(w - 2, 6, AWNING_H - 1, "h");
-  for (let x = 0; x < w; x++) {
-    for (let y = x < 2 || x > w - 3 ? 1 : 0; y <= 4; y++) P(x, y, stripe(x));
-    if (x % 5 > 0 && x % 5 < 4) P(x, 5, stripe(x));
+// ---- things
+const rect = (H, x0, x1, y0, y1, c) => { for (let y = y0; y <= y1; y++) H(x0, x1, y, c); };
+const draw = (w, h, f) => { const g = grid(w, h), [P, H, V] = pen(g); f(P, H, V, g); return out(g); };
+// frame 0: lying by itself; 1: held in front, 2: held up by its ends, 3: in the lap, gripped from its
+// sides, 4: being put down (the striped one's two hands and sleeves, over the card)
+// [x, y of the hand, the sleeve's rows]
+const FISH_GRIP = [[], [[6, 6, 9, 10], [13, 6, 9, 10]], [[1, 6, 9, 10], [16, 6, 9, 10]], [[1, 5, 0, 3], [15, 5, 0, 3]], [[6, 6], [13, 6]]];
+const FISH = FISH_GRIP.map((grip) => draw(18, 11, (P, H) => {
+  for (let y = 0; y <= 8; y++) { const t = Math.abs(y - 4); H(4 + Math.floor((t * t) / 5), 16 - Math.floor((t * t) / 3), y, "L"); if (t > 1) H(0, t - 1, y, "B"); }
+  H(2, 4, 3, "B"); H(2, 4, 4, "B"); H(2, 4, 5, "B"); for (const x of [7, 10]) for (let y = 2; y <= 6; y++) P(x + (y === 4 ? 1 : 0), y, "u");
+  P(13, 2, "n"); P(14, 2, "n"); P(13, 3, "n"); P(14, 3, "k"); H(14, 16, 5, "B"); H(6, 12, 8, "B");
+  for (const [x, y, from, to] of grip) {
+    for (let j = -1; j <= 2; j++) { P(x - 1, y + j, "q"); P(x + 2, y + j, "q"); }
+    H(x, x + 1, y - 1, "q"); H(x, x + 1, y, "s"); H(x, x + 1, y + 1, "s"); H(x, x + 1, y + 2, "s");
+    if (from != null) for (let j = from; j <= to; j++) H(x, x + 1, j, "i");
   }
-  return out(g);
+}));
+function cloth(sway) {
+  return draw(52, 38, (P, H, V) => {
+    const dx = (y) => Math.round((sway * Math.max(0, y - 1)) / 10);
+    for (let y = 2; y <= 29; y++) { H(2 + dx(y), 49 + dx(y), y, "w"); P(2 + dx(y), y, "G"); P(49 + dx(y), y, "G"); }
+    H(2, 49, 2, "a"); H(2 + dx(29), 49 + dx(29), 29, "G");
+    const Q = (x, y, c) => P(x + dx(y), y, c);
+    for (let x = 3; x <= 48; x++) { Q(x, 17 + (((x >> 1) % 3 === 0) ? 0 : 1), "u"); Q(x, 19, "u"); Q(x, 20, x % 5 ? "v" : "u"); Q(x, 24 + ((x >> 2) % 2), "u"); }
+    // the fish, far bigger than the boat
+    for (let y = 4; y <= 16; y++) { const t = Math.abs(y - 10), a = 10 + Math.floor((t * t) / 5), b = 29 - Math.floor((t * t) / 3); for (let x = a; x <= b; x++) Q(x, y, y > 11 ? "v" : "i"); }
+    for (let x = 4; x <= 11; x++) { const half = Math.max(1, 5 - Math.floor((x - 4) * 0.7)); for (let y = 10 - half; y <= 10 + half; y++) if (x > 4 || y !== 10) Q(x, y, "i"); }
+    for (const [x, y] of [[23, 7], [24, 7], [23, 8]]) Q(x, y, "n"); Q(24, 8, "k"); for (let x = 23; x <= 28; x++) Q(x, 12, "Z"); for (let y = 7; y <= 14; y++) Q(19, y, "Z");
+    // the boat
+    for (let y = 13; y <= 16; y++) for (let x = 33 + (y - 13); x <= 47 - (y - 13); x++) Q(x, y, "r");
+    for (let y = 4; y <= 12; y++) { Q(39, y, "a"); for (let x = 40; x <= 40 + Math.floor((y - 4) * 0.75); x++) Q(x, y, "Y"); }
+    V(1, 0, 37, "a"); V(50, 0, 37, "a"); V(0, 0, 37, "B"); V(51, 0, 37, "B");
+  });
 }
-// The wall indoors, the day after: the four players' masks on pegs, the tall cap over its own,
-// and two painted boards leaning at its foot.
-function wall() {
-  const g = grid(34, 30), [P, H, V] = pen(g);
-  for (let y = 0; y <= 29; y++) H(0, 33, y, "J");
-  for (let x = 4; x < 34; x += 6) V(x, 1, 29, "C");
-  H(0, 33, 0, "h"); H(1, 32, 4, "h");
-  for (const x of [4, 12, 20, 28]) { P(x, 4, "k"); P(x, 5, "k"); }
-  stampRows(g, [".iiii.", "immmmi", "imkmki", "immOOO", ".immi."], 1, 6);
-  stampRows(g, ["cccccC", "ckkckk", "ckkckk", "cprrpC", "CCCCCC"], 9, 6);
-  stampRows(g, HELD.sack, 17, 6);
-  stampRows(g, CAP.slice(0, 6), 26, 5);
-  stampRows(g, HELD.old, 26, 11);
-  // the boards, leaning: stepped a pixel every four rows
-  const lean = (x0, paint) => {
-    for (let i = 0; i < 13; i++) {
-      const x = x0 + Math.floor(i / 4);
-      H(x, x + 11, 17 + i, i === 0 || i === 12 ? "H" : "m");
-      P(x, 17 + i, "H"); P(x + 11, 17 + i, "H");
-      [...(paint[i - 2] || "")].forEach((c, k) => { if (c !== ".") P(x + 2 + k, 17 + i, c); });
+// the house: a door, one window (its curtain and what shows on it are the window's frames)
+const HW = 44, HHT = 36, WIN = { x: 17, y: 13, w: 24, h: 19 };
+function house(snow) {
+  return draw(HW, HHT, (P, H) => {
+    for (let y = 0; y <= 9; y++) { const e = 9 - y; H(e, HW - 1 - e, y, y % 3 === 2 ? "H" : "h"); if (snow) { P(e, y, "n"); P(HW - 1 - e, y, "n"); P(e + 1, y, "n"); P(HW - 2 - e, y, "n"); } }
+    if (snow) { H(9, HW - 10, 0, "n"); H(9, HW - 10, 1, "n"); H(1, HW - 2, 9, "n"); } else H(0, HW - 1, 9, "H");
+    for (let y = 10; y < HHT; y++) { H(1, HW - 2, y, "q"); if (y % 4 === 1) H(1, HW - 2, y, "H"); }
+    rect(H, 3, 13, 15, 35, "G"); rect(H, 4, 12, 16, 35, "D"); P(11, 26, "y"); H(5, 11, 20, "q"); H(5, 11, 30, "q");
+    rect(H, WIN.x - 1, WIN.x + WIN.w, WIN.y - 1, WIN.y + WIN.h, "G");
+    if (snow) H(WIN.x - 1, WIN.x + WIN.w, WIN.y + WIN.h, "n");
+  });
+}
+// the window: 0 dark, 1 lit, 2 the needle up, 3 the needle down, 4 the mask held up, 5 the mask tried on
+function windowFrame(n) {
+  const { w, h } = WIN;
+  return draw(w, h, (P, H) => {
+    const lit = n > 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) P(x, y, lit ? (x % 6 === 5 ? "V" : "W") : x % 6 === 5 ? "Z" : "i");
+    H(0, w - 1, 0, "a"); H(0, w - 1, h - 1, lit ? "V" : "Z");
+    if (n < 2) return;
+    const k = "q", disc = (cx, cy, r, c) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 1) P(cx + x, cy + y, c); };
+    const lean = n === 4 ? -2 : 0; // holding the mask up, the sewer leans back to look at it
+    disc(7 + lean, 6, 3, k); P(4 + lean, 4, k); P(3 + lean, 5, k); // head with a knot of hair
+    rect(H, 4 + lean, 10 + lean, 10, h - 2, k); H(5 + lean, 9 + lean, 9, k);
+    rect(H, 10, 22, 14, 15, k); rect(H, 20, 21, 16, h - 2, k); H(12, 19, 13, k); H(14, 17, 12, k); // table and cloth
+    const arm = (hx, hy) => { lineOn((x, y, c) => P(x, y, c), 9 + lean, 10, hx, hy, k); disc(hx, hy, 1, k); };
+    if (n === 2) { arm(17, 5); P(19, 4, k); P(20, 3, k); P(21, 2, k); }
+    if (n === 3) { arm(15, 11); P(17, 11, k); P(18, 12, k); }
+    if (n === 4) {
+      arm(15, 10);
+      [[14, 18], [13, 19], [12, 20], [12, 20], [12, 20], [12, 20], [12, 20], [13, 19], [14, 18]].forEach(([a, b], j) => H(a, b, 1 + j, k)); // round cheeks
+      disc(21, 5, 2, k); // the big round nose
+      for (const [x, y] of [[13, 4], [14, 3], [15, 4], [17, 4], [18, 3], [19, 4], [13, 6], [14, 7], [15, 7], [16, 7], [17, 7], [18, 7], [19, 6]]) P(x, y, "W"); // laughing eyes, a wide smile
+      for (const [x, y] of [[11, 6], [10, 6], [10, 7], [10, 8], [20, 8], [21, 8], [21, 9], [22, 9], [22, 10], [22, 11]]) P(x, y, k); // its strings
     }
-  };
-  lean(3, ["..yy....", ".yyyy...", "..yy....", "........", "uu..uu..", "..uu..uu", "........", "rr..rr..", "..rr..rr"]);
-  lean(18, ["e...e...", ".e.e.e.e", "..e...e.", "........", "OO..OO..", "........", "uu..uu..", "..uu..uu"]);
-  return out(g);
+    if (n === 5) { arm(12, 7); disc(9, 6, 3, k); P(13, 6, k); P(14, 7, k); P(13, 7, k); P(9, 5, "W"); P(11, 5, "W"); }
+  });
 }
-// The table with what is left: 0 plenty, 1 half, 2 crumbs.
-function table(f) {
-  const g = grid(24, 16), [P, H, V] = pen(g);
-  H(0, 23, 6, "H"); H(0, 23, 7, "h"); V(2, 8, 15, "h"); V(3, 8, 15, "H"); V(20, 8, 15, "H"); V(21, 8, 15, "h");
-  H(2, 9, 5, "w"); H(13, 21, 5, "w");
-  if (f === 0) { stampRows(g, [".llll.", "llHlHl", "llllll"], 3, 2); stampRows(g, ["..rr..", ".wwww.", "yyyyyy", "llllll"], 14, 1); }
-  else if (f === 1) { stampRows(g, [".ll.", "llll"], 4, 3); stampRows(g, ["...yy", "llll."], 15, 3); }
-  else { P(4, 4, "l"); P(7, 4, "l"); P(15, 4, "l"); P(18, 4, "y"); }
-  return out(g);
+function lamp(snow) {
+  return draw(20, 44, (P, H, V) => {
+    V(14, 3, 43, "t"); V(15, 3, 43, "k"); H(12, 17, 42, "k"); H(12, 17, 43, "k"); H(5, 14, 3, "k"); P(13, 5, "k"); P(12, 4, "k");
+    V(5, 3, 5, "k"); rect(H, 2, 8, 6, 7, "k"); rect(H, 2, 8, 8, 13, "y"); V(2, 8, 13, "k"); V(8, 8, 13, "k"); H(3, 7, 14, "k"); V(5, 8, 13, "W");
+    if (snow) { H(2, 8, 5, "n"); H(3, 7, 4, "n"); H(5, 14, 2, "n"); H(14, 15, 2, "n"); }
+  });
 }
-// The lamp on the table, in the evening.
-const TABLE_LAMP = [".z.", "zzz", "zzz", ".z.", "kkk", ".k.", "kkk"];
-// The banks of fog the figures come out of: low along the ground, higher at one end, every edge ragged.
-function fog(w) {
-  const g = grid(w, 22);
-  const blob = (cx, cy, rx, ry) => {
-    for (let y = 0; y < 22; y++) for (let x = 0; x < w; x++) {
-      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-      if (d <= 0.55 || (d <= 1 && (x + y) % 2)) px(g, x, y, "F");
-    }
-  };
-  for (let x = 11, i = 0; x < w - 14; x += 11, i++) blob(x, 16 - (i % 3) * 2, 10, 4 + (i % 2));
-  blob(w - 12, 13, 11, 8); blob(w - 22, 10, 9, 8); blob(w - 31, 14, 8, 6);
-  return out(g);
-}
-// The strange voices (coloured zigzags and waves in a small balloon) and what a neighbour guesses (some face or other).
-const SAY = [
-  ["..u...u..", ".u.u.u.u.", "u...u...u"], [".rr...rr.", "r..r.r..r", "....r...."], ["e..e..e..", ".e..e..e.", "..e..e..e"],
-].map((line) => [".wwwwwwwww.", "wwwwwwwwwww", ...line.map((r) => `w${r.replace(/\./g, "w")}w`), "wwwwwwwwwww", ".wwwwwwwww.", "..ww.......", "..w........"]);
-const GUESS = [["..aaaa..", ".aaaaaa.", ".asssa..", ".sksks..", ".sssss..", "..srs..."], ["...GG...", "..GGGG..", ".GssssG.", ".GsksksG", ".GsssssG", "..ssrs.."], ["..HHHH..", ".HsssH..", ".sksks..", ".sssss..", ".bbrbb..", "..bbb..."]].map((face) => {
-  const g = grid(13, 13), [, H] = pen(g);
-  for (let y = 0; y <= 9; y++) H(y === 0 || y === 9 ? 2 : y === 1 || y === 8 ? 1 : 0, y === 0 || y === 9 ? 10 : y === 1 || y === 8 ? 11 : 12, y, "w");
-  stampRows(g, face, 3, 2);
-  H(2, 3, 11, "w"); H(1, 1, 12, "w");
-  return out(g);
+const AWNING = (snow) => draw(48, 9, (P, H, V) => {
+  for (let y = 0; y < 5; y++) H(y ? 0 : 2, y ? 47 : 45, y, "G");
+  for (let x = 0; x < 48; x += 4) { P(x + 1, 5, "G"); P(x + 2, 5, "G"); P(x + 2, 6, "F"); }
+  H(0, 47, 4, "F"); V(46, 6, 8, "a"); V(1, 6, 8, "a"); if (snow) { H(2, 45, 0, "n"); H(4, 40, 1, "n"); }
 });
-// The paper cap by itself, turning over: a quarter turn each frame.
-const turned = (rows) => rows[0].split("").map((_, x) => rows.map((r) => r[x]).reverse().join(""));
-const CAPFLY = [CAP.map((r) => `${r}.`)];
-while (CAPFLY.length < 4) CAPFLY.push(turned(CAPFLY[CAPFLY.length - 1]));
-
+const EMPTY_BOX = (snow) => draw(15, 13, (P, H, V) => {
+  rect(H, 0, 14, 2, 12, "L"); H(0, 14, 2, "c"); H(0, 14, 12, "B"); V(0, 2, 12, "B"); V(14, 2, 12, "B"); H(2, 12, 1, "B"); H(3, 11, 2, "q");
+  for (const [x, y, c] of [[3, 5, "r"], [9, 4, "u"], [6, 8, "e"], [11, 9, "r"]]) rect(H, x, x + 1, y, y + 1, c);
+  if (snow) { H(0, 3, 1, "n"); H(11, 14, 1, "n"); H(2, 12, 0, "n"); }
+});
+const DISH = draw(12, 7, (P, H) => {
+  H(4, 7, 0, "n"); H(2, 9, 1, "n"); H(1, 10, 2, "n"); H(1, 10, 3, "n"); for (let x = 1; x <= 10; x += 2) { P(x, 2, "r"); P(x + 1, 3, "r"); }
+  H(0, 11, 4, "u"); H(1, 10, 5, "u"); H(3, 8, 6, "i");
+});
+const PAPERCAP = draw(8, 10, (P, H) => { for (let y = 0; y <= 9; y++) { const e = y < 3 ? 1 : 0; H(1 + e, 6 - e, y, "c"); P(6 - e, y, "C"); } H(0, 7, 9, "C"); H(1, 6, 5, "C"); });
+// the folding cloth held by two: spread, halved, folded small (the painted side out)
+const SHEET = [44, 26, 14].map((w) => draw(44, 12, (P, H) => {
+  const x0 = (44 - w) >> 1, x1 = x0 + w - 1;
+  for (let y = 0; y < 11; y++) H(x0, x1, y + (y > 7 ? 1 : 0), y > 8 ? "G" : "w");
+  H(x0, x1, 0, "a");
+  for (let x = x0 + 1; x < x1; x++) { P(x, 8 + ((x >> 1) % 2), "u"); }
+  for (let x = x0 + 3; x < x0 + Math.min(w - 2, 14); x++) { P(x, 3, "i"); P(x, 4, "i"); P(x, 5, "i"); }
+  if (w > 20) { for (let x = x1 - 10; x < x1 - 3; x++) { P(x, 6, "r"); } for (let y = 2; y < 6; y++) { P(x1 - 7, y, "a"); P(x1 - 6, y, "Y"); } }
+}));
+// the room of the 13th: wall, a window showing the weather, three masks on nails, a table and a chair
+const ROOM_W = 96, ROOM_H = 40, TABLE_Y = 29;
+const SKY = { clear: "v", partly: "v", cloudy: "m", rain: "M", storm: "t", snow: "g", fog: "g", exceptional: "M" };
+// a bowl, half a pie with its cut face, a loaf
+const FOOD = draw(46, 7, (P, H, V) => {
+  H(1, 8, 3, "c"); H(0, 9, 4, "u"); H(1, 8, 5, "u"); H(3, 6, 6, "i");
+  H(26, 31, 1, "L"); H(24, 33, 2, "L"); H(23, 34, 3, "L"); rect(H, 31, 34, 3, 5, "d"); H(31, 34, 4, "y"); V(35, 2, 6, "k"); H(30, 34, 2, "B"); H(22, 30, 4, "c"); H(23, 33, 5, "M"); H(24, 32, 6, "M");
+  H(12, 18, 2, "B"); H(11, 19, 3, "B"); H(10, 20, 4, "b"); H(11, 19, 5, "b"); for (const x of [13, 16]) V(x, 2, 3, "L");
+});
+// a breath in the frost, edged so that it shows on white cloth and snow
+const MIST = [".iii..", "innnii", "innnni", ".iiii."];
+function room(sky, night) {
+  return draw(ROOM_W, ROOM_H, (P, H, V) => {
+    rect(H, 1, 94, 1, 39, "Q"); H(1, 94, 1, "B"); V(1, 1, 39, "B"); V(94, 1, 39, "B"); H(2, 93, 38, "F");
+    rect(H, 4, 17, 5, 18, "a"); rect(H, 5, 16, 6, 17, night ? "Z" : SKY[sky]); V(10, 6, 17, "a"); H(5, 16, 11, "a");
+    if (sky === "rain" || sky === "storm") for (const [x, y] of [[6, 7], [9, 9], [13, 7], [15, 13], [7, 14], [12, 14]]) { P(x, y, "v"); P(x - 1, y + 1, "v"); }
+    if (sky === "snow") { for (const [x, y] of [[6, 7], [9, 9], [13, 7], [15, 13], [7, 14], [12, 15]]) P(x, y, "n"); H(5, 16, 17, "n"); }
+    if (sky === "fog") for (const y of [8, 13, 16]) H(5, 16, y, "w");
+    [HAND_MASK.box, HAND_MASK.striped, HAND_MASK.old].forEach((m, i) => {
+      const x = 27 + i * 17, big = m.flatMap((r) => { const d = [...r].map((ch) => ch + ch).join(""); return [d, d]; });
+      for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) stampOn((px0, py0) => P(px0, py0, "a"), big, x + ox, 5 + oy);
+      stampOn(P, big, x, 5); P(x + 4, 2, "k"); P(x + 5, 2, "k"); P(x + 4, 3, "a"); P(x + 5, 3, "a");
+    });
+    // the chair at the right end
+    V(92, 18, 39, "a"); V(93, 18, 39, "a"); H(83, 93, 33, "b"); H(83, 93, 34, "a"); V(84, 35, 39, "a");
+    // the table
+    rect(H, 12, 75, TABLE_Y, TABLE_Y + 1, "l"); H(12, 75, TABLE_Y + 2, "b");
+    rect(H, 13, 74, TABLE_Y + 3, 38, "Z"); H(13, 74, 37, "c"); for (let x = 20; x <= 67; x += 9) V(x, TABLE_Y + 3, 36, "i"); H(13, 74, 39, "F");
+    stampOn(P, FOOD, 13, TABLE_Y - FOOD.length + 1);
+  });
+}
 const art = (frames, o) => ({ frames, pal: OS_PAL, ...o });
-const over = (frames) => art(frames, { ring: false });
-const snowOf = (frames) => over(snowTop(frames, { rel: true, maxRow: 2 }));
-const PLAYERS = ["sheet", "box", "sack", "old"];
-const PF = Object.fromEntries(PLAYERS.map((w) => [w, { mask: personFrames(w, true), bare: personFrames(w, false) }]));
-PF.old.nocap = personFrames("old", true, false);
-const FF = { red: folkFrames("red", true), green: folkFrames("green", true), redIn: folkFrames("red", false), greenIn: folkFrames("green", false) };
-const KF_ALL = Object.fromEntries(Object.keys(KIDS).map((w) => [w, kidFrames(w)]));
-const LADEN = Array.from({ length: 7 }, (_, f) => laden("green", f));
 const ART = {
-  ...Object.fromEntries(PLAYERS.flatMap((w) => [[w, art(PF[w].mask)], [`${w}Bare`, art(PF[w].bare)], [`${w}BareSnow`, snowOf(PF[w].bare)], [`${w}Snow`, snowOf(PF[w].mask)]])),
-  oldNoCap: art(PF.old.nocap),
-  ...Object.fromEntries(Object.entries(FF).flatMap(([n, f]) => [[n, art(f)], [`${n}Snow`, snowOf(f)]])),
-  ...Object.fromEntries(Object.entries(KF_ALL).flatMap(([n, f]) => [[n, art(f)], [`${n}Snow`, snowOf(f)]])),
-  laden: art(LADEN), ladenSnow: over(snowTop(LADEN, { rel: true, maxRow: 8 })),
-  board: art(boardFrames(22, 24)), boardSnow: snowOf(boardFrames(22, 24)), kidboard: art(boardFrames(16, 18)), kidboardSnow: snowOf(boardFrames(16, 18)),
-  covered: art([covered()]), coveredSnow: snowOf([covered()]),
-  lamp: art([lamp(false), lamp(true)]), lampSnow: snowOf([lamp(false)]),
-  house: art(Array.from({ length: 2 * HOUSE_DAY }, (_, f) => house(f))), houseSnow: over(snowTop([house(0)], { maxRow: 10 })),
-  awning: art([awning(94)]), awningSmall: art([awning(78)]),
-  wall: art([wall()]), table: art([table(0), table(1), table(2)]), tablelamp: art([TABLE_LAMP]),
-  fog: art([fog(88)], { ring: false }), fogSmall: art([fog(42)], { ring: false }),
-  say: art(SAY), guess: art(GUESS), cap: art(CAPFLY),
+  ...Object.fromEntries(Object.entries(SHEETS).flatMap(([who, wxs]) => wxs.flatMap((wx) => {
+    const fr = POSES.map((p) => adult(who, wx, p));
+    return [[`${who}_${wx}`, art(fr)], [`${who}_${wx}Snow`, art(snowTop(fr, who === "box" ? { rel: true, maxRow: 8, thick: 2 } : { rel: true, maxRow: 2, thick: who === "old" ? 2 : 1 }), { ring: false })]];
+  }))),
+  ...Object.fromEntries(Object.keys(KIDS).flatMap((k) => { const fr = KPOSES.map((p) => child(k, p)); return [[`kid_${k}`, art(fr)], [`kid_${k}Snow`, art(snowTop(fr, { rel: true, maxRow: 2 }), { ring: false })]]; })),
+  ...Object.fromEntries(Object.keys(HAND_MASK).map((k) => [`mask_${k}`, art(heldMask(k), { ring: false })])),
+  food: art([FOOD]), mist: art([MIST], { ring: false }), fish: art(FISH), dish: art([DISH]), papercap: art([PAPERCAP]), sheet: art(SHEET),
+  cloth: art([cloth(0)]), clothWind: art([cloth(2), cloth(3)]), house: art([house(false)]), houseSnow: art([house(true)]),
+  win: art([0, 1, 2, 3, 4, 5].map(windowFrame), { ring: false }), lamp: art([lamp(false)]), lampSnow: art([lamp(true)]),
+  awning: art([AWNING(false)]), awningSnow: art([AWNING(true)]), emptyBox: art([EMPTY_BOX(false)]), emptyBoxSnow: art([EMPTY_BOX(true)]),
+  room: art([room("clear", false)]),
+  ...Object.fromEntries(Object.keys(SKY).flatMap((s) => [[`room_${s}`, art([room(s, false)])], [`room_${s}Night`, art([room(s, true)])]])),
 };
 const sprites = lazyArt(ART);
 
-// ---- the story's choices (pure; the unit tests check it)
-const DAY_SCENES = ["lamp", "sewing", "carrying", "peeking", "children", "playing"]; // by cell(ctx): the small hours … night
-const AFTER_SCENES = ["home", "peg", "naklazen", "naklazen", "lastbites", "lastbites"];
-const sceneOf = (ctx) => (ctx.part === "after" ? AFTER_SCENES : DAY_SCENES)[cell(ctx)];
-const INDOOR = new Set(["peg", "naklazen", "lastbites"]);
+// ---- the story's choices (pure)
+const CELLS = { day: ["sewing", "sewing", "bundle", "bundle", "children", "play"], after: ["walkhome", "tidy", "leftovers", "leftovers", "leftovers", "leftovers"] };
+const SECONDS = { sewing: 10, bundle: 16, children: 20, play: 32, walkhome: 12, tidy: 12, leftovers: 18 };
 function plan(ctx) {
-  const scene = sceneOf(ctx), f = ctx.family, wet = f === "rain" || f === "storm", indoor = INDOOR.has(scene);
-  const windy = !indoor && windOf(ctx) >= 2, wild = WILD(f);
+  const scene = (CELLS[ctx.part] || CELLS.day)[cell(ctx)], f = ctx.family;
+  const rain = f === "rain" || f === "storm", storm = f === "storm", wind = windOf(ctx) >= 2 && !rain;
+  const hot = !rain && ctx.band === "hot", snow = f === "snow";
   return {
-    scene, indoor, wet: !indoor && wet, windy, fog: !indoor && f === "fog", snow: !indoor && f === "snow",
-    hurry: !indoor && (f === "storm" || f === "exceptional"),
-    awning: !indoor && wet && (scene === "playing" || scene === "children"),
-    lamp: indoor ? evening(ctx) : lampsLit(ctx), // the street's lamp; the room's, for the evening alone (no fog indoors)
-    // in wind a player holds the board with both hands; else it stands on its legs
-    hold: windy && scene === "playing",
-    capLost: windy && scene === "playing",
-    say: wild ? 2 : 3, // the acting's beats
+    scene, rain, storm, wind, hot, snow,
+    freezing: ctx.band === "freezing", fog: f === "fog", sky: SKY[f] ? f : "cloudy",
+    cloth: scene === "play" && !storm,
+    awning: scene === "children" && rain,
+    box: rain ? "wet" : "dry",
+    striped: wind ? "wind" : "dry",
+    old: rain ? "wet" : wind ? "wind" : "dry",
+    folk: rain ? "rain" : hot ? "hot" : "dry",
+    night: ctx.phase === "night",
   };
 }
-
-// The stage (pure): how wide each scene is and where everything stands, from the left edge (px; centres).
-// avail: the widest the stage may be. → { W, lamp, house, folk, players, board, ... } with W <= avail, or null
-// (too narrow). open: no house (wind, fog, a phone: the stage covers less of its small screen); gust: room kept free right of the last player for the cap to blow into.
-const GUST = 80, REACH = 34, LIFT = 6; // REACH: from a player to the board in both hands; LIFT: how high it is carried
-function layout(scene, avail, wet = false, open = false, gust = false) {
-  const aside = wet ? 10 : 0;
-  if (scene === "playing") {
-    // four players and two neighbours, else fewer; in rain the neighbours stand clear of the board with their umbrellas
-    for (const [n, two] of [[4, true], [3, true], [3, false]]) {
-      const first = two ? 150 : 120, last = first + (n - 1) * 34, W = last + (gust ? GUST : 20);
-      if (W > avail) continue;
-      const house = !wet && !open && !gust && avail >= W + 66 ? W + 34 : null;
-      return {
-        W: house != null ? W + 66 : W, lamp: 10, folk: (two ? [36, 66] : [36]).map((x) => x - aside), board: first - 40, players: Array.from({ length: n }, (_, i) => first + i * 34), house,
-        awning: wet ? { x: first - 62, small: n < 4 } : null,
-      };
-    }
-    return null;
-  }
-  const L = scene === "children" ? { W: 224, lamp: 10, folk: [36 - aside, 66 - aside], board: 108, kids: [142, 172, 202], awning: wet ? { x: 68, small: true } : null }
-    : scene === "home" ? { W: 180, lamp: 12, walk: [116, 154] }
-      : INDOOR.has(scene) ? { W: 184, wall: 36, eaters: [90, 164], table: 127, peg: 82 }
-        : { W: 180, house: 36, board: 94, stand: 138, lamp: 170 };
-  return L.W <= avail ? L : null;
+// where everything stands in a street W px wide (px from its left)
+function layout(W, P) {
+  const wide = W >= 250;
+  const L = { wide, house: 0, lamp: W - 40, halo: W - 30 };
+  L.players = wide ? { old: 58, striped: 98, box: 138 } : { striped: 44, box: 86 };
+  L.neighbours = wide ? { woman: 192, man: 226 } : { woman: 160 };
+  L.cloth = wide && P.cloth ? 46 : null;
+  L.kids = P.awning ? (wide ? [34, 64, 94] : [26, 52, 78]) : wide ? [164, 194, 224] : [108, 136, 164];
+  L.watch = P.awning ? (wide ? [172, 206] : [150]) : wide ? [62, 96] : [40];
+  return L;
 }
-const SINK = 2, stageH = (P) => (P.awning ? 2 * AWNING_H + 4 : 66);
 
-// ---- the set: one picture of the scene's props
-function setHtml(S, P, L, st) {
-  const STAGE_H = stageH(P);
-  const at = (sp, f, cx, o) => frameHtml(sp, f, Math.round(cx - sp.w / 2), STAGE_H - sp.h - (o && o.up || 0), o);
-  const snowy = (name, f, cx, o) => at(S[name], f, cx, o) + (P.snow ? at(S[`${name}Snow`], 0, cx) : "");
-  let h = "";
-  if (L.wall != null) {
-    h += at(S.wall, 0, L.wall) + at(S.table, st.food, L.table, { cls: "os-table" });
-    // in the evening a lamp stands on the table, and the light in the room is its
-    if (P.lamp) h += steadyGlowHtml(60, L.table, STAGE_H - 30, { opacity: 0.85 }) + at(S.tablelamp, 0, L.table, { up: 20, cls: "os-tablelamp" });
-  }
-  if (L.house != null) h += snowy("house", st.win + st.day, L.house, { cls: "os-house" });
-  if (L.lamp != null) h += (P.lamp ? steadyGlowHtml(44, L.lamp, STAGE_H - S.lamp.h + 10, { opacity: 0.85 }) : "") + snowy("lamp", P.lamp ? 1 : 0, L.lamp, { cls: "os-lamp" });
-  if (L.cloth != null) h += `<div class="os-cloth">${snowy("covered", 0, L.cloth)}</div>`;
-  if (L.awning) {
-    const sp = S[L.awning.small ? "awningSmall" : "awning"];
-    h += frameHtml(sp, 0, L.awning.x, STAGE_H - sp.h, { cls: "os-awning" });
-  }
-  if (P.fog) { // where the walkers come from, clear of the house
-    const sp = L.house != null ? S.fogSmall : S.fog;
-    h += frameHtml(sp, 0, L.W - sp.w, STAGE_H - sp.h, { cls: "os-fog", style: "opacity:.6" });
-  }
-  return h;
+// ---- the street and the room on a card
+const GROUND = 2; // how far the pictures sink into the card
+function fitting(cards, w, h) {
+  return upperCards(cards, w, 0.95).filter((c) => c.top - KEEP.y >= h + 2);
 }
-// The set stands on one card (kept while the scene does not change); where no card has the room, on the bottom
-// edge of the screen. → { x, y, L, leg, root, redraw() } (root: the set's element; leg: null on the edge), or null.
-function stage(run, S, P, st) {
-  const STAGE_H = stageH(P);
-  const mine = (L) => ({ ...L, ...(st.cloth ? { cloth: L.board } : {}) });
-  const cards = DECOR.forPass(run.owner);
-  const roomy = cards.length >= 2 ? cards.filter((c) => c.room >= STAGE_H - SINK) : [];
-  const fits = (scene, avail) => layout(scene, avail, P.wet, P.windy || P.fog || innerWidth < 500, P.capLost);
-  const L = roomy.length ? fits(P.scene, Math.max(...roomy.map((c) => c.width - 12))) : null;
-  if (L) {
-    const key = [P.scene, L.W, L.house != null, P.awning, P.fog, P.snow, P.lamp, st.cloth].join();
-    if (!st.d || st.d.dead || st.key !== key) {
-      if (st.d && !st.d.dead) DECOR.retire(st.d);
-      const fit = (c) => c.width - 12 >= L.W;
-      const c = roomy.find((k) => k.el === st.el && fit(k)) || pickCard(roomy, L.W + 12, { room: STAGE_H, spot: { w: L.W, up: STAGE_H - SINK } }) || byTop(roomy, fit)[0];
-      st.el = c.el;
-      st.key = key;
-      st.L = mine(L);
-      st.d = run.decorate({
-        id: "osk-set", zone: "centre-top", at: 0.5, w: L.W, h: STAGE_H, inset: 6, sink: SINK,
-        data: { el: c.el },
-        pick: (all, d) => all.filter((k) => k.el === d.data.el),
-        draw: (box) => { box.el.innerHTML = setHtml(S, P, st.L, st); },
-        grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" }),
-      });
-    }
-    const card = DECOR.forPass(run.owner).find((k) => k.el === st.el), root = () => { const b = st.d.boxes.get(st.el); return b && b.el; };
-    if (card && root()) {
-      const leg = cardLeg(card, 1, 12);
-      return { x: Math.round(st.d.boxes.get(st.el).x), y: leg.y, L: st.L, leg: { c: card, x0: card.l + 4, x1: card.r - 4, y: leg.y }, root, redraw: () => DECOR.redraw(st.d) };
-    }
-  }
-  if (st.d && !st.d.dead) DECOR.retire(st.d);
-  const edge = fits(P.scene, innerWidth - 8);
-  if (!edge) return null;
-  const ground = mine(edge), x = Math.max(4, Math.round((innerWidth - ground.W) / 2)), y = innerHeight - 2;
-  const el = document.createElement("div");
-  el.className = "os-edge";
-  el.dataset.sfFixed = "";
-  el.style.cssText = `position:absolute;left:0;top:0;width:${ground.W}px;height:${STAGE_H}px;transform:translate(${x}px,${y - STAGE_H + SINK}px)`;
-  const redraw = () => { el.innerHTML = setHtml(S, P, ground, st); };
-  run.stage.appendChild(el);
-  return { x, y, L: ground, leg: null, edge: el, root: () => el, redraw };
+// the card chosen first is kept; else a wide one before a narrow one, the one
+// whose row above holds the least (an empty spot first)
+function pickStage(run, st, w, h) {
+  const fit = fitting(DECOR.forPass(run.owner), w, h);
+  const kept = fit.find((c) => st.els.has(c.el));
+  if (kept) return kept;
+  const wide = w > 200 || !fit.some((c) => c.width >= 262) ? fit : fit.filter((c) => c.width >= 262);
+  const need = { w: w > 200 ? ROOM_W * 2 : wide[0] && wide[0].width >= 262 ? 256 : 196, up: h };
+  const card = blankFirst(wide.slice().sort((a, b) => blankCost(a, need) - blankCost(b, need)), need)[0] || null;
+  if (card) st.els.add(card.el);
+  return card;
+}
+function lampGlowHtml(x, y, P) {
+  const size = P.fog ? 110 : P.night ? 60 : 44;
+  return steadyGlowHtml(size, x, y, { attrs: "data-halo", bg: `radial-gradient(circle,rgba(255,214,130,${P.fog ? 0.6 : 0.65}) 0%,rgba(255,190,100,${P.fog ? 0.32 : 0.25}) 45%,rgba(255,180,90,0) 72%)` });
+}
+const sceneKey = (P, W) => [P.scene, P.snow, P.cloth, P.awning, P.wind, P.fog, P.night, W].join();
+function streetDecor(run, st, P, card) {
+  const S = sprites(), W = card.width >= 262 ? 256 : 196, H = 76, key = sceneKey(P, W);
+  if (st.d && !st.d.dead && st.key === key) return st.d;
+  if (st.d && !st.d.dead) DECOR.remove(st.d, true);
+  const L = layout(W, P), snow = P.snow ? "Snow" : "";
+  st.key = key;
+  st.d = run.decorate({
+    id: "os-street", zone: "centre-top", w: W, h: H, inset: 2, sink: GROUND,
+    pick: onCardEl(card.el),
+    data: { win: P.scene === "sewing" ? 2 : P.night || P.scene === "walkhome" || P.scene === "children" ? 1 : 0 },
+    grow: (b) => fadeIn(b, 500), leave: fadeOut,
+    draw: (box) => {
+      const house = S[`house${snow}`];
+      let html = imgHtml(house, L.house, H - house.h, { attrs: "data-house" });
+      html += frameHtml(S.win, box.data.win, L.house + (WIN.x + 1) * 2, H - house.h + (WIN.y + 1) * 2, { attrs: "data-win" });
+      if (L.cloth != null) { const c = P.wind ? S.clothWind : S.cloth; html += frameHtml(c, 0, L.cloth, H - c.h, { attrs: "data-cloth" }); }
+      if (P.scene === "tidy") { const b = S[`emptyBox${snow}`]; html += imgHtml(b, L.house + 30, H - b.h, { attrs: "data-emptybox" }); }
+      if (P.awning) { const a = S[`awning${snow}`]; html += imgHtml(a, L.house + 14, H - 62, { attrs: "data-awning" }); }
+      const lp = S[`lamp${snow}`];
+      html += imgHtml(lp, W - lp.w, H - lp.h, { attrs: "data-lamp" });
+      const lit = P.scene !== "tidy" && P.scene !== "bundle";
+      if (lit) html += lampGlowHtml(W - lp.w + 12, H - lp.h + 22, P);
+      if (box.data.win > 0) html += steadyGlowHtml(64, L.house + (WIN.x + 13) * 2, H - house.h + (WIN.y + 11) * 2, { opacity: 0.45 });
+      box.el.innerHTML = html;
+      if (P.wind && L.cloth != null) { const i = box.el.querySelector("[data-cloth] img"); run.loop(i, S.clothWind.w, 620, 2); }
+    },
+  });
+  return st.d;
+}
+function roomDecor(run, st, P, card) {
+  const S = sprites(), sp = S[`room_${P.sky}${P.night ? "Night" : ""}`], key = sceneKey(P, sp.w) + P.sky;
+  if (st.d && !st.d.dead && st.key === key) return st.d;
+  if (st.d && !st.d.dead) DECOR.remove(st.d, true);
+  st.key = key;
+  st.d = run.decorate({
+    id: "os-room", zone: "centre-top", w: sp.w, h: sp.h, inset: 2, sink: GROUND,
+    pick: onCardEl(card.el), grow: (b) => fadeIn(b, 500), leave: fadeOut,
+    draw: (box) => { box.el.innerHTML = imgHtml(sp, 0, 0, { attrs: "data-room" }); },
+  });
+  return st.d;
+}
+function setWin(d, n) {
+  if (!d || d.dead) return;
+  d.data.win = n;
+  for (const b of d.boxes.values()) { const w = b.el.querySelector("[data-win]"); if (w) setFrame(w, sprites().win, n); }
 }
 
 // ---- the cast
-const LEAD = { name: "sheet-player" };
-const NAMES = { sheet: LEAD.name, box: "box-player", sack: "sack-player", old: "cap-player" };
-function dressed(X, spr, name, strip, o = {}) {
-  const { C, run, S, look, at } = X;
-  const a = C.actor(S[spr], name, {
-    dress: (el) => LOOKS.dress(run, el, o.indoor ? LOOKS.of(X.ctx, { indoor: true }) : look, {
-      umbrella: o.umbrella ? [o.umbrella[0], o.umbrella[1]] : null,
-      strips: strip ? { snow: S[strip] } : null, mouth: o.mouth,
-    }),
-  });
-  C.place(a, -999, at.y, 1);
+// the fish player's name, written out for the self-test's check
+const STRIPED = { name: "striped" };
+function actor(X, name, sheet, o = {}) {
+  const { C, S, run, P } = X;
+  const a = C.actor(S[sheet], name, { speed: o.speed || 48, cycle: 460, dress: (el) => {
+    const mask = S[`mask_${sheet.split("_")[0]}`];
+    if (mask) run.wear(el, mask, null, null, "mask");
+    if (P.snow && S[`${sheet}Snow`]) run.wear(el, S[`${sheet}Snow`], null, null, "snow");
+  } });
+  a.el.style.zIndex = String(o.z || 5);
+  a.el.dataset.sfSheet = sheet;
+  if (/_wind$/.test(sheet)) a.blows = sheet.split("_")[0];
   return a;
 }
-const player = (X, w) => dressed(X, w, NAMES[w], `${w}Snow`, { mouth: [6, 24] });
-const neighbour = (X, c, name = "neighbour", o = {}) => dressed(X, o.indoor ? `${c}In` : c, name, o.indoor ? null : `${c}Snow`, { umbrella: o.indoor ? null : [4, -14], mouth: [6, 14], indoor: o.indoor });
-// Walk in from a side to sx (card px): off the card's end (dropped in) or from off the screen; in fog, out of the
-// fog, `far` px off. b: the board he carries in both hands, REACH px ahead (the way he walks).
-async function arrive(X, a, sx, face, from, { b = null, far = 22 } = {}) {
-  const { C, at } = X, x1 = at.x + sx;
-  const end = at.leg ? (from < 0 ? at.leg.x0 + a.w / 2 : at.leg.x1 - a.w / 2) : from < 0 ? -a.w : innerWidth + a.w;
-  const x0 = X.P.fog ? x1 + from * far : end;
-  if (b) { a.carry = KF.laden; C.place(b, x0 - from * REACH, at.y - LIFT, 1); b.el.style.opacity = "0"; }
-  if (X.P.fog) {
-    C.place(a, x0, at.y, -from);
-    C.pose(a, -1, -from);
-    const ms = Math.max(900, (Math.abs(x1 - x0) / a.speed) * 1000), out = (c, x, y, o) => ({ ...C.at(c, x, y), opacity: o });
-    const both = [C.move(a.el, [out(a, x0, at.y, 0), { ...C.at(a, x0 + (x1 - x0) * 0.7, at.y), opacity: 1, offset: 0.7 }, out(a, x1, at.y, 1)], ms)];
-    if (b) both.push(C.move(b.el, [out(b, x0 - from * REACH, at.y - LIFT, 0), out(b, x1 - from * REACH, at.y - LIFT, 1)], ms));
-    if (!(await Promise.all(both)).every(Boolean)) return false;
-    a.x = x1;
-    if (b) b.x = x1 - from * REACH;
-  } else {
-    if (at.leg) { if (!(await C.drop(a, at.leg, end, -from))) return false; } else C.place(a, end, at.y, -from);
-    if (b) {
-      const bx = x0 - from * REACH;
-      if (!(await C.move(b.el, [{ ...C.at(b, bx, at.y - LIFT - 8), opacity: 0 }, { ...C.at(b, bx, at.y - LIFT), opacity: 1 }], 300))) return false;
-    }
-    if (!(await (b ? haul(X, a, b, x1) : C.walk(a, at.leg || { x0: end, x1, y: at.y }, x1)))) return false;
-  }
-  if (b) { a.carry = 0; if (!(await setDown(X, a, b))) return false; }
-  C.pose(a, KF.stand, face);
+// place a figure and fade it in (from nothing); freezing: its breath, pale in fog
+function enter(X, a, x, pose, d = 1, o = {}) {
+  const { C, run, P, y } = X;
+  C.place(a, x, y + (o.dy || 0), d);
+  set(X, a, pose);
+  run.fx(a.el.sq, P.fog && o.fog ? [{ opacity: 0 }, { opacity: 0.3, offset: 0.12 }, { opacity: 0.45, offset: 0.55 }, { opacity: 1 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: P.fog && o.fog ? 5000 : 450, fill: "backwards" });
+  if (P.freezing && o.mouth !== false) follow(run, a.el, breather(run, o.mouth || [9, 29], { every: 900, fx: (r, mx, my) => rise(r, r.stage, sprites().mist, mx + a.d * 3, my + 3, { cls: "os-mist", dx: a.d * 7, up: 9, ms: 1100, clear: true }) }));
+}
+const poseIndex = (a, pose) => (a.el.dataset.sfSheet.startsWith("kid") ? KF : F)[pose];
+// a figure whose clothes blow: the sheet for the way it faces, so that all blows to the right
+function lee(X, a, d) {
+  if (X.P.wind && a.blows) X.C.swap(a, X.S[`${a.blows}_${d < 0 ? "windB" : "wind"}`]);
+}
+function set(X, a, pose, d = a.d) {
+  lee(X, a, d);
+  X.C.pose(a, poseIndex(a, pose), d);
+  a.el.dataset.pose = pose;
+}
+// walk to x, its own walking pictures if it carries something; then pose
+async function go(X, a, x, pose = "stand", o = {}) {
+  const d = Math.sign(x - a.x) || a.d;
+  a.carry = o.walk ? poseIndex(a, o.walk) : undefined;
+  a.el.dataset.pose = o.walk || "walk";
+  lee(X, a, d);
+  if (!(await X.C.walk(a, X.g, x, o.speed || a.speed))) return false;
+  set(X, a, pose, o.face || d);
   return true;
 }
-// A player walks to x1 with the board in both hands, REACH px ahead of him, off the ground and rocking with his steps.
-function haul({ C, at }, a, b, x1) {
-  const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / a.speed) * 1000, n = Math.max(1, Math.round(ms / 240));
-  b.x = x1 + d * REACH;
-  return Promise.all([
-    C.walk(a, at.leg || { x0, x1, y: at.y }, x1),
-    C.move(b.el, Array.from({ length: n + 1 }, (_, i) => ({ ...C.at(b, x0 + ((x1 - x0) * i) / n + d * REACH, at.y - LIFT - (i % 2) * 2), opacity: 1 })), ms),
-  ]).then((ok) => ok.every(Boolean));
-}
-// The board set down on its legs where it is.
-async function setDown({ C, at }, a, b) {
-  C.pose(a, KF.brace);
-  b.y = at.y;
-  return (await C.move(b.el, [C.at(b, b.x, at.y - LIFT), C.at(b, b.x, at.y)], 180, "ease-in")) && C.wait(180);
-}
-// Off the way it came: to the end of the card and a short hop down, faded out.
-async function goOff(X, a, to) {
-  const { C, at } = X;
-  if (!at.leg) return C.walk(a, { x0: a.x, x1: to > 0 ? innerWidth + a.w : -a.w, y: at.y }, to > 0 ? innerWidth + a.w : -a.w);
-  if (!(await C.walk(a, at.leg, to > 0 ? at.leg.x1 - 8 : at.leg.x0 + 8))) return false;
-  C.pose(a, KF.jump, to);
-  return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + to * 20, a.y + 24), opacity: 0 }], 460, "ease-in");
-}
-// A small balloon over a figure: held a while, then gone; never over the keep-clear line.
-function balloon(X, name, a, f, ms = 1100, dx = 0) {
-  const { run, S, P } = X;
-  if (!a || !a.el.isConnected || a.x < -500) return;
-  // under the awning a grown-up's voice shows above the canvas, a child's below it
-  const sp = S[name], tall = a.h > 44, roof = name === "say" && P.awning;
-  const up = !roof ? a.h + sp.h - (tall ? 10 : 2) : tall ? S.awning.h + sp.h - 6 : S.awning.h - 16;
-  const x = Math.round(a.x + dx - sp.w / 2), y = Math.round(Math.max(KEEP.y + 2, a.y - up));
-  const el = frameEl(sp, f, 0, 0, { cls: `os-${name}` });
-  run.stage.appendChild(el);
-  run.fx(el, [
-    { transform: `translate(${x}px,${y + 6}px)`, opacity: 0 },
-    { transform: `translate(${x}px,${y}px)`, opacity: 1, offset: 0.15 },
-    { transform: `translate(${x}px,${y}px)`, opacity: 1, offset: 0.85 },
-    { transform: `translate(${x}px,${y - 4}px)`, opacity: 0 },
-  ], { duration: ms, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
-const together = async (list) => { if ((await Promise.all(list)).some((g) => !g)) throw STOP; return true; };
-const later = (X, ms, f) => X.C.wait(ms).then((go) => (go ? f() : false));
+const gone = (X, a, ms = 450) => X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y), opacity: 0 }], ms);
+const walkAway = async (X, a, x, o) => (await go(X, a, x, o.end || "stand", o)) && gone(X, a);
+const all = async (list) => (await Promise.all(list)).every(Boolean);
+const rock = (run, a, degs, ms) => run.fx(a.el.sq, degs.map((r) => ({ transform: `rotate(${r}deg)` })), { duration: ms, easing: "ease-in-out" });
+const at = async (X, ms) => $(X.C.wait(ms - (performance.now() - X.t0)));
 
-// ---- the heart: the evening's play
-async function playing(X) {
-  const { C, at, P, S, run, st } = X, L = at.L, n = L.players.length;
-  const kinds = P.hold ? (n === 4 ? ["box", "sheet", "sack", "old"] : ["box", "sheet", "old"]) : n === 4 ? PLAYERS : ["sheet", "box", "sack"];
-  const b = C.actor(S.board, "board", { dress: (el) => { if (P.snow) run.wear(el, S.boardSnow, null, null, "snow"); } });
-  b.still = st.turn % 3;
-  C.place(b, -999, at.y, 1);
-  C.pose(b, b.still);
-  const folk = L.folk.map((x, i) => neighbour(X, i ? "green" : "red"));
-  const cast = kinds.map((w) => player(X, w));
-  const first = cast[0], by = at.x + L.board + REACH; // where the first player stands with the board in both hands
-  // the neighbours come to watch, the players come up the street one by one, the first carrying the board
-  const coming = folk.map((a, i) => later(X, i * 500, () => arrive(X, a, L.folk[i], 1, -1)));
-  cast.forEach((a, i) => coming.push(later(X, 300 + i * 650 + (i ? 600 : 0), () => arrive(X, a, i ? L.players[i] : L.board + REACH, -1, 1, i ? {} : { b }))));
-  await together(coming);
-  // in wind he keeps both hands on it, else he steps back from it
-  if (!P.hold) await $(C.walk(first, at.leg || { x0: by, x1: at.x + L.players[0], y: at.y }, at.x + L.players[0]));
-  C.pose(first, P.hold ? KF.brace : KF.stand, -1);
-  const lively = P.hold ? cast.slice(1) : cast;
-  const gust = () => { if (P.hold) { bob(run, b, [0, 2, -1, 1, 0], 500, "X"); bob(run, first, [0, 2, -1, 1, 0], 500, "X"); } };
-  // the scene: each player in turn, in a strange voice; the neighbours guess who it is
-  const beat = P.hurry ? 900 : 1300, moves = [KF.wide, KF.point, KF.bow, KF.sway];
-  for (let i = 0; i < P.say; i++) {
-    const who = lively[i % lively.length], other = lively[(i + 1) % lively.length];
-    C.pose(who, moves[i % moves.length], -1);
-    C.pose(other, moves[(i + 2) % moves.length], -1);
-    balloon(X, "say", who, i % 3, beat);
-    gust();
-    const thinker = folk[i % folk.length];
-    C.pose(thinker, NF.chin, 1);
-    later(X, beat * 0.35, () => { balloon(X, "guess", thinker, i % 3, beat * 0.75); return true; });
-    await $(C.wait(beat));
-    C.pose(who, KF.stand, -1); C.pose(other, KF.stand, -1);
-    folk.forEach((f, k) => C.pose(f, k === i % folk.length ? (i % 2 ? NF.clap : NF.point) : NF.stand, 1));
-    await $(C.wait(P.hurry ? 300 : 500));
-  }
-  if (P.capLost) { gust(); await $(capChase(X, cast[n - 1])); }
-  // everyone takes a bow together, the neighbours clap
-  lively.forEach((a) => C.pose(a, KF.bow, -1));
-  await $(C.hold(folk.map((a) => [a, [NF.clap, NF.stand]]), P.hurry ? 700 : 1100, 180));
-  lively.forEach((a) => C.pose(a, KF.stand, -1));
-  // the masks come off, one after another
-  for (const [i, a] of cast.entries()) {
-    C.swap(a, S[`${kinds[i]}Bare`]);
-    a.el.querySelectorAll('[data-look="snow"]').forEach((s) => { s.src = S[`${kinds[i]}BareSnow`].url; });
-    C.pose(a, P.hold && a === first ? KF.brace : KF.wide, -1);
-    puff(run, a.x, a.y - a.h / 2, { n: 4, spread: 20, colour: "#f6ead0" });
-    await $(C.wait(P.hurry ? 200 : 380));
-  }
-  await $(C.hold(folk.map((a) => [a, [NF.clap, NF.stretch]]), P.hurry ? 700 : 1400, 220));
-  cast.forEach((a) => C.pose(a, P.hold && a === first ? KF.brace : KF.stand, -1));
-  folk.forEach((a) => C.pose(a, NF.stand, 1));
-  await $(C.wait(P.hurry ? 500 : 1100));
-  // off down the street, the masks in their hands; the first player takes the board up again and comes last
-  const off = cast.slice(1).map((a, i) => later(X, (n - 2 - i) * 350, () => goOff(X, a, 1)));
-  off.push(later(X, (n - 2) * 350 + 100, () => carryOff(X, first, b)));
-  folk.forEach((a, i) => off.push(later(X, 900 + i * 300, () => goOff(X, a, -1))));
-  await together(off);
-  return true;
-}
-// He swings the board round to the way he goes and walks off with it, as the others.
-async function carryOff(X, a, b) {
-  const { C, at } = X, x1 = at.leg ? at.leg.x1 - b.w / 2 - REACH - 2 : innerWidth + a.w;
-  a.carry = KF.laden;
-  C.pose(a, KF.brace, 1);
-  if (!(await C.move(b.el, arcFrames({ x: b.x, y: at.y }, { x: a.x + REACH, y: at.y - LIFT }, 6, (x, y) => C.at(b, x, y)), 500))) return false;
-  if (!(await haul(X, a, b, Math.max(a.x + 1, x1)))) return false;
-  if (!at.leg) return true;
-  C.pose(a, KF.brace, 1);
-  const down = (c, y) => [{ ...C.at(c, c.x, y), opacity: 1 }, { ...C.at(c, c.x + 14, y + 20), opacity: 0 }];
-  return (await Promise.all([C.move(a.el, down(a, at.y), 460, "ease-in"), C.move(b.el, down(b, at.y - LIFT), 460, "ease-in")])).every(Boolean);
-}
-// The wind takes the tall paper cap: it tumbles off down the street, slips away again as its wearer bends for it,
-// and he catches it at last and puts it back on. The layout keeps GUST px free for it, right of him.
-async function capChase(X, a) {
-  const { C, S, P, at } = X, home = a.x, y = at.y, leg = at.leg || { x0: home, x1: home + GUST, y }, tumble = { from: 0, n: 4, ms: 480 };
-  C.swap(a, S.oldNoCap);
-  C.pose(a, KF.jump, 1);
-  const cap = C.actor(S.cap, "paper-cap");
-  C.place(cap, home, y - a.h + cap.h, 1);
-  C.pose(cap, tumble);
-  if (!(await C.lob(cap, home + 36, y, P.awning ? 0 : 12, { up: 300, down: 450 }))) return false;
-  C.pose(cap, 1);
-  if (!(await C.walk(a, leg, home + 16))) return false;
-  C.pose(a, KF.bow, 1);
-  if (!(await C.wait(250))) return false;
-  if (!(await C.jump(cap, home + GUST - 12, y, 20, tumble, 600))) return false;
-  C.pose(cap, 3);
-  if (!(await C.walk(a, leg, home + GUST - 30, a.speed * 1.4))) return false;
-  C.pose(a, KF.bow, 1);
-  if (!(await C.wait(400))) return false;
-  cap.el.remove();
-  C.swap(a, S.old);
-  C.pose(a, KF.stand, 1);
-  if (!(await C.wait(250))) return false;
-  if (!(await C.walk(a, leg, home))) return false;
-  C.pose(a, KF.stand, -1);
-  return true;
-}
-// Dusk: the children play first, two grown-ups watching.
-async function children(X) {
-  const { C, at, P, S, run } = X, L = at.L;
-  const b = C.actor(S.kidboard, "board", { dress: (el) => { if (P.snow) run.wear(el, S.kidboardSnow, null, null, "snow"); } });
-  b.still = (X.st.turn + 1) % 3;
-  C.place(b, -999, at.y, 1);
-  C.pose(b, b.still);
-  const folk = L.folk.map((x, i) => neighbour(X, i ? "green" : "red"));
-  const kids = Object.keys(KIDS).map((w) => dressed(X, w, `kid-${w}`, `${w}Snow`, { mouth: [6, 8] }));
-  const coming = folk.map((a, i) => later(X, i * 400, () => arrive(X, a, L.folk[i], 1, -1)));
-  kids.forEach((a, i) => coming.push(later(X, 500 + i * 650, () => arrive(X, a, L.kids[i], -1, 1))));
-  coming.push(later(X, 500, () => { const x = at.x + L.board; C.place(b, x, at.y, 1); b.el.style.opacity = "0"; return C.move(b.el, [{ ...C.at(b, x, at.y), opacity: 0 }, { ...C.at(b, x, at.y), opacity: 1 }], 500); }));
-  await together(coming);
-  const beat = P.hurry ? 800 : 1200;
-  for (let i = 0; i < P.say; i++) {
-    const who = kids[i % 3];
-    C.pose(who, [KF.wide, KF.point, KF.bow][i], -1);
-    balloon(X, "say", who, (i + 1) % 3, beat);
-    // the others hop along
-    kids.forEach((k, n) => { if (k !== who) later(X, 250 * n, () => C.jump(k, k.x, k.y, 10, KF.jump, 420).then((ok) => { if (ok) C.pose(k, KF.stand, -1); return ok; })); });
-    const n = folk[i % folk.length];
-    C.pose(n, i % 2 ? NF.chin : NF.point, 1);
-    if (i % 2) balloon(X, "guess", n, i % 3, beat * 0.8);
-    await $(C.wait(beat));
-    C.pose(who, KF.stand, -1);
-  }
-  kids.forEach((k) => C.pose(k, KF.bow, -1));
-  await $(C.hold(folk.map((a) => [a, [NF.clap, NF.stand]]), P.hurry ? 800 : 1500, 180));
-  kids.forEach((k) => C.pose(k, KF.wide, -1));
-  await $(C.wait(700));
-  const off = kids.map((a, i) => later(X, (2 - i) * 350, () => goOff(X, a, 1)));
-  off.push(later(X, 600, () => C.move(b.el, [{ ...C.at(b, b.x, b.y), opacity: 1 }, { ...C.at(b, b.x + 40, b.y), opacity: 0 }], 900, "ease-in")));
-  folk.forEach((a, i) => off.push(later(X, 700 + i * 300, () => goOff(X, a, -1))));
-  await together(off);
-  return true;
-}
-// The window: show frames in turn.
-async function windowFrames(X, list, every) {
-  for (const f of list) {
-    X.st.win = f;
-    X.at.redraw();
-    if (!(await X.C.wait(every))) return false;
-  }
-  return true;
-}
-// The small hours and dawn: somebody sews late, or early, behind the curtain.
+// ---- sewing
 async function sewing(X) {
-  const { P } = X, late = P.scene === "lamp";
-  await $(windowFrames(X, late ? [1, 2, 1, 2, 1, 2, 1, 2, 1, 2] : [3, 4, 3, 4, 3, 4, 3, 4, 3, 4], late ? 1100 : 900));
-  if (!late) await $(windowFrames(X, [2, 1, 2], 900));
-  return true;
+  const { run, d } = X;
+  const show = async (n, ms) => { setWin(d, n); return run.sleep(ms); };
+  const stitch = async (k) => { for (let i = 0; i < k; i++) { if (!(await show(2, 330)) || !(await show(3, 330))) return false; } return true; };
+  if (!(await stitch(4))) return;
+  if (!(await show(4, 2000))) return;
+  if (!(await show(5, 2200))) return;
+  await stitch(4);
 }
-// Morning: the painted board comes home under a cloth, is stood by the house and stays there.
-async function carrying(X) {
-  const { C, at, S, P, run } = X, L = at.L;
-  X.st.win = 1; at.redraw();
-  if (L.cloth != null) { // the last round's board, before the next one comes
-    const old = at.root() && at.root().querySelector(".os-cloth");
-    if (old) await $(C.move(old, [{ opacity: 1 }, { opacity: 0 }], 700));
-    L.cloth = null; at.redraw();
-  }
-  const a = dressed(X, "laden", "carrier", "ladenSnow", { mouth: [-12, 24] }); // both hands full: no umbrella until the board stands
-  a.speed = P.hurry ? 70 : 42;
-  await $(arrive(X, a, L.board + 12, -1, 1, { far: 60 }));
-  // set down where it stands, and the carrier straightens up beside it
-  const n = neighbour(X, "green", "carrier");
-  C.place(n, at.x + L.board + 30, at.y, -1);
-  C.pose(n, NF.stoop, -1);
-  a.el.remove();
-  L.cloth = L.board; at.redraw();
-  puff(run, at.x + L.board, at.y, { n: 3, spread: 30, colour: "#d9c49a" });
-  await $(C.wait(700));
-  await $(C.walk(n, at.leg || { x0: n.x, x1: at.x + L.stand, y: at.y }, at.x + L.stand));
-  C.pose(n, NF.stand, -1);
-  await $(windowFrames(X, [2, 1, 3, 4, 3, 4], 700));
-  C.pose(n, NF.point, -1);
+// ---- the rolled cloth carried past a curious neighbour
+async function bundle(X) {
+  const { C, W, P } = X;
+  const c = actor(X, "carrier", `pa_${P.rain ? "rain" : "dry"}`, { z: 6 }), w = actor(X, "woman", `woman_${P.folk}`, { z: 4 });
+  const mid = X.x0 + W / 2;
+  enter(X, c, X.x0 + 22, "rollStand", 1);
+  enter(X, w, X.x0 + W - 30, "stand", -1);
+  await $(all([go(X, c, mid - 30, "rollStand", { walk: "roll0", speed: 26 }), go(X, w, mid + 28, "stand", { speed: 26 })]));
+  set(X, w, "neck", -1);
   await $(C.wait(1500));
-  C.pose(n, NF.stand, -1);
-  await $(goOff(X, n, 1));
+  set(X, c, "rollAway", 1);
+  await $(C.wait(500));
+  for (let i = 0; i < 5; i++) { set(X, c, i % 2 ? "rollAway" : "rollNo", 1); await $(C.wait(300)); }
+  set(X, w, "laugh", -1);
   await $(C.wait(1200));
-  return true;
-}
-// Afternoon: a masked face peeks out; a neighbour stops to see, and the curtain shuts.
-async function peeking(X) {
-  const { C, at } = X, L = at.L;
-  X.st.win = 1; at.redraw();
-  await $(windowFrames(X, [2, 1, 6, 5, 5], 700));
-  const a = neighbour(X, "red", "passer-by");
-  await $(arrive(X, a, L.stand, -1, 1));
-  await $(windowFrames(X, [1], 500));
-  C.pose(a, NF.chin, -1);
-  balloon(X, "guess", a, 1, 1600);
-  await $(C.wait(1800));
-  C.pose(a, NF.stand, -1);
-  await $(windowFrames(X, [2, 1, 5], 700));
-  C.pose(a, NF.point, -1);
-  await $(C.wait(600));
-  await $(windowFrames(X, [1], 300));
-  C.pose(a, NF.stand, -1);
-  await $(C.wait(700));
-  await $(goOff(X, a, 1));
-  return true;
-}
-// The small hours of the 13th: the last players walk home, their masks in their hands.
-async function home(X) {
-  const { C, at, S, P } = X, L = at.L;
-  // the mask in one hand, in rain an umbrella in the other
-  const [a, b] = ["sack", "box"].map((w) => dressed(X, `${w}Bare`, NAMES[w], `${w}BareSnow`, { umbrella: [-10, -2], mouth: [6, 24] }));
-  await together([arrive(X, a, L.walk[0], -1, 1), later(X, 800, () => arrive(X, b, L.walk[1], -1, 1))]);
-  if (!P.wet) C.pose(a, KF.wide, -1);
-  await $(C.wait(700));
-  C.pose(a, KF.stand, 1);
-  await $(C.wait(1300));
-  C.pose(a, KF.stand, -1); C.pose(b, KF.stand, -1);
-  a.speed = b.speed = P.hurry ? 70 : 38;
-  await together([goOff(X, a, -1), later(X, 500, () => goOff(X, b, -1))]);
-  return true;
-}
-// Dawn of the 13th: the masks on their pegs, the boards against the wall; somebody comes to look.
-async function peg(X) {
-  const { C, at } = X, L = at.L;
-  const a = neighbour(X, "green", "neighbour", { indoor: true });
-  await $(arrive(X, a, L.peg, -1, 1));
-  C.pose(a, NF.chin, -1);
-  await $(C.wait(1800));
-  C.pose(a, NF.stretch, -1); // a great stretch
-  await $(C.wait(900));
-  C.pose(a, NF.point, -1);
+  // she goes on, behind him, laughing, and looks back once
+  w.el.style.zIndex = "3";
+  set(X, c, "rollStand", 1);
+  await $(go(X, w, X.x0 + 30, "laugh", { speed: 36, face: -1 }));
+  set(X, w, "laugh", 1);
   await $(C.wait(1400));
-  C.pose(a, NF.stand, -1);
+  await $(all([walkAway(X, w, X.x0 + 4, { speed: 30 }), (async () => (await C.wait(300)) && walkAway(X, c, X.x0 + W - 14, { walk: "roll0", end: "rollStand", speed: 40 }))()]));
+}
+// ---- the children
+async function children(X) {
+  const { C, L, P, run, x0, y } = X;
+  const kinds = ["pillow", "pan", "beak"];
+  const K = kinds.map((k, i) => actor(X, `kid-${k}`, `kid_${k}`, { z: 6, speed: 60 }));
+  const N = L.watch.map((x, i) => actor(X, L.watch.length > 1 && i === 0 ? "man" : "woman", `${L.watch.length > 1 && i === 0 ? "man" : "woman"}_${P.folk}`));
+  const face = P.awning ? -1 : 1;
+  K.forEach((a, i) => enter(X, a, x0 + L.kids[i], "stand", -face, { mouth: [6, 22], fog: true }));
+  N.forEach((a, i) => enter(X, a, x0 + L.watch[i], "stand", face));
+  const [pillow, pan, beak] = K;
+  await at(X, 2200);
+  for (let i = 0; i < 6; i++) { set(X, beak, i % 2 ? "flap1" : "flap0"); await $(C.wait(260)); }
+  // round the others, behind them, flapping
+  const home = x0 + L.kids[2], far = x0 + L.kids[0] - 22;
+  beak.el.style.zIndex = "4";
+  const flap = (x, ms) => go(X, beak, x, "flap0", { walk: "run0", speed: Math.abs(x - beak.x) / ms });
+  C.move(beak.el, [C.at(beak, beak.x, beak.y), C.at(beak, beak.x, y - 8)], 200);
+  beak.y = y - 8;
+  await $(flap(far, 1.9));
+  beak.y = y;
+  beak.el.style.zIndex = "7";
+  await $(C.move(beak.el, [C.at(beak, beak.x, y - 8), C.at(beak, beak.x, y)], 200));
+  const back = flap(home, 2.2);
+  await $(C.wait(Math.max(0, ((x0 + L.kids[1] - far) / (home - far)) * 2200 - 200)));
+  set(X, pan, "sit");
+  await $(back);
+  set(X, beak, "stand", -face);
+  await $(C.wait(1500));
+  set(X, pan, "stand");
+  await $(C.wait(600));
+  for (let i = 0; i < 2; i++) { set(X, pillow, "bow"); await $(C.wait(800)); set(X, pillow, "stand"); await $(C.wait(300)); }
+  await at(X, 13000);
+  for (let i = 0; i < 8; i++) { N.forEach((n) => set(X, n, i % 2 ? "clap1" : "clap0")); await $(C.wait(260)); }
+  K.forEach((a) => set(X, a, "bow"));
   await $(C.wait(1200));
-  await $(goOff(X, a, 1));
-  return true;
+  N.forEach((n) => set(X, n, "laugh"));
+  const end = P.awning ? 8 : X.W - 6, lag = (i) => (P.awning ? i : 2 - i) * 260;
+  await $(all(K.map(async (a, i) => (await C.wait(lag(i))) && walkAway(X, a, x0 + end + i * 2, { walk: "run0", speed: 110 }))));
+  await $(C.wait(1200));
+  await $(all(N.map((n) => gone(X, n))));
 }
-// The day after: two neighbours finish what is left on the table.
-async function eating(X) {
-  const { C, at, st, P } = X, L = at.L, late = P.scene === "lastbites";
-  st.food = late ? 1 : 0; at.redraw();
-  const a = neighbour(X, "red", "eater", { indoor: true }), b = neighbour(X, "green", "eater", { indoor: true });
-  await together([arrive(X, a, L.eaters[0], 1, -1), later(X, 400, () => arrive(X, b, L.eaters[1], -1, 1))]);
-  for (let i = 0; i < 6; i++) {
-    const who = i % 2 ? b : a;
-    C.pose(who, NF.eat);
-    if (!(await C.wait(650))) throw STOP;
-    C.pose(who, NF.stand);
-    if (i === (late ? 2 : 3)) { st.food = late ? 2 : 1; at.redraw(); }
-    await $(C.wait(450));
-  }
-  C.pose(late ? a : b, NF.content);
+// ---- the play before the painted cloth
+async function play(X) {
+  const { C, L, P, run, x0, y, S } = X;
+  const who = L.wide ? ["old", "striped", "box"] : ["striped", "box"];
+  const A = Object.fromEntries(who.map((k) => [k, actor(X, k, `${k}_${P[k]}`, { z: k !== "striped" ? 6 : P.wind ? 7 : 5 })]));
+  const names = L.wide ? ["woman", "man"] : ["woman"];
+  const N = Object.fromEntries(names.map((k) => [k, actor(X, k, `${k}_${P.folk}`, { z: 7 })]));
+  const fish = C.actor(S.fish, "fish");
+  fish.el.style.zIndex = "8";
+  const F0 = x0 + L.players.striped, fishY = y - 10;
+  who.forEach((k) => enter(X, A[k], x0 + L.players[k], k === "striped" ? "carry" : "stand", k === "box" ? -1 : 1, { fog: true, mouth: k === "box" ? [8, 27] : [9, 29] }));
+  C.place(fish, F0 + 12, fishY, 1);
+  C.pose(fish, 1, 1);
+  // it rocks about the feet of the one who holds it
+  fish.el.sq.style.transformOrigin = "8px 36px";
+  run.fx(fish.el.sq, [{ opacity: 0 }, { opacity: 1 }], { duration: P.fog ? 2500 : 450, fill: "backwards" });
+  // the neighbours come up from beyond the lamp
+  const from = (k) => x0 + L.neighbours[k] + 68;
+  names.forEach((k) => enter(X, N[k], from(k), "stand", -1));
+  await $(all(names.map((k) => go(X, N[k], x0 + L.neighbours[k], "stand", { speed: 30, face: -1 }))));
+  const fishTo = (x, yy, ms) => { const from = C.at(fish, fish.x, fish.y); fish.x = x; fish.y = yy; return C.move(fish.el, [from, C.at(fish, x, yy)], ms); };
+  // 2: the fish lifted, pulled at, all rock, all sit down
+  await at(X, 3200);
+  // the fish and the pose that holds it change in the same frame, so there is never a second pair of hands
+  const fishAt = (x, yy) => C.place(fish, x, yy, 1);
+  const hoist = async () => {
+    set(X, A.striped, "raise", 1);
+    C.pose(fish, 2, 1);
+    fishAt(F0, y - 24);
+    if (!(await C.wait(200))) return false;
+    set(X, A.striped, "lift", 1);
+    fishAt(F0, y - 40);
+    return C.wait(200);
+  };
+  const lower = async () => {
+    set(X, A.striped, "raise", 1);
+    fishAt(F0, y - 24);
+    if (!(await C.wait(180))) return false;
+    set(X, A.striped, "carry", 1);
+    C.pose(fish, 1, 1);
+    fishAt(F0 + 12, fishY);
+    return C.wait(180);
+  };
+  await $(hoist());
   await $(C.wait(900));
-  C.pose(a, NF.stand); C.pose(b, NF.stand);
-  await together([goOff(X, a, -1), later(X, 200, () => goOff(X, b, 1))]);
-  return true;
-}
-const SCENES = { lamp: sewing, sewing, carrying, peeking, children, playing, home, peg, naklazen: eating, lastbites: eating };
-
-async function sunderklaas(run, ctx) {
-  const P = plan(ctx), S = sprites();
-  if (!(await run.settle(1500))) return;
-  const st = run.osk || (run.osk = { win: 1, day: 0, food: 0, turn: 0 });
-  st.turn++;
-  st.cloth = P.scene === "lamp" || P.scene === "sewing" || P.scene === "peeking";
-  // by day no lamp is lit behind the curtain (early and late somebody sews by lamplight)
-  st.day = (P.scene === "carrying" || P.scene === "peeking") && !P.lamp ? HOUSE_DAY : 0;
-  st.win = P.scene === "sewing" ? 3 : P.scene === "playing" ? 7 : 1;
-  st.food = P.scene === "lastbites" ? 1 : 0;
-  const at = stage(run, S, P, st), clear = () => { if (at && at.edge) at.edge.remove(); };
-  if (!at) return run.sleep(1500);
-  at.redraw();
-  const look = LOOKS.of(ctx);
-  return castPass(run, { legs: at.leg ? [at.leg] : null, speed: 60 * (P.hurry ? LOOKS.HURRY : 1), cycle: 480, stand: KF.stand, halt: clear }, async (C) => {
-    try { await SCENES[P.scene]({ C, run, ctx, P, S, at, st, look }); } finally { clear(); }
+  await $(lower());
+  // the two come to the fish's ends
+  const boxHome = x0 + L.players.box, boxAt = F0 + 46, oldAt = F0 - 24;
+  set(X, A.box, "pullR", 1);
+  C.pose(A.box, F.pullL, -1);
+  A.box.el.dataset.pose = "pull";
+  if (A.old) set(X, A.old, "pullL", 1);
+  await $(all([
+    C.move(A.box.el, [C.at(A.box, A.box.x, y), C.at(A.box, boxAt, y)], 350),
+    A.old ? C.move(A.old.el, [C.at(A.old, A.old.x, y), C.at(A.old, oldAt, y)], 350) : C.wait(350),
+  ]));
+  A.box.x = boxAt;
+  if (A.old) A.old.x = oldAt;
+  const crew = [...who.map((k) => A[k]), fish];
+  for (let i = 0; i < 3; i++) {
+    crew.forEach((a) => rock(run, a, [0, -9, 0, 9, 0], 1100));
+    await $(C.wait(1100));
+  }
+  set(X, A.striped, "sitHold", 1);
+  set(X, A.box, "sitL", -1);
+  if (A.old) set(X, A.old, "sitL", 1);
+  C.pose(fish, 3, 1);
+  fishAt(F0, y + 4);
+  who.forEach((k) => run.fx(A[k].el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.15,.82)" }, { transform: "scale(1,1)" }], { duration: 300 }));
+  await $(C.wait(1800));
+  // 3: she points at the box, says something to him, he shrugs; the box hides its mask and shakes its head
+  await at(X, 11500);
+  set(X, N.woman, "point", -1);
+  await $(C.wait(1500));
+  if (N.man) { set(X, N.woman, "talk", 1); await $(C.wait(1400)); set(X, N.man, "shrug", -1); }
+  set(X, N.woman, "point", -1);
+  for (let i = 0; i < 9; i++) { set(X, A.box, i % 2 ? "hide1" : "hide0", 1); await $(C.wait(340)); }
+  set(X, N.woman, "stand", -1);
+  if (N.man) set(X, N.man, "stand", -1);
+  // 4: up, and the masks come off one after another
+  await at(X, 18000);
+  set(X, A.striped, "carry", 1);
+  if (A.old) set(X, A.old, "stand", 1);
+  set(X, A.box, "stand", 1);
+  C.pose(fish, 1, 1);
+  fishAt(F0 + 12, fishY);
+  const oldHome = A.old ? x0 + L.players.old : 0;
+  await $(all([
+    C.wait(300),
+    C.move(A.box.el, [C.at(A.box, A.box.x, y), C.at(A.box, boxHome, y)], 400),
+    A.old ? C.move(A.old.el, [C.at(A.old, A.old.x, y), C.at(A.old, oldHome, y)], 400) : C.wait(400),
+  ]));
+  A.box.x = boxHome;
+  if (A.old) A.old.x = oldHome;
+  // he stoops and puts the fish down before him, then lets go of it
+  C.pose(fish, 4, 1);
+  set(X, A.striped, "low", 1);
+  fishAt(F0 + 12, y - 4);
+  await $(C.wait(250));
+  set(X, A.striped, "stoop", 1);
+  fishAt(F0 + 12, y + 2);
+  await $(C.wait(250));
+  await $(C.wait(350));
+  C.pose(fish, 0, 1);
+  set(X, A.striped, "stand", 1);
+  await $(C.wait(300));
+  const order = [A.old, A.striped, A.box].filter(Boolean), off = (a) => (a === A.striped ? "offUp" : "off");
+  for (const a of order) {
+    set(X, a, "grab", 1);
+    await $(C.wait(550));
+    set(X, a, off(a), 1);
+    await $(C.wait(850));
+  }
+  names.forEach((k) => set(X, N[k], "up", -1));
+  await $(C.wait(1500));
+  if (P.hot) {
+    names.forEach((k) => set(X, N[k], "laugh", -1));
+    // three slow swings, to and fro in steps; the one with the fish a little higher
+    const swing = [3, 4, 5, 4, 3, 2, 1, 2];
+    for (let i = 0; i < 24; i++) { order.forEach((a) => set(X, a, `fan${swing[i % 8] - (a === A.striped ? 1 : 0)}`)); await $(C.wait(170)); }
+    order.forEach((a) => set(X, a, off(a)));
+  }
+  // 5: the box and the woman shake hands and look each other in the eye
+  if (N.man) set(X, N.man, "laugh", -1);
+  set(X, N.woman, "stand", -1);
+  await at(X, 25500);
+  const meet = N.woman.x - 40;
+  const across = async (poses) => {
+    for (const p of poses) { set(X, A.box, p, 1); if (!(await C.wait(120))) return false; }
     return true;
+  };
+  set(X, A.box, "off", 1);
+  await $(across(["pass0", "pass1", "pass2"]));
+  if (meet > A.box.x) await $(go(X, A.box, meet, "off2", { walk: "shake0", speed: 40, face: 1 }));
+  for (let i = 0; i < 9; i++) {
+    set(X, A.box, i % 2 ? "shake1" : "shake0", 1);
+    set(X, N.woman, i % 2 ? "reachOut1" : "reachOut", -1);
+    await $(C.wait(i ? 320 : 700));
+  }
+  // hands apart: she steps back, still facing him, so that his mask is nowhere near her hand
+  set(X, N.woman, "laugh", -1);
+  C.pose(N.woman, -1, -1);
+  const was = C.at(N.woman, N.woman.x, y);
+  N.woman.x += 10;
+  await $(C.move(N.woman.el, [was, C.at(N.woman, N.woman.x, y)], 500));
+  set(X, N.woman, "laugh", -1);
+  await $(across(["pass2", "pass1", "pass0"]));
+  set(X, A.box, "off", 1);
+  await $(C.wait(700));
+  await at(X, 31000);
+  await $(all([...crew, ...names.map((k) => N[k])].map((a) => gone(X, a))));
+}
+// ---- the way home
+async function walkhome(X) {
+  const { C, x0, W, P } = X;
+  const old = actor(X, "old", `old_${P.old}`, { z: 6 }), str = actor(X, "striped", `striped_${P.striped}`, { z: 5 });
+  enter(X, old, x0 + 56, "homeStand", 1);
+  enter(X, str, x0 + 8, "homeStand", 1);
+  const end = x0 + W - 68;
+  await $(all([go(X, old, end + 30, "homeStand", { walk: "home0", speed: 30, face: -1 }), go(X, str, end - 30, "homeStand", { walk: "home0", speed: 26.5, face: 1 })]));
+  await $(C.wait(300));
+  set(X, old, "hail", -1);
+  set(X, str, "hail", 1);
+  await $(C.wait(1800));
+  set(X, old, "homeStand", -1);
+  set(X, str, "homeStand", 1);
+  await $(C.wait(300));
+  await $(all([walkAway(X, old, x0 + W - 6, { walk: "home0", end: "homeStand", speed: 26 }), walkAway(X, str, x0 + 12, { walk: "home0", end: "homeStand", speed: 45 })]));
+}
+// ---- the cloth folded in first light
+async function tidy(X) {
+  const { C, S, x0, W, y, P, run } = X;
+  const man = actor(X, "man", `man_${P.folk}`, { z: 5 }), pa = actor(X, "box-player", `pa_${P.rain ? "rain" : "dry"}`, { z: 5 });
+  const mid = x0 + Math.max(122, W / 2 + 14);
+  const sheet = C.actor(S.sheet, "cloth-held");
+  sheet.el.style.zIndex = "4";
+  C.place(sheet, mid, y - 8, 1);
+  C.pose(sheet, 0, 1);
+  run.fx(sheet.el.sq, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, fill: "backwards" });
+  enter(X, man, mid - 58, "fold0", 1);
+  enter(X, pa, mid + 58, "fold0", -1);
+  for (let i = 0; i < 4; i++) { set(X, man, i % 2 ? "fold1" : "fold0"); set(X, pa, i % 2 ? "fold1" : "fold0"); await $(C.wait(500)); }
+  const near = async (k, dx, ms) => {
+    await $(all([go(X, man, mid - dx, "fold0", { walk: "dish0", speed: 30 }), go(X, pa, mid + dx, "fold0", { walk: "dish0", speed: 30, face: -1 })]));
+    C.pose(sheet, k, 1);
+    return C.wait(ms);
+  };
+  await $(near(1, 40, 2000));
+  await $(near(2, 28, 1600));
+  // he takes the folded cloth; the player lets go
+  const from = C.at(sheet, sheet.x, sheet.y);
+  set(X, pa, "stand", -1);
+  sheet.x = mid - 14;
+  await $(C.move(sheet.el, [from, C.at(sheet, sheet.x, sheet.y)], 500));
+  await $(C.wait(900));
+  set(X, pa, "laugh", -1);
+  await $(C.wait(600));
+  // he turns for home, the bundle with him
+  set(X, man, "fold0", -1);
+  C.place(sheet, man.x - 14, sheet.y);
+  await $(C.wait(1000));
+  const dist = man.x - (x0 + 12);
+  await $(all([
+    walkAway(X, man, x0 + 12, { walk: "dish0", end: "fold0", speed: 40 }),
+    (async () => { const a = C.at(sheet, sheet.x, sheet.y); sheet.x -= dist; return (await C.move(sheet.el, [a, C.at(sheet, sheet.x, sheet.y)], (dist / 40) * 1000)) && gone(X, sheet); })(),
+    walkAway(X, pa, x0 + W - 14, { speed: 30 }),
+  ]));
+}
+// ---- the leftovers at the table
+async function leftovers(X) {
+  const { C, S, x0, y, run } = X;
+  const col = (c) => x0 + c * 2, top = y + GROUND - ROOM_H * 2 + TABLE_Y * 2;
+  const T = ["pa", "pb", "pc"].map((k, i) => { const a = actor(X, ["box-player", "striped-player", "old-player"][i], `${k}_dry`, { z: 5 }); C.place(a, col([26, 42, 64][i]), top + 12, 1); set(X, a, "table"); return a; });
+  T.forEach((a) => run.fx(a.el.sq, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, fill: "backwards" }));
+  const cap = C.actor(S.papercap, "cap");
+  cap.el.style.zIndex = "4";
+  C.place(cap, col(54), top, 1);
+  C.pose(cap, 0, 1);
+  run.fx(cap.el.sq, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, fill: "backwards" });
+  const eat = async (ms, list, seat) => {
+    for (let k = 0, t = performance.now(); performance.now() - t < ms; k++) {
+      list.forEach((a, i) => set(X, a, (k + i) % 3 === 0 ? "eat" : "table"));
+      if (seat) set(X, seat, k % 4 === 1 ? "chairEat" : "chair");
+      await $(C.wait(420));
+    }
+  };
+  const food = C.actor(S.food, "food");
+  food.el.style.zIndex = "7";
+  C.place(food, col(13) + FOOD[0].length, y + GROUND - ROOM_H * 2 + (TABLE_Y + 1) * 2 + 2, 1);
+  C.pose(food, 0, 1);
+  run.fx(food.el.sq, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, fill: "backwards" });
+  await eat(3500, T);
+  const woman = actor(X, "woman", "woman_dry", { z: 7 }), dish = C.actor(S.dish, "dish");
+  // her hands are before the dish
+  dish.el.style.zIndex = "8";
+  woman.el.style.zIndex = "9";
+  const seatX = col(88), startX = col(94) + 10, held = () => [woman.x - 16, y - 14];
+  C.place(woman, startX, y, -1);
+  enter(X, woman, startX, "dishStand", -1, { mouth: false });
+  C.place(dish, ...held(), 1);
+  C.pose(dish, 0, 1);
+  run.fx(dish.el.sq, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, fill: "backwards" });
+  const dishFrom = C.at(dish, dish.x, dish.y);
+  dish.x = seatX - 16;
+  await $(all([go(X, woman, seatX, "dishStand", { walk: "dish0", speed: 16, face: -1 }), C.move(dish.el, [dishFrom, C.at(dish, dish.x, dish.y)], ((startX - seatX) / 16) * 1000)]));
+  // waved to a chair
+  for (let i = 0; i < 6; i++) { set(X, T[2], i % 2 ? "wave1" : "wave0"); set(X, T[1], "glad"); await $(C.wait(300)); }
+  set(X, T[2], "table");
+  // she sets the dish at the table's end with her own hands, and sits
+  const slide = (x, yy, ms) => { const from = C.at(dish, dish.x, dish.y); dish.x = x; dish.y = yy; return C.move(dish.el, [from, C.at(dish, x, yy)], ms); };
+  set(X, woman, "reachOut", -1);
+  await $(slide(seatX - 26, top - 4, 350));
+  set(X, woman, "setDown", -1);
+  await $(slide(col(70), top + 2, 450));
+  await $(C.wait(600));
+  set(X, woman, "chair", -1);
+  await eat(2200, [T[0], T[1]], woman);
+  // the paper cap, from hand to hand and onto her head
+  T.forEach((a) => set(X, a, "table"));
+  const lift = (x, yy, ms) => { const from = C.at(cap, cap.x, cap.y); cap.x = x; cap.y = yy; return C.move(cap.el, [from, C.at(cap, x, yy)], ms); };
+  set(X, T[2], "give", -1);
+  await $(C.wait(700));
+  set(X, T[2], "giveUp", -1);
+  C.place(cap, col(53), y - 34);
+  await $(C.wait(450));
+  set(X, T[2], "giveUp", 1);
+  C.place(cap, col(79), y - 34);
+  await $(C.wait(500));
+  set(X, woman, "chairTake", -1);
+  await $(C.wait(600));
+  set(X, T[2], "table", 1);
+  set(X, woman, "chairOn", -1);
+  await $(lift(seatX - 2, y - 37, 600));
+  await $(C.wait(500));
+  cap.el.style.zIndex = "10";
+  set(X, T[2], "glad");
+  set(X, woman, "chairGlad", -1);
+  T.slice(0, 2).forEach((a) => set(X, a, "glad"));
+  await $(C.wait(1800));
+  await eat(2500, T, woman);
+  await $(all([...T, woman, cap, dish, food].map((a) => gone(X, a))));
+}
+const SCENES = { sewing, bundle, children, play, walkhome, tidy, leftovers };
+
+// ---- no card wide enough: along the bottom of the screen
+async function alongBottom(X) {
+  const { C, S, P, run } = X, y = innerHeight - 1;
+  X.y = y; X.g = { c: null };
+  const W = innerWidth, speed = Math.max(40, W / 7);
+  if (X.part === "after") {
+    const a = actor(X, "woman", `woman_${P.folk}`), b = actor(X, "man", `man_${P.folk}`), dish = C.actor(S.dish, "dish");
+    dish.el.style.zIndex = "4"; // her hands before it
+    enter(X, a, -20, "dishStand", 1); enter(X, b, -56, "stand", 1);
+    C.place(dish, -6, y - 14, 1); C.pose(dish, 0, 1);
+    const ms = ((W + 80) / speed) * 1000, d0 = C.at(dish, -6, y - 14);
+    await $(all([go(X, a, W + 60, "dishStand", { walk: "dish0", speed }), go(X, b, W + 24, "stand", { speed }), C.move(dish.el, [d0, C.at(dish, W + 74, y - 14)], ms)]));
+    return;
+  }
+  const names = ["old", "striped", "box"], home = { old: W / 2 - 44, striped: W / 2 - 4, box: W / 2 + 42 };
+  const A = Object.fromEntries(names.map((k) => [k, actor(X, k, `${k}_${P[k]}`, { z: k === "striped" ? 5 : 6 })]));
+  const fish = C.actor(S.fish, "fish");
+  fish.el.style.zIndex = "8";
+  const start = { old: -96, striped: -56, box: -16 };
+  names.forEach((k) => enter(X, A[k], start[k], k === "striped" ? "carry" : "stand", 1));
+  C.place(fish, start.striped + 12, y - 10, 1); C.pose(fish, 1, 1);
+  fish.el.sq.style.transformOrigin = "8px 36px";
+  const fishTo = (x, yy, ms) => { const from = C.at(fish, fish.x, fish.y); fish.x = x; fish.y = yy; return C.move(fish.el, [from, C.at(fish, x, yy)], ms); };
+  const dist = home.striped - start.striped;
+  await $(all([...names.map((k) => go(X, A[k], home[k], k === "striped" ? "carry" : "stand", { speed })), fishTo(home.striped + 12, y - 10, (dist / speed) * 1000)]));
+  const held = async (pose, x, yy, ms) => {
+    set(X, A.striped, pose, 1);
+    C.place(fish, x, yy, 1);
+    return C.wait(ms);
+  };
+  C.pose(fish, 2, 1);
+  await $(held("raise", home.striped, y - 24, 200));
+  await $(held("lift", home.striped, y - 40, 900));
+  await $(held("raise", home.striped, y - 24, 180));
+  C.pose(fish, 1, 1);
+  await $(held("carry", home.striped + 12, y - 10, 180));
+  set(X, A.old, "pullL", 1); set(X, A.box, "pullL", -1);
+  for (let i = 0; i < 3; i++) { [...names.map((k) => A[k]), fish].forEach((a) => rock(run, a, [0, -9, 0, 9, 0], 1000)); await $(C.wait(1000)); }
+  set(X, A.striped, "sitHold", 1); set(X, A.old, "sitL", 1); set(X, A.box, "sitL", -1);
+  C.pose(fish, 3, 1);
+  C.place(fish, home.striped, y + 4, 1);
+  await $(C.wait(1500));
+  set(X, A.striped, "carry", 1); set(X, A.old, "stand", 1); set(X, A.box, "stand", 1);
+  C.pose(fish, 1, 1);
+  C.place(fish, home.striped + 12, y - 10, 1);
+  await $(C.wait(300));
+  const out = W - home.old + 40;
+  await $(all([...names.map((k) => go(X, A[k], home[k] + out + 40, k === "striped" ? "carry" : "stand", { speed })), fishTo(home.striped + 12 + out + 40, y - 10, ((out + 40) / speed) * 1000)]));
+}
+
+// ---- one sequence
+async function ouweSunderklaas(run, ctx) {
+  const P = plan(ctx);
+  if (!(await run.settle(1500))) return;
+  const S = sprites(), st = run.os || (run.os = { els: new Set() });
+  const indoors = P.scene === "leftovers";
+  const need = indoors ? [ROOM_W * 2 + 8, ROOM_H * 2] : [200, 76];
+  const card = pickStage(run, st, need[0], need[1]);
+  const X = { run, ctx, P, S, part: ctx.part };
+  if (!card) return castPass(run, { legs: null }, async (C) => { X.C = C; X.t0 = performance.now(); await alongBottom(X); });
+  const d = indoors ? roomDecor(run, st, P, card) : streetDecor(run, st, P, card);
+  const box = d && !d.dead && d.boxes.get(card.el);
+  if (!box) return run.sleep(2000);
+  if (P.scene === "sewing") return sewing({ ...X, d });
+  setWin(d, P.night || P.scene === "walkhome" || P.scene === "children" ? 1 : 0);
+  const L = indoors ? null : layout(box.w, P);
+  return castPass(run, { legs: [cardLeg(card, 1, 2)] }, async (C, legs) => {
+    Object.assign(X, { C, L, d, W: box.w, x0: box.x, y: box.y + box.h - GROUND, g: legs[0], t0: performance.now() });
+    await SCENES[P.scene](X);
   });
 }
 
@@ -870,19 +969,19 @@ defineSeason({
   id: "ouwe-sunderklaas-nl",
   name: "Ouwe Sunderklaas",
   since: "0.3.4",
+  version: 2,
   aka: ["Ouwe Sunder"],
   cultures: ["netherlands"],
   date: DATE.fixed(12, 12),
   region: "Noord-Holland",
   parts: { lead: { days: 0 }, after: { days: 1 } },
-  snowCaps: true,
-  play: sunderklaas,
+  play: ouweSunderklaas,
   art: ART,
   selftest: {
     part: "day",
     weather: { condition: "cloudy", phase: "night" },
-    actor: { name: "the player in the sheet", select: '[data-sf-actor="sheet-player"]' },
-    decor: { name: "the village street", id: "osk-set", min: 1 },
+    actor: { name: "the fish player", select: '[data-sf-actor="striped"]' },
+    decor: { name: "the street", id: "os-street", min: 1 },
   },
-  internals: { ART, OS_PAL, MASKS, KIDS, PLAYERS, KF, NF, HOUSE_DAY, GUST, REACH, DAY_SCENES, AFTER_SCENES, NAMES, LADEN_BOARD, sceneOf, plan, layout, stageH, sprites },
+  internals: { ART, OS_PAL, POSE, F, KF, WHO, KIDS, CELLS, SECONDS, WIN, plan, layout, fitting, sprites },
 });

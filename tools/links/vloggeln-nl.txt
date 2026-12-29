@@ -1,12 +1,18 @@
-Small hours: the eight by the church | vloggeln-nl:day,clear-night,night,rising,8
-Dawn: round the church, singing | vloggeln-nl:day,partlycloudy,dawn,rising,8
-Morning: the wagons bring wood | vloggeln-nl:day,sunny,morning,rising,11
-Afternoon: the eight take hands, the chain through the house | vloggeln-nl:day,sunny,afternoon,15
-Dusk: children lifted on the square | vloggeln-nl:day,clear-night,dusk,10
-Evening: the quiet walk home | vloggeln-nl:day,clear-night,night,rising:0,7
-Afternoon, rain: drops on hats, the chain unbroken | vloggeln-nl:day,rainy,afternoon,9
-Afternoon, snow | vloggeln-nl:day,snowy,afternoon,freezing,-2
-Morning, fog | vloggeln-nl:day,fog,morning,rising,6
-Dusk, windy | vloggeln-nl:day,windy,dusk,12
-Evening, rain: umbrellas | vloggeln-nl:day,rainy,night,rising:0,8
-Afternoon, hot | vloggeln-nl:day,sunny,afternoon,hot,29
+Sunday afternoon, chain: people hand in hand going in at one door of a house and coming out at the other, heads in the windows | vloggeln-nl:day:0,sunny,afternoon,rising:0,13,2027-03-28
+Sunday afternoon, chain at the start: eight young men in beige raincoats and hats by an unlit pile, taking hands | vloggeln-nl:day:0,partlycloudy,afternoon,rising:0,13,2027-03-28
+Sunday afternoon, chain: a townswoman takes the last one's hand, townspeople in different colours | vloggeln-nl:day:0,cloudy,afternoon,rising:0,13,2027-03-28
+Sunday dusk, first sequence, lift: three small children held high, a cheer mark | vloggeln-nl:day:0,partlycloudy,dusk,rising:0,10,2027-03-28
+Sunday dusk, second sequence: the chain | vloggeln-nl:day:0,sunny,dusk,rising:0,10,2027-03-28
+Sunday dawn, round: eight men two by two by the church, notes | vloggeln-nl:day:0,sunny,dawn,rising:1,6,2027-03-28
+Sunday morning, streets: the eight singing, a woman listening | vloggeln-nl:day:0,sunny,morning,rising:1,10,2027-03-28
+Monday afternoon: as Sunday | vloggeln-nl:day:1,sunny,afternoon,rising:0,13,2027-03-29
+Sunday small hours, gathering: a lit church window, men greeting, no notes | vloggeln-nl:day:0,clear-night,night,rising:1,5,2027-03-28
+Sunday night, homeward: four with hats in hand by a street lamp | vloggeln-nl:day:0,clear-night,night,rising:0,7,2027-03-28
+Afternoon, rain: hoods and turned-up collars, the chain unbroken, no umbrella | vloggeln-nl:day:0,rainy,afternoon,rising:0,9,2027-03-28
+Dusk, storm, first sequence: the children lifted once | vloggeln-nl:day:0,lightning-rainy,dusk,rising:0,10,2027-03-28
+Afternoon, strong wind: coat tails blowing to one side | vloggeln-nl:day:0,windy,afternoon,rising:0,10,2027-03-28
+Afternoon, snow, -2 degrees: snow on hats and the pile, breath | vloggeln-nl:day:0,snowy,afternoon,rising:0,freezing,-2,2027-03-28
+Dawn, fog: a soft halo round the church window | vloggeln-nl:day:0,fog,dawn,rising:1,5,2027-03-28
+Afternoon, 29 degrees: open raincoats, short sleeves | vloggeln-nl:day:0,sunny,afternoon,rising:0,29,2027-03-28
+Afternoon, a narrow dashboard with no wide card: the chain along the bottom of the screen | vloggeln-nl:day:0,sunny,afternoon,rising:0,12,2027-03-28
+Sunday afternoon: no fire, no cigar, no drink, no written words | vloggeln-nl:day:0,sunny,afternoon,rising:0,14,2027-03-28

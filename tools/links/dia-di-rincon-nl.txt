@@ -1,15 +1,17 @@
-Small hours: a crate carried to the bare stall, one watching, the pole bare, lamps | dia-di-rincon-nl:day,clear-night,night,rising,24
-Dawn: people and a drummer gather by the bare pole; jug and cups on the stall, the stage waiting | dia-di-rincon-nl:day,sunny,dawn,rising,24
-Morning: the pennant goes up, clapping, drum, scraper and conch | dia-di-rincon-nl:day,sunny,morning,27,warm
-Morning, phone (shoot at 390) | dia-di-rincon-nl:day,sunny,morning,27,warm
-Afternoon: the Simadan lines, forward and back | dia-di-rincon-nl:day,partlycloudy,afternoon,29,warm
-Afternoon, phone (shoot at 390) | dia-di-rincon-nl:day,sunny,afternoon,29,warm
-Dusk: the Simadan, lamps by the stalls, the stage and the pole | dia-di-rincon-nl:day,partlycloudy,dusk,26
-Evening: players on the stage, pairs dancing, a child, a buyer, lamps | dia-di-rincon-nl:day,clear-night,night,rising:0,25
-Morning, rain: pennant hanging, umbrellas over the onlookers | dia-di-rincon-nl:day,rainy,morning,24
-Afternoon, windy: pennant streaming, sorghum swaying | dia-di-rincon-nl:day,windy,afternoon,27
-Morning, snow: snow on heads, awning | dia-di-rincon-nl:day,snowy,morning,freezing,-2
-Afternoon, hot: dark glasses on the musicians and the lines | dia-di-rincon-nl:day,sunny,afternoon,hot,35
-Morning, fog: lamps lit | dia-di-rincon-nl:day,fog,morning,20
-Morning, storm: quicker, pennant straight out | dia-di-rincon-nl:day,lightning-rainy,morning,24
-Morning, hot: dark glasses and sweat at the pennant | dia-di-rincon-nl:day,sunny,morning,hot,35
+Afternoon, parade: a drummer and a guitarist ahead of rows of dancers in bright plain clothes, notes above | dia-di-rincon-nl:day,sunny,afternoon,rising:0,24,2027-04-30
+Afternoon, parade in the middle of the card: both rows clapping, every face visible | dia-di-rincon-nl:day,partlycloudy,afternoon,rising:0,24,2027-04-30
+Afternoon, second sequence, stage: two players on low boards, two couples dancing | dia-di-rincon-nl:day,cloudy,afternoon,rising:0,24,2027-04-30
+Morning, pennant: a hand-over-hand pull, a plain yellow pennant half way up | dia-di-rincon-nl:day,sunny,morning,rising:1,24,2027-04-30
+Morning, second sequence, stall: a pastry given from hand to hand | dia-di-rincon-nl:day,partlycloudy,morning,rising:1,24,2027-04-30
+Afternoon: the pennant flies though the morning was never played | dia-di-rincon-nl:day,sunny,afternoon,rising:0,26,2027-04-30
+Small hours, setup: a crate in both arms, a bare table, a lamp, a bare pole | dia-di-rincon-nl:day,clear-night,night,rising:1,25,2027-04-30
+Dawn, tray: tray, jug and cups set down, the child gets a pastry | dia-di-rincon-nl:day,sunny,dawn,rising:1,25,2027-04-30
+Dusk, parade: lamps lit | dia-di-rincon-nl:day,partlycloudy,dusk,rising:0,24,2027-04-30
+Night, stage: the string of steady lamps, dancing | dia-di-rincon-nl:day,clear-night,night,rising:0,24,2027-04-30
+Afternoon, rain: bright capes, no umbrella anywhere | dia-di-rincon-nl:day,rainy,afternoon,rising:0,24,2027-04-30
+Afternoon, storm, second sequence: the drummer alone on the stage, one couple | dia-di-rincon-nl:day,lightning-rainy,afternoon,rising:0,22,2027-04-30
+Afternoon, strong wind: pennant and skirts blowing to one side | dia-di-rincon-nl:day,windy,afternoon,rising:0,24,2027-04-30
+Afternoon, snow, -2 degrees: snow on heads and awning, breath | dia-di-rincon-nl:day,snowy,afternoon,rising:0,freezing,-2,2027-04-30
+Morning, fog, second sequence: lamps lit with soft halos | dia-di-rincon-nl:day,fog,morning,rising:1,20,2027-04-30
+Afternoon, 35 degrees: two dancers with dark glasses | dia-di-rincon-nl:day,sunny,afternoon,rising:0,35,2027-04-30
+Afternoon, a phone with no wide card: the parade along the bottom of the screen | dia-di-rincon-nl:day,sunny,afternoon,rising:0,25,2027-04-30

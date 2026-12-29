@@ -1,26 +1,31 @@
 {
   "id": "strao-nl",
-  "summary": "Straô is kept on six Saturdays in February and March, one for each of six villages on Schouwen in Zeeland. Riders gather with decorated horses, ride to the beach around midday and have the horses' feet washed in the sea while they stay mounted. The show plays on the first of these, in Renesse: the second Saturday of February, a date rule inferred from three years.",
-  "scenes": {
-    "keuring": "Villagers look over a row of decorated heavy horses before the ride. In the villages a jury of villagers judges the horses in the morning. The ribbons, greenery and paper flowers drawn here are the show's own, and so is how the villagers move and dress.",
-    "zee": "The riders sit their heavy horses in shallow surf, and the sea washes round the horses' feet. This is the high point of the day. By one source the rider at the head blows a copper horn. The riders' winter clothes are the show's own, as their dress is not described.",
-    "thuis": "The band walks ahead and the horses come home behind it. One source says the local band leads the riders back into the village, where prizes are given. The three players and their instruments are the show's own.",
-    "koek": "A plate of flat spice cakes goes round indoors. One source says that cakes called schroasels are eaten on the day. The plate, the people and their clothes are the show's own."
-  },
+  "summary": "Straô is kept on six Saturdays in February and March, one for each of six villages on Schouwen in Zeeland. Riders gather in the morning with decorated horses, which a jury of villagers judges, and ride to the beach around midday. There the horses' feet are washed in the sea while the riders stay mounted. Back in the village the band plays and prizes go to the best decorated horse and best dressed rider.",
   "days": [
-    { "match": { "part": "day" }, "phases": { "small": null, "dawn": null, "morning": ["keuring", "zee"], "afternoon": ["zee", "thuis", "koek"], "dusk": null, "night": null }, "noon": "zee" }
+    {
+      "match": { "part": "day" },
+      "title": "Straô: the ride of Renesse",
+      "phases": { "morning": ["judging", "ready"], "afternoon": ["surf", "home", "cakes"] },
+      "noon": "surf"
+    }
   ],
+  "scenes": {
+    "judging": "Three decorated horses stand in a row, each rider at the head, while two villagers walk along, look at the legs and write. The horses are decorated with natural materials and judged by a jury of villagers. The dress, the horses' colours and the form of the greenery are the show's own.",
+    "ready": "The riders sit in the saddle and the first one blows a horn before they set off. One source says the rider who has taken part most often leads and blows a copper horn. This scene is the show's own.",
+    "surf": "The horses walk into the sea and stand while the foam washes round their feet; the riders stay in the saddle. Two reasons are given: salt water cleans the sores of a winter in the stable, and the ride was believed to drive out evil spirits. The custom is first recorded in 1643.",
+    "home": "The band walks ahead and the riders follow. One source says the local band leads the riders back.",
+    "cakes": "A woman gives the riders and a child flat spice cakes. One source says that cakes called schroasels are eaten."
+  },
   "weather": {
-    "rain": "Here the ribbons hang and the jurors and guests out of doors hold umbrellas; the ride goes on. All weather in the show is its own.",
-    "storm": "Here ribbons stream and the foam grows, with the water no deeper; the horses keep their walk. All weather in the show is its own.",
-    "snow": "Here snow lies on caps and on the horses' backs. All weather in the show is its own.",
-    "fog": "Here the horn's sound is seen before the ride home comes into view. All weather in the show is its own.",
-    "freezing": "Here the horses breathe white, and so do the people walking. All weather in the show is its own.",
-    "cold": "Here the horses breathe white. All weather in the show is its own.",
-    "hot": "Here the people on foot out of doors wear shades and those at the cakes indoors sweat; the horses stand calm. All weather in the show is its own."
+    "rain": "Everybody wears a hooded cape and there are no umbrellas; ribbons and manes hang straight. All that the weather changes is the show's own.",
+    "storm": "The foam comes higher, everybody walks faster and the horn is not blown.",
+    "snow": "Snow lies on hats, shoulders, the horses' backs and along the sand.",
+    "freezing": "People and horses breathe white puffs.",
+    "fog": "The horses at the far end are paler and the horn's marks are wide.",
+    "hot": "Jackets come off and a rider wipes the forehead."
   },
   "sources": [
     { "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland", "title": "Strao rijden", "url": "https://www.immaterieelerfgoed.nl/nl/straorijden" },
-    { "publisher": "Wikipedia", "title": "Straô", "url": "https://nl.wikipedia.org/wiki/Stra%C3%B4" }
+    { "publisher": "Wikipedia (Dutch)", "title": "Straô", "url": "https://nl.wikipedia.org/wiki/Stra%C3%B4" }
   ]
 }

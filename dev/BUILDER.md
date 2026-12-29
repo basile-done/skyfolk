@@ -306,6 +306,10 @@ sky").
   sequence, with a scene for every phase: "the rockets at night, else the
   plough". Never wait inside `play()` for a phase to begin or end, and never
   make a sequence depend on a phase having come earlier that day.
+- What the story keeps for the night, and would miss (the birch put up at
+  Pfingsten), may play in the last light where no night comes: when
+  `ctx.phase === ctx.lastPhase`. `ctx.lastPhase` says all day which phase
+  the date ends in.
 
 From [SEASONS.md, "The toolkit"](SEASONS.md#the-toolkit):
 

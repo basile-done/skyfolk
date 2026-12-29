@@ -191,6 +191,18 @@ const SF = {
     const r = sun && sun.attributes ? sun.attributes.rising : undefined;
     return typeof r === "boolean" ? r : null;
   },
+  // The phase the solar day of `date` (a Date on that day, its local noon)
+  // ends in: the sun's at the solar midnight that ends it, its lowest point.
+  // "night" nearly everywhere; "dusk" where no night comes that day (the far
+  // north in May: the sun stays above -6°), "afternoon" where not even a dusk
+  // does (it stays above 8°). From the home's location (SF.homePlace; none:
+  // "night", as the clock sun has it), so it is known from the morning on.
+  lastPhase(place, date) {
+    const at = date instanceof Date ? date.getTime() : NaN;
+    if (!place || !Number.isFinite(at)) return "night";
+    const low = SF.sunAt(place.lat, place.lon, Date.parse(SF.sunAt(place.lat, place.lon, at).next_midnight));
+    return SF.phase({ attributes: { elevation: low.elevation, rising: false } });
+  },
   // Steadman apparent temperature (Australian BOM form). T °C, rh %, wind m/s.
   feelsLike(T, rh, windMs) {
     if (!Number.isFinite(T)) return T;

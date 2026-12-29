@@ -1,6 +1,6 @@
-// Festa dos Rapazes: its one day on the calendar, the scene of every time of
-// day, the plan in every weather, the standing places beside a house or the
-// embers, the leap's way and the sprite sheets.
+// Festa dos Rapazes: 25 December, Bragança; which scene a sequence plays from
+// the part of the day and what the date has seen, the weather's choices and
+// the sprite rules (a brown mask and no devil, four bells, the pole's gifts).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "../env.mjs";
@@ -8,146 +8,93 @@ import { T } from "../env.mjs";
 const ID = "festa-dos-rapazes-pt";
 const S = T.season(ID);
 const I = S.internals;
-const FAMILIES = { clear: "sunny", partly: "partlycloudy", cloudy: "cloudy", rain: "rainy", storm: "lightning-rainy", snow: "snowy", fog: "fog", exceptional: "exceptional" };
-const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
-const CELLS = [["night", true, "dress"], ["dawn", true, "setOut"], ["morning", true, "round"], ["afternoon", false, "leap"], ["dusk", false, "gather"], ["night", false, "fire"]];
-const ctx = (phase, rising, family = "clear", band = "mild") => ({ part: "day", dayIndex: 0, phase, rising, family, condition: FAMILIES[family], band });
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "cold", temperature: 5, phase: "morning", rising: true, ...extra });
+const night = { phase: "night", rising: false };
+// n sequences in one part of the day, the date remembering
+const play = (o, n, st = {}) => {
+  const c = ctx(o), out = [];
+  for (let i = 0; i < n; i++) { const s = I.nextScene(c, st); out.push(s); st = I.marked(c, st, s); }
+  return out;
+};
 
 describe("Festa dos Rapazes on the calendar", () => {
-  test("25 December 2027 to 2031, and not the day before or after", () => {
-    for (const y of [2027, 2028, 2029, 2030, 2031]) {
-      const n = T.DAY.num(y, 12, 25), b = (k) => { const r = T.resolveDate(n + k, [S]); return r && [r.id, r.part]; };
-      assert.deepEqual([b(-1), b(0), b(1)], [null, [ID, "day"], null], `${y}`);
+  test("2027 to 2031: 25 December alone", () => {
+    for (let y = 2027; y <= 2031; y++) {
+      assert.equal(beat(y, 12, 24), null);
+      assert.deepEqual(beat(y, 12, 25), [ID, "day", 0]);
+      assert.equal(beat(y, 12, 26), null);
     }
   });
-  test("the facts: Portugal, Bragança, one day, snow caps, since 0.3.4", () => {
-    assert.deepEqual(S.cultures, ["portugal"]);
-    assert.deepEqual(S.region, ["Bragança"]);
+  test("the fields of the show", () => {
+    assert.deepEqual([S.name, S.since, S.version], ["Festa dos Rapazes", "0.3.4", 3]);
+    assert.deepEqual([S.cultures, S.region, S.aka], [["portugal"], ["Bragança"], ["Festa de Natal", "Festa dos Caretos"]]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
-    assert.equal(S.snowCaps, true);
-    assert.equal(S.since, "0.3.4");
   });
 });
 
-describe("Festa dos Rapazes plan", () => {
-  test("six times of day, six scenes", () => {
-    for (const [phase, rising, scene] of CELLS) assert.equal(I.sceneOf(ctx(phase, rising)), scene, `${phase} ${rising}`);
+describe("the day", () => {
+  test("small hours, dawn and dusk", () => {
+    assert.deepEqual(play({ phase: "night" }, 2), ["masks", "masks"]);
+    assert.deepEqual(play({ phase: "dawn" }, 2), ["leap", "leap"]);
+    assert.deepEqual(play({ phase: "dusk", rising: false }, 2), ["fire", "fire"]);
   });
-  test("every weather and temperature keeps the day's scene, and a leap from dawn on", () => {
-    for (const f of Object.keys(FAMILIES)) for (const band of BANDS) for (const [phase, rising, scene] of CELLS) {
-      const p = I.plan(ctx(phase, rising, f, band), {});
-      assert.equal(p.scene, scene);
-      assert.equal(!!p.leap, scene !== "dress", `${f} ${scene}`);
-      assert.equal(p.stage, scene === "gather" || scene === "fire" ? "fire" : "house");
-    }
+  test("morning: the loas once, then the leap and the round in turn", () => {
+    assert.deepEqual(play({}, 5), ["loas", "leap", "round", "leap", "round"]);
   });
-  test("the pole: bare until the morning, then what the date has seen, full from the afternoon", () => {
-    assert.deepEqual(CELLS.map(([p, r]) => I.plan(ctx(p, r), {}).gifts), [0, 0, 0, 3, 3, 3]);
-    assert.equal(I.plan(ctx("morning", true), { gifts: 2 }).gifts, 2);
-    assert.equal(I.plan(ctx("morning", true), { gifts: 9 }).gifts, 3);
+  test("afternoon: the round and the leap in turn; night: the fire once, then supper and fire", () => {
+    assert.deepEqual(play({ phase: "afternoon", rising: false }, 4), ["round", "leap", "round", "leap"]);
+    assert.deepEqual(play(night, 4), ["fire", "supper", "fire", "supper"]);
   });
-  test("the masks: bare until the date has seen them go on, then on for the rest of the date", () => {
-    const small = ctx("night", true);
-    assert.deepEqual([{}, { masks: 1 }, { masks: 2 }, { masks: 5 }].map((st) => I.plan(small, st).masks), [0, 1, 2, 2]);
-    for (const [p, r] of CELLS.slice(1)) assert.equal(I.plan(ctx(p, r), {}).masks, 2);
+  test("what a date has seen does not depend on an earlier scene", () => {
+    assert.deepEqual(play(night, 1, { loas: true, m: "leap" }), ["fire"]);
+    assert.deepEqual(play({}, 1, { fire: true, a: "round" }), ["loas"]);
   });
-  test("weather: wet rags and low embers in rain, neighbours indoors in a storm, frost only when cold and dry", () => {
-    const at = (f, band) => I.plan(ctx("dusk", false, f, band), {});
-    assert.equal(at("rain", "mild").sheet, "Wet");
-    assert.ok(at("rain", "mild").glow < at("clear", "mild").glow);
-    assert.equal(at("storm", "mild").indoors, true);
-    assert.equal(at("storm", "mild").wall, true);
-    assert.equal(at("clear", "cold").frost, true);
-    assert.equal(at("rain", "cold").frost, false);
-    assert.equal(at("clear", "hot").frost, false);
-    assert.ok(at("clear", "hot").speed < at("clear", "mild").speed);
+  test("storm: nobody at the fire", () => {
+    assert.deepEqual(play({ ...night, family: "storm" }, 3), ["supper", "supper", "supper"]);
+    assert.deepEqual(play({ phase: "dusk", rising: false, family: "storm" }, 1), ["supper"]);
+  });
+  test("sceneOf lists a part's scenes in order", () => {
+    assert.deepEqual(I.sceneOf(ctx()), ["loas", "leap", "round"]);
+    assert.deepEqual(I.sceneOf(ctx({ phase: "afternoon", rising: false })), ["round", "leap"]);
+    assert.deepEqual(I.sceneOf(ctx(night)), ["fire", "supper"]);
   });
 });
 
-describe("Festa dos Rapazes places", () => {
-  const cards = [[0, 300], [0, 460]], w = 52;
-  for (const clear of [I.CLEAR.house, I.CLEAR.fire]) {
-    for (const [l, r] of cards) {
-      for (const [where, x] of [["left", l + 8], ["middle", Math.round((l + r - w) / 2)], ["right", r - w - 8]]) {
-        for (const pref of [1, -1]) {
-          test(`${where} of a ${r} px card, ${clear} px clear, side ${pref}: on the card, off the thing, apart`, () => {
-            const list = I.places(x, w, l, r, clear, pref);
-            assert.ok(list.length >= 2, `${list.length}`);
-            for (const p of list) {
-              assert.ok(p.x - I.HALF >= l && p.x + I.HALF <= r, `${p.x} on the card`);
-              assert.ok(p.x + I.HALF <= x - clear || p.x - I.HALF >= x + w + clear, `${p.x} off the thing`);
-              assert.equal(p.s, p.x < x ? -1 : 1);
-            }
-            const xs = list.map((p) => p.x).sort((a, b) => a - b);
-            for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= I.GAP, `${xs}`);
-          });
-        }
-      }
-    }
-  }
-  test("a leap goes away from the thing and starts beyond whoever stands there", () => {
-    const want = { n: 3, len: 58, lift: 28 };
-    for (const x of [8, 204, 400]) {
-      const used = I.places(x, w, 0, 460, 8).slice(0, 2);
-      const way = I.leapWay(x, w, 0, 460, 8, used, want);
-      assert.ok(way, `${x}`);
-      assert.equal(way.dir, way.x0 > x ? 1 : -1);
-      for (const u of used.filter((u) => u.s === way.dir)) assert.ok((way.x0 - u.x) * way.dir >= I.GAP, `${way.x0} beyond ${u.x}`);
-      assert.ok(way.x0 + way.dir * way.n * way.len >= 0 && way.x0 + way.dir * way.n * way.len <= 460);
-    }
+describe("the weather", () => {
+  const p = (o) => I.look(ctx(o));
+  test("rain and storm: limp, coats and hoods; lower leaps in a storm", () => {
+    assert.deepEqual([p({ family: "rain" }).wet, p({ family: "rain" }).dress], [true, "rain"]);
+    assert.ok(p({ family: "storm", condition: "lightning-rainy" }).lift < p({}).lift);
+  });
+  test("wind, snow, frost, fog, heat", () => {
+    assert.equal(p({ condition: "windy" }).wind, true);
+    assert.deepEqual([p({ family: "snow" }).snow, p({ family: "snow" }).frost], [true, true]);
+    assert.equal(p({ band: "freezing" }).frost, true);
+    assert.equal(p({ family: "fog" }).fog, true);
+    assert.deepEqual([p({ band: "hot" }).hot, p({ band: "hot" }).dress], [true, "shirt"]);
+  });
+  test("two gifts on the pole in the morning, four in the afternoon", () => {
+    assert.deepEqual([p({}).gifts, p({ phase: "afternoon" }).gifts], [2, 4]);
+    assert.ok(I.GIFTS.length >= p({ phase: "afternoon" }).gifts + 2);
   });
 });
 
-describe("Festa dos Rapazes ways off", () => {
-  const W = 1280;
-  test("a leap card beside the stage card leaves by the edge away from it", () => {
-    assert.deepEqual(I.waysOff(448, 832, [{ l: 32, r: 416 }], W), [1]);
-    assert.deepEqual(I.waysOff(32, 416, [{ l: 448, r: 832 }], W), [-1]);
+describe("the sprites", () => {
+  test("the mask is brown, with eyes, mouth and a straight nose; no horns, no red", () => {
+    const chars = new Set(I.FR_MASK.join(""));
+    assert.deepEqual([...chars].sort(), [".", "W", "k", "q"].sort());
+    assert.deepEqual([3, 4].map((y) => I.FR_MASK[y].slice(2, 4)), ["qq", "qq"]);
+    assert.equal(I.ART.mask.pal.W, "#8a5a32");
   });
-  test("no way off over a stage card, nor from a card above or under one", () => {
-    assert.deepEqual(I.waysOff(448, 832, [{ l: 32, r: 416 }, { l: 864, r: 1248 }], W), []);
-    assert.deepEqual(I.waysOff(32, 416, [{ l: 200, r: 500 }], W), []);
+  test("three rag colours, a sheet each; every weather's sheet has every pose", () => {
+    assert.deepEqual(I.FR_KINDS, ["red", "green", "ochre"]);
+    for (let i = 0; i < 3; i++) for (const [head, m] of Object.entries(I.FR_SHEETS)) for (const cloth of Object.keys(m)) assert.equal(I.ART[I.frName(i, cloth, head)].frames.length, 40);
   });
-  test("with no stage card in the way, the nearer edge first", () => {
-    assert.deepEqual(I.waysOff(900, 1200, [], W), [1, -1]);
-    assert.deepEqual(I.waysOff(40, 340, [], W), [-1, 1]);
-  });
-});
-
-describe("Festa dos Rapazes sprites", () => {
-  test("opening the door changes the door only: the window and the lamp keep their light", () => {
-    const H = I.ART.house.frames, light = (f) => [13, 14, 15, 16, 17, 18, 19].map((y) => H[f][y].slice(2, 8) + H[f][y].slice(20, 23)).join("|");
-    for (const [f, i] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
-      const o = I.openF(f, i);
-      assert.equal(light(o), light(f), `frame ${f} opens as ${o}`);
-      assert.notEqual(H[o].join(""), H[f].join(""), "the door opens");
-    }
-    assert.notEqual(light(0), light(1));
-  });
-  const size = (f) => `${f[0].length}x${f.length}`;
-  test("every sheet's frames are one size, and each figure has the frames it is posed in", () => {
-    for (const [name, a] of Object.entries(I.ART)) assert.equal(new Set(a.frames.map(size)).size, 1, name);
-    for (const sheet of ["", "Wet", "Blow"]) for (const name of ["careto0", "careto1", "bare0", "bare1", "lift0", "lift1", "vara0", "vara3"]) assert.ok(I.ART[name + sheet].frames.length > I.FR_F.up, name + sheet);
-    assert.ok(I.ART.piper.frames.length > I.FR_F.play);
-    assert.equal(I.ART.nbW.frames.length, 2);
-  });
-  test("putting the mask on: a sheet with it on the way up, and the rags stay the lad's own", () => {
-    // the rags: everything left of the head and near arm, and the legs
-    const rags = (f) => f.map((row, y) => (y >= 17 ? row : row.slice(0, 8))).join("|");
-    for (const sheet of ["", "Wet", "Blow"]) for (const v of [0, 1]) {
-      const [bare, lift, on] = ["bare", "lift", "careto"].map((n) => I.ART[`${n}${v}${sheet}`]?.frames[I.FR_F.stand]);
-      assert.ok(bare && lift && on, `${v} ${sheet}`);
-      assert.equal(rags(bare), rags(on), `bare ${v} ${sheet}`);
-      assert.equal(rags(lift), rags(on), `lift ${v} ${sheet}`);
-      assert.notEqual(lift.join(""), bare.join(""));
-      assert.notEqual(lift.join(""), on.join(""));
-    }
-    assert.notEqual(rags(I.ART.bare0.frames[I.FR_F.stand]), rags(I.ART.bare1.frames[I.FR_F.stand]));
-  });
-  test("the rag suit is many colours, and the pole gains a gift at each stage", () => {
-    const used = new Set(I.ART.careto0.frames[I.FR_F.stand].join(""));
-    assert.ok([..."ABCDEF"].filter((c) => used.has(c)).length >= 5);
-    const stages = [0, 1, 2, 3].map((n) => I.ART[`vara${n}`].frames[I.FR_F.stand].join("\n"));
-    assert.equal(new Set(stages).size, 4);
+  test("the pole has five side twigs and six places for gifts", () => {
+    assert.equal(I.POLE_TWIGS.length, 5);
+    assert.equal(I.POLE_HANG.length, 6);
+    // what the householders bring is what is hung: the woman's sausage, the man's loaf
+    assert.deepEqual(I.GIFT_NAMES.slice(4), ["sausage", "loaf"]);
   });
 });

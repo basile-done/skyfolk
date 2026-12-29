@@ -1,11 +1,14 @@
-Morning: villagers look over the row of decorated horses | strao-nl:day,sunny,morning,6
-Morning, phone: the row and the jurors | strao-nl:day,partlycloudy,morning,5
-Morning, rain: umbrellas over the villagers, ribbons hang | strao-nl:day,rainy,morning,6
-Noon hour: the riders in the surf, the horn | strao-nl:day,sunny,afternoon,noon,6
-Noon hour, windy: ribbons stream | strao-nl:day,windy,afternoon,noon,7
-Noon hour, storm: more foam, the same water | strao-nl:day,lightning-rainy,afternoon,noon,6
-Noon hour, snow: snow on caps and backs | strao-nl:day,snowy,afternoon,noon,-3
-Noon hour, freezing: breath | strao-nl:day,sunny,afternoon,noon,-6
-Afternoon: the surf first, then home behind the band | strao-nl:day,cloudy,afternoon,8
-Afternoon, fog: the horn's arcs, then the ride home | strao-nl:day,fog,afternoon,3
-Afternoon, hot: shades | strao-nl:day,sunny,afternoon,31
+Morning: three heavy horses with green and ribbons, a rider at each head, two judges, one writing | strao-nl:day,sunny,morning,rising:1,5,2027-02-13
+Morning, second sequence: the riders mounted, the lead rider blows the copper horn | strao-nl:day,partlycloudy,morning,rising:1,5,2027-02-13
+Hour after noon: three mounted riders in the surf, foam round the hooves, one hoof lifted | strao-nl:day,sunny,afternoon,rising:0,noon,7,2027-02-13
+Hour after noon: the horn blown, the others pat their horses | strao-nl:day,partlycloudy,afternoon,rising:0,noon,7,2027-02-13
+Afternoon, first sequence: into the surf, though the hour after noon was never played | strao-nl:day,sunny,afternoon,rising:0,noon:0,7,2027-02-13
+Afternoon, second sequence: drum and two horns ahead, three riders behind | strao-nl:day,partlycloudy,afternoon,rising:0,noon:0,7,2027-02-13
+Afternoon, third sequence: the plate of spice cakes, a rider takes one, a hand on the bridle | strao-nl:day,cloudy,afternoon,rising:0,noon:0,6,2027-02-13
+Hour after noon, rain: hooded capes, ribbons hanging, no umbrella | strao-nl:day,rainy,afternoon,rising:0,noon,6,2027-02-13
+Hour after noon, storm: higher foam, no horn | strao-nl:day,lightning-rainy,afternoon,rising:0,noon,7,2027-02-13
+Hour after noon, strong wind: ribbons, manes and tails to one side | strao-nl:day,windy,afternoon,rising:0,noon,6,2027-02-13
+Hour after noon, snow and frost: snow on hats and backs, breath | strao-nl:day,snowy,afternoon,rising:0,noon,freezing,-3,2027-02-13
+Afternoon, fog: soft wide horn arcs | strao-nl:day,fog,afternoon,rising:0,noon:0,5,2027-02-13
+Hour after noon, 31 degrees: shirts without jackets | strao-nl:day,sunny,afternoon,rising:0,noon,31,2027-02-13
+Hour after noon, phone width: the riders in the surf | strao-nl:day,sunny,afternoon,rising:0,noon,7,2027-02-13

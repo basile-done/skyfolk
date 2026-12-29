@@ -27,6 +27,7 @@ describe("preview from the page address", () => {
   }, { clock: OCT, mode: "window", query: { sf_preview: "-5,dusk,paste-ro:day:0,rainy" } });
 
   h.test("hash, with Crăciun's id from before 0.3.0: #sf_preview=christmas:day:1,sunny,afternoon plays craciun-ro from its own file", async (p) => {
+    await until(p, () => !!sfTest.season("craciun-ro"), null, LATER); // the old id is read once Romania's calendar file is in
     assert.match(await key(p), /^sunny\|afternoon\|/);
     assert.equal((await tag(p)).text, "PREVIEW craciun-ro:day:1 · sunny · afternoon");
     await until(p, () => !!sfTest.SHOW.run, null, LATER);

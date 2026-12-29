@@ -416,25 +416,44 @@ function turnReach(w, h, degs, o = {}) {
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
 // A decoration's data[k] to v, redrawn only when it changes (none once it is gone).
 const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
+// Two pictures of one thing (nu on the page, old put just under it) that
+// cross-fade, the one's opacity from 1 to 0 as the other's goes from 0 to 1:
+// what is the same in both stays solid (one over the other, two half-clear
+// pictures let the card show through), what is only in the old one fades out
+// and what is only in the new one fades in. The two are added up
+// ("plus-lighter") inside a box of their own (isolation), so nothing else is
+// added to; a browser without that blending draws them over each other.
+// → end(): the old one goes, the new one is drawn as usual again. It stays
+// in the box: taking it out would start its CSS animations (a glow) again.
+function blendPair(old, nu) {
+  const w = document.createElement("div");
+  w.className = "dp"; // not a thing of its own to run.clear and showRects
+  w.style.isolation = "isolate";
+  nu.before(w);
+  w.append(old, nu);
+  nu.style.mixBlendMode = "plus-lighter";
+  return () => { old.remove(); nu.style.mixBlendMode = ""; w.style.isolation = ""; };
+}
 // A decoration's data[k] (k "f": its frame) to v by a cross-fade of ms
-// (2000): its boxes as they are fade out over the boxes drawn anew (data.k
-// is v from the start), never a cut; at once while the decorations are not
+// (2000): its boxes as they are fade out as the boxes drawn anew fade in
+// (data.k is v from the start), never a cut, and what both show stays solid
+// all through (blendPair); at once while the decorations are not
 // shown. A call while a fade runs waits for it. → Promise (false once the
 // decoration or the run is gone in it; true with nothing to do).
 function fadeFrame(run, d, v, ms = 2000, k = "f") {
   if (!d || d.dead) return Promise.resolve(true);
   if (d.fading) return d.fading.then(() => fadeFrame(run, d, v, ms, k));
   if (d.data[k] === v) return Promise.resolve(true);
-  const old = new Map([...d.boxes].map(([c, b]) => [c, b.el])), fades = [], o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
+  const old = new Map([...d.boxes].map(([c, b]) => [c, b.el])), fades = [], ends = [], o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
   d.data[k] = v;
   DECOR.redraw(d);
   for (const [c, b] of DECOR.state === "shown" ? d.boxes : []) {
     const e = old.get(c);
     if (!e || e === b.el) continue;
-    d.g.insertBefore(e, b.el);
+    ends.push(blendPair(e, b.el));
     fades.push(run.fx(e, [{ opacity: 1 }, { opacity: 0 }], o).finished, run.fx(b.el, [{ opacity: 0 }, { opacity: 1 }], o).finished);
   }
-  const done = () => { d.fading = null; for (const e of old.values()) if (![...d.boxes.values()].some((b) => b.el === e)) e.remove(); return !d.dead && !run.dead; };
+  const done = () => { d.fading = null; ends.forEach((end) => end()); return !d.dead && !run.dead; };
   return (d.fading = Promise.all(fades).then(done, done));
 }
 // A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
