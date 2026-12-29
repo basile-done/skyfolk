@@ -1,19 +1,20 @@
-Friday afternoon: bare arches and the hoop wait | pinksterbruidjes-nl:lead:0,sunny,afternoon,mild,17
-Friday evening: conifer wound round the arches indoors | pinksterbruidjes-nl:lead:0,clear-night,night,mild,13
-Saturday morning: the rehearsal in the hall | pinksterbruidjes-nl:lead:1,sunny,morning,mild,17
-Saturday afternoon: the arch and the dresses ready in the hall | pinksterbruidjes-nl:lead:1,sunny,afternoon,mild,19
-Whit Sunday dawn: flowers and eggs go on | pinksterbruidjes-nl:day,sunny,dawn,cool,10
-Whit Sunday morning: the Rosa comes under her arch, the ring, the door | pinksterbruidjes-nl:day,sunny,morning,mild,17
-Whit Sunday afternoon: the row, then the great ring under the crown | pinksterbruidjes-nl:day,sunny,afternoon,mild,19
-Whit Sunday dusk: the crown over the empty square | pinksterbruidjes-nl:day,sunny,dusk,mild,15
-Whit Sunday night: the crown | pinksterbruidjes-nl:day,clear-night,night,cool,11
-Rain: ponchos, all the girls under a roof | pinksterbruidjes-nl:day,rainy,morning,cool,12
-Cold: warm capes over the dresses | pinksterbruidjes-nl:day,cloudy,morning,cold,4
-Snow: capes, snow on the heads | pinksterbruidjes-nl:day,snowy,morning,freezing,-3
-Wind: the arch held with both hands | pinksterbruidjes-nl:day,windy,morning,mild,15
-Heat: the row rests in the shade, then the ring | pinksterbruidjes-nl:day,sunny,afternoon,hot,33
-Storm: the girls only wait | pinksterbruidjes-nl:day,lightning-rainy,morning,cool,13
-Fog: the morning ring | pinksterbruidjes-nl:day,fog,morning,cool,9
-Rain on the square: a wait, then the great ring under a canvas | pinksterbruidjes-nl:day,rainy,afternoon,cool,12
-Snow on the square: capes, the grown-ups who join | pinksterbruidjes-nl:day,snowy,afternoon,freezing,-3
-Rain at dawn: the flowers go on indoors | pinksterbruidjes-nl:day,rainy,dawn,cool,9
+Sunday, hour after noon, second sequence, square: a closed ring of girls in white under a crown with flowers and eggs, the Rosa in the middle, an accordion | pinksterbruidjes-nl:day,sunny,afternoon,rising:0,noon,19,2027-05-16
+Sunday, square, beat 4: a grown-up woman and an old man in the closed ring | pinksterbruidjes-nl:day,sunny,afternoon,rising:0,noon,19,2027-05-16
+Sunday, hour after noon, first sequence, row: the Rosa under her arch, a long row hand in hand | pinksterbruidjes-nl:day,sunny,afternoon,rising:0,noon,19,2027-05-16
+Sunday, morning, street, beat 1: two girls carry the arch with both hands, the Rosa in the long dress under it | pinksterbruidjes-nl:day,sunny,morning,rising:1,17,2027-05-16
+Sunday, morning, street, beat 3: a ring round the Rosa, an open door, the arch against the wall | pinksterbruidjes-nl:day,sunny,morning,rising:1,17,2027-05-16
+Sunday, morning, street, beat 4: sweets given by hand | pinksterbruidjes-nl:day,sunny,morning,rising:1,17,2027-05-16
+Sunday, dawn, flowers: flowers going into the arch, eggs onto the hoop | pinksterbruidjes-nl:day,sunny,dawn,rising:1,10,2027-05-16
+Sunday, dusk, crown: the crown over an empty square, a blackbird | pinksterbruidjes-nl:day,partlycloudy,dusk,rising:0,15,2027-05-16
+Friday, afternoon, waiting: bare arches, conifer on the floor, a cat | pinksterbruidjes-nl:lead:0,sunny,afternoon,rising:0,17,2027-05-14
+Friday, night, bind: green wound half way round an arch | pinksterbruidjes-nl:lead:0,clear-night,night,rising:0,13,2027-05-14
+Saturday, morning, practice: a ring in everyday clothes in a hall | pinksterbruidjes-nl:lead:1,sunny,morning,rising:1,16,2027-05-15
+Saturday, afternoon, ready: green arch and hoop without flowers, white dresses hanging | pinksterbruidjes-nl:lead:1,sunny,afternoon,rising:0,19,2027-05-15
+Sunday, morning, rain: ponchos, a canvas roof, no umbrella anywhere | pinksterbruidjes-nl:day,rainy,morning,rising:1,12,2027-05-16
+Sunday, morning, storm: nobody dances, they sing under the roof | pinksterbruidjes-nl:day,lightning-rainy,morning,rising:1,13,2027-05-16
+Sunday, morning, 4 degrees: warm capes | pinksterbruidjes-nl:day,cloudy,morning,rising:1,4,2027-05-16
+Sunday, hour after noon, snow, -3 degrees, second sequence: capes, snow on the crown, breath | pinksterbruidjes-nl:day,snowy,afternoon,rising:0,noon,freezing,-3,2027-05-16
+Sunday, morning, strong wind: dresses blowing to one side | pinksterbruidjes-nl:day,windy,morning,rising:1,15,2027-05-16
+Sunday, hour after noon, 33 degrees, second sequence: shade on the ring | pinksterbruidjes-nl:day,sunny,afternoon,rising:0,noon,33,2027-05-16
+Sunday, morning, 390 px with no wide card: a row hand in hand along the bottom of the screen | pinksterbruidjes-nl:day,sunny,morning,rising:1,17,2027-05-16
+Every ring: no gap between two hands; no veil, no bouquet | pinksterbruidjes-nl:day,sunny,morning,rising:1,17,2027-05-16
