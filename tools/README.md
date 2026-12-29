@@ -223,6 +223,22 @@ A correction goes like this:
    said it. The next run ticks the box (☑). The script refuses a version the
    show does not have.
 
+### Guide pages
+
+The wiki's guides (settings, troubleshooting, the list of shows and so on) have
+their source in `docs/guide/`, one file per page. Links between them are written
+as `Settings.md`; the script turns them into wiki links, and links to files of
+the repository into full addresses:
+
+```sh
+node tools/wiki-guides.mjs <clone of the wiki>   # writes the guides and _Sidebar.md
+```
+
+It writes only those files and leaves the holiday pages alone. A new guide also
+needs a line in `docs/guide/_Sidebar.md`. Run the privacy check on the clone,
+then commit and push it. Publish after the change is merged; publish a page the
+README newly links to before.
+
 ## Privacy check
 
 Every push goes through it, test branches included. Install the hooks once
