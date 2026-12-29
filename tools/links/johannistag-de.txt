@@ -1,15 +1,23 @@
-24 June, small hours: the embers, a man with a lantern | johannistag-de:day,clear-night,night,rising,13
-24 June, dawn: last embers, a woman at the dressed well | johannistag-de:day,sunny,dawn,14
-24 June, morning: the well is hung with flowers and ribbons | johannistag-de:day,sunny,morning,19
-24 June, afternoon: the well hung, the asparagus as the next sequence (from about 20 s) | johannistag-de:day,partlycloudy,afternoon,24
-24 June, dusk: the pile laid, lit after about 10 s, then the ring round the fire | johannistag-de:day,clear-night,dusk,20
-24 June, evening: the fire burns from the start (with play going on it burns down after about 105 s, the jump after about 120 s, fresh wood after about 130 s) | johannistag-de:day,clear-night,night,rising:0,18
-24 June, dusk, rain: hoods, two tries, a low fire | johannistag-de:day,rainy,dusk,15
-24 June, evening, storm: the pile covered and unlit | johannistag-de:day,lightning-rainy,night,rising:0,17
-24 June, evening, wind: smoke leans, the ring stands to the left | johannistag-de:day,windy,night,rising:0,17
-24 June, dusk, snow: the pile brushed off, then lit | johannistag-de:day,snowy,dusk,freezing,-2
-24 June, evening, fog: pale flames in a soft glow | johannistag-de:day,fog,night,rising:0,13
-24 June, evening, heat: further from the fire | johannistag-de:day,clear-night,night,rising:0,hot,31
-24 June, evening, frost: breath and hands to the fire | johannistag-de:day,clear-night,night,rising:0,freezing,-4
-24 June, morning, rain: hoods at the well | johannistag-de:day,rainy,morning,14
-24 June, morning, snow: snow on the well | johannistag-de:day,snowy,morning,freezing,-1
+Night, clear, first sequence: a grass hill, a steady fire though dusk never played, five people at a distance, one with an arm round another; a dressed well on another card | johannistag-de:day,clear-night,night,rising:0,16,2027-06-24
+Night, second sequence: flat embers, a couple hand in hand in the air above them, a gap in the ring | johannistag-de:day,clear-night,night,rising:0,16,2027-06-24
+Night, jump, beat 4: a man laying wood on the embers | johannistag-de:day,clear-night,night,rising:0,16,2027-06-24
+Night, third sequence: the fire burning again | johannistag-de:day,clear-night,night,rising:0,16,2027-06-24
+Dusk, light: an unlit pile, a man holding a long taper to its foot, two people at a distance | johannistag-de:day,partlycloudy,dusk,rising:0,19,2027-06-24
+Dusk, light: the fire burning, the man back at his place without the taper, two more walking up | johannistag-de:day,partlycloudy,dusk,rising:0,19,2027-06-24
+Small hours: an unlit pile, a man with a lantern beside it, a bare well | johannistag-de:day,clear-night,night,rising:1,12,2027-06-24
+Dawn: a bare well with a basket of flowers, a woman with a hand on the stone, an unlit pile | johannistag-de:day,sunny,dawn,rising:1,13,2027-06-24
+Morning, first sequence: a garland round the rim, a woman tying a ribbon to a post with both hands | johannistag-de:day,sunny,morning,rising:1,18,2027-06-24
+Morning, second sequence: the dressed well, a passer-by, no basket | johannistag-de:day,sunny,morning,rising:1,18,2027-06-24
+Afternoon: a dressed well, a man with a flat basket of tied white spears in both hands, a woman looking in | johannistag-de:day,sunny,afternoon,rising:0,22,2027-06-24
+Dusk, rain: hoods, the taper at the pile a second time, then a low fire, no umbrella | johannistag-de:day,rainy,dusk,rising:0,14,2027-06-24
+Night, rain: the fire again in the second sequence, no jump | johannistag-de:day,rainy,night,rising:0,13,2027-06-24
+Night, storm: a grey cloth over an unlit pile, two hooded people at the foot of the hill | johannistag-de:day,lightning-rainy,night,rising:0,16,2027-06-24
+Night, wind: smoke leaning to one side, all five on the other | johannistag-de:day,windy,night,rising:0,15,2027-06-24
+Dusk, snow, minus 2: a white hill, the man brushing the pile, breath | johannistag-de:day,snowy,dusk,rising:0,freezing,-2,2027-06-24
+Night, fog: pale flames in a wide glow | johannistag-de:day,fog,night,rising:0,11,2027-06-24
+Night, 31 degrees: the ring a step further back, no sunglasses | johannistag-de:day,clear-night,night,rising:0,31,2027-06-24
+Night, minus 4: hands held out from the ring's distance | johannistag-de:day,clear-night,night,rising:0,freezing,-4,2027-06-24
+Morning, rain: hoods at the well | johannistag-de:day,rainy,morning,rising:1,15,2027-06-24
+Morning, snow: snow on the well's roof | johannistag-de:day,snowy,morning,rising:1,freezing,-1,2027-06-24
+Every scene: nobody nearer to flames than the fixed distance, nothing on the fire | johannistag-de:day,clear-night,night,rising:0,16,2027-06-24
+Night at phone width with no wide card: a man with a lantern at the bottom of the screen, no fire | johannistag-de:day,clear-night,night,rising:0,16,2027-06-24
