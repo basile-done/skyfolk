@@ -34,7 +34,7 @@ const { $, DATE, DECOR, LOOKS, NAMES, PAL, blank, blankFirst, bob, boxesOf, card
 //                    walk. Night: the lantern.
 // Where no night comes (the far north: ctx.lastPhase), the birch goes up in
 // the last light of Saturday, once the ribbons are on, beside a window that
-// stays dark, and she finds it on Sunday's dawn or, without one, its morning.
+// stays dark, and she finds it at Sunday's dawn or, not seen then, in its morning.
 // What the date has seen is kept from window to window. All walks go along
 // the top of one card (in from its side of the screen, or faded in at its
 // end); on a page with nothing wide enough, along the bottom edge.
@@ -495,9 +495,10 @@ const sprites = lazyArt(ART);
 const leafOf = (ctx) => (ctx.family === "snow" ? 2 : ctx.band === "freezing" ? 1 : 0);
 // The house front's frame: the lamp lit when lamps are, snow on the eaves,
 // the window lit in the evening and in fog (at night the house sleeps), but
-// not where no night comes.
-const bright = (ctx) => (ctx.lastPhase || "night") !== "night";
-const houseFrame = (ctx) => (ctx.family === "snow" ? 2 : 0) + (lampsLit(ctx) ? 1 : 0) + ((ctx.phase === "dusk" || ctx.family === "fog") && !bright(ctx) ? 8 : 0) + (ctx.phase === "night" ? 32 : 0);
+// not in Saturday's last light, when the birch goes up.
+const bright = (ctx) => (ctx.lastPhase || "night") !== "night"; // no night comes
+const lastLight = (ctx) => ctx.part === "lead" && bright(ctx) && ctx.phase === ctx.lastPhase;
+const houseFrame = (ctx) => (ctx.family === "snow" ? 2 : 0) + (lampsLit(ctx) ? 1 : 0) + ((ctx.phase === "dusk" || ctx.family === "fog") && !lastLight(ctx) ? 8 : 0) + (ctx.phase === "night" ? 32 : 0);
 // Cold enough for coats and caps.
 const winter = (ctx) => ctx.family === "snow" || ctx.band === "freezing";
 // What the weather and the light change on a birch, and on the house with its
@@ -540,7 +541,7 @@ function plan(ctx, seen = {}) {
     if (c === 3) Object.assign(p, { opener: "tie", stand: true });
     if (c === 4) Object.assign(p, seen.tied ? { stand: false } : { opener: "tie", stand: true });
     // the night, or the last of the light where none comes, after the tying
-    if (c === 5 || (bright(ctx) && ctx.phase === ctx.lastPhase && (seen.tied || seen.birch))) Object.assign(p, { opener: "fasten", scene: "admire", birch: "fasten", stand: false });
+    if (c === 5 || (lastLight(ctx) && (seen.tied || seen.birch))) Object.assign(p, { opener: "fasten", scene: "admire", birch: "fasten", stand: false });
   } else if (!ctx.dayIndex) {
     if (c === 0) Object.assign(p, { scene: "quiet", opener: "fasten", birch: "fasten" });
     else if (c === 1) p.opener = "greet";
@@ -928,7 +929,7 @@ function fasten(run, st, ctx) {
   const who = { kind: "lad", carry: "ribboned" }, c = cardOf(run, st, st.door);
   const put = (A) => { dropLook(run, A.lad, "carried"); showBirch(st); };
   if (!c) return along(run, st, ctx, 1, [who], { pass: put });
-  const lit = lampsLit(ctx) && !bright(ctx), light = (on) => {
+  const lit = lampsLit(ctx) && !lastLight(ctx), light = (on) => {
     const d = st.door;
     if (!d || d.dead || d.data.window === on) return;
     d.data.window = on;

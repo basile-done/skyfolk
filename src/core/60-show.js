@@ -117,7 +117,7 @@ class ShowRun {
         let y0, h;
         if ("sfDecor" in el.dataset) {
           if ("sfWeather" in el.dataset) return kf;
-          const boxes = [...el.children].filter((b) => b.classList.contains("db"));
+          const boxes = [...el.querySelectorAll(".db")];
           if (!boxes.length) return kf;
           y0 = Math.min(...boxes.map((b) => parseFloat(b.style.top) || 0));
           h = Math.max(...boxes.map((b) => (parseFloat(b.style.top) || 0) + (parseFloat(b.style.height) || 0))) - y0;

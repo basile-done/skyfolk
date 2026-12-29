@@ -189,6 +189,8 @@ describe("the sun computed in the browser (no sun.sun)", () => {
     assert.equal(at(61, 2027, 6, 21), "dusk", "no night in the far north's June");
     assert.equal(at(61, 2027, 5, 1), "night");
     for (const [p, d] of [[null, new Date()], [{ lat: 70, lon: 15 }, null], [{ lat: 70, lon: 15 }, new Date(NaN)]]) assert.equal(SF.lastPhase(p, d), "night", "unknown: a night, as usual");
+    const nowhere = card({}, { ...hass("sunny", { temperature: 3 }, { state: "above_horizon", attributes: { elevation: 3, rising: false } }), config: {} });
+    assert.equal(T.seasonCtx(nowhere).lastPhase, "night", "a sun entity, no location");
     const north = card({}, { ...hass("sunny", { temperature: 3 }, { state: "above_horizon", attributes: { elevation: 30, rising: true } }), config: { latitude: 69.65, longitude: 18.96 } });
     north.setPreview({ date: "2027-05-15" });
     assert.equal(T.seasonCtx(north).lastPhase, "dusk", "known in the morning, from the location and the effective date");

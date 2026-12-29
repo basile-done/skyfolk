@@ -427,6 +427,7 @@ const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k]
 // in the box: taking it out would start its CSS animations (a glow) again.
 function blendPair(old, nu) {
   const w = document.createElement("div");
+  w.className = "dp"; // not a thing of its own to run.clear and showRects
   w.style.isolation = "isolate";
   nu.before(w);
   w.append(old, nu);

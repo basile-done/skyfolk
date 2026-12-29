@@ -115,8 +115,8 @@
   instead of appearing and vanishing in one step (#215).
 - In every show, what a figure carries behind it leaves the screen with it
   and no longer hangs at the edge.
-- In every show, when a thing on a card changes (a table is laid, a door
-  opens), what stays the same no longer turns pale for a moment.
+- When a thing on a card changes (a table is laid, a door opens), what stays
+  the same no longer turns pale for a moment.
 - **Pfingsten**, where no night comes in May: the birch is put up beside the
   door in the last light of Saturday.
 - The editor lists `puddles` under "Also set in YAML" when it is set.

@@ -1598,7 +1598,7 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
     }
     // particles and glows a show put in the decoration's group itself (puff(…, { parent: d.g }))
     for (const e of g.children) {
-      if (e.classList.contains("db") || !shown(e, g)) continue;
+      if (e.classList.contains("db") || e.classList.contains("dp") || !shown(e, g)) continue; // .dp: a cross-fade's pair of boxes (blendPair)
       const q = box(painted(e, g));
       if (q) out.push({ kind: "decor", name: `${name} ${e.className || e.localName}`, ...q });
     }
@@ -3109,7 +3109,7 @@ class ShowRun {
         let y0, h;
         if ("sfDecor" in el.dataset) {
           if ("sfWeather" in el.dataset) return kf;
-          const boxes = [...el.children].filter((b) => b.classList.contains("db"));
+          const boxes = [...el.querySelectorAll(".db")];
           if (!boxes.length) return kf;
           y0 = Math.min(...boxes.map((b) => parseFloat(b.style.top) || 0));
           h = Math.max(...boxes.map((b) => (parseFloat(b.style.top) || 0) + (parseFloat(b.style.height) || 0))) - y0;
@@ -3729,6 +3729,7 @@ const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k]
 // in the box: taking it out would start its CSS animations (a glow) again.
 function blendPair(old, nu) {
   const w = document.createElement("div");
+  w.className = "dp"; // not a thing of its own to run.clear and showRects
   w.style.isolation = "isolate";
   nu.before(w);
   w.append(old, nu);

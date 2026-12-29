@@ -1208,7 +1208,7 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
     const low = { ...part(group, T.KEEP.y + 200), classList: { contains: (c) => c === "db" } };
     assert.equal(clear(low, up), up, "a box far under the line: as given");
     const leave = [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-26px)", opacity: 0 }];
-    const g2 = { classList: { contains: () => false }, closest: () => null, dataset: { sfDecor: "share" }, parentNode: {}, style: {},
+    const g2 = { classList: { contains: () => false }, closest: () => null, dataset: { sfDecor: "share" }, parentNode: {}, style: {}, querySelectorAll(q) { return this.children.filter((b) => b.classList.contains(q.slice(1))); },
       children: [{ classList: { contains: (c) => c === "db" }, style: { top: `${T.KEEP.y + 1}px`, height: "40px" } }, { classList: { contains: () => false }, style: { top: "0px" } }] };
     assert.deepEqual(clear(g2, leave).map((k) => [k.transform, k.opacity]), [["translate(0px,0px)", 1], ["translate(0px,-1px)", 0]], "a group leaving: held from the top of its boxes (a particle in it at 0 is not one)");
     const capsGroup = { ...g2, dataset: { sfDecor: "caps", sfWeather: "" } };

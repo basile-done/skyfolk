@@ -75,6 +75,9 @@ describe("the story", () => {
     assert.equal(at("day", "morning", "night", {}).opener, "ox");
     assert.equal(I.houseFrame(ctx("lead", 0, "dusk", { lastPhase: "dusk" })), 1, "the window stays dark");
     assert.equal(I.houseFrame(ctx("lead", 0, "dusk", { lastPhase: "night" })), 9);
+    assert.equal(I.houseFrame(ctx("day", 0, "dusk", { lastPhase: "dusk" })), 9, "only while the birch goes up");
+    const night = at("lead", "night", "dusk", { tied: true });
+    assert.deepEqual([night.opener, night.birch], ["fasten", "fasten"], "a night that comes after all plays as a night");
   });
   test("the night to Whit Sunday goes on after midnight; from dawn the birch stands", () => {
     assert.deepEqual(sceneList(I.plan(ctx("day", 0, "small"))), ["fasten", "quiet"]);
