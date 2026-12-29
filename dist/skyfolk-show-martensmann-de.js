@@ -2,978 +2,1184 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.4";
 export const id = "martensmann-de";
-export const helpers = ["diary","props"];
+export const helpers = ["diary","props","route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, WILD, blank, blankFirst, castPass, cell, defineSeason, diaryMark, diaryOf, evening, fadeIn, firstBox, frameHtml, grid, hl, lampsLit, lazyArt, line, out, propLeg, propSet, px, shadesOn, snowTop, steadyGlowHtml } = K;
+const { $, DATE, DECOR, LOOKS, PAL, STOP, blank, blankFirst, breath, breather, byTop, cardLeg, castPass, cell, defineSeason, diaryMark, diaryOf, dots, fadeFrame, fadeIn, firstBox, follow, frameHtml, glowHtml, grid, imgHtml, lazyArt, line, mirror, nod, out, pen, propLive, px, shown, stamp, steadyGlowHtml, sway, sweat, windOf } = K;
 { // the show's own code
-// martensmann-de: Martensmann (9 to 11 November, Lübeck to Schwerin): a barrel of wine is loaded onto a coach, rolls down the road past children and townspeople with the Martensmann and his lantern beside the driver, and is handed over
+// martensmann-de: the Martensmann's journey, 9 to 11 November: a coach with one closed barrel of red wine goes from Lübeck to Schwerin (9th the loading and the road, 10th the road and the arrival at dusk, 11th the handing over), with a man in a long dark coat and a broad hat who carries a lantern
 //
-// One road, three main days, no lead-up and no afterglow. The barrel goes from
-// the ground to the coach to the townspeople and never back within a day.
-//   9 Nov   the coach and the barrel wait; the pair is hitched at dawn; two
-//           townspeople roll the barrel up a plank and the coach sets out;
-//           on the road by day, a halt for the night in the evening.
-//   10 Nov  the night's halt; on the road with two children trotting after,
-//           caps held out; from dusk townspeople gather by the halted coach.
-//   11 Nov  the coach waits, arrives in the morning; in the afternoon the
-//           barrel is handed over; then the coach stands empty.
-// The barrel stays closed; nothing is thrown or given. The coach standing on
-// its card is one decoration and the coach that rolls is an actor drawn by
-// the same function, swapped in place. The look of the livery, how the barrel
-// is loaded and handed over, the nights and every weather are the show's own.
+// One halt card (260 px or more, else 200) with one house front, and the road:
+// the row of cards it stands in. Standing, the coach is part of the halt's
+// decoration; rolling, the same layers on an actor, swapped in place, so it
+// only ever rolls with its pair. The barrel is never opened and has no tap.
+// The story per day and time of day is plan(); the barrel and the pair follow
+// restState(), from the date and what the date has seen.
 
 // ---- art
 const MM_PAL = {
-  ...PAL, C: "#35425f", c: "#5a6a92", h: "#262833", p: "#c49456", O: "#a4662f", P: "#d29a5c", H: "#2c2826",
-  B: "#8d4a2a", M: "#33211a", G: "#bfc3ca", m: "#6f737c", Y: "#c9a24a", T: "#55724f", t: "#7d9a70", q: "#8592a3", R: "#7a2f2a",
+  ...PAL,
+  C: "#3f5d4a", D: "#2f4537", W: "#4a3222", Y: "#c9a24a", // the coach: body, its shade, wheels, trim
+  h: "#8a4b2a", i: "#b98a52", m: "#2e2520", // bay horses
+  M: "#353a4a", H: "#24242c", // the Martensmann's coat and broad hat
+  Q: "#514538", J: "#a9a39a", // the driver's coat; grey cloth
+  1: "#6f7f52", 2: "#5d7791", 3: "#8a5a6e", 4: "#b08a3c", 5: "#4e7aa0", 6: "#7a8f4a", // warm clothes of today
+  S: "#cbbfa0", // headscarf
+  P: "#e4d9c2", F: "#6e4a32", R: "#5c5864", G: "#9ec4d8", T: "#5d6b5a", // the house
+  Z: "#8f97a3", N: "#7d8a6a", // hoops; a blanket
 };
-const box = (g, x0, y0, x1, y1, ch) => { for (let y = y0; y <= y1; y++) hl(g, x0, x1, y, ch); };
+const sheet = (frames, o = {}) => ({ frames, pal: MM_PAL, ...o });
 
-// The coach's grid: 64 x 28 art px, facing right. Cart and barrel at the rear,
-// the box seat, the pole, the pair, and room for the horses' bucket in front.
-const GW = 64, GH = 28;
-function wheel(g, cx, cy, spin) {
-  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {
-    const r = Math.hypot(x, y);
-    if (r <= 5.3 && r > 3.9) px(g, cx + x, cy + y, "k");
+const CW = 80, CH = 36; // the coach's grid (art px): every layer of it
+const layer = (fn) => { const g = grid(CW, CH); fn(g, ...pen(g)); return out(g); };
+function wheel(g, cx, cy, r, f) {
+  const [P] = pen(g);
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    const q = Math.hypot(x, y);
+    if (q <= r + 0.35 && q > r - 1.1) P(cx + x, cy + y, "W");
   }
-  const s = spin ? [[1, 1], [-1, 1], [1, -1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  for (const [dx, dy] of s) for (let i = 1; i <= (spin ? 2 : 3); i++) px(g, cx + dx * i, cy + dy * i, "l");
-  px(g, cx, cy, "y");
-}
-function cartArt(spin) {
-  const g = grid(GW, GH);
-  box(g, 2, 18, 35, 19, "a"); hl(g, 2, 35, 17, "b");
-  hl(g, 20, 35, 16, "R"); box(g, 34, 13, 35, 17, "R");
-  line(g, 35, 20, 44, 19, "a");
-  wheel(g, 9, 22, spin);
-  wheel(g, 29, 22, spin);
-  return out(g);
-}
-// A barrel lying on its side, 17 x 10, its top left at (x, y): bulging staves
-// and two dark hoops, a plain bung.
-function barrelAt(g, x, y) {
-  const inset = [3, 1, 0, 0, 0, 0, 0, 0, 1, 3];
-  inset.forEach((n, i) => hl(g, x + n, x + 16 - n, y + i, i === 2 ? "P" : i > 6 ? "a" : "O"));
-  for (const hx of [4, 12]) for (let i = 0; i < 10; i++) px(g, x + hx, y + i, "H");
-  for (const ex of [0, 16]) for (let i = 2; i < 8; i++) px(g, x + ex, y + i, "b");
-  hl(g, x + 7, x + 9, y + 4, "a");
-}
-function loadArt(kind) {
-  const g = grid(GW, GH);
-  if (!kind) return out(g);
-  barrelAt(g, 3, 7);
-  if (kind === 2 || kind === 4) { // a cloth over the top half: the ends and hoops stay in sight
-    hl(g, 6, 16, 6, "t"); box(g, 5, 7, 17, 9, "T"); hl(g, 4, 18, 10, "T");
-    for (const x of [4, 9, 14, 18]) px(g, x, 11, "T");
+  const a = (f * Math.PI) / 8;
+  for (let k = 0; k < 4; k++) {
+    const t = a + (k * Math.PI) / 2;
+    line(g, cx, cy, Math.round(cx + Math.cos(t) * (r - 1)), Math.round(cy + Math.sin(t) * (r - 1)), "l");
   }
-  if (kind >= 3) { hl(g, 7, 15, 5, "n"); hl(g, 5, 17, 6, "n"); }
-  return out(g);
+  P(cx, cy, "Y");
 }
-// The two men on the box seat. mode: 1 the driver, 2 both, 3 both, the driver
-// dozing, 4 both, the lantern raised, 5 the Martensmann alone, 6 the driver
-// alone, dozing; lamp lit or not.
-function crewArt(mode, lit) {
-  const g = grid(GW, GH);
-  if (!mode) return out(g);
-  const dz = mode === 3 || mode === 6 ? 2 : 0;
-  if (mode !== 5) {
-  box(g, 31, 10, 35, 15, "b"); hl(g, 31, 35, 16, "a"); // driver: brown jacket, flat cap
-  box(g, 32, 6 + dz, 35, 9 + dz, "s"); px(g, 35, 7 + dz, dz ? "a" : "k");
-  hl(g, 32, 36, 5 + dz, "m"); hl(g, 32, 35, 4 + dz, "m");
-  line(g, 35, 12, 38, 14, "b"); px(g, 39, 14, "s");
-  }
-  if (mode === 1 || mode === 6) return out(g);
-  box(g, 21, 9, 26, 16, "C"); hl(g, 21, 26, 16, "c"); hl(g, 22, 25, 9, "n"); // the Martensmann
-  hl(g, 22, 25, 13, "c"); box(g, 24, 13, 25, 14, "p");
-  box(g, 22, 5, 25, 8, "s"); px(g, 25, 6, "k");
-  hl(g, 22, 25, 2, "h"); hl(g, 22, 25, 3, "h"); hl(g, 20, 27, 4, "h"); hl(g, 21, 26, 4, "h");
-  const up = mode === 4 ? 4 : 0, lx = 27, ly = 6 - up;
-  line(g, 25, 12, lx, ly, "c"); px(g, lx, ly, "s");
-  hl(g, lx, lx + 2, ly + 1, "H"); box(g, lx, ly + 2, lx + 2, ly + 4, lit ? "y" : "Y");
-  px(g, lx, ly + 2, "H"); px(g, lx + 2, ly + 2, "H"); hl(g, lx, lx + 2, ly + 5, "H");
-  return out(g);
-}
-// One horse, its hindquarters at x, facing right. legs: 0 standing, 1 and 2 a
-// step; down: the head lowered.
-function horse(g, x, body, mane, legs, down, blaze) {
-  box(g, x + 1, 15, x + 13, 20, body); hl(g, x + 2, x + 12, 14, body);
-  line(g, x, 15, x - 1, 22, mane);
-  // the near horse: each pair of legs two wide, parting in a step; of the far
-  // one only a leg of each pair shows
-  const off = [0, -2, 2][legs];
-  for (const [lx, i] of blaze ? [[2, 0], [11, 1]] : [[5, 0], [14, 1]]) {
-    const o = i ? -off : off;
-    for (const [dx, way] of blaze ? [[0, 1], [1, -1]] : [[0, 1]]) { line(g, x + lx + dx, 21, x + lx + dx + o * way, 26, body); px(g, x + lx + dx + o * way, 27, "k"); }
-  }
-  const hy = down ? 15 : 9;
-  for (let i = 0; i < 4; i++) line(g, x + 11 + i, 17 - (down ? 0 : i), x + 15 + i, hy + 2, body);
-  box(g, x + 15, hy, x + 18, hy + 3, body); box(g, x + 17, hy + 3, x + 20, hy + 5, body);
-  px(g, x + 17, hy + 1, "k"); px(g, x + 15, hy - 1, body); px(g, x + 16, hy - 2, body);
-  line(g, x + 11, 14, x + 15, hy, mane);
-  if (blaze) line(g, x + 18, hy, x + 19, hy + 3, "n");
-}
-// kind: 0 none, 1 standing, 2 and 3 walking, 4 heads down, 5 blankets on.
-function teamArt(kind) {
-  const g = grid(GW, GH);
-  if (!kind) return out(g);
-  const step = kind === 2 ? 1 : kind === 3 ? 2 : 0, down = kind === 4;
-  horse(g, 40, "G", "m", step ? 3 - step : 0, down, false);
-  horse(g, 37, "B", "M", step, down, true);
-  line(g, 40, 14, 40, 20, "H"); line(g, 47, 14, 49, 19, "H");
-  if (kind === 5) { box(g, 39, 13, 46, 18, "R"); hl(g, 39, 46, 18, "y"); }
-  return out(g);
-}
-// The water bucket beside the horses' feet.
-function bucketArt(on) {
-  const g = grid(GW, GH);
-  if (on) { hl(g, 59, 63, 22, "H"); hl(g, 60, 62, 23, "v"); box(g, 60, 24, 62, 27, "q"); box(g, 59, 23, 59, 25, "q"); box(g, 63, 23, 63, 25, "q"); }
-  return out(g);
-}
-// Behind the coach (22 art px, the bed's end at its right): the plank down
-// from the bed, and the barrel waiting on the ground.
-function tailArt(kind) {
-  const g = grid(22, GH);
-  if (kind) { line(g, 21, 17, 12, 27, "l"); line(g, 21, 18, 13, 27, "a"); }
-  if (kind === 2) barrelAt(g, 0, 18);
-  return out(g);
-}
+// The coach: a flat bed behind, the driver's box in front; wheel frame f.
+const chassis = (f) => layer((g, P, H, V) => {
+  wheel(g, 9, 30, 5, f);
+  wheel(g, 40, 31, 4, f);
+  H(0, 27, 24, "l"); H(0, 27, 25, "b"); H(2, 26, 26, "a");
+  V(1, 22, 23, "a");
+  for (let y = 21; y <= 27; y++) H(26, y < 23 ? 43 : y < 26 ? 44 : 42, y, "C");
+  H(26, 43, 21, "Y"); H(27, 42, 27, "D");
+  V(26, 16, 20, "D"); V(27, 17, 20, "D"); // the seat's back
+  H(43, 49, 27, "a"); V(49, 25, 26, "a"); // footboard
+  H(43, 54, 29, "a"); // the pole
+});
+const CHASSIS = [0, 1, 2, 3].map(chassis);
+CHASSIS.push(CHASSIS[0]);
 
-// ---- people. Frames: 0-3 walk, 4 jump, 5 slip, 6 standing, 7 reaching
-// forward, 8 an arm raised, 9 a bow.
-const POSES = [
-  { legs: 1 }, { legs: 0 }, { legs: 2 }, { legs: 0 }, { legs: 1, arm: "up" }, { legs: 2, arm: "wide" },
-  { legs: 0 }, { legs: 0, arm: "fwd" }, { legs: 0, arm: "up" }, { legs: 0, bow: 1 },
+// The barrel on its end, 10 × 11, closed: a lid, staves, two hoops.
+const BARREL = [
+  "..llllll..",
+  ".llllllll.",
+  ".abbbbbba.",
+  "ZZZZZZZZZZ",
+  "abbabbabba",
+  "abbabbabba",
+  "abbabbabba",
+  "abbabbabba",
+  "ZZZZZZZZZZ",
+  ".abbbbbba.",
+  "..aaaaaa..",
 ];
-function person(o, q) {
-  const g = grid(12, 20), b = q.bow ? 2 : 0, f = q.bow ? 2 : 0;
-  const legs = [[[4, 4], [7, 7]], [[4, 2], [7, 9]], [[4, 5], [7, 6]]][q.legs];
-  legs.forEach(([x0, x1]) => { line(g, x0, 14, x1, 18, o.trousers); hl(g, x1, x1 + 1, 19, "k"); });
-  box(g, 3, 7 + b, 8, 13, o.coat);
-  if (o.skirt) { box(g, 3, 13, 8, 15, o.coat); hl(g, 2, 9, 16, o.coat); }
-  hl(g, 4, 7, 7 + b, o.collar);
-  box(g, 4 + f, 3 + b, 7 + f, 6 + b, "s"); px(g, 7 + f, 4 + b, "k");
-  hl(g, 4 + f, 7 + f, 2 + b, o.hat); hl(g, 4 + f, 8 + f, 1 + b, o.hat); if (o.long) box(g, 3 + f, 3 + b, 3 + f, 8 + b, o.hair);
-  if (q.arm === "fwd") { hl(g, 8, 10, 9, o.coat); px(g, 11, 9, "s"); }
-  else if (q.arm === "up") { line(g, 8, 8 + b, 10, 4, o.coat); px(g, 10, 3, "s"); }
-  else if (q.arm === "wide") { line(g, 3, 9, 1, 7, o.coat); line(g, 8, 9, 10, 7, o.coat); px(g, 0, 6, "s"); px(g, 11, 6, "s"); }
-  else { line(g, 6, 8 + b, 6, 12, o.arm); px(g, 6, 13, "s"); }
+// The cloth over its top, and snow on it (on the same 10 × 11).
+const CLOTH = ["..JJJJJJ..", ".JJJJJJJJ.", "JJJJJJJJJJ", "JJJJJJJJJJ", "J.JJ..JJ.J", "J........J"];
+const SNOWLID = ["..nnnnnn..", ".nnnnnnnn."];
+// Rolling, seen from its end: a round head with its boards, turned by f.
+function barrelRound(f) {
+  const g = grid(12, 12), [P] = pen(g);
+  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) {
+    const q = Math.hypot(x - 5, y - 5), t = (f * Math.PI) / 4, u = (x - 5) * Math.cos(t) + (y - 5) * Math.sin(t);
+    if (q <= 5.4) P(x + 1, y + 1, q > 4.2 ? "a" : q > 3.3 ? "Z" : Math.abs(Math.round(u)) === 1 ? "a" : "b");
+  }
   return out(g);
 }
-const folk = (o) => POSES.map((q) => person(o, q));
-const DRIVER = folk({ coat: "b", arm: "a", collar: "a", trousers: "a", hat: "m" });
-const MAN = folk({ coat: "e", arm: "T", collar: "w", trousers: "a", hat: "a" });
-const WOMAN = folk({ coat: "R", arm: "d", collar: "w", trousers: "a", hat: "y", long: true, hair: "a", skirt: true });
-// The Martensmann on foot, 17 x 22: a knee-long dark coat, a broad dark hat,
-// a pale collar, a tan belt pouch, the lantern held well out in front.
-function lanternMan(q, lit) {
-  const g = grid(17, 22), b = q.bow ? 2 : 0, f = q.bow ? 2 : 0;
-  const legs = [[[4, 3], [7, 8]], [[4, 2], [7, 10]], [[4, 5], [7, 6]]][q.legs];
-  legs.forEach(([x0, x1]) => { line(g, x0, 16, x1, 20, "h"); hl(g, x1, x1 + 1, 21, "k"); });
-  box(g, 3, 8 + b, 8, 15, "C"); hl(g, 2, 9, 16, "C"); hl(g, 2, 9, 17, "c");
-  hl(g, 4, 7, 8 + b, "n"); px(g, 5, 9 + b, "n");
-  hl(g, 3, 8, 12, "c"); box(g, 6, 12, 7, 14, "p");
-  box(g, 4 + f, 4 + b, 7 + f, 7 + b, "s"); px(g, 7 + f, 5 + b, "k");
-  box(g, 4 + f, 1 + b, 7 + f, 2 + b, "h"); hl(g, 2 + f, 9 + f, 3 + b, "h");
-  const up = q.arm === "up" ? 6 : 0, lx = 13, ly = 10 - up + b;
-  line(g, 7, 10 + b, 12, ly, "c"); px(g, 13, ly, "s");
-  hl(g, lx, lx + 2, ly + 1, "H"); box(g, lx, ly + 2, lx + 2, ly + 5, lit ? "y" : "Y");
-  px(g, lx, ly + 2, "H"); px(g, lx + 2, ly + 2, "H"); hl(g, lx, lx + 2, ly + 6, "H");
+const BARRELS = [stamp(blank(12, 12), BARREL, 1, 1), ...[0, 1, 2, 3].map(barrelRound)];
+const onLid = (rows) => stamp(blank(12, 12), rows, 1, 1);
+const BED_AT = [7, 13]; // where the barrel stands on the coach's grid
+
+// Plank: from the ground (left) to the bed (right).
+const PLANK = (() => {
+  const g = grid(23, 12);
+  line(g, 0, 10, 21, 0, "l"); line(g, 0, 11, 22, 0, "b");
+  return out(g);
+})();
+
+// One horse, 18 × 15, facing right: o.legs "s" stand, "a" / "b" walking.
+const HORSE_TOP = [
+  "............k.k...",
+  "...........mhhh...",
+  "..........mmhhkh..",
+  ".........mmhhhhhh.",
+  "........mmhhh..hh.",
+  "..mhhhhhhkhhh.....",
+  ".mmhhhhkhkhhh.....",
+  "mm.hhhhkhhkh......",
+  "mm.hhhhkhhhh......",
+  "m..hhhhkhhhh......",
+];
+const HORSE_LEGS = {
+  s: ["...hh......hh.....", "...hh......hh.....", "...hh......hh.....", "...hh......hh.....", "...kk......kk....."],
+  a: ["...hh......hh.....", "..h..h....h..h....", "..h..h....h..h....", ".h....h..h....h...", ".k....k..k....k..."],
+  b: ["...hh......hh.....", "...hh......hh.....", "..h.h.....h.h.....", "..h.h.....h.h.....", "..k.k.....k.k....."],
+};
+const horse = (legs) => [...HORSE_TOP, ...HORSE_LEGS[legs]];
+const FARH = (rows) => rows.map((r) => r.replace(/h/g, "i"));
+// The pair on the coach's grid: two whole horses, the far one a length's step
+// ahead and two rows higher, its legs longer so that all eight reach the
+// ground; a dark line parts the near horse from it.
+const NEAR_AT = [47, 21], FAR_AT = [60, 19];
+const pairRows = (legs) => {
+  const other = legs === "a" ? "b" : legs === "b" ? "a" : "s";
+  const far = FARH([...HORSE_TOP, HORSE_LEGS[other][0], HORSE_LEGS[other][0], ...HORSE_LEGS[other]]);
+  const near = stamp(blank(CW, CH), horse(legs), ...NEAR_AT).map((r) => [...r]);
+  const is = (x, y) => !!near[y] && !!near[y][x] && near[y][x] !== ".";
+  const under = stamp(blank(CW, CH), far, ...FAR_AT).map((r, y) => [...r].map((ch, x) => (is(x, y) ? near[y][x]
+    : ch !== "." && (is(x - 1, y) || is(x + 1, y) || is(x, y - 1) || is(x, y + 1)) ? "k" : ch)).join(""));
+  return dots(under, [45, 46, 47, 48, 49, 50].map((x) => [x, 29, "k"]));
+};
+const PAIR = ["a", "s", "b", "s", "s"].map(pairRows);
+const BLANKETS = layer((g, P, H) => {
+  for (let y = 26; y <= 30; y++) H(50, 55, y, "N");
+  for (let y = 24; y <= 27; y++) H(65, 69, y, "N");
+  H(50, 55, 30, "D"); H(65, 69, 27, "D");
+});
+// The manes, apart, to move in the wind: one shape for both horses, at the
+// neck of each. [x, how far above the ground]
+const MANE = ["..mm", ".mmm", "mmm.", "mm.."];
+const MANES = [[106, 32], [132, 36]];
+// Only a real wind, as for the coat tails, lifts the far horse's mane too.
+const manes = (wind) => (wind >= 2 ? MANES : MANES.slice(0, 1));
+
+// The lantern, lit.
+const LANTERN = ["..k..", ".kkk.", "kyyyk", "kynyk", "kyyyk", ".kkk."];
+
+// ---- seated on the box, on the coach's grid
+// x: the torso's left column - 1; o: coat, hat ("broad" | "plain"), arm
+// ("lantern" | "reins" | "none"), free ("down" | "hatoff" | "hold"), sleep, snow.
+function seated(x, o) {
+  return layer((g, P, H, V) => {
+    const c = o.coat, hy = o.sleep ? 2 : 0, hx = o.sleep ? 2 : 0;
+    for (let y = 15; y <= 21; y++) H(x + 1, x + 6, y, c);
+    H(x + 1, x + 6, 20, c); H(x + 4, x + 9, 21, c); H(x + 4, x + 9, 20, c);
+    V(x + 9, 22, 25, "a"); V(x + 10, 22, 25, "a"); H(x + 9, x + 11, 26, "k");
+    if (o.belt) { H(x + 1, x + 6, 18, "a"); H(x + 5, x + 6, 19, "l"); H(x + 5, x + 6, 20, "l"); }
+    for (let y = 11; y <= 14; y++) H(x + 2 + hx, x + 5 + hx, y + hy, "s");
+    V(x + 2 + hx, 11 + hy, 13 + hy, "a");
+    if (o.sleep) H(x + 5 + hx, x + 6 + hx, 12 + hy, "a"); else P(x + 5, 12, "k");
+    const broad = o.hat === "broad";
+    const hat = (top, dx) => {
+      H(x + 2 + dx, x + 5 + dx, top, "H"); H(x + 2 + dx, x + 5 + dx, top + 1, "H");
+      H(x + (broad ? 0 : 1) + dx, x + (broad ? 7 : 6) + dx, top + 2, "H");
+      if (o.snow) H(x + 2 + dx, x + 5 + dx, top, "n");
+    };
+    if (o.free === "hatoff") {
+      hat(7, 4); H(x + 2, x + 5, 10, "a");
+      H(x + 7, x + 9, 16, c); V(x + 10, 11, 16, c); P(x + 10, 10, "s");
+    } else {
+      hat(8 + hy, hx);
+      if (o.free === "hold") { V(x + 7, 11, 16, c); P(x + 7, 10, "s"); }
+    }
+    if (o.arm === "lantern") {
+      V(x, 13, 17, c); H(x, x + 2, 17, c); P(x, 12, "s"); P(x - 1, 12, "s");
+      stamp(g.map((r) => r.join("")), [], 0, 0);
+    }
+    if (o.arm === "reins") { H(x + 5, x + 8, 17, c); P(x + 9, 17, "s"); line(g, x + 10, 18, 56, 25, "k"); }
+    if (o.arm === "none") { V(x + 5, 16, 19, c); }
+  });
+}
+const withLantern = (rows, x, y) => stamp(rows, LANTERN, x, y);
+function martens(pose, snow) {
+  const x = 27, base = { coat: "M", hat: "broad", belt: true, snow };
+  if (pose === "stand") {
+    const r = layer((g, P, H, V) => {
+      for (let y = 15; y <= 22; y++) H(x + 1, x + 6, y, "M");
+      H(x + 1, x + 6, 19, "a"); H(x + 5, x + 6, 20, "l"); H(x + 5, x + 6, 21, "l");
+      V(x + 2, 23, 25, "a"); V(x + 5, 23, 25, "a"); H(x + 2, x + 3, 26, "k"); H(x + 5, x + 6, 26, "k");
+      for (let y = 11; y <= 14; y++) H(x + 2, x + 5, y, "s");
+      V(x + 2, 11, 13, "a"); P(x + 5, 12, "k");
+      H(x + 2, x + 5, 8, "H"); H(x + 2, x + 5, 9, "H"); H(x, x + 7, 10, "H");
+      if (snow) H(x + 2, x + 5, 8, "n");
+      V(x + 7, 16, 20, "M"); P(x + 7, 21, "s");
+      V(x, 8, 16, "M"); P(x, 7, "s"); P(x - 1, 7, "s");
+    });
+    return withLantern(r, x - 3, 1);
+  }
+  const r = seated(x, { ...base, arm: "lantern", free: pose === "sit" ? "down" : pose });
+  return withLantern(r, x - 3, 13);
+}
+const turned = (rows) => { // the seated man facing left, about his own middle
+  const g = grid(CW, CH), [P] = pen(g);
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") P(2 * 27 + 7 - x, y, ch); }));
+  return out(g);
+};
+const driver = (pose, snow) => seated(38, { coat: "Q", hat: "plain", snow, sleep: pose === "sleep", arm: pose === "sleep" ? "none" : "reins" });
+
+// ---- people on foot (14 × 22; feet on row 21, hats and raised hands above)
+// frames: 0-3 walk, 4 jump, 5 slip, 6 stand, 7 hand forward, 8 hand up,
+// 9-10 pushing walk, 11 pushing, 12 hand at the hat, 13-14 clap, 15 both
+// arms up, 16 pointing, 17 hat held up, 18 looking up, 19-21 leading (both
+// hands behind)
+const POSES = [["a"], ["s"], ["b"], ["s"], ["a"], ["b"], ["s"], ["s", "fwd"], ["s", "up"], ["a", "push"], ["b", "push"], ["s", "push"], ["s", "brim"], ["s", "clap"], ["s", "apart"], ["s", "stretch"], ["s", "point"], ["s", "hatoff"], ["s", "down", true], ["a", "trail"], ["b", "trail"], ["s", "trail"]];
+// o: coat, hat "broad" | "plain" | "cap" | "scarf" | "hood", long, skirt, belt
+function person(o, i, snow) {
+  const [legs, arm = "down", upward] = POSES[i];
+  const g = grid(14, 22), [P, H, V] = pen(g), c = o.coat, y = 3;
+  const end = o.long ? 15 : o.skirt ? 15 : 13;
+  for (let r = 8; r <= end; r++) H(o.skirt && r > 12 ? 3 : 4, o.skirt && r > 12 ? 10 : 9, r + y, c);
+  const feet = { a: [[5, 4], [8, 9]], s: [[6, 6], [7, 7]], b: [[5, 5], [8, 8]] }[legs];
+  for (const [top, bot] of feet) { for (let r = end + 1; r <= 17; r++) P(r < 17 ? top : bot, r + y, o.skirt ? "a" : "a"); H(bot, bot + 1, 18 + y, "k"); }
+  if (o.belt) { H(4, 9, 12 + y, "a"); H(8, 9, 13 + y, "l"); H(8, 9, 14 + y, "l"); }
+  // looking up: the face tipped back, the chin and nose forward, the hat back
+  const u = upward ? -1 : 0;
+  for (let r = 3; r <= 7; r++) H(5, 8, r + y, "s");
+  V(5, 3 + y, 5 + y, "a");
+  P(8, 4 + y + u, "k");
+  if (upward) { P(9, 3 + y, "s"); P(9, 6 + y, "."); P(5, 6 + y, "a"); }
+  const hat = (dy, dx = 0) => {
+    const top = y + dy;
+    if (o.hat === "broad") { H(5 + dx, 8 + dx, top, "H"); H(5 + dx, 8 + dx, top + 1, "H"); H(3 + dx, 10 + dx, top + 2, "H"); }
+    else if (o.hat === "plain") { H(5 + dx, 8 + dx, top + 1, "H"); H(4 + dx, 9 + dx, top + 2, "H"); }
+    else if (o.hat === "cap") { H(5 + dx, 8 + dx, top + 1, o.cap || "a"); H(5 + dx, 9 + dx, top + 2, o.cap || "a"); }
+    else if (o.hat === "scarf") { H(5, 8, top + 1, "S"); H(4, 8, top + 2, "S"); V(4, top + 3, top + 6, "S"); P(5, top + 6, "S"); }
+    else if (o.hat === "hood") { H(5, 8, top + 1, c); H(4, 9, top + 2, c); V(4, top + 3, top + 7, c); V(9, top + 3, top + 3, c); }
+    else H(5, 8, top + 2, "a");
+    if (snow) H(5 + dx, 8 + dx, top + (o.hat === "broad" ? 0 : 1), "n");
+  };
+  if (arm === "hatoff") { H(5, 8, 2 + y, "a"); hat(-2, 3); } else hat(u, u);
+  // the back arm (the Martensmann's lantern hand: at column 2, row 12)
+  if (arm === "stretch") { line(g, 3, 9 + y, 0, 2 + y, c); line(g, 4, 9 + y, 1, 2 + y, c); P(0, 1 + y, "s"); }
+  else if (arm === "trail") { H(1, 4, 9 + y, c); P(0, 9 + y, "s"); H(1, 4, 11 + y, c); P(0, 11 + y, "s"); }
+  else if (arm !== "push") { V(3, 8 + y, 11 + y, c); P(2, 12 + y, "s"); P(3, 8 + y, c); }
+  const front = () => { V(9, 9 + y, 11 + y, "D"); P(9, 12 + y, "s"); };
+  if (arm === "down") front();
+  else if (arm === "trail") {} // both hands are behind
+  else if (arm === "fwd") { H(9, 11, 9 + y, "D"); P(12, 9 + y, "s"); }
+  else if (arm === "push") { H(8, 11, 9 + y, "D"); P(12, 9 + y, "s"); H(8, 11, 11 + y, c); P(12, 11 + y, "s"); }
+  else if (arm === "up") { V(10, 3 + y, 9 + y, "D"); P(10, 2 + y, "s"); P(11, 1 + y, "s"); }
+  else if (arm === "brim") { V(10, 4 + y, 9 + y, "D"); P(10, 3 + y, "s"); P(10, 2 + y, "s"); }
+  else if (arm === "hatoff") { H(9, 11, 9 + y, "D"); V(11, 2 + y, 9 + y, "D"); P(11, 1 + y, "s"); }
+  else if (arm === "clap") { H(9, 10, 10 + y, "D"); P(11, 9 + y, "s"); P(11, 8 + y, "s"); }
+  else if (arm === "apart") { H(9, 10, 10 + y, "D"); P(11, 11 + y, "s"); P(11, 7 + y, "s"); }
+  else if (arm === "stretch") { line(g, 9, 9 + y, 12, 2 + y, "D"); line(g, 10, 9 + y, 13, 2 + y, "D"); P(13, 1 + y, "s"); }
+  else if (arm === "point") { P(9, 9 + y, "D"); P(10, 8 + y, "D"); P(11, 7 + y, "D"); P(12, 6 + y, "s"); P(13, 5 + y, "s"); }
   return out(g);
 }
-const MMAN = POSES.map((q) => lanternMan(q, false)), MMAN_LIT = POSES.map((q) => lanternMan(q, true));
-// A child, 11 x 15, its cap held out upside down and empty.
-function child(o, q) {
-  const g = grid(11, 15);
-  const legs = [[[3, 3], [5, 5]], [[3, 1], [5, 7]], [[3, 4], [5, 4]]][q.legs];
-  legs.forEach(([x0, x1]) => { line(g, x0, 11, x1, 13, "a"); hl(g, x1, x1 + 1, 14, "k"); });
-  box(g, 2, 6, 6, 10, o.coat); hl(g, 3, 5, 6, o.scarf);
-  box(g, 2, 2, 5, 5, "s"); px(g, 5, 3, "k"); hl(g, 2, 5, 1, "a"); px(g, 2, 2, "a");
-  const y = q.arm === "up" ? 5 : 8;
-  line(g, 4, 7, 7, y, o.scarf); px(g, 7, y, "s");
-  hl(g, 7, 10, y - 1, o.cap); px(g, 7, y - 2, o.cap); px(g, 10, y - 2, o.cap);
+const people = (o, snow) => POSES.map((_, i) => person(o, i, snow));
+const KINDS = {
+  mm: { coat: "M", hat: "broad", long: true, belt: true },
+  driver: { coat: "Q", hat: "plain" },
+  man1: { coat: "1", hat: "plain" }, man2: { coat: "2", hat: "cap" },
+  woman1: { coat: "3", hat: "scarf", skirt: true }, woman2: { coat: "4", hat: "plain", skirt: true },
+};
+const HOODED = ["man1", "man2", "woman1", "woman2"];
+
+// A child (12 × 17): 0-3 walk, 4 jump, 5 slip, 6 stand, 7 cap held out, 8 cap
+// waved. The cap is a picture of its own, on the head or in the hand.
+function child(coat, i, hood) {
+  const [legs, arm] = [["a"], ["s"], ["b"], ["s"], ["a"], ["b"], ["s"], ["s", "out"], ["s", "wave"]][i];
+  const g = grid(13, 17), [P, H, V] = pen(g);
+  for (let r = 8; r <= 12; r++) H(3, 7, r, coat);
+  const feet = { a: [[4, 3], [6, 7]], s: [[4, 4], [6, 6]], b: [[4, 4], [6, 6]] }[legs];
+  for (const [top, bot] of feet) { P(top, 13, "a"); P(bot, 14, "a"); H(bot, bot + 1, 15, "k"); }
+  for (let r = 4; r <= 7; r++) H(3, 6, r, "s");
+  H(3, 6, 3, "b"); V(3, 3, 6, "b"); P(6, 5, "k");
+  if (hood) { H(3, 6, 3, coat); H(2, 7, 4, coat); V(2, 5, 8, coat); }
+  if (arm === "out") { H(7, 9, 10, coat); P(10, 10, "s"); }
+  else if (arm === "wave") { V(8, 4, 9, coat); P(8, 3, "s"); }
+  else { V(7, 9, 11, coat); P(7, 12, "s"); }
   return out(g);
 }
-const KID1 = POSES.map((q) => child({ coat: "u", scarf: "y", cap: "R" }, q)), KID2 = POSES.map((q) => child({ coat: "e", scarf: "w", cap: "b" }, q));
-// The barrel alone, as it is rolled: two frames, the bung moving round.
-const BARREL = [0, 1].map((k) => { const g = grid(17, 10); barrelAt(g, 0, 0); if (k) { hl(g, 7, 9, 4, "O"); hl(g, 7, 9, 7, "P"); } return out(g); });
-// A town house with a lit window and a lamp post, 26 x 28.
-function townArt(lit, snow) {
-  const g = grid(26, 28);
-  box(g, 1, 12, 16, 27, "w"); for (let i = 0; i <= 8; i++) hl(g, 8 - i, 9 + i, 4 + i, "R");
-  box(g, 6, 19, 10, 27, "a"); px(g, 9, 23, "y");
-  for (const x of [3, 12]) { box(g, x, 15, x + 2, 17, lit ? "y" : "v"); px(g, x + 1, 16, "a"); }
-  line(g, 22, 11, 22, 27, "H"); hl(g, 20, 24, 27, "H"); hl(g, 20, 24, 6, "H"); box(g, 21, 7, 23, 10, lit ? "y" : "g"); hl(g, 21, 23, 11, "H");
-  if (snow) { for (let i = 0; i <= 8; i++) { px(g, 8 - i, 3 + i, "n"); px(g, 9 + i, 3 + i, "n"); } hl(g, 20, 24, 5, "n"); }
+const childSheet = (coat, hood) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => child(coat, i, hood));
+const CAP = [".FFFF.", "FFFFFF", "......"];
+
+// Two lead ropes, one in each of the driver's hands (the left end), to the two
+// horses' mouths: the far one's near by, the near one's further back. He goes
+// LEAD_OFF px before the pair's middle.
+const LEAD_OFF = 100;
+const REINS = (() => {
+  const g = grid(24, 6);
+  line(g, 0, 3, 10, 0, "k"); line(g, 0, 5, 23, 2, "k");
+  return out(g);
+})();
+const TAIL = [".cc", "ccc", "c.."]; // a coat tail at the back of the hem
+const tailOf = (coat) => TAIL.map((r) => r.replace(/c/g, coat));
+const BUCKET = ["kvvvvvk", "bbbbbbb", "ZZZZZZZ", "bbbbbbb", ".bbbbb.", ".ZZZZZ."];
+// Snow lying on the roof; the house front behind the halt (32 × 35).
+function house(snow) {
+  const g = grid(32, 35), [P, H, V] = pen(g);
+  for (let y = 0; y <= 12; y++) { const w = Math.round(y * 1.3); H(15 - w, 16 + w, y, "R"); if (snow) { P(15 - w, y, "n"); P(16 + w, y, "n"); P(14 - w, y + 1, "n"); P(17 + w, y + 1, "n"); } }
+  for (let y = 13; y <= 34; y++) H(1, 30, y, "P");
+  H(0, 31, 13, "F"); H(1, 30, 23, "F"); V(1, 13, 34, "F"); V(30, 13, 34, "F"); V(15, 13, 34, "F");
+  line(g, 2, 14, 8, 22, "F"); line(g, 29, 14, 23, 22, "F");
+  for (const x of [8, 19]) { for (let y = 15; y <= 20; y++) H(x, x + 4, y, "G"); H(x, x + 4, 17, "F"); V(x + 2, 15, 20, "F"); }
+  for (let y = 25; y <= 30; y++) H(4, 10, y, "G"); V(7, 25, 30, "F");
+  for (let y = 25; y <= 34; y++) H(19, 25, y, "T"); P(24, 30, "y");
+  for (let y = 6; y <= 9; y++) H(14, 17, y, "G");
   return out(g);
 }
-const snowy = (frames) => snowTop(frames, { rel: true });
-const shades = (frames) => shadesOn(frames, (f, i) => { if (i === 9) return null; for (let y = 0; y < f.length; y++) { const x = f[y].indexOf("sssk"); if (x >= 0) return [y, x + 1, x + 4]; } return null; });
-const kidShades = (frames) => shadesOn(frames, (f) => { for (let y = 0; y < f.length; y++) { const x = f[y].indexOf("sssk"); if (x >= 0) return [y, x + 1, x + 4]; } return null; });
+
 const ART = {
-  cart: { frames: [cartArt(false), cartArt(true)], pal: MM_PAL },
-  load: { frames: [0, 1, 2, 3, 4].map(loadArt), pal: MM_PAL },
-  crew: { frames: [...[0, 1, 2, 3, 4, 5, 6].map((m) => crewArt(m)), ...[2, 3, 4, 5].map((m) => crewArt(m, true))], pal: MM_PAL },
-  team: { frames: [0, 1, 2, 3, 4, 5].map(teamArt), pal: MM_PAL },
-  bucket: { frames: [bucketArt(false), bucketArt(true)], pal: MM_PAL },
-  tail: { frames: [0, 1, 2].map(tailArt), pal: MM_PAL },
-  blank: { frames: [out(grid(GW, GH))], pal: MM_PAL },
-  barrel: { frames: BARREL, pal: MM_PAL },
-  mm: { frames: MMAN, pal: MM_PAL },
-  mmLit: { frames: MMAN_LIT, pal: MM_PAL },
-  driver: { frames: DRIVER, pal: MM_PAL },
-  man: { frames: MAN, pal: MM_PAL },
-  woman: { frames: WOMAN, pal: MM_PAL },
-  kid: { frames: KID1, pal: MM_PAL },
-  kid2: { frames: KID2, pal: MM_PAL },
-  mmSnow: { frames: snowy(MMAN), ring: false },
-  driverSnow: { frames: snowy(DRIVER), ring: false },
-  manSnow: { frames: snowy(MAN), ring: false },
-  womanSnow: { frames: snowy(WOMAN), ring: false },
-  kidSnow: { frames: snowy(KID1), ring: false },
-  kid2Snow: { frames: snowy(KID2), ring: false },
-  manShades: { frames: shades(MAN), ring: false },
-  womanShades: { frames: shades(WOMAN), ring: false },
-  kidShades: { frames: kidShades(KID1), ring: false },
-  kid2Shades: { frames: kidShades(KID2), ring: false },
-  town: { frames: [townArt(false), townArt(true), townArt(false, true), townArt(true, true)], pal: MM_PAL },
+  chassis: sheet(CHASSIS), pair: sheet(PAIR), blankets: sheet([BLANKETS]),
+  mSit: sheet([martens("sit")]), mHat: sheet([martens("hatoff")]), mHold: sheet([martens("hold")]), mStand: sheet([martens("stand")]),
+  mSitL: sheet([turned(martens("sit"))]), mHatL: sheet([turned(martens("hatoff"))]), mHoldL: sheet([turned(martens("hold"))]),
+  dSit: sheet([driver("sit")]), dSleep: sheet([driver("sleep")]),
+  mSitS: sheet([martens("sit", true)]), mHatS: sheet([martens("hatoff", true)]), mStandS: sheet([martens("stand", true)]),
+  mSitLS: sheet([turned(martens("sit", true))]), mHatLS: sheet([turned(martens("hatoff", true))]),
+  dSitS: sheet([driver("sit", true)]), dSleepS: sheet([driver("sleep", true)]),
+  barrel: sheet(BARRELS), cloth: sheet([onLid(CLOTH)]), snowlid: sheet([onLid(SNOWLID)]),
+  plank: sheet([PLANK]), mane: sheet([MANE]), lantern: sheet([LANTERN]), ...Object.fromEntries(Object.entries(KINDS).map(([k, o]) => [`tail_${k}`, sheet([k === "mm" ? mirror(tailOf(o.coat)) : tailOf(o.coat)], { ring: false })])),
+  reins: sheet([REINS], { ring: false }), reinsBack: sheet([mirror(REINS)], { ring: false }),
+  bucket: sheet([BUCKET]), house: sheet([house(false)]), houseSnow: sheet([house(true)]),
+  cap: sheet([CAP]),
+  kid1: sheet(childSheet("5", false)), kid2: sheet(childSheet("6", false)),
+  kid1H: sheet(childSheet("5", true)), kid2H: sheet(childSheet("6", true)),
+  ...Object.fromEntries(Object.entries(KINDS).flatMap(([k, o]) => [
+    [k, sheet(people(o, false))], [`${k}Snow`, sheet(people(o, true))],
+    ...(HOODED.includes(k) ? [[`${k}Hood`, sheet(people({ ...o, hat: "hood" }, false))]] : []),
+  ])),
 };
 const sprites = lazyArt(ART);
 
-// ---- the story's choices (pure; unit-tested)
-// Per main day the six times (small hours, dawn … evening): one scene, or the
-// one that opens and the one that follows it.
+// ---- the plan
+const SCENES = ["wait", "hitch", "load", "road", "welcome", "halt", "setout", "children", "arrive", "unhitch", "watch", "callers", "handover", "done", "empty"];
+// Per day (9th, 10th, 11th) and time of day (small hours … night).
 const TABLE = [
-  ["wait", ["hitch", "wait"], ["load", "road"], "road", "road", "night"],
-  ["night", ["setout", "road"], "children", ["children", "road"], "square", "square-night"],
-  ["wait", ["hitch", "wait"], "arrive", ["handover", "done"], "done", "empty"],
+  ["wait", "hitch", "load", "road", "welcome", "halt"],
+  ["halt", "setout", "children", "road", "arrive", "unhitch"],
+  ["watch", "watch", "callers", "handover", "done", "empty"],
 ];
-// The mark that says a scene has been seen (its follower plays from then on);
-// "children" and "road" take turns instead.
-const SEEN = { hitch: "hitched", load: "loaded", setout: "gone", handover: "handed" };
-// st: what the date has seen ({ hitched, loaded, gone, handed, unhitched });
-// seq: the sequences begun. → { opener, scene (what follows it), now (this
-// sequence), and what stands as it begins }.
-function plan(ctx, st, seq) {
-  st = st || {};
-  seq = Number.isInteger(seq) && seq >= 0 ? seq : 0;
-  const day = Math.max(0, Math.min(2, ctx.dayIndex | 0)), c = cell(ctx), v = TABLE[day][c], f = ctx.family;
-  const opener = Array.isArray(v) ? v[0] : null, scene = Array.isArray(v) ? v[1] : v;
-  const turns = opener === "children";
-  const now = !opener ? scene : turns ? (seq % 2 ? scene : opener) : st[SEEN[opener]] ? scene : opener;
-  const wet = f === "rain" || f === "storm", snow = f === "snow", wild = WILD(f);
-  let barrel = "aboard";
-  if (day === 0 && !st.loaded && (c <= 2)) barrel = "ground";
-  if (day === 2 && (st.handed || c >= 4)) barrel = "gone";
-  const early = c <= 1 && !st.hitched;
-  const horses = day === 1 ? true : day === 0 ? !early : c === 5 ? false : c === 4 ? !st.unhitched : !early;
-  const afoot = ["hitch", "wait", "setout", "empty"].includes(now) || (now === "done" && !horses);
-  const crew = afoot ? "none" : now === "night" && day === 1 ? "doze" : "both";
+// A scene played once, what follows it, and the date's mark.
+const ONCE = { hitch: ["wait", "hitched"], load: ["road", "loaded"], setout: ["road", "setout"], arrive: ["welcome", "arrived"], unhitch: ["watch", "unhitched"], handover: ["done", "handed"] };
+function plan(ctx, st = {}) {
+  const day = Math.min(2, Math.max(0, ctx.dayIndex | 0)), c = cell(ctx), fam = ctx.family;
+  let scene = TABLE[day][c], opener = null;
+  if (day === 0 && c === 1 && st.hitched) scene = "wait";
+  else if (ONCE[scene]) {
+    const [next, mark] = ONCE[scene];
+    if (!st[mark]) opener = scene;
+    scene = next;
+  }
+  if (day === 1 && c === 3) { scene = "children"; opener = "road"; }
+  const wet = fam === "rain" || fam === "storm";
+  const p = {
+    scene, day, cell: c, wet, fog: fam === "fog", snow: fam === "snow", storm: fam === "storm",
+    freezing: ctx.band === "freezing", hot: ctx.band === "hot", wind: windOf(ctx),
+    kids: fam === "storm" ? 1 : 2, roll: fam === "snow" ? 0.7 : 1,
+  };
+  if (opener) p.opener = opener;
+  return p;
+}
+// The scene this sequence plays (the two of the 10th's afternoon take turns).
+function sceneNow(p, st) {
+  if (p.day === 1 && p.cell === 3) return (st.turn | 0) % 2 ? "children" : "road";
+  return p.opener || p.scene;
+}
+// The barrel ("ground", "coach" or null) and whether the pair is hitched.
+function barrelOf(p, st) {
+  if (p.day === 0 && p.cell < 2) return "ground";
+  if (p.day === 0 && p.cell === 2 && !st.loaded) return "ground";
+  if (p.day === 2 && p.cell > 3) return null;
+  if (p.day === 2 && p.cell === 3 && st.handed) return null;
+  return "coach";
+}
+function pairOf(p, st) {
+  if (p.day === 0) return p.cell > 1 || (p.cell === 1 && !!st.hitched);
+  if (p.day === 1) return p.cell < 5 || !st.unhitched;
+  return false;
+}
+// What stands at the halt as a scene begins (and between sequences).
+function restState(p, st, scene) {
+  const rolling = scene === "road" || scene === "children" || scene === "arrive";
+  const pair = pairOf(p, st), seat = ["load", "welcome", "unhitch"].includes(scene);
   return {
-    opener, scene, now, day, cell: c, barrel, horses, crew,
-    tail: day !== 1,
-    tarp: wet, snow,
-    lamp: lampsLit(ctx) || ctx.phase === "dawn",
-    town: ["night", "square", "square-night", "arrive", "handover"].includes(now) || (now === "done" && c === 3) || (now === "road" && day === 0 && c === 4),
-    kids: now === "children" ? (wild ? 1 : 2) : 0,
-    adults: now === "square" ? 3 : ["square-night", "arrive", "load", "handover"].includes(now) || (now === "road" && day === 0 && c === 4) ? 2 : 0,
-    fog: f === "fog",
-    bucket: ctx.band === "hot" || now === "night",
-    blankets: ctx.band === "freezing",
-    slow: snow ? 0.6 : 1,
+    coach: !rolling, pair: !rolling && pair && scene !== "hitch", barrel: barrelOf(p, st),
+    m: seat || scene === "halt" ? "sit" : null, d: seat ? "sit" : scene === "halt" ? "sleep" : null,
+    guard: ["watch", "callers", "handover", "done"].includes(scene),
   };
 }
-const sceneOf = (ctx, st, seq) => plan(ctx, st, seq).now;
+// How long the coach takes over len px, s: a walk, never longer than 16 s
+// (on snow a third longer).
+const rollSecs = (len, slow) => Math.max(3, Math.min(16, len / 55)) / slow;
 
-// ---- where things are (px)
-const TAIL = 44, RW = (GW + 2) * 2, RH = (GH + 2) * 2, SINK = 3, SEAT_LAMP = [58, 18];
-const rigWidth = (tail) => RW + (tail ? TAIL : 0);
-// Places beside a coach box on a card, outward from it, none past the card's
-// ends: side "rear" (behind the coach, which faces d) or "front". widths: of
-// the figures, nearest first; gap: px before the first. → the centres that fit.
-function places(c, bx, d, side, widths, gap = 4) {
-  const way = side === "rear" ? -d : d, edge = way > 0 ? bx.x + bx.w : bx.x;
-  const at = [];
-  let used = gap;
-  for (const w of widths) {
-    const x = edge + way * (used + w / 2);
-    if (x - w / 2 < c.l + 2 || x + w / 2 > c.r - 2) break;
-    at.push(x);
-    used += w + 4;
+// ---- places (px from the coach's left edge, bx)
+const BUCKET_X = 148;
+const BOX_W = 164; // the coach's picture
+const SEAT = { x: 62, y: 16 }; // the Martensmann's feet on the footboard
+const GUARD = 108; // where he stands by a coach with no horses
+const BED_X = 24; // the barrel's middle on the bed
+const BED_H = 22; // the bed over the card
+const PLANK_X = -42; // the plank's foot
+
+// ---- the halt's decoration
+// The layers of the coach for a state s, weather p: [sprite, x, y, extra].
+function coachLayers(S, p, s) {
+  const snow = p.snow ? "S" : "", L = [];
+  if (!s.coach) return L;
+  L.push([S.chassis, 0, 0, "coach"]);
+  if (s.m) L.push([S[{ sit: `mSit${snow}`, hat: `mHat${snow}`, stand: `mStand${snow}`, hold: "mHold" }[s.m]], 0, 0, "martensmann"]);
+  if (s.d) L.push([S[`${s.d === "sleep" ? "dSleep" : "dSit"}${snow}`], 0, 0, "driver"]);
+  return L;
+}
+const houseX = 0;
+function drawHalt(box, X) {
+  const { S } = X, D = box.data, s = JSON.parse(D.s), p = X.P;
+  const hs = p.snow ? S.houseSnow : S.house;
+  let h = imgHtml(hs, houseX, box.h - hs.h, { attrs: "data-house" });
+  for (const [sp, x, y, look] of coachLayers(S, p, s)) h += frameHtml(sp, sp === S.chassis ? 4 : 0, x, y, { attrs: `data-mm="${look}"` });
+  const barrelAt = (x, y) => frameHtml(S.barrel, 0, x, y, { attrs: `data-mm="barrel"` })
+    + (p.wet ? imgHtml(S.cloth, x, y, { attrs: `data-mm="cloth"` }) : "")
+    + (p.snow ? imgHtml(S.snowlid, x, y, { attrs: `data-mm="snowlid"` }) : "");
+  if (s.coach && s.barrel === "coach") h += barrelAt(BED_X - S.barrel.w / 2, box.h - BED_H - S.barrel.h + 2);
+  if (s.barrel === "ground") h += barrelAt(groundBarrel(box) - box.x - S.barrel.w / 2, box.h - S.barrel.h + 2);
+  if (s.coach && s.pair) {
+    h += frameHtml(S.pair, 4, 0, 0, { attrs: `data-mm="pair"` });
+    if (p.freezing) h += imgHtml(S.blankets, 0, 0, { attrs: `data-mm="blankets"` });
+    for (const [x, up] of manes(p.wind)) h += imgHtml(S.mane, x, box.h - up, { attrs: `data-mm="mane"` });
+    if (p.hot) h += imgHtml(S.bucket, BUCKET_X, box.h - S.bucket.h + 2, { attrs: `data-mm="bucket"` });
   }
-  return at;
+  if (p.fog && (s.m || s.guard)) h += glowHtml(110, s.guard ? GUARD - 14 : 52, box.h - (s.guard ? 14 : 42));
+  else if (s.m) h += steadyGlowHtml(38, 52, box.h - 42, { opacity: 0.4 });
+  if (s.guard) {
+    const x = GUARD - S.mm.w / 2, y = box.h - S.mm.h + 2;
+    h += `<div data-mm="guard">${frameHtml(p.snow ? S.mmSnow : S.mm, 6, x, y, { flip: true })}`
+      + steadyGlowHtml(38, x + 24, y + 38, { opacity: 0.4 })
+      + imgHtml(S.lantern, x + 20, y + 31, { attrs: `data-mm="lantern"` }) + "</div>";
+  }
+  box.el.innerHTML = h;
+  if (p.wind > 0) for (const mane of box.el.querySelectorAll('[data-mm="mane"]')) sway(mane, p.wind, { origin: "100% 0", k: 0.8 });
 }
-// The room behind a coach box that faces d.
-const rearRoom = (c, bx, d) => (d > 0 ? bx.x - c.l : c.r - bx.x - bx.w);
-// The way the coach faces: the side asked for, else the other one when that
-// leaves the room `need` behind it and this one does not.
-const faceOf = (c, bx, side, need) => (rearRoom(c, bx, side) < need && rearRoom(c, bx, -side) > rearRoom(c, bx, side) ? -side : side);
-
-// ---- the coach: one drawing for the decoration and the actor
-function rigParts(v, S) {
-  const x0 = v.tail ? TAIL : 0, mm = v.crew >= 2 && v.crew <= 5, glow = v.lamp && mm;
-  const part = (name, f, x = x0) => frameHtml(S[name], f, x, 0, { attrs: `data-l="${name}"` });
-  return `<div data-rig style="position:absolute;left:0;top:0;width:${rigWidth(v.tail)}px;height:${RH}px;${v.d < 0 ? "transform:scaleX(-1);" : ""}">`
-    + (v.tail ? frameHtml(S.tail, v.ground, 2, 0, { attrs: `data-l="tail"` }) : "")
-    + part("team", v.team) + part("cart", 0) + part("load", v.load) + part("crew", glow ? v.crew + 5 : v.crew) + part("bucket", v.bucket)
-    + (glow ? steadyGlowHtml(30, x0 + SEAT_LAMP[0], v.crew === 4 ? SEAT_LAMP[1] - 8 : SEAT_LAMP[1], { opacity: 0.8 }) : "")
-    + "</div>";
-}
-// What stands as a sequence begins.
-function standing(P, d) {
-  return {
-    d, tail: P.tail,
-    ground: !P.tail ? 0 : P.barrel === "ground" ? 2 : 0,
-    load: P.barrel !== "aboard" ? 0 : P.tarp ? (P.snow ? 4 : 2) : P.snow ? 3 : 1,
-    crew: P.crew === "none" ? 0 : P.crew === "doze" ? 3 : 2,
-    team: !P.horses ? 0 : P.blankets ? 5 : 1,
-    bucket: P.bucket && P.horses ? 1 : 0,
-    lamp: P.lamp,
-  };
-}
-const loadOf = (P) => (P.tarp ? (P.snow ? 4 : 2) : P.snow ? 3 : 1);
-
-// ---- the decorations of the window
-// Where on a card cw px wide a coach w px wide facing d asks to stand: room
-// behind it for three people (REAR px) first, then in front of it room for
-// the driver at the horses' heads and a stretch to roll before it leaves
-// (36 px, and half of what is left, at most 72 px). → `at` (its centre).
-const REAR = 110, FRONT = 36;
-function atFor(cw, w, d) {
-  if (!(cw > 0)) return d > 0 ? 0.75 : 0.25;
-  const free = cw - w - 6, F = Math.round(free >= REAR + FRONT ? Math.min(72, FRONT + (free - REAR - FRONT) / 2) : Math.max(0, free - REAR));
-  const x = d > 0 ? cw - 3 - F - w / 2 : 3 + F + w / 2;
-  return x / cw;
-}
-function rigDecor(run, S, W, v, cw) {
+const groundBarrel = (box) => Math.max(box.card.l + 12, box.x - 46);
+function haltDecor(run, W, state) {
+  const sp = W.view.S.chassis;
   return run.decorate({
-    id: "mm-rig", zone: "centre-top", at: SPOT.at != null ? SPOT.at : atFor(cw, rigWidth(v.tail), v.d), w: rigWidth(v.tail), h: RH, inset: 3, sink: SINK, data: { v, hidden: true },
-    pick: (cards) => cards.filter((c) => c.el === W.cardEl),
-    draw: (b) => { b.el.innerHTML = b.data.hidden ? "" : rigParts(b.data.v, S); },
-    grow: (b) => fadeIn(b, 600),
+    id: "mm-halt", zone: "centre-top", w: sp.w, h: sp.h, sink: 2, slide: false, reach: { l: 60, t: 8, r: 16 },
+    get at() { return W.view.narrow ? 0.85 : 0.5; },
+    data: { s: JSON.stringify(state) },
+    pick: (cards) => cards.filter((c) => c.el === W.halt),
+    draw: (box) => drawHalt(box, W.view),
+    grow: fadeIn,
   });
 }
-// Where on its card the coach asks to stand (null: atFor) and the way it
-// asks to face when it comes on view (0: the other one each time).
-const SPOT = { at: null, side: 0 };
-const TW = 56, TH = 60;
-function townDecor(run, S, W, f) {
-  return run.decorate({
-    id: "mm-town", zone: "centre-top", at: 0.3, w: TW, h: TH, inset: 3, sink: SINK, data: { f },
-    pick: (cards) => cards.filter((c) => c.el === W.townEl),
-    draw: (b) => { b.el.innerHTML = frameHtml(S.town, b.data.f, 0, 0); },
-    grow: (b) => fadeIn(b, 600),
-  });
+// The road: the row of cards with a card wide enough for the halt, the one
+// with the least drawn above it. → { halt, row } or null.
+function roadOf(run, W) {
+  const cards = DECOR.forPass(run.owner), wide = (min) => blankFirst(byTop(cards, (c) => c.width >= min), { w: BOX_W, up: 60 });
+  let halt = cards.find((c) => c.el === W.halt && c.width >= 200);
+  if (!halt) halt = wide(260)[0] || wide(200)[0] || null;
+  if (!halt) return null;
+  W.halt = halt.el;
+  return { halt, row: cards.filter((c) => Math.abs(c.top - halt.top) <= 8).sort((a, b) => a.l - b.l) };
 }
-// The road card (the widest with room over it, kept for the window) and the
-// town's (another one); the decorations as the sequence begins.
-function setup(run, S, W, P, side) {
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room == null || c.room >= RH);
-  const widest = (list, w) => blankFirst(list.slice().sort((a, b) => b.width - a.width), { w, up: RH })[0] || null;
-  if (!cards.some((c) => c.el === W.cardEl)) {
-    const c = widest(cards.filter((k) => k.width >= rigWidth(P.tail) + 80 && k.top < innerHeight * 0.9), rigWidth(P.tail));
-    W.cardEl = c ? c.el : null;
-  }
-  if (W.rig && (W.rig.dead || W.rig.w !== rigWidth(P.tail) || !W.cardEl)) { if (!W.rig.dead) DECOR.retire(W.rig); W.rig = null; }
-  // a coach that stands on view keeps the way it faces; only one that comes
-  // anew (made hidden: the actor fades or rolls it in) picks its way
-  const fresh = !!W.cardEl && !W.rig;
-  let v = standing(P, fresh || !W.d ? side : W.d);
-  W.fresh = fresh;
-  if (W.cardEl) {
-    const c = cards.find((k) => k.el === W.cardEl);
-    if (fresh) W.rig = rigDecor(run, S, W, v, c && c.width);
-    const b = firstBox(W.rig);
-    if (fresh && b && c) v = standing(P, faceOf(c, b, side, P.adults || P.kids ? 104 : 34));
-    W.rig.data.v = v;
-    W.rig.data.hidden = fresh;
-    DECOR.redraw(W.rig);
-  }
-  W.d = v.d;
-  const townF = (P.lamp ? 1 : 0) + (P.snow ? 2 : 0);
-  const other = P.town && W.cardEl && innerWidth >= 600 ? cards.filter((c) => c.el !== W.cardEl && c.width >= 160) : [];
-  if (!other.some((c) => c.el === W.townEl)) { const c = widest(other, TW); W.townEl = c ? c.el : null; }
-  if (W.town && (W.town.dead || !W.townEl)) { if (!W.town.dead) DECOR.retire(W.town); W.town = null; }
-  if (W.townEl) {
-    if (!W.town) W.town = townDecor(run, S, W, townF);
-    else propSet(run, W.town, townF, false);
-  }
-  return v;
+const boxNow = (X) => { const b = X.W.deco && propLive(X.W.deco) && firstBox(X.W.deco); return b || null; };
+// The halt's state, changed in place; fade: by a cross-fade (between scenes).
+function setHalt(X, change, fade) {
+  const d = X.W.deco;
+  if (!propLive(d) || X.run.dead) return;
+  X.state = { ...X.state, ...change };
+  const s = JSON.stringify(X.state);
+  if (s === d.data.s) return;
+  if (fade) fadeFrame(X.run, d, s, 600, "s");
+  else { d.data.s = s; DECOR.redraw(d); }
 }
 
-// ---- the actors
-const FIG = {
-  coach: { name: "coach" },
-  mm: { name: "martensmann", w: 38, strips: "mm", speed: 52 },
-  driver: { name: "driver", w: 28, strips: "driver", speed: 60 },
-  man: { name: "townsman", w: 28, strips: "man", speed: 60 },
-  woman: { name: "townswoman", w: 28, strips: "woman", speed: 60 },
-  kid: { name: "child", w: 26, strips: "kid", speed: 70 },
-  kid2: { name: "child", w: 26, strips: "kid2", speed: 70 },
-};
-function figure(X, key, o = {}) {
-  const { run, C, S, P, look } = X, k = FIG[key];
-  const sp = key === "mm" && P.lamp ? S.mmLit : S[key];
-  const child = key === "kid" || key === "kid2", ours = key === "mm" || key === "driver";
-  const a = C.actor(sp, k.name, {
-    speed: k.speed * (look.hurry ? LOOKS.HURRY : 1), cycle: 520,
-    dress: (el) => {
-      LOOKS.dress(run, el, look, {
-        ...(o.busy ? {} : { umbrella: child ? [2, -18] : [0, -20] }),
-        strips: { snow: S[k.strips + "Snow"], shades: ours ? null : S[k.strips + "Shades"] },
-        mouth: child ? [6, 12] : [6, 16],
-      });
-      if (key === "mm" && P.lamp) el.querySelector(".fl").insertAdjacentHTML("afterbegin", steadyGlowHtml(32, sp.w - 6, 30, { opacity: 0.8 }));
-    },
-  });
-  a.el.style.opacity = "0"; // not seen until it comes in
+// ---- figures
+const speedOf = (X, v = 48) => v * (X.look.hurry ? 1.5 : 1);
+function dressFigure(X, el, kind) {
+  const { run, S, P } = X;
+  LOOKS.dress(run, el, X.look, { umbrella: null, sweat: false, mouth: [4, 16] });
+  if (kind === "mm") {
+    run.wear(el, S.lantern, 0, 31, "lantern");
+    el.fl.insertAdjacentHTML("afterbegin", P.fog ? glowHtml(110, 5, 36) : steadyGlowHtml(38, 5, 36, { opacity: 0.4, attrs: "data-lantern-glow" }));
+  }
+  // a tail of the coat's own colour at the hem; the Martensmann's flies out in
+  // front, clear of the lantern behind him
+  if (P.wind >= 2 && KINDS[kind]) {
+    const o = KINDS[kind], front = kind === "mm", hem = o.long || o.skirt ? 18 : 16;
+    const t = run.wear(el, S[`tail_${kind}`], front ? 20 : o.skirt ? 4 : 6, (hem + 1) * 2, "tail");
+    sway(t, P.wind, { origin: front ? "0 0" : "100% 0", k: 1.2 });
+  }
+}
+const kindSheet = (X, kind) => X.S[X.P.wet && HOODED.includes(kind) ? `${kind}Hood` : X.P.snow ? `${kind}Snow` : kind];
+function figure(X, C, kind, name = kind === "mm" ? "martensmann" : kind.replace(/\d/, "")) {
+  const a = C.actor(kindSheet(X, kind), name, { speed: speedOf(X), cycle: X.look.hurry ? 360 : 520, dress: (el) => dressFigure(X, el, kind) });
+  a.el.dataset.sfReach = "2"; // a coat tail stirs at the hem
   return a;
 }
-// Into the scene at x, facing d: dropped onto the card at its own end (from),
-// then walked over; along the bottom edge it only fades in where it stands.
-async function arrive(X, a, x, from, face) {
-  const { C, L, edge } = X;
-  a.el.style.opacity = "";
-  if (edge) {
-    C.place(a, x, L.y, face);
-    C.pose(a, 6, face);
-    return $(C.move(a.el, [{ ...C.at(a, x, L.y), opacity: 0 }, { ...C.at(a, x, L.y), opacity: 1 }], 500));
-  }
-  const end = from < 0 ? L.c.l + a.w / 2 + 2 : L.c.r - a.w / 2 - 2;
-  await $(C.drop(a, L, end, -from));
-  if (Math.abs(end - x) > 1) await $(C.walk(a, L, x));
-  C.pose(a, 6, face);
+const FR = { stand: 6, fwd: 7, up: 8, pushA: 9, push: 11, brim: 12, clap: 13, apart: 14, stretch: 15, point: 16, hatoff: 17, look: 18, trailA: 19, trail: 21 };
+const fade = (C, a, from, to, ms = 350, delay = 0) => C.move(a.el, [{ opacity: from }, { opacity: to }], ms, "linear", delay);
+const clampX = (X, x) => Math.max(X.c.l + 8, Math.min(X.c.r - 8, x));
+// In: fading in from `from` px off its place (kept on the card), walking.
+async function walkIn(X, C, a, x, from, face) {
+  const x0 = clampX(X, x + from), d = Math.sign(x - x0) || face || 1;
+  C.place(a, x0, X.y, d);
+  a.el.style.opacity = "0";
+  C.pose(a, FR.stand, d);
+  await Promise.all([$(fade(C, a, 0, 1)), $(C.walk(a, null, x))]);
+  C.pose(a, FR.stand, face || d);
   return true;
 }
-// Off the scene, the way `to` points.
-async function goOff(X, a, to) {
-  const { C, edge } = X;
-  if (edge) return $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], 500));
-  return $(C.exit(a, to));
+async function walk(C, a, x, face, frame = FR.stand) {
+  await $(C.walk(a, null, x));
+  C.pose(a, frame, face || a.d);
+  return true;
 }
-const fadeAway = (X, a) => X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y), opacity: 0 }], 350);
+async function walkOut(X, C, a, dx) {
+  const x = clampX(X, a.x + dx), ms = (Math.abs(x - a.x) / a.speed) * 1000;
+  await Promise.all([$(C.walk(a, null, x)), $(fade(C, a, 1, 0, 350, Math.max(0, ms - 350)))]);
+  a.el.style.opacity = "0";
+  return true;
+}
+// The hat lifted and set back; in wind held on the head instead.
+async function hat(X, C, a, ms = 900) {
+  C.pose(a, X.P.wind >= 2 ? FR.brim : FR.hatoff);
+  await $(C.wait(ms));
+  C.pose(a, FR.stand);
+  return true;
+}
+// A figure standing still where it is, at once.
+function put(X, C, a, x, y, face, frame = FR.stand) {
+  C.place(a, x, y, face);
+  C.pose(a, frame, face);
+}
 
-// The coach's picture anew (the actor and the hidden decoration together).
-function show(X, patch) {
-  Object.assign(X.v, patch);
-  X.rig.el.fl.innerHTML = rigParts(X.v, X.S);
-  if (X.W.rig && !X.W.rig.dead) X.W.rig.data.v = X.v;
-  if (X.respin) X.respin(); // rolling: the wheels and legs of the new picture turn on
-}
-// Its centre when it stands: its box's place.
-const spotX = (X) => X.bx.x + X.rig.w / 2;
-// The wheels and the pair walking at the pace the coach goes (px/s), until
-// the returned stop: a wheel 69 px round turns an eighth a frame, the pair's
-// legs step at a matching rate.
-function rolling(X, speed) {
-  const { run, S } = X, v = Math.max(15, speed);
-  const start = () => {
-    const el = X.rig.el.fl, wheels = el.querySelector('[data-l="cart"] img'), team = el.querySelector('[data-l="team"] img');
-    const loops = [run.loop(wheels, S.cart.w, Math.max(120, (2 * 69 * 1000) / 8 / v), 2)];
-    if (X.v.team) loops.push(run.loop(team, S.team.w, Math.max(200, (620 * 52) / v), 2, 2));
-    return loops;
+// ---- the coach on the move
+// An actor of the coach's layers; s: { pair, barrel, m, d }.
+function coachActor(X, C, s) {
+  const { run, S, P } = X, snow = P.snow ? "S" : "";
+  const a = C.actor(S.chassis, "coach", { n: 4, cycle: 640 });
+  a.el.dataset.sfReach = "2"; // the manes stir below the men's hats
+  const seat = (sp, look) => run.wear(a.el, sp, 0, 0, look);
+  a.set = (m, d, turn) => {
+    if (a.mEl) { a.mEl.remove(); a.mEl = null; }
+    if (a.dEl) { a.dEl.remove(); a.dEl = null; }
+    const name = { sit: "mSit", hat: "mHat", stand: "mStand", hold: "mHold" };
+    if (m) a.mEl = seat(turn ? S[`${name[m]}L${snow}`] || S[`${name[m]}L`] : S[`${name[m]}${m === "hold" ? "" : snow}`], "martensmann");
+    if (d) a.dEl = seat(S[`${d === "sleep" ? "dSleep" : "dSit"}${snow}`], "driver");
   };
-  let loops = start();
-  X.respin = () => { loops.forEach((l) => l.cancel()); loops = start(); };
-  return () => { loops.forEach((l) => l.cancel()); X.respin = null; };
-}
-// To x1 at speed (px/s); fade "in" over its first quarter, "out" over its
-// last part (from `from`, 0.75).
-async function roll(X, x1, speed, fade, from = 0.75) {
-  const { C, rig } = X, x0 = rig.x, ms = Math.min(7000, (Math.abs(x1 - x0) / speed) * 1000);
-  const stop = rolling(X, Math.abs(x1 - x0) / (Math.max(700, ms) / 1000));
-  const kf = [C.at(rig, x0, rig.y), C.at(rig, x1, rig.y)];
-  if (fade === "out") { kf[0].opacity = 1; kf.splice(1, 0, { ...C.at(rig, x0 + (x1 - x0) * from, rig.y), opacity: 1, offset: from }); kf[2].opacity = 0; }
-  if (fade === "in") { kf[0].opacity = 0; kf.splice(1, 0, { ...C.at(rig, x0 + (x1 - x0) * 0.25, rig.y), opacity: 1, offset: 0.25 }); kf[2].opacity = 1; }
-  rig.x = x1;
-  const ok = await C.move(rig.el, kf, Math.max(700, ms));
-  stop();
-  return $(ok);
-}
-// The ends of the coach's road: fully on its card, or past the screen's edges.
-function ends(X) {
-  const { L, edge, d } = X, w = X.rig.w;
-  const lo = edge ? -w / 2 : L.c.l + 2 + w / 2, hi = edge ? innerWidth + w / 2 : L.c.r - 2 - w / 2;
-  return d > 0 ? { rear: lo, front: hi } : { rear: hi, front: lo };
-}
-// Out past the front end of its road, between() (the figures that go), and in
-// again from the rear end to where it stands. On a card it rolls on over its
-// front end a little, fading only once it is past it. A coach not yet on
-// view (X.fresh) only comes in. o: walkers after the coach; in fog the
-// Martensmann walks ahead of the pair with his lantern.
-async function drive(X, o = {}) {
-  const { C, P, d, L } = X, speed = 52 * P.slow, E = ends(X), spot = spotX(X);
-  if (!X.fresh) {
-    const over = X.edge ? 0 : Math.min(40, Math.round(X.rig.w * 0.25)), stretch = Math.abs(E.front - spot);
-    await roll(X, E.front + d * over, speed, "out", X.edge ? 0.75 : Math.max(0.5, stretch / (stretch + over)));
-    if (o.between) await o.between();
+  a.set(s.m, s.d);
+  if (s.barrel) {
+    const x = BED_X - S.barrel.w / 2, y = S.chassis.h - BED_H - S.barrel.h + 2;
+    run.wear(a.el, S.barrel, x, y, "barrel").width = S.barrel.w * S.barrel.n;
+    a.el.fl.lastElementChild.style.clipPath = `inset(0 ${S.barrel.w * (S.barrel.n - 1)}px 0 0)`;
+    if (P.wet) run.wear(a.el, S.cloth, x, y, "cloth");
+    if (P.snow) run.wear(a.el, S.snowlid, x, y, "snowlid");
   }
-  X.fresh = false;
-  C.place(X.rig, E.rear, X.rig.y);
-  // his place ahead of the horses, and the farthest his centre may go on the road
-  const ahead = (x) => x + d * (X.rig.w / 2 + 24), lim = d > 0 ? X.road.r - 21 : X.road.l + 21;
-  const ms = Math.max(700, Math.min(7000, (Math.abs(spot - E.rear) / speed) * 1000)), real = Math.abs(spot - E.rear) / (ms / 1000);
-  let lead = null;
-  if (P.fog && X.v.crew >= 2 && (lim - ahead(E.rear)) * d > 30 && (spot - E.rear) * d > 30) {
-    show(X, { crew: 1 });
-    lead = figure(X, "mm", { busy: true });
-    C.place(lead, ahead(E.rear), L.y, d);
-    C.move(lead.el, [{ ...C.at(lead, lead.x, L.y), opacity: 0 }, { ...C.at(lead, lead.x, L.y), opacity: 1 }], 600);
+  C.wear(a, S.pair, "pair");
+  if (s.halt && P.freezing) run.wear(a.el, S.blankets, 0, 0, "blankets");
+  if (s.halt && P.hot) run.wear(a.el, S.bucket, BUCKET_X, S.chassis.h - S.bucket.h + 2, "bucket");
+  for (const [x, up] of manes(P.wind)) {
+    const mane = run.wear(a.el, S.mane, x, S.chassis.h - up, "mane");
+    if (P.wind > 0) sway(mane, P.wind, { origin: "100% 0", k: 0.8 });
   }
-  // he leads the coach in; where the road ends before its halt he stops
-  // there and climbs up as the horses come up to him
-  const to = lead && ((lim - ahead(spot)) * d >= 0 ? ahead(spot) : lim);
-  const way = [roll(X, spot, speed, "in")];
-  if (lead) way.push((async () => {
-    await $(C.walk(lead, X.edge ? null : L, to, real));
-    if (to !== ahead(spot)) { await $(fadeAway(X, lead)); show(X, { crew: 2 }); lead = null; }
-    return true;
-  })());
-  if (o.after) way.push(o.after(Math.max(20, real)));
-  await Promise.all(way);
-  if (lead) {
-    await $(C.wait(900));
-    await $(fadeAway(X, lead));
-    show(X, { crew: 2 });
+  if (s.m) a.el.fl.insertAdjacentHTML("afterbegin", P.fog ? glowHtml(110, 52, S.chassis.h - 42) : steadyGlowHtml(38, 52, S.chassis.h - 42, { opacity: 0.4 }));
+  if (P.freezing) follow(run, a.el, breather(run, [60, S.chassis.h - 30], { every: 1900 }), 200);
+  return a;
+}
+// The coach from its middle's x0 to x1 (both on the card), its wheels and
+// legs going; fin / fout: faded in at the start, out at the end.
+async function drive(X, C, a, x0, x1, fin, fout, also = []) {
+  const ms = rollSecs(Math.abs(x1 - x0), X.P.roll) * 1000, k = Math.min(0.3, 900 / ms);
+  C.place(a, x0, X.y, 1);
+  C.pose(a, -1, 1);
+  a.x = x1;
+  const kf = [{ ...C.at(a, x0, X.y), opacity: fin ? 0 : 1, offset: 0 },
+    { ...C.at(a, x0 + (x1 - x0) * k, X.y), opacity: 1, offset: k },
+    { ...C.at(a, x0 + (x1 - x0) * (1 - k), X.y), opacity: 1, offset: 1 - k },
+    { ...C.at(a, x1, X.y), opacity: fout ? 0 : 1, offset: 1 }];
+  const moves = [C.move(a.el, kf, ms)];
+  for (const [m, dx] of also) {
+    C.place(m, x0 + dx, X.y, 1);
+    C.pose(m, -1, 1);
+    m.x = x1 + dx;
+    moves.push(C.move(m.el, kf.map((f, i) => ({ ...C.at(m, [x0, x0 + (x1 - x0) * k, x0 + (x1 - x0) * (1 - k), x1][i] + dx, X.y), opacity: f.opacity, offset: f.offset })), ms));
   }
+  if (!(await Promise.all(moves)).every(Boolean)) throw STOP;
+  C.pose(a, 4, 1);
+  for (const [m] of also) C.pose(m, FR.stand, 1);
   return true;
 }
-// Figures to their places on one side: the nearest goes first, the others
-// after it, so nobody passes anybody who stands.
-async function gather(X, side, keys, o = {}) {
-  const way = side === "rear" ? -X.d : X.d;
-  const at = places(X.road, X.bx, X.d, side, keys.map((k) => FIG[k].w), o.gap);
-  const list = keys.slice(0, at.length).map((k) => figure(X, k, o));
-  await Promise.all(list.map(async (a, i) => {
-    await $(X.C.wait(i * 900));
-    await arrive(X, a, at[i], way, -way);
-  }));
-  return list;
-}
-// Down from the box: each fades in at its place ([key, side, x], as spotFor
-// and pair give them) beside the coach, facing it.
-async function alight(X, spots) {
-  const { C, L, d } = X;
-  const list = spots.map(([k, side, x]) => {
-    const a = figure(X, k), way = side === "rear" ? -d : d;
-    C.place(a, x, L.y, -way);
-    C.pose(a, 6, -way);
-    return a;
-  });
-  await Promise.all(list.map((a) => $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 0 }, { ...C.at(a, a.x, a.y), opacity: 1 }], 500))));
-  return list;
-}
-// Everybody off, the farthest from the coach first.
-async function disperse(X, list, way) {
-  await Promise.all(list.map(async (a, i) => {
-    await $(X.C.wait((list.length - 1 - i) * 600));
-    await goOff(X, a, way);
-  }));
-}
-// The first side of the coach with a place for one figure.
-function sideFor(X, key, first) {
-  const other = first === "rear" ? "front" : "rear";
-  return places(X.road, X.bx, X.d, first, [FIG[key].w]).length ? first : other;
-}
-const slots = (X, side, keys) => places(X.road, X.bx, X.d, side, keys.map((k) => FIG[k].w));
-// One figure's place: [key, side, x] on the side asked for, else the other; null: none.
-function spotFor(X, key, first) {
-  const side = sideFor(X, key, first), [x] = slots(X, side, [key]);
-  return x == null ? null : [key, side, x];
-}
-// The places of the two men: the driver on the side asked for (else the
-// other), the Martensmann on the driver's other side, or beyond him on his
-// side, both from one call so they never share a place; null: no place.
-function pair(X, first) {
-  const dr = spotFor(X, "driver", first);
-  if (!dr) return { dr: null, mm: spotFor(X, "mm", "rear") };
-  const other = dr[1] === "rear" ? "front" : "rear", [alone] = slots(X, other, ["mm"]);
-  if (alone != null) return { dr, mm: ["mm", other, alone] };
-  const [x, beyond] = slots(X, dr[1], ["driver", "mm"]);
-  return { dr: ["driver", dr[1], x], mm: beyond == null ? null : ["mm", dr[1], beyond] };
-}
-// Who stays on the box when these get down (crewArt's modes).
-const crewOf = (drDown, mmDown, doze) => (drDown ? (mmDown ? 0 : 5) : mmDown ? (doze ? 6 : 1) : doze ? 3 : 2);
-// The two walk in to their places, one side after the other; on one side
-// the nearest first (gather).
-async function gatherPair(X, at) {
-  const got = { driver: null, mm: null };
-  const sides = [at.dr, at.mm].filter(Boolean).map((q) => q[1]).filter((s, i, all) => all.indexOf(s) === i);
-  for (const side of sides) {
-    const keys = [at.dr, at.mm].filter((q) => q && q[1] === side).map((q) => q[0]);
-    (await gather(X, side, keys)).forEach((a, i) => { got[keys[i]] = a; });
-  }
-  return [got.driver, got.mm];
-}
-// The Martensmann (and the driver) down from the box, or up onto it.
-async function climbUp(X, list, mode = 2) {
-  for (const a of list) await $(fadeAway(X, a));
-  show(X, { crew: mode });
-}
-async function lift(X, ms = 1800) {
-  if (X.v.crew < 2) return true;
-  const was = X.v.crew;
-  show(X, { crew: 4 });
-  await $(X.C.wait(ms));
-  show(X, { crew: was });
-  return true;
-}
-// The barrel between the ground behind the coach and the bed.
-function barrelSpots(X) {
-  const { d, bx } = X, ground = d > 0 ? bx.x + 2 + 19 : bx.x + bx.w - 2 - 19, bed = d > 0 ? bx.x + TAIL + 24 : bx.x + bx.w - TAIL - 24;
-  return { ground, bed, gy: bx.y + bx.h - 2, by: bx.y + 38 };
+const rowL = (X) => X.road.row[0].l + BOX_W / 2;
+const rowR = (X) => X.road.row[X.road.row.length - 1].r - BOX_W / 2;
+const home = (X) => X.bx + BOX_W / 2;
+// The standing coach taken over by the actor (the same picture in the same
+// place): it rolls off to the row's end and is gone.
+async function rollOff(X, C) {
+  const s = X.state, a = coachActor(X, C, { barrel: s.barrel === "coach", m: "sit", d: "sit" });
+  C.place(a, home(X), X.y, 1);
+  C.pose(a, 4, 1);
+  setHalt(X, { coach: false, pair: false, m: null, d: null, barrel: s.barrel === "coach" ? "coach" : s.barrel });
+  await $(C.wait(500));
+  const end = Math.max(rowR(X), home(X) + 70);
+  return drive(X, C, a, home(X), end, false, true);
 }
 
-// ---- the scenes
-const SCENES = {
-  // The Martensmann comes to look at the barrel, raises his lantern, goes.
-  async wait(X) {
-    const side = sideFor(X, "mm", "rear"), way = side === "rear" ? -X.d : X.d;
-    const [m] = await gather(X, side, ["mm"]);
-    if (!m) return;
-    await $(X.C.hold([[m, 8]], 2200));
-    await $(X.C.hold([[m, 6]], 1400));
-    await $(X.C.hold([[m, 9]], 900));
-    await $(X.C.hold([[m, 8]], 1800));
-    await $(X.C.hold([[m, 6]], 2500));
-    await goOff(X, m, way);
-  },
-  // The driver comes to the front and the pair is put to; the Martensmann watches.
-  async hitch(X) {
-    const at = pair(X, "front"), front = at.dr ? at.dr[1] : "front";
-    const [dr, m] = await gatherPair(X, at);
-    if (dr) await $(X.C.hold([[dr, 7]], 900));
-    show(X, { team: X.P.blankets ? 5 : 1, bucket: X.P.bucket ? 1 : 0 });
-    const el = X.rig.el.fl.querySelector('[data-l="team"]');
-    await $(X.C.move(el, [{ opacity: 0, transform: `translateX(6px)` }, { opacity: 1, transform: "translateX(0px)" }], 1200));
-    diaryMark(X.D, "hitched");
-    if (m) await $(X.C.hold([[m, 8]], 1800));
-    await $(X.C.wait(1500));
-    const all = [];
-    if (dr) all.push(goOff(X, dr, front === "front" ? X.d : -X.d));
-    if (m) all.push(goOff(X, m, at.mm[1] === "front" ? X.d : -X.d));
-    await Promise.all(all);
-  },
-  // Two townspeople roll the barrel up the plank; the coach sets out.
-  async load(X) {
-    const { C, L, S, run } = X, B = barrelSpots(X), d = X.d;
-    const folks = await gather(X, "rear", ["man", "woman"], { busy: true });
-    const barrel = C.actor(S.barrel, "barrel", { n: 2, cycle: 360 });
-    C.place(barrel, B.ground, B.gy, d);
-    show(X, { ground: 1 });
+// ---- going round
+// A figure stacks by its zIndex: behind (1), the coach or barrel (2), before (3).
+const BACK_Y = 6; // the far side of the road, px higher
+async function stepTo(C, a, x, y) {
+  const ms = (Math.max(Math.abs(x - a.x), Math.abs(y - a.y)) / a.speed) * 1000;
+  C.pose(a, -1, x < a.x ? -1 : 1);
+  await $(C.move(a.el, [C.at(a, a.x, a.y), C.at(a, x, y)], ms));
+  a.x = x; a.y = y;
+  C.pose(a, FR.stand);
+  return true;
+}
+// Along the far side to x, behind what stands there, and out again.
+async function goBehind(X, C, a, x) {
+  const d = Math.sign(x - a.x);
+  a.el.style.zIndex = 1;
+  await stepTo(C, a, a.x + d * 8, X.y - BACK_Y);
+  await stepTo(C, a, x - d * 8, X.y - BACK_Y);
+  await stepTo(C, a, x, X.y);
+  a.el.style.zIndex = 3;
+  return true;
+}
+// The standing coach as an actor in the same place, so that a figure can pass
+// behind it; coachIn gives it back to the halt.
+function coachOut(X, C, m, d) {
+  const s = X.state, a = coachActor(X, C, { barrel: s.barrel === "coach", m, d, halt: true });
+  C.place(a, home(X), X.y, 1);
+  C.pose(a, 4, 1);
+  a.el.style.zIndex = 2;
+  setHalt(X, { coach: false, pair: false, m: null, d: null });
+  return a;
+}
+function coachIn(X, a, m, d) {
+  setHalt(X, { coach: true, pair: true, m, d });
+  a.el.style.opacity = "0";
+}
+
+// ---- barrel and plank
+function barrelActor(X, C) {
+  const { run, S, P } = X, a = C.actor(S.barrel, "barrel", { n: 1 });
+  a.el.dataset.sfReach = "4"; // it tips over its foot
+  a.dress = (on) => {
+    a.el.fl.querySelectorAll('[data-look="cloth"]:not([data-sf-leaving]),[data-look="snowlid"]:not([data-sf-leaving])').forEach((e) => e.remove());
+    if (!on) return;
+    if (P.wet) run.wear(a.el, S.cloth, 0, 0, "cloth");
+    if (P.snow) run.wear(a.el, S.snowlid, 0, 0, "snowlid");
+  };
+  a.dress(true);
+  return a;
+}
+const bedY = (X, x) => X.y - BED_H * Math.max(0, Math.min(1, (x - (X.bx + PLANK_X)) / -PLANK_X));
+const plankEnd = (X) => ({ x: X.bx + PLANK_X + X.S.plank.w / 2, y: X.y + 2 });
+// The barrel rolled from x0 to x1 up or down the plank, a man each side.
+async function rollBarrel(X, C, b, back, front, x0, x1) {
+  const dist = Math.abs(x1 - x0), ms = (dist / 24) * 1000, n = Math.max(2, Math.ceil(dist / 4));
+  const d = Math.sign(x1 - x0);
+  const path = (a, off) => Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / n + off; return C.at(a, x, bedY(X, x)); });
+  // the barrel's frames: 1…4 a turn
+  C.pose(b, { from: 1, n: 4, ms: 900 }, d);
+  C.pose(back, { from: FR.pushA, n: 2, ms: 440 }, 1);
+  C.pose(front, { from: FR.pushA, n: 2, ms: 440 }, -1);
+  const ok = await Promise.all([C.move(b.el, path(b, 0), ms), C.move(back.el, path(back, -21), ms), C.move(front.el, path(front, 21), ms)]);
+  if (!ok.every(Boolean)) throw STOP;
+  b.x = x1; back.x = x1 - 21; front.x = x1 + 21;
+  back.y = bedY(X, back.x); front.y = bedY(X, front.x); b.y = bedY(X, x1);
+  C.pose(back, FR.push, 1);
+  C.pose(front, FR.push, -1);
+  return true;
+}
+// A man takes the plank away to the left and both are gone.
+async function carryOff(X, C, m, pk) {
+  C.pose(m, { from: FR.pushA, n: 2, ms: 520 }, -1);
+  const x = clampX(X, m.x - 46), ms = 1200;
+  const r = await Promise.all([C.move(m.el, [C.at(m, m.x, X.y), C.at(m, x, X.y)], ms), fade(C, m, 1, 0, 400, 800),
+    C.move(pk.el, [C.at(pk, pk.x, pk.y), C.at(pk, x - 4, pk.y)], ms), fade(C, pk, 1, 0, 400, 800)]);
+  if (!r.every(Boolean)) throw STOP;
+  m.el.style.opacity = pk.el.style.opacity = "0";
+  return true;
+}
+const tip = (X, C, b, frame) => { b.el.sq.style.transform = ""; b.dress(frame === 0); C.pose(b, frame); };
+
+// ---- the scenes: script(X, C)
+const SCRIPT = {
+  async wait(X, C) {
+    const m = figure(X, C, "mm"), bar = groundBarrel(boxNow(X));
+    const b = barrelActor(X, C);
+    C.place(b, bar, X.y); C.pose(b, 0); b.el.style.zIndex = 2;
+    setHalt(X, { barrel: null });
+    m.el.style.zIndex = 3;
+    await walkIn(X, C, m, bar + 34, 70, -1);
+    await goBehind(X, C, m, clampX(X, bar - 24));
+    C.pose(m, FR.stand, 1);
     await $(C.wait(600));
-    const stop = run.loop(barrel.el.querySelector("img.st"), S.barrel.w, 360, 2);
-    const up = C.move(barrel.el, [C.at(barrel, B.ground, B.gy), C.at(barrel, B.ground + (B.bed - B.ground) * 0.45, B.by), C.at(barrel, B.bed, B.by)], 2600);
-    const m = folks[0];
-    if (m) {
-      const push = async () => { C.pose(m, 7, d); await $(C.move(m.el, [C.at(m, m.x, m.y), C.at(m, m.x + d * 30, m.y)], 2600)); m.x += d * 30; return true; };
-      await Promise.all([$(up), push()]);
-    } else await $(up);
-    stop.cancel();
-    barrel.el.remove();
-    show(X, { load: loadOf(X.P) });
-    diaryMark(X.D, "loaded");
-    if (m) { await $(C.walk(m, L, m.x - d * 30)); C.pose(m, 6, d); }
-    show(X, { ground: 0 });
-    if (folks[1]) await $(C.hold([[folks[1], 8]], 900));
-    await lift(X, 1500);
-    await drive(X, { between: () => disperse(X, folks, -d) });
-  },
-  async road(X) {
-    const { P, C } = X;
-    if (!(P.day === 0 && P.cell === 4)) { await drive(X); return void (await lift(X, 1200)); }
-    const wavers = await townFolk(X, ["man", "woman"]);
-    await drive(X, { after: async () => { for (const a of wavers) await $(C.hold([[a, 8]], 700)); return true; } });
-    for (const a of wavers) await $(fadeAway(X, a));
-  },
-  // Two children trot after the coach, caps held out; they stop when it does.
-  async children(X) {
-    const { C, L, P, d } = X, keys = ["kid", "kid2"].slice(0, innerWidth < 600 ? 1 : P.kids), way = -d;
-    let kids = [];
-    await drive(X, {
-      after: async (speed) => {
-        const at = places(X.road, X.bx, d, "rear", keys.map((k) => FIG[k].w), 14);
-        kids = keys.slice(0, at.length).map((k) => figure(X, k));
-        await Promise.all(kids.map(async (a, i) => {
-          await $(C.wait((1000 * (a.w + 14)) / speed + i * 900));
-          a.el.style.opacity = "";
-          if (X.edge) {
-            // from past the screen's edge, where the coach's rear came from,
-            // after it at its pace: never in its way
-            const E = ends(X);
-            C.place(a, E.rear - (d * X.rig.w) / 2 + (d * a.w) / 2, L.y, d);
-            await $(C.walk(a, null, at[i], speed));
-            C.pose(a, 6, d);
-            return true;
-          }
-          const end = way < 0 ? L.c.l + a.w / 2 + 2 : L.c.r - a.w / 2 - 2;
-          await $(C.drop(a, L, end, d));
-          if (Math.abs(end - at[i]) > 1) await $(C.walk(a, L, at[i], speed));
-          C.pose(a, 6, d);
-          return true;
-        }));
-        return true;
-      },
-    });
-    if (!kids.length) return;
-    await $(C.hold(kids.map((a) => [a, 7]), 1800));
-    await lift(X, 1200);
-    await $(C.hold(kids.map((a) => [a, 8]), 900));
-    await disperse(X, kids, way);
-  },
-  // The two come and climb up (one with no place beside the coach sits on
-  // the box from the start), and the coach sets out.
-  async setout(X) {
-    const { C } = X, at = pair(X, "front");
-    show(X, { crew: crewOf(!!at.dr, !!at.mm) });
-    const [dr, m] = await gatherPair(X, at);
-    if (m) await $(C.hold([[m, 8]], 900));
-    else await $(C.wait(900));
-    await climbUp(X, [dr, m].filter(Boolean));
-    diaryMark(X.D, "gone");
-    await drive(X);
-  },
-  // A night's halt: the driver gets down to see to the horses' water and the
-  // Martensmann keeps watch with the lantern.
-  async night(X) {
-    const { C, P } = X, doze = P.day === 1;
-    // on the 10th the driver dozes on the box; one with no place stays up there
-    const at = doze ? { dr: null, mm: spotFor(X, "mm", "rear") } : pair(X, "front");
-    show(X, { crew: crewOf(!!at.dr, !!at.mm, doze) });
-    const list = await alight(X, [at.dr, at.mm].filter(Boolean));
-    const dr = at.dr ? list[0] : null, m = at.mm ? list[list.length - 1] : null;
-    if (dr) await $(C.hold([[dr, 9]], 1600));
-    if (m) {
-      await $(C.hold([[m, 8]], 2000));
-      await $(C.hold([[m, 6]], 2500));
-      await $(C.hold([[m, 8]], 1600));
-    }
-    await $(C.wait(1500));
-    await climbUp(X, [dr, m].filter(Boolean), doze ? 3 : 2);
-  },
-  async square(X) {
-    const { C, d } = X;
-    await drive(X);
-    const folks = await gather(X, "rear", innerWidth < 600 ? ["man", "woman"] : ["man", "woman", "man"]);
-    for (const a of folks) await $(C.hold([[a, 8]], 500));
-    await lift(X, 2200);
-    await $(C.hold(folks.map((a) => [a, [8, 6]]), 1800));
-    await disperse(X, folks, -d);
-  },
-  async "square-night"(X) {
-    const { C, d } = X;
-    const folks = await gather(X, "rear", ["woman", "man"]);
-    await $(C.wait(2500));
-    await lift(X, 2000);
-    if (folks.length) await $(C.hold(folks.map((a) => [a, 8]), 1000));
-    await disperse(X, folks, -d);
-  },
-  async arrive(X) {
-    const { C, d } = X;
-    await drive(X);
-    const folks = await gather(X, "rear", ["man", "woman"]);
-    await lift(X, 1500);
-    if (folks.length) await $(C.hold(folks.map((a) => [a, [8, 6]]), 2000));
-    await disperse(X, folks, -d);
-  },
-  // The Martensmann gets down between two townspeople, bows, shakes hands with
-  // each, gets up again; the barrel rolls down the plank into the townsman's
-  // hands and he draws it away.
-  async handover(X) {
-    const { C, L, S, run, d } = X, way = -d, B = barrelSpots(X);
-    const at = places(X.road, X.bx, d, "rear", [FIG.man.w, FIG.mm.w, FIG.woman.w]);
-    const n = at.length;
-    const man = n >= 1 ? figure(X, "man") : null, woman = n >= 3 ? figure(X, "woman") : null;
-    let m = null;
-    const spot = n >= 2 ? at[1] : null;
-    // the man stands nearest the coach: he comes first, then the woman beyond
-    // the Martensmann's place
-    if (man) await arrive(X, man, at[0], way, way);
-    if (woman) await arrive(X, woman, at[2], way, d);
-    if (spot != null) {
-      m = figure(X, "mm");
-      C.place(m, spot, L.y, way);
-      show(X, { crew: 1 });
-      await $(C.move(m.el, [{ ...C.at(m, spot, L.y), opacity: 0 }, { ...C.at(m, spot, L.y), opacity: 1 }], 500));
-      await $(C.hold([[m, 9, d], ...(man ? [[man, 9]] : [])], 1100));
-      if (man) await $(C.hold([[m, 7, d], [man, 7, way]], 1500));
-      if (woman) await $(C.hold([[m, 7, way], [woman, 7, d], [man, 6]], 1500));
-      await $(C.hold([[m, 6]], 300));
-      await climbUp(X, [m]);
-    } else {
-      // no place for him between them: he greets from the box with his lantern
-      await Promise.all([lift(X, 1600), man ? $(C.hold([[man, 9]], 1100)) : true]);
-    }
-    show(X, { ground: 1 });
+    C.pose(m, FR.fwd, 1);
+    await $(C.wait(1400));
+    C.pose(m, FR.stand, 1);
     await $(C.wait(500));
-    const barrel = C.actor(S.barrel, "barrel", { n: 2, cycle: 360 });
-    C.place(barrel, B.bed, B.by, d);
-    show(X, { load: 0 });
-    diaryMark(X.D, "handed");
-    // it rolls down the plank and off its foot into the townsman's hands
-    // (his reaching hand 29 px from the barrel's centre); he draws it away,
-    // stepping back, after the townswoman
-    const foot = man ? man.x + d * 29 : B.ground;
-    if (man) C.pose(man, 7, d);
-    const stop = run.loop(barrel.el.querySelector("img.st"), S.barrel.w, 360, 2);
-    try {
-      await $(C.move(barrel.el, [C.at(barrel, B.bed, B.by), { ...C.at(barrel, B.bed + (B.ground - B.bed) * 0.55, B.by), offset: 0.5 }, { ...C.at(barrel, B.ground, B.gy), offset: 0.9 }, C.at(barrel, foot, B.gy)], 2400));
-      barrel.x = foot;
-      barrel.y = B.gy;
-      const speed = 55, going = [];
-      if (woman) {
-        const off = X.edge ? (way > 0 ? innerWidth + 40 : -40) : way > 0 ? L.c.r - 20 : L.c.l + 20;
-        going.push((async () => { await $(C.walk(woman, X.edge ? null : L, off, speed)); return goOff(X, woman, way); })());
-      }
-      if (man) {
-        // he ends at the card's end (past the screen's edge along the bottom), fading
-        const end = X.edge ? (way > 0 ? innerWidth + 20 : -20) : way > 0 ? L.c.r - 16 : L.c.l + 16;
-        const dist = Math.max(0, (end - man.x) * way), ms = Math.max(900, (dist / speed) * 1000);
-        const kf = (a) => [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + way * dist * 0.85, a.y), opacity: 1, offset: 0.85 }, { ...C.at(a, a.x + way * dist, a.y), opacity: 0 }];
-        going.push((async () => {
-          await $(C.wait(500));
-          C.pose(man, -1, d);
-          await Promise.all([$(C.move(man.el, kf(man), ms)), $(C.move(barrel.el, kf(barrel), ms))]);
-          return true;
-        })());
-      } else going.push($(C.move(barrel.el, [{ opacity: 1 }, { opacity: 0 }], 900))); // nobody to take it: it is gone from the ground
-      await Promise.all(going);
-    } finally { stop.cancel(); }
-    barrel.el.remove();
-    show(X, { ground: 0 });
+    await walkOut(X, C, m, 100);
+    setHalt(X, { barrel: "ground" });
+    b.el.style.opacity = "0";
+    return true;
+  },
+  async hitch(X, C) {
+    const { run, S, D } = X;
+    const team = C.actor(S.pair, "pair", { n: 4, cycle: 640 }), d = figure(X, C, "driver");
+    const lead = () => run.wear(d.el, S.reins, 26, 20, "reins");
+    const x1 = home(X), dOff = LEAD_OFF, off = Math.max(30, Math.min(110, X.c.r - x1 - dOff + 20)), x0 = x1 + off, ms = (off / 26) * 1000;
+    C.place(team, x0, X.y, 1); C.pose(team, -1, 1); team.el.style.opacity = "0";
+    C.place(d, x0 + dOff, X.y, -1); C.pose(d, { from: FR.pushA, n: 2, ms: 520 }, -1); d.el.style.opacity = "0";
+    lead();
+    const go = (a, from, to) => C.move(a.el, [C.at(a, from, X.y), C.at(a, to, X.y)], ms);
+    const ok = await Promise.all([fade(C, team, 0, 1, 700), fade(C, d, 0, 1, 700), go(team, x0, x1), go(d, x0 + dOff, x1 + dOff)]);
+    if (!ok.every(Boolean)) throw STOP;
+    team.x = x1; d.x = x1 + dOff;
+    C.pose(team, 4, 1); C.pose(d, FR.push, -1);
+    await $(C.wait(1400));
+    d.el.fl.querySelector('[data-look="reins"]').remove();
+    // he hooks them on
+    await walk(C, d, X.bx + 98, 1, FR.fwd);
+    for (let k = 0; k < 2; k++) { C.pose(d, FR.fwd); await $(C.wait(450)); C.pose(d, FR.stand); await $(C.wait(300)); }
+    diaryMark(D, "hitched");
+    setHalt(X, { pair: true }, false);
+    team.el.style.opacity = "0";
+    // and pats a neck
+    await walk(C, d, X.bx + 136, -1, FR.fwd);
+    for (let k = 0; k < 3; k++) { C.pose(d, FR.fwd); await $(C.wait(350)); C.pose(d, FR.up); await $(C.wait(350)); }
+    return walkOut(X, C, d, 90);
+  },
+  async load(X, C) {
+    const { S, D } = X, m1 = figure(X, C, "man1"), m2 = figure(X, C, "man2"), w = figure(X, C, "woman1");
+    const bar = groundBarrel(boxNow(X)), b = barrelActor(X, C), pk = C.actor(S.plank, "plank", { n: 1 });
+    C.place(b, bar, X.y); C.pose(b, 0);
+    setHalt(X, { barrel: null });
+    // the plank, carried in and laid
+    const end = plankEnd(X), px = X.bx + PLANK_X - 6;
+    C.place(pk, px + 26, X.y - 14); pk.el.style.opacity = "0";
+    C.place(m1, clampX(X, px - 40), X.y, 1); m1.el.style.opacity = "0"; C.pose(m1, FR.push, 1);
+    const carryTo = px - 4;
+    const cms = (Math.abs(carryTo - m1.x) / m1.speed) * 1000 + 400;
+    C.pose(m1, { from: FR.pushA, n: 2, ms: 520 }, 1);
+    const ok = await Promise.all([fade(C, m1, 0, 1), fade(C, pk, 0, 1),
+      C.move(m1.el, [C.at(m1, m1.x, X.y), C.at(m1, carryTo, X.y)], cms),
+      C.move(pk.el, [C.at(pk, m1.x + 30, X.y - 14), C.at(pk, carryTo + 30, X.y - 14)], cms)]);
+    if (!ok.every(Boolean)) throw STOP;
+    m1.x = carryTo; pk.x = carryTo + 30; pk.y = X.y - 14;
+    C.pose(m1, FR.push, 1);
+    await $(C.move(pk.el, [C.at(pk, pk.x, pk.y), C.at(pk, end.x, end.y)], 600));
+    pk.x = end.x; pk.y = end.y;
+    // the two men, one each side of the barrel
+    await Promise.all([walk(C, m1, bar + 21, -1, FR.push), walkIn(X, C, m2, bar - 21, -40, 1)]);
+    C.pose(m2, FR.push, 1);
+    await $(C.wait(400));
+    await $(C.move(b.el.sq, [{ transform: "rotate(0deg)" }, { transform: "rotate(35deg)" }], 350));
+    tip(X, C, b, 1);
+    await rollBarrel(X, C, b, m2, m1, bar, X.bx + BED_X);
+    diaryMark(D, "loaded");
+    tip(X, C, b, 0);
+    await $(C.wait(700));
+    setHalt(X, { barrel: "coach" });
+    b.el.style.opacity = "0";
+    await Promise.all([$(C.jump(m2, clampX(X, X.bx + PLANK_X - 10), X.y, 12)), $(C.jump(m1, X.bx + 8, X.y, 14))]);
+    // the first takes the plank away
+    await walk(C, m1, px - 4, 1, FR.push);
+    await $(C.move(pk.el, [C.at(pk, pk.x, pk.y), C.at(pk, m1.x + 30, X.y - 14)], 500));
+    pk.x = m1.x + 30; pk.y = X.y - 14;
+    await Promise.all([carryOff(X, C, m1, pk), (async () => { await walkOut(X, C, m2, -30); })(),
+      walkIn(X, C, w, clampX(X, X.bx + BOX_W + 20), 60, -1)]);
+    for (let k = 0; k < 2; k++) { C.pose(w, FR.up); await $(C.wait(400)); C.pose(w, FR.stand); await $(C.wait(200)); }
+    C.pose(w, FR.up);
+    await rollOff(X, C);
+    return walkOut(X, C, w, 60);
+  },
+  async road(X, C) {
+    const s = X.state, fog = X.P.fog;
+    const a = coachActor(X, C, { barrel: s.barrel === "coach", m: fog ? null : "sit", d: "sit" });
+    const x0 = rowL(X), end = fog ? rowR(X) - 30 : rowR(X), also = [];
+    let mm = null;
+    if (fog) { mm = figure(X, C, "mm"); also.push([mm, BOX_W / 2 + 18]); }
+    const half = async () => {
+      await $(C.wait(rollSecs(end - x0, X.P.roll) * 500));
+      if (fog) return true;
+      a.set(X.P.wind >= 2 ? "hold" : "hat", "sit");
+      await $(C.wait(1300));
+      a.set("sit", "sit");
+      return true;
+    };
+    await Promise.all([drive(X, C, a, x0, Math.max(end, x0 + 40), true, true, also), half()]);
+    return true;
+  },
+  async welcome(X, C) {
+    const two = X.narrow, kinds = two ? ["woman1", "man1"] : ["woman2", "woman1", "man1", "man2"];
+    const spots = two ? [-26, BOX_W + 14] : [-52, -28, BOX_W + 10, BOX_W + 34];
+    const P = kinds.map((k) => figure(X, C, k));
+    const mm = figure(X, C, "mm");
+    mm.el.style.opacity = "0";
+    await Promise.all(P.map((a, i) => walkIn(X, C, a, clampX(X, X.bx + spots[i]), spots[i] < 0 ? -50 : 60, spots[i] < 0 ? 1 : -1)));
+    // he climbs down
+    put(X, C, mm, X.bx + SEAT.x, X.y - SEAT.y, -1);
+    mm.el.style.opacity = "1";
+    setHalt(X, { m: null });
+    await $(C.wait(400));
+    const near = two ? P[0] : P[1];
+    await $(C.jump(mm, X.bx + SEAT.x, X.y, 8));
+    await walk(C, mm, near.x + 24, -1);
+    await hat(X, C, mm);
+    await $(C.wait(300));
+    C.pose(mm, FR.fwd, -1); C.pose(near, FR.fwd, 1);
+    for (let k = 0; k < 2; k++) { await $(C.wait(350)); run_nod(X, mm, near); }
+    await $(C.wait(500));
+    C.pose(mm, FR.stand, -1); C.pose(near, FR.stand, 1);
+    const points = two ? P[0] : P[0], looks = P[two ? 1 : 2];
+    C.pose(points, FR.point, 1);
+    const back = async () => {
+      await $(C.wait(800));
+      await walk(C, mm, X.bx + SEAT.x, 1);
+      await $(C.jump(mm, X.bx + SEAT.x, X.y - SEAT.y, 8));
+      mm.el.style.opacity = "0";
+      setHalt(X, { m: "sit" });
+    };
+    const round = async () => {
+      const at = looks.x, coach = coachOut(X, C, "sit", "sit");
+      // behind the whole coach to its far end, and back before it
+      looks.el.style.zIndex = 3;
+      await walk(C, looks, clampX(X, X.bx + BOX_W + 14), -1);
+      await goBehind(X, C, looks, clampX(X, X.bx - 16));
+      C.pose(looks, FR.look, 1);
+      await $(C.wait(1000));
+      await walk(C, looks, at, -1);
+      coachIn(X, coach, "sit", "sit");
+    };
+    await back();
+    C.pose(points, FR.stand, 1);
+    await round();
+    await $(C.wait(500));
+    await Promise.all(P.map((a) => walkOut(X, C, a, a.x < X.bx + 60 ? -60 : 70)));
+    return true;
+  },
+  async halt(X, C) {
+    const mm = figure(X, C, "mm");
+    put(X, C, mm, X.bx + SEAT.x, X.y - SEAT.y, -1);
+    setHalt(X, { m: null });
+    await $(C.wait(600));
+    await $(C.jump(mm, X.bx + SEAT.x, X.y, 8));
+    const coach = coachOut(X, C, null, "sleep");
+    mm.el.style.zIndex = 3;
+    await walk(C, mm, clampX(X, X.bx - 16), 1);
+    await $(C.wait(700));
+    await goBehind(X, C, mm, clampX(X, X.bx + BOX_W + 14));
+    C.pose(mm, FR.stand, -1);
+    await $(C.wait(700));
+    await walk(C, mm, X.bx + SEAT.x, -1);
+    await $(C.jump(mm, X.bx + SEAT.x, X.y - SEAT.y, 8));
+    coachIn(X, coach, "sit", "sleep");
+    mm.el.style.opacity = "0";
+    return true;
+  },
+  async setout(X, C) {
+    const { D } = X, d = figure(X, C, "driver"), mm = figure(X, C, "mm");
+    await Promise.all([walkIn(X, C, d, clampX(X, X.bx + 84), 70, -1), walkIn(X, C, mm, X.bx + SEAT.x, -80, 1)]);
+    await $(C.wait(300));
+    await $(C.jump(d, X.bx + 84, X.y - SEAT.y, 22));
+    d.el.style.opacity = "0";
+    setHalt(X, { d: "sit" });
+    await $(C.wait(300));
+    await $(C.jump(mm, X.bx + SEAT.x, X.y - SEAT.y, 8));
+    mm.el.style.opacity = "0";
+    setHalt(X, { m: "sit" });
+    await $(C.wait(900));
+    diaryMark(D, "setout");
+    return rollOff(X, C);
+  },
+  async children(X, C) {
+    const { run, S, P } = X, s = X.state;
+    const a = coachActor(X, C, { barrel: s.barrel === "coach", m: "sit", d: "sit" });
+    const stop = Math.max(rowL(X) + 40, Math.min(home(X) + 10, rowR(X)));
+    const rear = stop - BOX_W / 2;
+    const kids = Array.from({ length: P.kids }, (_, i) => {
+      const sp = S[`kid${i + 1}${P.wet ? "H" : ""}`];
+      const k = C.actor(sp, "child", { speed: speedOf(X, 70), cycle: 360, dress: (el) => LOOKS.dress(run, el, X.look, { umbrella: null, sweat: false, mouth: [4, 12] }) });
+      k.cap = run.wear(k.el, S.cap, 0, 0, "cap");
+      k.capAt = (x, y) => { k.cap.style.left = `${x}px`; k.cap.style.top = `${y}px`; };
+      k.capAt(18, 18);
+      return k;
+    });
+    const run_in = async (k, i) => {
+      await $(C.wait(1800 + i * 500));
+      const x = clampX(X, rear - 12 - i * 26);
+      await walkIn(X, C, k, x, -90, 1);
+      C.pose(k, 7, 1);
+      return true;
+    };
+    await Promise.all([drive(X, C, a, rowL(X), stop, true, false), ...kids.map(run_in)]);
+    await $(C.wait(500));
+    a.set(P.wind >= 2 ? "hold" : "hat", "sit", true);
+    await $(C.wait(600));
+    for (let n = 0; n < 4; n++) { for (const k of kids) { C.pose(k, n % 2 ? 7 : 8, 1); k.capAt(n % 2 ? 18 : 14, n % 2 ? 18 : 4); } await $(C.wait(450)); }
+    for (const k of kids) { C.pose(k, 7, 1); k.capAt(18, 18); }
+    a.set("sit", "sit");
+    await $(C.wait(500));
+    const end = Math.max(rowR(X), stop + 70);
+    await drive(X, C, a, stop, end, false, true);
+    for (const k of kids) { C.pose(k, 6, 1); k.capAt(5, 6); }
+    await $(C.wait(800));
+    await Promise.all(kids.map((k) => walkOut(X, C, k, -80)));
+    return true;
+  },
+  async arrive(X, C) {
+    const { D } = X, two = X.narrow;
+    const spots = two ? [BOX_W + 16, -20] : [BOX_W + 14, BOX_W + 40, -20, -44];
+    const kinds = two ? ["man1", "woman1"] : ["man1", "woman2", "woman1", "man2"];
+    const P = kinds.map((k) => figure(X, C, k));
+    P.forEach((a) => { a.el.style.opacity = "0"; });
+    const first = two ? 1 : 2;
+    await Promise.all(P.slice(0, first).map((a, i) => walkIn(X, C, a, clampX(X, X.bx + spots[i]), 60, -1)));
+    const a = coachActor(X, C, { barrel: true, m: "sit", d: "sit" });
+    diaryMark(D, "arrived");
+    await Promise.all([drive(X, C, a, rowL(X), home(X), true, false),
+      ...P.slice(first).map((q, i) => C.wait(1000 + i * 600).then((ok) => { if (!ok) throw STOP; return walkIn(X, C, q, clampX(X, X.bx + spots[first + i]), -60, 1); }))]);
+    a.set("stand", "sit");
+    for (let n = 0; n < 6; n++) { for (const q of P) C.pose(q, n % 2 ? FR.stand : FR.up); await $(C.wait(450)); }
+    a.set("sit", "sit");
+    await $(C.wait(500));
+    setHalt(X, { coach: true, pair: true, m: "sit", d: "sit", barrel: "coach" });
+    a.el.style.opacity = "0";
+    await Promise.all(P.map((q) => walkOut(X, C, q, q.x < X.bx + 60 ? -60 : 70)));
+    return true;
+  },
+  async unhitch(X, C) {
+    const { run, S, D } = X, d = figure(X, C, "driver"), mm = figure(X, C, "mm");
+    const team = C.actor(S.pair, "pair", { n: 4, cycle: 640 });
+    team.el.style.opacity = "0";
+    put(X, C, d, X.bx + 84, X.y - SEAT.y, 1);
+    put(X, C, mm, X.bx + SEAT.x, X.y - SEAT.y, -1);
+    setHalt(X, { m: null, d: null });
+    await $(C.wait(500));
+    await $(C.jump(d, X.bx + 108, X.y, 14));
+    await $(C.jump(mm, X.bx + SEAT.x, X.y, 8));
+    await walk(C, mm, X.bx - 4, 1);
+    await walk(C, d, X.bx + 98, -1, FR.fwd);
     await $(C.wait(1200));
+    await walk(C, d, home(X) + LEAD_OFF, 1, FR.trail);
+    run.wear(d.el, S.reinsBack, -44, 20, "reins");
+    C.place(team, home(X), X.y, 1); C.pose(team, 4, 1);
+    team.el.style.opacity = "1";
+    setHalt(X, { pair: false });
+    diaryMark(D, "unhitched");
+    const off = Math.min(110, X.c.r - (X.bx + BOX_W) + 30), ms = (off / 26) * 1000, x0 = home(X), dx = d.x;
+    C.pose(team, -1, 1); C.pose(d, { from: FR.trailA, n: 2, ms: 520 }, 1);
+    const ok = await Promise.all([C.move(team.el, [C.at(team, x0, X.y), C.at(team, x0 + off, X.y)], ms), C.move(d.el, [C.at(d, dx, X.y), C.at(d, dx + off, X.y)], ms),
+      fade(C, team, 1, 0, 700, ms - 700), fade(C, d, 1, 0, 700, ms - 700)]);
+    if (!ok.every(Boolean)) throw STOP;
+    team.el.style.opacity = d.el.style.opacity = "0";
+    await walk(C, mm, X.bx + GUARD, -1);
+    setHalt(X, { guard: true });
+    mm.el.style.opacity = "0";
+    return true;
   },
-  // The coach stands empty: the driver takes the horses out from dusk, the
-  // Martensmann strolls beside it.
-  async done(X) {
-    const { C, P, D, d } = X;
-    // the horses come out only when both men have a place to get down: the
-    // coach is then left empty for the night
-    const dAt = spotFor(X, "driver", "front");
-    if (P.cell >= 4 && !D.st.unhitched && X.v.team && dAt && spotFor(X, "mm", "rear")) {
-      const front = dAt[1];
-      show(X, { crew: 5 });
-      const [dr] = await alight(X, [dAt]);
-      await $(C.hold([[dr, 7]], 900));
-      const el = X.rig.el.fl.querySelector('[data-l="team"]');
-      await $(C.move(el, [{ opacity: 1, transform: "translateX(0px)" }, { opacity: 0, transform: "translateX(16px)" }], 1200));
-      show(X, { team: 0, bucket: 0 });
-      diaryMark(D, "unhitched");
-      await goOff(X, dr, front === "front" ? d : -d);
-    }
-    const side = sideFor(X, "mm", "rear"), way = side === "rear" ? -d : d, was = X.v.crew;
-    const down = was >= 2, at = spotFor(X, "mm", "rear");
-    if (!at) return;
-    if (down) show(X, { crew: was === 5 ? 0 : 1 });
-    const [m] = down ? await alight(X, [at]) : await gather(X, side, ["mm"]);
-    await $(C.hold([[m, 6]], 1600));
-    await $(C.hold([[m, 9]], 900));
-    await $(C.hold([[m, 8]], 1800));
-    await $(C.hold([[m, 6, way]], 1200));
-    // with the horses in he climbs up again; once they are out he goes
-    if (down && X.v.team) await climbUp(X, [m], 2);
-    else await goOff(X, m, way);
+  async watch(X, C) {
+    const mm = guard(X, C);
+    await $(C.wait(1200));
+    await walk(C, mm, X.bx + BED_X + 28, -1, FR.look);
+    await $(C.wait(2000));
+    await walk(C, mm, X.bx + GUARD, -1);
+    return unguard(X, C, mm);
   },
-  async empty(X) {
-    const { C } = X, side = sideFor(X, "mm", "rear"), way = side === "rear" ? -X.d : X.d;
-    const [m] = await gather(X, side, ["mm"]);
-    if (!m) return;
-    await $(C.hold([[m, 6]], 2200));
-    await $(C.hold([[m, 9]], 900));
-    await $(C.hold([[m, 8]], 2000));
-    await $(C.hold([[m, 6, way]], 1500));
-    await $(C.hold([[m, 8, way]], 1200));
-    await goOff(X, m, way);
+  async callers(X, C) {
+    const two = [["man2", -18], ["woman1", -42]].map(([k, x]) => [figure(X, C, k), x]);
+    const mm = guard(X, C);
+    await Promise.all([...two.map(([a, x]) => walkIn(X, C, a, clampX(X, X.bx + x), -60, 1)), walk(C, mm, X.bx + BED_X + 34, -1)]);
+    for (const [a] of two) C.pose(a, FR.look, 1);
+    await $(C.wait(1800));
+    await hat(X, C, mm, 1200);
+    await $(C.wait(600));
+    await Promise.all([...two.map(([a]) => walkOut(X, C, a, -70)), walk(C, mm, X.bx + GUARD, -1)]);
+    return unguard(X, C, mm);
+  },
+  async handover(X, C) {
+    const { S, D } = X, two = X.narrow;
+    const m1 = figure(X, C, "man1"), m2 = figure(X, C, "man2");
+    const ws = two ? [] : [figure(X, C, "woman1"), figure(X, C, "woman2")];
+    const mm = guard(X, C);
+    const step = Math.max(17, Math.min(22, (X.c.r - 8 - (X.bx + GUARD + 22)) / 3));
+    const all = [m1, m2, ...ws];
+    await Promise.all(all.map((a, i) => walkIn(X, C, a, clampX(X, X.bx + GUARD + 24 + i * step), 70, -1)));
+    await hat(X, C, mm);
+    C.pose(mm, FR.fwd, 1); C.pose(m1, FR.fwd, -1);
+    for (let k = 0; k < 2; k++) { await $(C.wait(350)); run_nod(X, mm, m1); }
+    await $(C.wait(300));
+    C.pose(mm, FR.stand, -1); C.pose(m1, FR.stand, -1);
+    // the second fetches the plank and lays it
+    const px = X.bx + PLANK_X - 6, pk = C.actor(S.plank, "plank", { n: 1 }), end = plankEnd(X);
+    pk.el.style.opacity = "0";
+    await walk(C, m2, clampX(X, px - 8), 1, FR.push);
+    C.place(pk, m2.x + 30, X.y - 14);
+    await $(fade(C, pk, 0, 1));
+    await $(C.move(pk.el, [C.at(pk, pk.x, pk.y), C.at(pk, end.x, end.y)], 600));
+    pk.x = end.x; pk.y = end.y;
+    // the first goes up beside the barrel
+    const b = barrelActor(X, C), bar = X.bx + BED_X;
+    await walk(C, m1, bar + 34, -1);
+    await $(C.jump(m1, bar + 21, X.y - BED_H, 16));
+    C.pose(m1, FR.push, -1);
+    await walk(C, m2, clampX(X, bar - 40), 1, FR.push);
+    C.place(b, bar, X.y - BED_H); C.pose(b, 0);
+    setHalt(X, { barrel: null });
+    await $(C.move(m2.el, [C.at(m2, m2.x, X.y), C.at(m2, bar - 21, X.y - BED_H)], 600));
+    m2.x = bar - 21; m2.y = X.y - BED_H;
+    C.pose(m2, FR.push, 1);
+    tip(X, C, b, 1);
+    diaryMark(D, "handed");
+    const foot = X.bx + PLANK_X - 4;
+    // down the plank: the man ahead (left) walks back, the man behind pushes
+    await rollBarrel(X, C, b, m2, m1, bar, foot);
+    // along the ground and off the card
+    const off = Math.max(X.c.l + 34, foot - 40);
+    await rollBarrel(X, C, b, m2, m1, foot, off);
+    const gone = await Promise.all([b, m2].map((a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x - 22, a.y), opacity: 0 }], 900)));
+    if (!gone.every(Boolean)) throw STOP;
+    b.el.style.opacity = m2.el.style.opacity = "0";
+    // the first goes back for the plank and carries it off after them
+    await walk(C, m1, px - 4, 1, FR.push);
+    await $(C.move(pk.el, [C.at(pk, pk.x, pk.y), C.at(pk, m1.x + 30, X.y - 14)], 500));
+    pk.x = m1.x + 30; pk.y = X.y - 14;
+    await carryOff(X, C, m1, pk);
+    const clappers = ws.length ? ws : [];
+    for (let k = 0; k < 2; k++) { for (const w of clappers) C.pose(w, FR.apart, -1); await $(C.wait(350)); for (const w of clappers) C.pose(w, FR.clap, -1); await $(C.wait(350)); }
+    for (const w of clappers) C.pose(w, FR.stand, -1);
+    await hat(X, C, mm);
+    await Promise.all(clappers.map((w) => walkOut(X, C, w, 70)));
+    await walk(C, mm, X.bx + GUARD, -1);
+    return unguard(X, C, mm);
+  },
+  async done(X, C) {
+    const { S, run } = X, mm = guard(X, C);
+    await walk(C, mm, X.bx + 52, -1);
+    await walk(C, mm, X.bx + GUARD, 1);
+    await walk(C, mm, X.bx + 22, -1);
+    // the lantern set down on the empty bed
+    const lan = mm.el.fl.querySelector('[data-look="lantern"]'), glow = mm.el.fl.querySelector(".glow");
+    const hand = { x: mm.x + 11, y: X.y - 10 }, bed = { x: X.bx + 8, y: X.y - BED_H + 2 };
+    lan.remove();
+    if (glow) glow.style.visibility = "hidden";
+    const set = await $(C.toss(S.lantern, 0, hand, bed, 6, 500, { keep: true, attrs: `data-mm="lantern-down"` }));
+    await $(C.wait(400));
+    await walk(C, mm, X.bx + 44, -1);
+    C.pose(mm, FR.stretch, -1);
+    await $(C.wait(1800));
+    await walk(C, mm, X.bx + 22, -1);
+    set.remove();
+    await $(C.toss(S.lantern, 0, bed, hand, 6, 500));
+    run.wear(mm.el, S.lantern, 0, 31, "lantern");
+    if (glow) glow.style.visibility = "";
+    await $(C.wait(300));
+    C.pose(mm, FR.look, -1);
+    await $(C.wait(1200));
+    await walk(C, mm, X.bx + GUARD, -1);
+    return unguard(X, C, mm);
+  },
+  async empty(X, C) {
+    const mm = figure(X, C, "mm");
+    await walkIn(X, C, mm, X.bx + GUARD - 10, 70, -1);
+    await $(C.wait(1200));
+    await hat(X, C, mm, 1500);
+    await $(C.wait(800));
+    return walkOut(X, C, mm, 110);
   },
 };
-// Townspeople by the house on the town's card, on the side of it with room.
-async function townFolk(X, keys) {
-  const { C, W } = X, b = W.town && firstBox(W.town);
-  const c = b && DECOR.forPass(X.run.owner).find((k) => k.el === b.card.el);
-  if (!c) return [];
-  const d = c.r - b.x - b.w >= b.x - c.l ? 1 : -1;
-  const at = places(c, b, d, "front", keys.map((k) => FIG[k].w));
-  const y = c.top - (c.cap ? 2 : 0);
-  return keys.slice(0, at.length).map((k, i) => {
-    const a = figure(X, k);
-    C.place(a, at[i], y, -d);
-    C.pose(a, 6, -d);
-    C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 0 }, { ...C.at(a, a.x, a.y), opacity: 1 }], 600);
-    return a;
+// Both hands meeting: a small nod of the two.
+const run_nod = (X, a, b) => { nod(X.run, a); nod(X.run, b); };
+// The Martensmann standing by (drawn in the halt) takes the stage, and goes
+// back into it, in the same place.
+function guard(X, C) {
+  const mm = figure(X, C, "mm");
+  put(X, C, mm, X.bx + GUARD, X.y, -1);
+  setHalt(X, { guard: false });
+  return mm;
+}
+function unguard(X, C, mm) {
+  C.pose(mm, FR.stand, -1);
+  setHalt(X, { guard: true });
+  mm.el.style.opacity = "0";
+  return true;
+}
+// No card wide enough: along the bottom of the screen with his lantern; on
+// the 10th by day a child trots after him, its cap held out.
+function edgeScene(X) {
+  const { run, S, P, side } = X, kid = P.day === 1 && P.cell > 0 && P.cell < 5;
+  return castPass(run, { side, legs: null }, async (C) => {
+    const mm = figure(X, C, "mm"), list = [[mm, 0]];
+    if (kid) {
+      const k = C.actor(S[`kid1${P.wet ? "H" : ""}`], "child", { cycle: 320, dress: (el) => LOOKS.dress(run, el, X.look, { umbrella: null, sweat: false }) });
+      run.wear(k.el, S.cap, 18, 18, "cap");
+      list.push([k, -34]);
+    }
+    const y = innerHeight - 2, x0 = side > 0 ? -20 : innerWidth + 20, x1 = side > 0 ? innerWidth + 60 : -60;
+    const ms = Math.max(5000, Math.min(30000, ((innerWidth + 80) / speedOf(X, 55)) * 1000));
+    const ok = await Promise.all(list.map(([a, dx]) => {
+      C.place(a, x0 + side * dx, y, side);
+      C.pose(a, a === mm ? -1 : { from: 0, n: 4, ms: 320 }, side);
+      if (a !== mm) C.pose(a, 7, side);
+      return C.move(a.el, [C.at(a, x0 + side * dx, y), C.at(a, x1 + side * dx, y)], ms);
+    }));
+    return ok;
   });
 }
 
-// ---- one sequence
+// The horses' breath while they stand, in the frost.
+async function teamBreath(X, until) {
+  while (!until.done && !X.run.dead) {
+    const b = boxNow(X);
+    if (b && DECOR.state === "shown" && X.state.coach && X.state.pair) breath(X.run, b.x + 138, b.y + b.h - 28, { dx: 2 });
+    if (!(await X.run.sleep(1900 + Math.random() * 700))) return;
+  }
+}
+
 async function play(run, ctx) {
-  const S = sprites(), W = run.mm || (run.mm = { seq: 0, side: -1, cardEl: null, townEl: null, rig: null, town: null, d: 0 });
-  const D = diaryOf(run, "mmDate");
-  const P = plan(ctx, D.st, W.seq), side = SPOT.side || (W.side = -W.side);
+  const S = sprites(), W = run.mm || (run.mm = {}), D = diaryOf(run, "mmDate", { n: 0 });
+  const P = plan(ctx, D.st), scene = sceneNow(P, D.st), side = D.n++ % 2 ? -1 : 1;
+  run.stage.dataset.mmScene = scene; // what this sequence plays, for the tests
+  const X = { run, S, P, D, W, side, look: LOOKS.of(ctx) };
   if (!(await run.settle(1500))) return;
-  W.seq++;
-  const v = setup(run, S, W, P, side), fresh = W.fresh;
-  W.fresh = false;
-  const spot = W.rig && propLeg(run, W.rig, RH);
-  const onCard = !!(spot && spot.box);
-  const look = LOOKS.of(ctx);
-  await castPass(run, { side: v.d, legs: onCard ? [spot.leg] : null, stand: 6 }, async (C, legs) => {
-    const w = rigWidth(P.tail), edge = !legs, d = v.d;
-    const bx = edge ? { x: Math.round(innerWidth / 2 - w / 2 + d * Math.min(30, innerWidth * 0.05)), y: innerHeight - RH, w, h: RH } : { x: spot.box.x, y: spot.box.y, w, h: RH };
-    const L = edge ? { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 } : legs[0];
-    const road = edge ? { l: 0, r: innerWidth } : L.c;
-    // a coach not on view yet comes in: along the bottom edge it rolls in, on
-    // its card it fades in where it stands or, in a scene that starts by
-    // driving, rolls in from the rear end of its road (drive)
-    const drives = ["road", "children", "square", "arrive"].includes(P.now);
-    const X = { run, C, S, P, D, W, look, L, edge, bx, d, road, v: { ...v }, fresh: edge || fresh };
-    X.rig = C.actor(S.blank, FIG.coach.name, {});
-    X.rig.el.style.width = `${w}px`;
-    X.rig.w = w;
-    X.rig.el.fl.style.cssText += `;width:${w}px;height:${RH}px`;
-    show(X, {});
-    C.place(X.rig, bx.x + w / 2, bx.y + RH - 2, 1);
-    if (X.fresh) X.rig.el.style.opacity = "0";
-    if (!edge && W.rig) {
-      W.rig.data.hidden = true;
-      DECOR.redraw(W.rig);
-    }
-    if (X.fresh && !drives) {
-      if (edge) {
-        C.place(X.rig, ends(X).rear, X.rig.y);
-        await roll(X, spotX(X), 110, "in");
-      } else await $(C.move(X.rig.el, [{ ...C.at(X.rig, X.rig.x, X.rig.y), opacity: 0 }, { ...C.at(X.rig, X.rig.x, X.rig.y), opacity: 1 }], 600));
-      X.fresh = false;
-    }
-    await SCENES[P.now](X);
-    if (edge) await roll(X, ends(X).front, 110, "out");
-    else if (W.rig && !W.rig.dead) {
-      W.rig.data.v = X.v;
-      W.rig.data.hidden = false;
-      DECOR.redraw(W.rig);
-    }
-  });
-  if (W.rig && !W.rig.dead && W.rig.data.hidden) { W.rig.data.hidden = false; DECOR.redraw(W.rig); }
-  await run.sleep(900);
+  const road = roadOf(run, W);
+  if (!road) {
+    await edgeScene(X);
+    if (!run.dead) await run.sleep(1200);
+    return;
+  }
+  X.road = road;
+  X.c = road.halt;
+  X.y = road.halt.top;
+  X.narrow = road.halt.width < 260;
+  if (P.day === 1 && P.cell === 3) diaryMark(D, "turn", (D.st.turn | 0) + 1);
+  X.state = restState(P, D.st, scene);
+  W.view = { S, run, P, narrow: X.narrow, W }; // the decoration draws with the weather of now
+  if (!propLive(W.deco)) W.deco = haltDecor(run, W, X.state);
+  else {
+    const s = JSON.stringify(X.state);
+    if (s !== W.deco.data.s) fadeFrame(run, W.deco, s, 600, "s");
+    else DECOR.redraw(W.deco);
+  }
+  // a dialog or a scroll since: the next sequence plays instead
+  if (!(await run.sleep(700)) || !run.calm()) return;
+  const b = boxNow(X);
+  if (!b) return;
+  X.bx = b.x;
+  const until = { done: false };
+  if (P.freezing) teamBreath(X, until).catch(() => {});
+  const whole = await castPass(run, { side: 1, legs: [cardLeg(X.c, 1, 6)] }, (C) => SCRIPT[scene](X, C));
+  until.done = true;
+  // halted halfway: the halt as the date has it now
+  if (!whole && !run.dead) setHalt(X, restState(plan(ctx, D.st), D.st, sceneNow(plan(ctx, D.st), D.st)), false);
+  if (!run.dead) await run.sleep(1000 + Math.random() * 600);
 }
 
 defineSeason({
   id: "martensmann-de",
   name: "Martensmann",
   since: "0.3.3",
+  version: 2,
   cultures: ["germany"],
-  date: DATE.fixed(11, 9, 11, 11),
   region: ["Schleswig-Holstein", "Mecklenburg-Vorpommern"],
-  // the road from the loading to the handing over: nothing before or after
+  date: DATE.fixed(11, 9, 11, 11),
+  // Three main days along one road: nothing before the loading or after the
+  // handing over is documented.
   parts: { lead: { days: 0 }, after: { days: 0 } },
+  snowCaps: true,
   play,
   art: ART,
   selftest: {
     part: "day",
-    weather: { condition: "sunny", phase: "afternoon" },
-    actor: { name: "the coach", select: '[data-sf-actor="coach"]' },
-    decor: { name: "the coach standing", id: "mm-rig", min: 1 },
+    weather: { condition: "snowy", phase: "morning" },
+    caps: true,
+    decor: { name: "the halt with its house", id: "mm-halt", min: 1 },
   },
-  internals: { ART, SPOT, TABLE, plan, sceneOf, standing, places, rearRoom, faceOf, pair, crewOf, rigWidth, atFor, sprites },
+  internals: { MM_PAL, ART, sprites, SCENES, TABLE, ONCE, plan, sceneNow, barrelOf, pairOf, restState, rollSecs, BARREL, coachLayers },
 });
 } // end of the show's own code
 }

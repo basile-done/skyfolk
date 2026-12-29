@@ -60,7 +60,7 @@
   **Maios** the shirt thrown to the doll fades as the doll takes shape.
 - **Fèt Kaf**: those with a hand fan keep it in the hand while the others
   clap, and the tasters at the stalls keep their spoons.
-- Five German shows are drawn anew, closer to how the day is kept:
+- Eighteen German shows are drawn anew, closer to how the day is kept:
   - **Pfingsten**: the ribbons are tied to the birch one by one and move with
     the real wind, the birch is swung into its place, the Pfingstl is handed a
     loaf, and the two on the picnic cloth sit clear of a card's value.
@@ -73,6 +73,38 @@
     when the herdsman raises his stick.
   - **Martinisingen**: the children ring, sing and get three things into three
     bags, which fill from door to door.
+  - **Sommertagszug**: paper is wound round the sticks and pretzels are pushed
+    on before the children march behind the band, with the straw Winter and
+    the green Summer.
+  - **Palmsonntag**: the bundles go to church and home again, and one twig is
+    tucked behind the cross; a visiting child gets a small bag for a palm
+    stick.
+  - **Pfingstritt**: the horse is decked with ribbons, the riders pass behind
+    the cross and come back in the same order, and the small wreath is handed
+    over on the square.
+  - **Geißbockversteigerung**: the goat is coaxed along with a tuft of grass,
+    and at dusk the hammer falls on the stairway and the rope changes hands.
+  - **Johannistag**: the well is hung with flowers, the fire is lit at dusk,
+    and the couple jumps the embers only in dry weather.
+  - **Brunnenfest**: the garland is wound and the flowers are tied in one by
+    one; at nightfall the lamps are lit and the musicians walk from fountain
+    to fountain.
+  - **Schwörmontag**: the raft grows part by part before dawn, hands go up
+    under the balcony, and rafts and boats drift down the river.
+  - **Lambertusfest**: the children hang the last two lanterns and dance round
+    the pyramid; the farmer beckons two away, is chased off, and shares out
+    his apples.
+  - **Münchner Festzug**: the Kindl rides ahead of the brewery horses on
+    Saturday; on Sunday the flag thrower tosses and catches his flag at the
+    corner.
+  - **Kirchweih**: the tree goes up push by push, the flowers pass round the
+    ring until the clock rings, and the fair is carried away with loud sobs.
+  - **Martensmann**: the horses are led in and hitched, the barrel is loaded,
+    and children run behind the coach with their caps held out.
+  - **Advent**: one more candle on each Sunday, and from 1 December a door of
+    the calendar on every day.
+  - **Barbaratag**: three twigs are cut and stood in the vase one by one, two
+    get a tag, and at night a bud swells.
 - **Pancake Day**: the bell's sound marks come from the bell, and each egg
   fades into the jug.
 - **La Saint-Médard**: the house fades in before its door opens, the hand fan
