@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Edinburgh Fringe** (Scotland; the first Friday to the last Monday of
+  August): a new regional show of the United Kingdom calendar. A juggler on a
+  unicycle, a living statue that wakes for a coin and a chicken with flyers
+  play in the street; indoors a young comedian starts with a nearly empty room
+  and ends the month with a full one. On the last Sunday and Monday it takes
+  turns with the Notting Hill Carnival.
 - **Hogmanay** (Scotland) starts two days earlier, on 29 December, with
   Edinburgh's Torchlight Procession: in the afternoon the torches are handed
   out, at dusk one is lit from the next, and in the evening the marchers cross

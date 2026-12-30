@@ -1,6 +1,6 @@
 # Backlog
 
-Open work for the card and its 237 shows (235 holidays in eight calendars, and two everyday shows): all released in 0.3.5 (December 2026). Decisions and rules are in `DECISIONS.md`.
+Open work for the card and its 238 shows (236 holidays in eight calendars, and two everyday shows): all released in 0.3.5 (December 2026) but the Edinburgh Fringe, which is for 0.3.6. Decisions and rules are in `DECISIONS.md`.
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 
@@ -17,7 +17,7 @@ What the automated tests cannot cover: a real Home Assistant, its dashboards and
 
 ## Next
 
-- **No new shows for now** (the maintainer, 26 December 2026). Building new holidays is paused, the first Mexican shows included; the lists of next shows under each calendar keep their order for later. Shows that are out are still corrected.
+- **No new shows for now** (the maintainer, 26 December 2026). Building new holidays is paused, the first Mexican shows included; the lists of next shows under each calendar keep their order for later. Shows that are out are still corrected. One exception: the Edinburgh Fringe (the maintainer, 30 December 2026).
   - The 22 holidays whose sources are thin or whose subject is sensitive (Burns Night and Bonfire Night among them) are parked: neither accepted nor turned down.
   - On 6 January Korinđanje (`korindjanje-rs`) keeps replacing Badnji dan for those who follow both: the two do not share the day.
 - **Faults seen on screen in the shows of 0.3.4** (26 December 2026): one issue for each of the 22 shows (#179 to #200), with the scene, the cause, a suggested fix and how to check it.
@@ -117,6 +117,7 @@ Built for 0.3.4 (`DECISIONS.md`, "The Serbian shows of 0.3.4"; #85): sixteen mor
 Built for 0.3.4 (`DECISIONS.md`, "The United Kingdom calendar"): the calendar opens with 14 shows. Four national: Pancake Day (`pancake-day-gb`), Easter (`easter-gb`, with its two lead-up days, Good Friday and the Saturday), Stir-up Sunday (`stir-up-sunday-gb`) and Christmas (`christmas-gb`, 24 to 26 December). Ten regional: Calennig (`calennig-gb`, Wales), Hogmanay (`hogmanay-gb`, Scotland), Wassailing (`wassail-gb`, Somerset and Devon), Up Helly Aa (`up-helly-aa-gb`, Scotland), May Day (`may-day-gb`, England), 'Obby 'Oss (`obby-oss-gb`, Cornwall), Notting Hill Carnival (`notting-hill-carnival-gb`, London), Braemar Gathering (`braemar-gathering-gb`, Scotland), the Abbots Bromley Horn Dance (`horn-dance-gb`, Staffordshire) and Halloween (`halloween-gb`, Scotland). The README's table and lists, the calendar lists of the tests and the calendar file (`skyfolk-calendar-uk.js`) came with them. Each was built from published sources; no community reader has checked any of them (`DECISIONS.md`, "Shows without a community reader"). What is left:
 
 - **May Day and 'Obby 'Oss on 1 May** (the maintainer would like May Day to win for a viewer who follows both): both are main days on the same date, so they take turns under the overlap rule, from a random start; May Day can win only by a per-holiday exception, which "Lead-up and afterglow lengths are judged show by show" rules out. Kept as the rule has it, with a unit test that records it (`tests/unit/seasons/may-day-gb.test.mjs`); when 1 May is a Sunday the 'Oss moves to the 2nd and each plays alone. Open for the maintainer.
+- **The Edinburgh Fringe's dates after 2027:** some venues ask for an earlier festival. If the organisers move it, the date rule of `edinburgh-fringe-gb` changes with it; look at the announced dates once a year.
 - **Open for the maintainer:** the calendar's place in the order people are offered them (last for now).
 
 ## Features

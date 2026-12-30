@@ -1,0 +1,22 @@
+Main day afternoon: the circle show, clubs in the air, crowd left and right, the hat | edinburgh-fringe-gb:day:3,sunny,afternoon,2027-08-09,19
+Same at phone width (shoot this line at 390 px) | edinburgh-fringe-gb:day:3,sunny,afternoon,2027-08-09,19
+Afternoon: the circle, then from 28 s the statue, the coin (about 38 s), the lifted hat | edinburgh-fringe-gb:day:3,partlycloudy,afternoon,2027-08-09,18
+Main day morning: the draw from the hat | edinburgh-fringe-gb:day:2,sunny,morning,2027-08-08,17
+Morning: the draw, then from 28 s the chicken and its flyers | edinburgh-fringe-gb:day:2,sunny,morning,2027-08-08,18
+Day 0 night: stand-up, three people | edinburgh-fringe-gb:day:0,clear-night,night,rising:0,2027-08-06,16
+Closing night: all standing, the bow | edinburgh-fringe-gb:day:24,clear-night,night,rising:0,2027-08-30,16
+Day 12 night: the room half full | edinburgh-fringe-gb:day:12,clear-night,night,rising:0,2027-08-18,15
+Small hours: late, one asleep | edinburgh-fringe-gb:day:5,clear-night,night,rising,2027-08-11,13
+Main day dawn: the sweeper finds her flyer | edinburgh-fringe-gb:day:5,sunny,dawn,rising,2027-08-11,13
+Lead 1 small hours: she arrives | edinburgh-fringe-gb:lead:0,clear-night,night,rising,2027-08-04,14
+Lead 1 morning: the poster goes up | edinburgh-fringe-gb:lead:0,sunny,morning,2027-08-04,17
+Lead 1 night: try-out, no laugh, the dog's tail | edinburgh-fringe-gb:lead:0,clear-night,night,rising:0,2027-08-04,16
+Lead 2 night: try-out, laughs | edinburgh-fringe-gb:lead:1,clear-night,night,rising:0,2027-08-05,16
+After morning: the stage comes down | edinburgh-fringe-gb:after,sunny,morning,2027-08-31,16
+After night: she leaves, the statue lifts its hat | edinburgh-fringe-gb:after,clear-night,night,rising:0,2027-08-31,15
+Rain: the circle with a cape, umbrellas | edinburgh-fringe-gb:day:3,rainy,afternoon,2027-08-09,16
+Storm: the circle on foot | edinburgh-fringe-gb:day:3,lightning-rainy,afternoon,2027-08-09,15
+Snow and freezing: the circle, then from 28 s the statue with snow on its hat | edinburgh-fringe-gb:day:3,snowy,afternoon,2027-08-09,freezing,-3
+Windy dusk: flyers, one flies off | edinburgh-fringe-gb:day:3,windy,dusk,2027-08-09,17
+Hot dusk: the chicken fans itself | edinburgh-fringe-gb:day:3,sunny,dusk,2027-08-09,hot,33
+Rain at night: stand-up indoors, no umbrella | edinburgh-fringe-gb:day:8,rainy,night,rising:0,2027-08-14,14

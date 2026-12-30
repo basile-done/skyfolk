@@ -141,6 +141,7 @@ export const FILE_SECONDS = {
   "seasons/kwanzaa-us.test.mjs": 194, "seasons/memorial-day-us.test.mjs": 659, "seasons/mid-autumn-us.test.mjs": 117, "seasons/mummers-us.test.mjs": 105, "seasons/pioneer-day-us.test.mjs": 201, "seasons/slaviq-us.test.mjs": 148,
   // The UK shows of 0.3.4.
   "seasons/braemar-gathering-gb.test.mjs": 337, "seasons/calennig-gb.test.mjs": 249, "seasons/christmas-gb.test.mjs": 150, "seasons/easter-gb.test.mjs": 514,
+  "seasons/edinburgh-fringe-gb.test.mjs": 480, // estimated from a local run
   "seasons/halloween-gb.test.mjs": 141, "seasons/hogmanay-gb.test.mjs": 127, "seasons/horn-dance-gb.test.mjs": 156, "seasons/may-day-gb.test.mjs": 171,
   "seasons/notting-hill-carnival-gb.test.mjs": 92, "seasons/obby-oss-gb.test.mjs": 113, "seasons/pancake-day-gb.test.mjs": 498, "seasons/stir-up-sunday-gb.test.mjs": 249,
   "seasons/up-helly-aa-gb.test.mjs": 692, "seasons/wassail-gb.test.mjs": 250,
@@ -220,6 +221,8 @@ export const SEASON_SECONDS = {
   "eid-al-fitr-us": [227, 15, 30], "epiphany-us": [140, 15, 30], "juneteenth-us": [153, 15, 30],
   "kwanzaa-us": [163, 15, 30], "memorial-day-us": [170, 15, 30], "mid-autumn-us": [167, 15, 30],
   "mummers-us": [179, 15, 30], "pioneer-day-us": [172, 15, 30], "slaviq-us": [250, 15, 30],
+  // Estimated from a local run, until a full run measures it.
+  "edinburgh-fringe-gb": [300, 15, 30],
   // The UK shows of 0.3.4.
   "braemar-gathering-gb": [177, 15, 30], "calennig-gb": [181, 15, 30], "christmas-gb": [162, 15, 30], "easter-gb": [350, 15, 30],
   "halloween-gb": [145, 15, 30], "hogmanay-gb": [191, 15, 30], "horn-dance-gb": [147, 15, 30], "may-day-gb": [218, 15, 30],
