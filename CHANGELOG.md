@@ -135,6 +135,54 @@
   - **Festa dos Rapazes**: the lads mask by a lit window, leap, play a sketch
     in the square, go from door to door behind the piper and end at a shared
     supper.
+- The twenty-two French shows of this release are drawn anew, closer to how the
+  day is kept:
+  - **Épiphanie**: the baker hands over the cake, the youngest calls the slices
+    from under the table, and one slice is kept apart for whoever may come.
+  - **Carnaval de Guyane**: the Touloulou chooses her partner with a gloved
+    hand, the last one in the parade curtsies to two children, and King Vaval
+    leaves in a barrow.
+  - **Le carnaval de Martinique**: the giant king bows on his two poles, the
+    street is woken in pyjamas, and a sweeper finds his paper crown.
+  - **Carnaval de Dunkerque**: a hat gets one more feather, the rows push and
+    hold, and herrings fly from the balcony into raised hands.
+  - **Le Schieweschlawe**: each disc is threaded, heated, whirled and struck,
+    one throw at a time, by three throwers in turn.
+  - **La Mi-Carême**: the drums stop on one beat, everybody stamps, and a girl
+    is given a red scarf and joins in.
+  - **L'omelette géante de Bessières**: eggs are cracked at a long table, two
+    cooks stir with long poles, and the plates are handed out.
+  - **22 mé**: a conch is answered from far off, the drummers join one by one,
+    and a young man gives an old woman his arm on the march.
+  - **La Saint-Médard**: the man in slippers holds out his palm, counts the
+    days in chalk, and dances or opens his big umbrella by the real sky.
+  - **Feux de la Saint-Jean**: the pile grows bundle by bundle, a couple leaps
+    over the embers, and the bunch of herbs hangs on the door.
+  - **Flama del Canigó**: the lantern goes from hand to hand, up the mountain
+    and down again, to the fire and the sardana.
+  - **Fêtes de Gayant**: the giants come out of their high doors, dance, and on
+    Tuesday are booed back out by a crowd that wants one more turn.
+  - **Braderie de Lille**: places are chalked at night, prices are shown on the
+    fingers, and the heap of shells grows.
+  - **La Toussaint**: pots of chrysanthemums are carried and set down by the
+    wall, and one candle is lit.
+  - **La Saint-Martin**: a beet is hollowed and cut, the lanterns light the way
+    to the lost donkey, and everybody gets a bun.
+  - **Matari'i i ni'a**: a flower crown is woven, the float stops for a dance,
+    and the family sees the cluster of stars come up.
+  - **Sainte-Catherine**: the hat is built up bow by bow, crowned with a cloth
+    bird, and worn to plant the tree.
+  - **Saint-Nicolas**: the saint himself comes in the night, seen from the
+    front, his donkey eats the carrot and he drinks the milk.
+  - **Le 8 décembre**: the candles are lit by hands in sight, one window after
+    the other, and a cat steps over the glasses.
+  - **Fèt Kaf**: the whole ring answers the singer, a grandfather is drawn into
+    the dance, and two dancers of moringue never touch.
+  - **Olentzero**: the straw figure is stuffed and carried on a litter, and he
+    comes down the mountain from behind a rock with his news.
+  - **Noël en Provence**: one santon is unwrapped each day, the wheat grows, the
+    three cloths are spread by hand and the desserts are counted on the
+    fingers.
 - **Pancake Day**: the bell's sound marks come from the bell, and each egg
   fades into the jug.
 - **La Saint-Médard**: the house fades in before its door opens, the hand fan

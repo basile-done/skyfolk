@@ -1,302 +1,149 @@
-// Feux de la Saint-Jean on the mock dashboard: bundles brought to the pile
-// (22 Jun), the pile lit at dusk, the ring round the fire and the jump over
-// the embers (23 Jun), herbs, ashes and the bunch at the door (24 Jun), rain,
-// and the scene following the phase. Scrolling, dialogs and teardown: the
-// conformance suites.
+// The Feux de la Saint-Jean on the mock dashboard: one assertion for each
+// review link, and a scene stopped halfway. Scrolling, dialogs and teardown:
+// the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "saint-jean-fr";
-const cfg = (part, condition, phase, band) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: { condition, phase, ...(band ? { band } : {}) } });
-const actors = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
-const has = (p, sel, timeout = 30000) => until(p, (s) => T.decor("feu").some((b) => b.querySelector(s)), sel, timeout);
-const count = (p, sel) => p.evaluate((s) => Math.max(0, ...T.decor("feu").map((b) => b.querySelectorAll(s).length)), sel);
-// Watch the green frame by frame (in the page, the result in window.seen)
-// until stop() of the page's window.seen holds: every painted pixel of a
-// person (dancers, joined hands, actors) against every pixel of flame and
-// ember, as they are shown at that moment (the opacity of everything around
-// them counted in: a box that fades shows what is in it faded).
-const watch = (p) => p.evaluate(() => {
-  const seen = (window.seen = { frames: 0, hits: [], checked: 0, over: 0, back: 0, front: 0, faded: 0, fires: [], burns: [], low: 0, rings: [], places: {}, glows: new Set(), piles: [], phases: [] });
-  const sheets = new Map(), FLAME = ["255,154,60", "255,217,138", "200,75,50"];
-  const sheet = (img) => {
-    if (!img.complete || !img.naturalWidth) return null;
-    if (!sheets.has(img.src)) {
-      const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-      const g = c.getContext("2d"); g.drawImage(img, 0, 0); sheets.set(img.src, g.getImageData(0, 0, c.width, c.height));
-    }
-    return sheets.get(img.src);
-  };
-  const opacity = (el) => { let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
-  // one picture as shown: its window, the sheet's place, mirrored or not
-  const view = (img) => {
-    const d = sheet(img), at = __rect(img), win = __rect(img.parentElement);
-    if (!d) return null;
-    let flip = 1;
-    for (let e = img; e && e.nodeType === 1; e = e.parentElement) if (/scaleX\(-1\)/.test(e.style.transform)) flip = -flip;
-    const k = at.width / d.width, cell = (x, y) => { // the sheet's cell under a point, null outside the window or clear
-      if (x < win.left || x >= win.right || y < win.top || y >= win.bottom) return null;
-      const cx = Math.floor((flip > 0 ? x - at.left : at.right - x) / k), cy = Math.floor((y - at.top) / k), i = (cy * d.width + cx) * 4;
-      return cx >= 0 && cy >= 0 && cx < d.width && cy < d.height && d.data[i + 3] ? `${d.data[i]},${d.data[i + 1]},${d.data[i + 2]}` : null;
-    };
-    return { win, cell };
-  };
-  const note = (list, v) => { if (list[list.length - 1] !== v) list.push(v); };
-  const tick = () => {
-    if (seen.done) return;
-    requestAnimationFrame(tick);
-    const boxes = T.decor("feu"), stage = T.stage();
-    if (!boxes.length) return;
-    seen.frames++;
-    const all = (q) => boxes.flatMap((b) => [...b.querySelectorAll(q)]).filter((e) => opacity(e) > 0.02);
-    const last = boxes[boxes.length - 1], fire = last.querySelector(".sj-fire") ? "fire" : last.querySelector(".sj-embers") ? "embers" : last.querySelector(".sj-burn") ? "burn" : null;
-    note(seen.fires, fire);
-    const pile = last.querySelector(".sj-pile"), burn = last.querySelector(".sj-burn");
-    if (pile) note(seen.piles, +pile.dataset.level);
-    if (burn) note(seen.burns, +burn.dataset.burn);
-    for (const q of [".sj-ash", ".sj-door", ".sj-hung", ".sj-bed", ".sj-tuft"]) for (const e of [last.querySelector(q)].filter(Boolean)) note((seen.places[q] = seen.places[q] || []), Math.round(__rect(e).left - __rect(last).left));
-    for (const g of last.querySelectorAll(".glow")) seen.glows.add(`${getComputedStyle(g).animationName} ${getComputedStyle(g).opacity}`);
-    if (last.querySelector('.sj-fire[data-from="2"], .sj-fire[data-from="4"]')) seen.low++;
-    // the dancers as shown; see-through only where they come and go, within 20 px of the green's edges
-    // (not while the core fades the whole layer, at a scroll)
-    let whole = 0;
-    const layer = +getComputedStyle(T.capsEl()).opacity === 1;
-    for (const b of boxes) for (const e of b.querySelectorAll("[data-dancer] .sj-step")) {
-      const o = opacity(e), r = __rect(e), g = __rect(b), x = (r.left + r.right) / 2;
-      if (o > 0.98) { whole++; seen[e.closest("[data-dancer]").dataset.layer]++; } else if (layer && o > 0.02 && x > g.left + 21 && x < g.right - 21) seen.faded++;
-    }
-    note(seen.rings, whole);
-    const hot = all(".sj-fire img, .sj-embers img, .sj-burn img").map((img) => ({ img, v: view(img), wood: !!img.closest(".sj-burn"), low: !!img.closest(".sj-embers") })).filter((f) => f.v);
-    if (!hot.length) return;
-    const people = [...all("[data-dancer] img"), ...(stage ? [...stage.querySelectorAll("[data-sf-actor] img.st")] : []).filter((e) => opacity(e) > 0.02)].map((img) => ({ img, v: view(img) })).filter((q) => q.v);
-    const links = all("[data-link]").map((e) => { const m = new DOMMatrixReadOnly(getComputedStyle(e).transform), r = __rect(e.parentElement); return { x: r.left + m.e, y: r.top + m.f, a: m.a * 100, b: m.b * 100, c: m.c * 4, d: m.d * 4 }; });
-    const name = (e) => { const a = e.closest("[data-sf-actor]"), d = e.closest("[data-dancer]"); return a ? a.dataset.sfActor : `dancer ${d.dataset.dancer}`; };
-    for (const f of hot) {
-      const lit = (x, y) => { const c = f.v.cell(x, y); return c && (!f.wood || FLAME.includes(c)); };
-      const say = (who, x, y) => { if (seen.hits.length < 20) seen.hits.push(`${who} on the ${f.low ? "embers" : "flames"} at ${Math.round(x - f.v.win.left)},${Math.round(y - f.v.win.top)}, frame ${seen.frames}`); };
-      for (const q of people) {
-        const a = q.v.win, b = f.v.win, l = Math.max(a.left, b.left), r = Math.min(a.right, b.right), t = Math.max(a.top, b.top), e = Math.min(a.bottom, b.bottom);
-        seen.checked++;
-        if (f.low && q.img.closest("[data-sf-actor]") && r > l + 8 && a.bottom <= b.top + 1) seen.over++;
-        let hit = false;
-        for (let y = t + 0.5; y < e && !hit; y++) for (let x = l + 0.5; x < r && !hit; x++) if (q.v.cell(x, y) && lit(x, y)) { hit = true; say(name(q.img), x, y); }
-      }
-      for (const k of links) for (let u = 0; u <= 1; u += 0.02) for (const w of [0.1, 0.5, 0.9]) { const x = k.x + k.a * u + k.c * w, y = k.y + k.b * u + k.d * w; if (lit(x, y)) { say("joined hands", x, y); u = 2; break; } }
-    }
-  };
-  tick();
+const cfg = (part, wx) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: { temperature: 16, condition: "partlycloudy", phase: "night", rising: false, ...wx } });
+const view = (part, wx, more) => ({ mode: "window", viewport: PHONE, timeout: 420000, cfg: cfg(part, wx), ...more });
+const D22 = { date: "2027-06-22" }, D23 = { date: "2027-06-23" }, D24 = { date: "2027-06-24" };
+// A recorder, every 100 ms: the figures and things, what they hold, the fire.
+const install = (p) => p.evaluate(() => {
+  // the helpers a wait in the page uses too
+  window.has = (s, ...names) => names.every((n) => s.figs.some((a) => a.n === n));
+  window.who = (s, n) => s.figs.find((a) => a.n === n);
+  window.__rec = [];
+  setInterval(() => {
+    const figs = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.5).map((a) => {
+      const r = a.getBoundingClientRect();
+      return { n: a.dataset.sfActor, z: +getComputedStyle(a).zIndex || 0, x: r.left + r.width / 2, y: r.bottom, looks: [...a.querySelectorAll("[data-look]")].map((e) => e.dataset.look) };
+    });
+    const green = document.querySelector('[data-sf-decor="sj-green"]'), wrap = green && green.querySelector(".ember-w");
+    const fr = wrap ? [...wrap.querySelectorAll(".ember-f")] : [];
+    const state = fr.length ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(fr[fr.length - 1].querySelector("img")).transform).m41 / wrap.offsetWidth) : -1;
+    const g = (k) => (green ? green.querySelectorAll(`[data-sj="${k}"]`).length : 0);
+    const arms = [...document.querySelectorAll('#skyfolk-show [data-sj="arms"]')].length;
+    window.__rec.push({ figs, arms, state, fire: wrap ? wrap.getBoundingClientRect().left + wrap.offsetWidth / 2 : null, door: g("door"), cabbage: g("cabbage"), hung: g("hung"), fog: g("fog"), umbrella: !!document.querySelector('[data-look="umbrella"]') });
+  }, 100);
 });
-const result = (p) => p.evaluate(() => { window.seen.done = true; return { ...window.seen, glows: [...window.seen.glows] }; });
-// The whole evening: the ring, the embers, the jump and the couple gone again.
-const evening = async (p) => {
-  await watch(p);
-  await until(p, () => seen.fires.includes("embers"), null, 60000);
-  await until(p, () => seen.over > 0, null, 40000);
-  await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="villager"]'), null, 40000);
+// → the record up to the moment fn holds; then the scene must end (the stage
+// empties) and the next one start (next: false to leave that out).
+const run = async (p, fn, t = 300000, next = true) => {
+  await install(p);
+  await until(p, fn, null, t);
+  const r = await p.evaluate(() => window.__rec);
+  if (next) await until(p, (from) => { const l = window.__rec.slice(from), end = l.findIndex((s) => !s.figs.length); return end >= 0 && l.slice(end).some((s) => s.figs.length); }, r.length, t);
+  return r;
 };
-const clear = (r) => {
-  assert.ok(r.frames > 100 && r.checked > 100, `${r.frames} frames, ${r.checked} checks`);
-  assert.deepEqual(r.hits, [], "nobody on the flames or the embers");
-  assert.ok(r.over >= 5, `the jump goes over the embers (${r.over})`);
-  assert.equal(r.faded, 0, "no dancer see-through but at the green's edge");
-  assert.deepEqual(r.glows, ["none 0.85"], "the glow holds still");
-  assert.ok(r.low || r.fires[0] !== "fire", "low flames before the embers");
+const has = (s, ...names) => names.every((n) => s.figs.some((a) => a.n === n));
+const who = (s, n) => s.figs.find((a) => a.n === n);
+// frames: 0-4 the pile p1..p5, 10-39 flames, 40 41 embers, 42 43 last, 44 45 ash
+const FLAMES = (f) => f >= 10 && f <= 39;
+const PEOPLE = ["yw", "ym", "gf", "mo", "bo", "gi", "st"];
+// nobody is in the air (well above the card) over flames: only over embers
+const noJumpOverFlames = (r) => {
+  const ground = Math.max(...r.flatMap((s) => s.figs.filter((a) => PEOPLE.includes(a.n)).map((a) => a.y)));
+  for (const s of r) if (s.fire !== null && !has(s, "sj-flames")) for (const a of s.figs.filter((f) => (f.n === "yw" || f.n === "ym") && Math.abs(f.x - s.fire) < 24)) if (a.y < ground - 18) assert.ok(!FLAMES(s.state), `${a.n} over flames`);
+  assert.ok(r.every((s) => !s.umbrella));
 };
-// The ring as it turns: n dancers in place, hand in hand.
-const turning = (p, n, more = "", timeout = 60000) => until(p, ([n, more]) => T.decor("feu").some((b) => {
-  const d = b.querySelectorAll(".sj-front [data-dancer]"), hands = b.querySelector(".sj-hands");
-  return d.length === n && hands && +getComputedStyle(hands).opacity === 1 && +getComputedStyle(b).opacity === 1 && (!more || b.querySelector(more)) && T.decor("feu").length === 1;
-}), [n, more], timeout);
-const opts = (part, condition, phase, band) => ({ mode: "window", cfg: cfg(part, condition, phase, band), timeout: 120000 });
 
-describe(ID, () => {
-  h.test("22 June: neighbours bring bundles and the pile grows with each", async (p) => {
-    await watch(p);
-    await until(p, (s) => document.querySelector(s), actors("villager"), 20000);
-    await until(p, () => seen.piles.includes(5), null, 60000);
-    // what lands after that lies at the foot, and stays there
-    await has(p, ".sj-spare", 40000);
-    const r = await result(p);
-    assert.deepEqual(r.piles, [3, 4, 5]);
-    assert.deepEqual(r.fires, [null], "no fire before the 23rd");
-  }, opts("lead", "sunny", "morning"));
-
-  h.test("23 June by day: the last bundle goes on top and stays there", async (p) => {
-    await watch(p);
-    await until(p, () => seen.piles.includes(9), null, 40000);
-    await until(p, (s) => !document.querySelector(s), actors("villager"), 30000);
-    await until(p, (s) => document.querySelector(s), actors("villager"), 30000);
-    await until(p, (s) => !document.querySelector(s), actors("villager"), 30000);
-    assert.deepEqual((await result(p)).piles, [8, 9]);
-  }, opts("day:0", "sunny", "morning"));
-
-  h.test("23 June at dusk: the villager holds a flame to the pile's foot; it burns up and is not unlit again", async (p) => {
-    await watch(p);
-    await until(p, (s) => {
-      const spill = document.querySelector(s), box = T.decor("feu").slice(-1)[0], pile = box && box.querySelector(".sj-pile");
-      if (!spill || !pile) return false;
-      const a = __rect(spill), b = __rect(pile);
-      return Math.min(a.right, b.right) - Math.max(a.left, b.left) >= 2 && a.bottom > b.bottom - 16 && a.bottom <= b.bottom + 4;
-    }, `${actors("villager")} [data-look="spill"]`, 30000);
-    await until(p, () => seen.burns.includes(3), null, 30000);
-    // the next window: the pile still burns
-    await p.evaluate(() => { window.before = sfTest.SHOW.run; });
-    await until(p, () => sfTest.SHOW.run && sfTest.SHOW.run !== window.before && T.decor("feu").some((b) => b.querySelector(".sj-burn")), null, 60000);
-    let r = await p.evaluate(() => window.seen);
-    assert.deepEqual([r.piles, r.burns, r.fires], [[9], [1, 2, 3], [null, "burn"]]);
-    // night falls with the show on: the pile burns down, then the ring forms
-    await p.evaluate(() => wb.setPreview({ condition: "clear-night", phase: "night" }));
-    await turning(p, 8);
-    r = await result(p);
-    assert.deepEqual(r.fires.slice(-2), ["burn", "fire"]);
-    assert.deepEqual(r.hits, [], "nobody on the flames");
-    assert.equal(r.faded, 0, "no dancer see-through but at the green's edge");
-  }, { ...opts("day:0", "clear-night", "dusk"), cfg: { ...cfg("day:0", "clear-night", "dusk"), breaks: false, test_minute: 20000 }, timeout: 200000 });
-
-  h.test("23 June: the wind gets up in mid-dance, it rains, a scroll, then the 24th begins: nobody on the fire through any change", async (p) => {
-    const now = (o) => p.evaluate((o) => wb.setPreview({ date: "2027-06-23", condition: "clear-night", phase: "night", rising: false, ...o }), o);
-    await watch(p);
-    await turning(p, 8);
-    await now({ condition: "windy" });
-    await turning(p, 3);
-    await now({ condition: "rainy" });
-    await turning(p, 8, ".sj-roof");
-    // a scroll while the next ring forms
-    await now({});
-    await until(p, () => T.decor("feu").length === 1 && T.decor("feu")[0].querySelector(".sj-ring") && !T.decor("feu")[0].querySelector(".sj-hood"), null, 60000);
-    await p.evaluate(() => window.dispatchEvent(new Event("scroll")));
-    await turning(p, 8);
-    await now({ date: "2027-06-24", rising: true });
-    await until(p, () => seen.over > 0, null, 60000);
-    await until(p, (s) => !document.querySelector(s), actors("villager"), 40000);
-    const r = await result(p);
-    clear(r);
-    assert.deepEqual(r.fires, ["fire", "embers"], "the fire burns through it all");
-  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-06-23", condition: "clear-night", phase: "night", rising: false } }, timeout: 300000 });
-
-  h.test("23 June in the evening: the ring, the jump over the embers, new wood, the ring again; nobody ever on the fire", async (p) => {
-    await has(p, ".sj-front [data-dancer]");
-    assert.equal(await count(p, ".sj-front [data-dancer]"), 8);
-    assert.equal(await count(p, ".sj-back [data-dancer]"), 8);
-    await evening(p);
-    // the next pass: a neighbour's bundle on the embers before there are flames again
-    await until(p, () => seen.fires.length >= 3 && T.decor("feu").some((b) => b.querySelector(".sj-ring")), null, 60000);
-    const r = await result(p);
-    clear(r);
-    assert.deepEqual(r.fires.slice(0, 3), ["fire", "embers", "fire"]);
-    assert.ok(r.front > 100 && r.back > 100, "dancers behind and in front");
-  }, { ...opts("day:0", "clear-night", "night"), timeout: 200000 });
-
-  h.test("23 June in the evening in wind: an open curve to windward, nobody on the fire", async (p) => {
-    await has(p, ".sj-front [data-dancer]");
-    assert.equal(await count(p, ".sj-front [data-dancer]"), 3);
-    await evening(p);
-    clear(await result(p));
-  }, { ...opts("day:0", "windy", "night"), timeout: 200000 });
-
-  h.test("23 June in a storm: canvas over the unlit pile at dusk; in the evening hoods, a low fire under canvas, gone before the jump", async (p) => {
-    await watch(p);
-    await has(p, ".sj-tarp");
-    await until(p, (s) => document.querySelector(s), actors("villager"), 30000);
-    assert.equal(await count(p, ".sj-burn"), 0, "not lit in the rain");
-    await p.evaluate(() => wb.setPreview({ condition: "lightning-rainy", phase: "night" }));
-    await has(p, ".sj-front [data-dancer] .sj-hood", 60000);
-    assert.ok(await count(p, '.sj-fire[data-from="2"]'), "the low fire");
-    assert.ok(await count(p, ".sj-roof"), "the canvas");
-    await turning(p, 3);
-    assert.deepEqual(await p.evaluate(() => [seen.burns, seen.fires]), [[], [null, "fire"]]);
-    await until(p, (s) => document.querySelector(s), actors("villager"), 60000);
-    assert.equal(await count(p, ".sj-roof"), 0, "no canvas over the jump");
-    await until(p, (s) => !document.querySelector(s), actors("villager"), 40000);
-    clear(await result(p));
-  }, { ...opts("day:0", "lightning-rainy", "dusk"), timeout: 200000 });
-
-  h.test("23 June in the evening on a phone: ring and jump, nobody on the fire", async (p) => {
-    await has(p, ".sj-front [data-dancer]");
-    await evening(p);
-    clear(await result(p));
-  }, { ...opts("day:0", "clear-night", "night"), viewport: { width: 390, height: 800 }, timeout: 200000 });
-
-  h.test("the small hours of the 24th: one more jump over the embers, then they stand by", async (p) => {
-    await evening(p);
-    await until(p, (s) => document.querySelector(s), actors("villager"), 30000);
-    const over = await p.evaluate(() => seen.over);
-    await until(p, (s) => !document.querySelector(s), actors("villager"), 30000);
-    const r = await result(p);
-    clear(r);
-    assert.equal(r.over, over, "no second jump");
-    assert.deepEqual(r.fires, ["embers"]);
-  }, { ...opts("day:1", "clear-night", "night"), cfg: { ...cfg("day:1", "clear-night", "night"), preview: { condition: "clear-night", phase: "night", rising: true } }, timeout: 200000 });
-
-  h.test("24 June at dawn: stem by stem in the dew, tied, beside the grey ring", async (p) => {
-    await watch(p);
-    await has(p, ".sj-tuft");
-    await has(p, ".sj-ash");
-    assert.ok(await count(p, ".sj-dew") >= 3, "dew");
-    // the bunch in her hand grows and is tied at the end: the frames it shows, in order
-    const frames = await p.evaluate(async (s) => {
-      const list = [];
-      await T.until(() => {
-        const b = document.querySelector(s);
-        if (b) { const k = Math.round(Math.abs(new DOMMatrixReadOnly(b.querySelector("img").style.transform).e) / b.offsetWidth); if (list[list.length - 1] !== k) list.push(k); }
-        return list.includes(3);
-      }, 60000);
-      return list;
-    }, `${actors("villager")} [data-look="bunch"]`);
-    assert.deepEqual(frames, [0, 1, 2, 3]);
-    assert.equal(await count(p, ".sj-cut"), 3);
-    // a neighbour picks what is left, never from a bare tuft
-    assert.equal(await count(p, '.sj-tuft[data-cut="1"]'), 3);
-    await has(p, '.sj-tuft[data-cut="2"]', 40000);
-    assert.equal(await count(p, '[data-cut="0"]'), 0);
-    assert.ok(await p.evaluate((s) => !!document.querySelector(s), `${actors("neighbour")} [data-look="bunch"]`), "a neighbour with a bunch");
-    await until(p, (s) => !document.querySelector(s), actors("neighbour"), 40000);
-    // once the tufts are bare (the date's diary, as the third picking leaves it) they pass by with the bunch they have
-    await p.evaluate(() => { const d = sfTest.DECOR.list.find((e) => e.id === "feu"); d.data.v.D.cut.fill(3); sfTest.DECOR.redraw(d); });
-    await until(p, (s) => document.querySelector(s), `${actors("neighbour")} [data-look="bunch"]`, 40000);
-    await until(p, (s) => !document.querySelector(s), actors("neighbour"), 40000);
-    assert.equal(await count(p, '[data-cut="3"]'), 3);
-    assert.deepEqual((await result(p)).fires, [null], "no second fire");
-  }, { ...opts("day:1", "sunny", "dawn"), timeout: 200000 });
-
-  h.test("without a card for the green: she strolls along the bottom with her bundle", async (p) => {
-    await until(p, (s) => { const e = document.querySelector(s); return e && __rect(e).left > 0 && __rect(e).right < innerWidth; }, `${actors("villager")} [data-look="bundle"]`, 30000);
-    assert.equal(await p.evaluate(() => T.decor("feu").length), 0);
-  }, { ...opts("lead", "sunny", "morning"), viewport: { width: 390, height: 800 }, query: { cols: 3, stack: 0 } });
-
-  h.test("24 June in the morning: cold ash carried to the garden, the soil grey with it and the bowl empty", async (p) => {
-    await has(p, ".sj-bed");
-    await has(p, ".sj-ash");
-    await until(p, (s) => document.querySelector(s), `${actors("villager")} [data-look="ash"]`, 30000);
-    await has(p, '.sj-bed[data-ashed="3"]');
-  }, opts("day:1", "sunny", "morning"));
-
-  h.test("24 June in the afternoon: the bunch hung where her hand was, and the green in its place over two passes", async (p) => {
-    await watch(p);
-    const held = await p.evaluate(async (s) => { // where the bunch is in the raised hand, last seen before it hangs
-      let at = null;
-      await T.until(() => { const b = document.querySelector(s); if (b && b.style.top === "0px") at = __rect(b); return T.decor("feu").some((e) => e.querySelector(".sj-hung")); }, 45000);
-      const b = __rect(T.decor("feu").map((e) => e.querySelector(".sj-hung")).find(Boolean));
-      return at && [b.left - at.left, b.top - at.top];
-    }, `${actors("villager")} [data-look="bunch"]`);
-    assert.ok(held && Math.abs(held[0]) <= 2 && Math.abs(held[1]) <= 2, `the bunch hangs ${held} px from her hand`);
-    for (let k = 0; k < 3; k++) for (const here of [false, true]) await until(p, ([s, here]) => !!document.querySelector(s) === here, [actors("villager"), here], 30000);
-    const r = await result(p);
-    for (const q of [".sj-ash", ".sj-door", ".sj-hung"]) assert.equal(r.places[q].length, 1, `${q} at ${r.places[q]}`);
-    assert.deepEqual(r.fires, [null]);
-  }, { ...opts("day:1", "sunny", "afternoon"), timeout: 200000 });
-
-  h.test("the scene follows the phase while the show plays", async (p) => {
-    await has(p, ".sj-tuft");
-    await p.evaluate(() => wb.setPreview({ condition: "sunny", phase: "morning" }));
-    await has(p, ".sj-bed", 60000);
-  }, opts("day:1", "sunny", "dawn"));
-
-  h.test("on its real dates (23 June is a day of the show)", async (p) => {
-    await until(p, () => T.stage(), null, 15000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 0]);
-  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-06-23", condition: "sunny" } } });
+describe("Feux de la Saint-Jean", () => {
+  h.test("23 June, night: a ring round a knee-high fire, then a jump over embers in the air", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => s.state >= 40 && s.figs.some((a) => a.n === "yw" && a.x > s.fire + 40)), 300000);
+    assert.ok(r.some((s) => (s.state === 16 || s.state === 17) && PEOPLE.every((n) => has(s, n)) && has(s, "sj-flames")), "the ring");
+    const ring = r.filter((s) => s.arms === 2 && PEOPLE.every((n) => has(s, n)));
+    // as the hands are first joined, nobody stands in the flames: a gap behind and before
+    for (const a of ring[0].figs.filter((f) => PEOPLE.includes(f.n))) assert.ok(Math.abs(a.x - ring[0].fire) >= 28, `${a.n} beside the fire`);
+    // a real ring: everybody comes by behind the flames, higher, and in front of them, lower
+    for (const n of PEOPLE) {
+      const me = ring.map((s) => who(s, n));
+      assert.ok(me.some((a) => a.z < 3) && me.some((a) => a.z > 3), `${n} behind and in front`);
+      assert.ok(Math.max(...me.map((a) => a.y)) - Math.min(...me.map((a) => a.y)) > 24, `${n} higher behind`);
+    }
+    const air = r.find((s) => s.state >= 40 && s.state <= 41 && has(s, "yw", "ym") && Math.abs(who(s, "yw").x - s.fire) < 30 && who(s, "yw").y < Math.max(...s.figs.map((a) => a.y)) - 18);
+    assert.ok(air, "in the air over the embers");
+    assert.ok(Math.abs(who(air, "yw").x - who(air, "ym").x) <= 34, "hand in hand");
+    noJumpOverFlames(r);
+  }, view("day:0", { ...D23, condition: "clear-night" }));
+  h.test("23 June, dusk: a stick at the pile's foot, the fire, golden faces", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => (s.state === 12 || s.state === 13) && s.figs.some((a) => a.looks.includes("warm"))));
+    assert.ok(r.some((s) => s.state === 4 && s.figs.some((a) => a.n === "yw" && a.looks.includes("stick") && Math.abs(a.x - s.fire) < 56)), "the stick at the foot");
+    assert.ok(r.some((s) => s.figs.some((a) => a.n === "gf" && a.looks.includes("stick")) && s.figs.some((a) => a.n === "yw")), "from the grandfather");
+    // the catching fire, step by step (frames 46 and up), before the full one
+    assert.ok(new Set(r.map((s) => s.state).filter((f) => f >= 46).map((f) => (f - 46) >> 1)).size >= 5, "the flames climb");
+  }, view("day:0", { ...D23, phase: "dusk" }));
+  h.test("22 June, morning: a bundle, one twig, a pile a third high", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => has(s, "bo", "branch", "ym")));
+    assert.ok(r.some((s) => s.state === 0 && s.figs.some((a) => a.n === "yw" && a.looks.includes("bundle"))));
+    assert.ok(r.some((s) => s.figs.some((a) => a.n === "gf" && a.looks.includes("twig"))));
+  }, view("lead", { ...D22, condition: "sunny", phase: "morning", rising: true }));
+  h.test("23 June, afternoon: a man on a ladder sets the last bundle on the pile", async (p) => {
+    const r = await run(p, () => window.__rec.some((s, i, l) => has(s, "bundle") && !has(s, "ladder") && l.slice(0, i).some((q) => has(q, "ladder"))));
+    assert.ok(r.some((s) => has(s, "ladder", "st", "ym") && who(s, "ym").y < who(s, "st").y - 18 && who(s, "ym").looks.includes("bundle")), "up the ladder with it");
+    assert.ok(r.some((s) => has(s, "bundle") && s.state === 3 && !who(s, "ym")?.looks.includes("bundle")), "laid on top");
+  }, view("day:0", { ...D23, condition: "sunny", phase: "afternoon" }));
+  h.test("24 June, dawn: herbs picked and tied with a thread", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => s.figs.some((a) => a.looks.includes("thread"))));
+    assert.ok(r.some((s) => has(s, "plant", "yw")));
+    assert.ok(r.every((s) => s.state < 0 || s.state >= 44), "no fire at dawn");
+  }, view("day:1", { ...D24, condition: "sunny", phase: "dawn", rising: true }));
+  h.test("24 June, morning: the girl's pail, ash between six cabbages", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => s.figs.filter((a) => a.n === "mo").length && s.state === 45 && s.figs.some((a) => a.n === "gi" && a.looks.includes("pail") && a.x > s.fire + 40)));
+    assert.ok(r.some((s) => s.cabbage === 6 && s.figs.some((a) => a.n === "mo" && a.looks.includes("shovel"))));
+  }, view("day:1", { ...D24, condition: "sunny", phase: "morning", rising: true }));
+  h.test("24 June, afternoon: ashes, then the bunch hung on the door and a boy at it", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => s.hung === 1 && has(s, "bo")), 300000);
+    assert.ok(r.some((s) => s.door === 1 && s.hung === 0 && s.figs.some((a) => a.n === "yw" && a.looks.includes("herb"))));
+  }, view("day:1", { ...D24, condition: "sunny", phase: "afternoon" }));
+  h.test("24 June, small hours: the couple beside the last embers", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => (s.state === 42 || s.state === 43) && has(s, "yw", "ym")));
+    assert.ok(r.length);
+  }, view("day:1", { ...D24, condition: "clear-night", rising: true }));
+  h.test("22 June, small hours: a hedgehog makes off with a twig", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => has(s, "hedgehog", "twig") && who(s, "twig").x < s.fire - 80));
+    assert.ok(r.every((s) => !s.figs.some((a) => PEOPLE.includes(a.n))));
+  }, view("lead", { ...D22, condition: "clear-night", rising: true }));
+  h.test("rain at night: capes, no umbrella, the jump", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => s.state >= 40 && s.state <= 41 && s.figs.some((a) => a.n === "yw" && a.x > s.fire + 40)));
+    assert.ok(r.every((s) => !s.umbrella));
+  }, view("day:0", { ...D23, condition: "rainy" }));
+  h.test("a storm: nobody dances, everybody close to the fire", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => s.figs.filter((a) => /^(yw|ym|gf|mo|bo|gi|st)$/.test(a.n)).length === 7));
+    assert.ok(r.every((s) => !has(s, "sj-flames") && !(s.state >= 40 && s.state <= 41) && !s.umbrella));
+    const s = r[r.length - 1];
+    assert.ok(Math.abs(who(s, "yw").x - s.fire) < 80);
+  }, view("day:0", { ...D23, condition: "lightning-rainy" }));
+  h.test("strong wind at dusk: the flames lean", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => s.state === 22 || s.state === 23));
+    assert.ok(r.length);
+  }, view("day:0", { ...D23, condition: "windy", phase: "dusk" }));
+  h.test("snow and frost: snow on hats, a ring", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => s.figs.some((a) => a.looks.includes("snow")) && has(s, "sj-flames")));
+    assert.ok(r.every((s) => !s.umbrella));
+  }, view("day:0", { ...D23, condition: "snowy", temperature: -3 }));
+  h.test("fog: a soft disc behind the fire", async (p) => {
+    await run(p, () => window.__rec.some((s) => s.fog === 1 && has(s, "sj-flames")));
+  }, view("day:0", { ...D23, condition: "fog" }));
+  h.test("no wide card: the couple dances along the bottom, no fire", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => has(s, "yw", "ym")));
+    assert.ok(r.every((s) => s.fire === null));
+  }, view("day:0", { ...D23, condition: "clear-night" }, { query: { cols: 4, stack: "0" } }));
+  h.test("cards of 230 px: the couple and two others, no full ring", async (p) => {
+    const r = await run(p, () => window.__rec.some((s) => s.arms === 1 && has(s, "yw", "ym", "mo", "gi")));
+    assert.ok(r.every((s) => !has(s, "st") && !has(s, "bo")));
+    assert.ok(r.some((s) => s.arms === 1 && has(s, "yw", "ym", "mo", "gi")), "hands joined, pair by pair");
+  }, view("day:0", { ...D23, condition: "clear-night" }, { viewport: { width: 500, height: 844 }, query: { cols: 2, stack: "0" } }));
+  h.test("a scene stopped halfway leaves no error and nothing behind", async (p) => {
+    await run(p, () => window.__rec.some((s) => s.figs.some((a) => a.n === "gf" && a.looks.includes("stick"))), 300000, false);
+    await p.evaluate(() => window.scrollBy(0, 200));
+    await p.waitForTimeout(2000);
+    await p.evaluate(() => window.dispatchEvent(new Event("resize")));
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.waitForTimeout(2500);
+    assert.deepEqual(p.errs, []);
+  }, view("day:0", { ...D23, phase: "dusk" }));
 });

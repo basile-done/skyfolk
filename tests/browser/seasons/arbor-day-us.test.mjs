@@ -25,7 +25,7 @@ const watch = (p) => p.evaluate((id) => {
   const poses = sfTest.season(id).internals.POSES, all = (sel, el = document) => [...el.querySelectorAll(sel)];
   const shift = (img) => -new DOMMatrixReadOnly(getComputedStyle(img).transform).m41, mirrored = (el) => /scaleX\(-1\)/.test(el.style.transform);
   const spot = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y, b: r.bottom, w: r.width }; };
-  const log = (window.__ab = []);
+  const log = (window.__ab = []), rounds = [];
   const tick = () => {
     const boxes = T.decor("planting"), box = boxes[boxes.length - 1], f = { t: performance.now(), a: [], k: [] };
     for (const el of all("#skyfolk-show [data-sf-actor]")) {
@@ -34,7 +34,8 @@ const watch = (p) => p.evaluate((id) => {
     }
     const face = box && box.querySelector('[data-k="face"]'), worn = document.querySelector('#skyfolk-show [data-look="tree"]'), at = worn || face;
     if (box) {
-      f.box = { x: spot(box).x - spot(box).w / 2, op: +getComputedStyle(box.parentNode).opacity };
+      if (!rounds.includes(box)) rounds.push(box);
+      f.box = { n: rounds.indexOf(box), x: spot(box).x - spot(box).w / 2, op: +getComputedStyle(box.parentNode).opacity };
       f.k = all("[data-k]", box).map((e) => e.dataset.k);
       if (box.querySelector('[data-look="drops"]')) f.k.push("drops");
       const hole = box.querySelector('[data-k="hole"]');
@@ -224,10 +225,15 @@ describe("arbor-day-us", () => {
     await watch(p);
     await until(p, () => __ab.some((f) => f.bird), null, 20000);
     await until(p, () => !document.querySelector("[data-sf-bird]"), null, 30000);
-    // the whole of it, until the planting has faded
-    await until(p, () => !__ab[__ab.length - 1].box || __ab[__ab.length - 1].box.op < 0.1, null, 15000);
-    const log = await seen(p), born = log.find((f) => f.bird);
-    fits(log.slice(0, 1 + log.findLastIndex((f) => f.box && f.box.op > 0.1)));
+    // the whole of it, until the planting has faded or, where a busy machine
+    // paints no frame of its end, the next round's planting stands there
+    const over = () => {
+      const last = __ab.findLastIndex((f) => f.bird && f.box.n === 0);
+      return Math.max(0, __ab.findIndex((f, i) => i > last && (!f.box || f.box.n > 0 || f.box.op < 0.1)));
+    };
+    await until(p, over, null, 15000);
+    const log = (await seen(p)).slice(0, await p.evaluate(over)), born = log.find((f) => f.bird);
+    fits(log);
     assert.ok(born.bird.op < 0.3, "it fades in");
     assert.ok(log.every((f) => !f.a.length), "nobody else there");
     assert.ok(log.some((f) => f.k.includes("mound") && f.k.includes("tree")));
@@ -242,11 +248,11 @@ describe("arbor-day-us", () => {
       if (!g || !g.bird || log.some((e) => e.bird && e.t >= f.t && e.t <= g.t && Math.hypot(e.bird.x - f.bird.x, e.bird.y - f.bird.y) > 5)) continue;
       assert.ok(Math.abs(f.bird.x - f.tree.x) < 12 && Math.abs(f.bird.b - f.tree.y - 4) < 8, `at rest at ${f.bird.x},${f.bird.b}, the tree's top at ${f.tree.x},${f.tree.y}`);
     }
+    return log;
   };
   h.test("the evening: the new tree alone on its mound, a bird tries the top twig", birdOf, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 60000 });
   h.test("dawn: the bird again, the tree glad at last", async (p) => {
-    await birdOf(p);
-    const faces = (await seen(p)).map((f) => f.face).filter((n) => n != null);
+    const faces = (await birdOf(p)).map((f) => f.face).filter((n) => n != null);
     assert.equal(faces[faces.length - 1], 2, "the glad face");
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn" }), timeout: 60000 });
   h.test("the small hours in the rain: the tree alone, drops on its leaves", async (p) => {

@@ -1,227 +1,215 @@
-// Noël en Provence on the mock dashboard: on a lead day the window with the
-// three saucers of wheat at its step, the crib with one santon fewer until
-// the child sets the day's one, and nothing else; on the 24th the angel and
-// the cloths by day, the three cloths, wheat and candles at dusk, the thirteen
-// desserts in the evening and the shepherds walking with the lamb's cart to
-// the piper; on the 25th the figurine in the manger; after it the dishes
-// thinned out. Scrolling, dialogs, keep-clear and teardown: the conformance
-// suites.
+// Noël en Provence on the mock dashboard, one test a review link: the thirteen
+// dishes, the cloths, the shepherds; the week's small tasks and the crib; the
+// manger, the feast, the crumbs; the weathers; narrow cards; a scene stopped
+// halfway.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "noel-provencal-fr";
-const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
-const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: { condition, phase, ...o } });
-const seen = (p, sel, timeout = 30000) => until(p, (s) => document.querySelector(s), sel, timeout);
-// How many of sel stand in the decoration id, and an attribute of the first.
-const count = (p, id, sel) => p.evaluate(([id, sel]) => T.decor(id).reduce((n, b) => n + b.querySelectorAll(sel).length, 0), [id, sel]);
-const attr = (p, id, name) => p.evaluate(([id, name]) => { const e = T.decor(id)[0] && T.decor(id)[0].querySelector(`[${name}]`); return e ? e.getAttribute(name) : null; }, [id, name]);
-const counted = (p, id, sel, n, timeout = 60000) => until(p, ([id, sel, n]) => T.decor(id).reduce((k, b) => k + b.querySelectorAll(sel).length, 0) === n, [id, sel, n], timeout);
+const ON = { ...only(ID), shows: { cultures: ["france"] } };
+// part: "day" or "lead"; idx: the day of the part
+const cfg = (part, idx, date, phase, rising, wx) => ({ ...ON, seasonal_preview: `${ID}:${part}:${idx}`, preview: { date, phase, rising, temperature: 5, condition: "sunny", ...wx } });
+const CLEAR = { condition: "clear-night" };
+const eve = (phase, wx) => cfg("day", 0, "2027-12-24", phase, phase === "morning", wx);
+const NIGHT = (wx) => eve("night", { ...CLEAR, ...wx });
 
-describe(ID, () => {
-  h.test("lead day 4: three saucers at step 4, three santons until the child sets the fourth; the manger empty, no table", async (p) => {
-    await until(p, () => T.decor("crib").length === 1 && T.decor("window").length === 1, null, 15000);
-    assert.equal(await count(p, "window", "[data-saucer]"), 3);
-    assert.equal(await count(p, "window", '[data-wheat="4"]'), 3);
-    assert.equal(await attr(p, "crib", "data-manger"), "empty");
-    await seen(p, actor("child"));
-    await counted(p, "crib", "[data-santon]", 4);
-    assert.equal(await count(p, "crib", "[data-angel]"), 0);
-    assert.equal(await p.evaluate(() => T.decor("table").length), 0);
-  }, { mode: "window", cfg: cfg("lead:3", "sunny", "morning"), timeout: 90000 });
-
-  h.test("24 Dec by day: seven santons, the angel hung by the child", async (p) => {
-    await until(p, () => T.decor("crib").length === 1 && T.decor("cupboard").length === 1 && T.decor("table").length === 1, null, 15000);
-    assert.equal(await count(p, "crib", "[data-santon]"), 7);
-    assert.equal(await attr(p, "table", "data-cloths"), "0");
-    await counted(p, "crib", "[data-angel]", 1);
-    assert.equal(await attr(p, "crib", "data-manger"), "empty");
-  }, { mode: "window", cfg: cfg("day", "sunny", "morning"), timeout: 90000 });
-
-  h.test("24 Dec at dusk: the three cloths are spread, then the wheat moves to the table and three candles are lit", async (p) => {
-    await until(p, () => T.decor("table").length === 1, null, 15000);
-    await until(p, () => T.decor("table")[0].querySelector('[data-cloths="3"]') && T.decor("table")[0].querySelectorAll('[data-candle="lit"]').length === 3, null, 60000);
-    assert.equal(await count(p, "table", "[data-saucer]"), 3);
-    await counted(p, "window", "[data-saucer]", 0);
-  }, { mode: "window", cfg: cfg("day", "cloudy", "dusk"), timeout: 90000 });
-
-  h.test("24 Dec in the evening: thirteen desserts, then the piper, the lamb's cart and a shepherd walk; the manger empty", async (p) => {
-    await counted(p, "table", "[data-dish]", 13);
-    assert.equal(await attr(p, "crib", "data-manger"), "empty");
-    for (const who of ["piper", "carter", "shepherd"]) await seen(p, actor(who), 60000);
-    assert.ok(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="piper"] [data-look="umbrella"]').length === 0), "both his hands are busy");
-  }, { mode: "window", cfg: cfg("day", "rainy", "night"), timeout: 120000 });
-
-  h.test("the small hours of the 25th: the figurine in the manger, the table with its thirteen dishes", async (p) => {
-    await until(p, () => T.decor("crib").length === 1 && T.decor("table").length === 1, null, 15000);
-    assert.equal(await attr(p, "crib", "data-manger"), "filled");
-    assert.equal(await count(p, "table", "[data-dish]"), 13);
-    assert.equal(await count(p, "table", "[data-saucer]"), 3);
-  }, { mode: "window", cfg: cfg("day:1", "clear-night", "night", { rising: true }), timeout: 90000 });
-
-  for (const [day, dishes] of [[0, 8], [1, 4]]) {
-    h.test(`${26 + day} Dec: the crib and the wheat stay, ${dishes} dishes`, async (p) => {
-      await until(p, () => T.decor("crib").length === 1 && T.decor("table").length === 1, null, 15000);
-      assert.equal(await count(p, "table", "[data-dish]"), dishes);
-      assert.equal(await count(p, "table", '[data-wheat="7"]'), 3);
-      assert.equal(await count(p, "crib", "[data-santon]"), 7);
-      assert.equal(await attr(p, "crib", "data-manger"), "filled");
-    }, { mode: "window", cfg: cfg(`after:${day}`, "sunny", "afternoon"), timeout: 90000 });
-  }
-
-  // A scene where nothing changes: the table, its lit candles and all, stands
-  // still through the starts of the next sequences.
-  for (const [name, c] of [["the evening of the 25th", cfg("day:1", "clear-night", "night", { rising: false })], ["the bare table of the 24th", cfg("day", "cloudy", "morning")]]) {
-    h.test(`${name}: the table never fades while nothing on it changes`, async (p) => {
-      const got = await p.evaluate(async (bare) => {
-        const run = () => sfTest.SHOW.run, table = () => T.decor("table")[0], op = () => { let o = 1; for (let e = table(); e && e.id !== "skyfolk-decor"; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
-        const t0 = performance.now(), late = () => performance.now() - t0 > 60000;
-        while (!late() && !(run() && run().npN >= 1 && table() && op() > 0.99)) await T.frames(1);
-        const n0 = run().npN;
-        let min = 1, seen = 0;
-        while (!late() && run() && run().npN < n0 + (bare ? 1 : 2)) { if (table()) { min = Math.min(min, op()); seen++; } await T.frames(1); }
-        for (let k = 0; k < 40 && table(); k++) { min = Math.min(min, op()); await T.frames(1); }
-        return { min, seen, starts: run() ? run().npN - n0 : 0 };
-      }, name.includes("bare"));
-      assert.ok(got.starts >= 1 && got.seen > 100, JSON.stringify(got));
-      assert.ok(got.min > 0.98, `the table's opacity fell to ${got.min}`);
-    }, { mode: "window", cfg: c, timeout: 90000 });
-  }
-
-  // A resize in the middle of a beat: from the moment it was seen, what is out stays out.
-  const least = (p, id, sel, name, end, ms = 45000) => p.evaluate(async ([id, sel, name, end, ms]) => {
-    const read = () => { const b = T.decor(id)[0]; return !b ? null : name ? +(b.querySelector(sel) || { getAttribute: () => 0 }).getAttribute(name) : b.querySelectorAll(sel).length; };
-    window.dispatchEvent(new Event("resize"));
-    const t0 = performance.now(), from = read();
-    let min = Infinity, max = -Infinity;
-    while (performance.now() - t0 < ms) { const v = read(); if (v != null) { min = Math.min(min, v); max = Math.max(max, v); if (T.decor(end[0])[0] && T.decor(end[0])[0].querySelector(end[1])) break; } await T.frames(1); }
-    return { from, min, max, done: !!(T.decor(end[0])[0] && T.decor(end[0])[0].querySelector(end[1])) };
-  }, [id, sel, name, end, ms]);
-  h.test("24 Dec at dusk, a resize with two cloths spread: they stay, the third follows", async (p) => {
-    await until(p, () => T.decor("table")[0] && T.decor("table")[0].querySelector('[data-cloths="2"]'), null, 40000);
-    assert.deepEqual(await least(p, "table", "[data-cloths]", "data-cloths", ["table", "[data-candle]"]), { from: 2, min: 2, max: 3, done: true });
-  }, { mode: "window", cfg: cfg("day", "cloudy", "dusk"), timeout: 120000 });
-  h.test("24 Dec in the evening, a resize with nine dishes out: they stay, the rest follow", async (p) => {
-    await counted(p, "table", "[data-dish]", 9);
-    assert.deepEqual(await least(p, "table", "[data-dish]", null, ["table", '[data-dish="12"]']), { from: 9, min: 9, max: 13, done: true });
-  }, { mode: "window", cfg: cfg("day", "clear-night", "night"), timeout: 120000 });
-  h.test("24 Dec by day, a resize as the cloths are taken: never back in the cupboard, they lie on the table", async (p) => {
-    await until(p, () => T.decor("cupboard")[0] && T.decor("cupboard")[0].querySelector('[data-cupboard="2"]'), null, 60000);
-    const got = await p.evaluate(async () => {
-      window.dispatchEvent(new Event("resize"));
-      const t0 = performance.now();
-      let back = false;
-      while (performance.now() - t0 < 12000) {
-        const c = T.decor("cupboard")[0], t = T.decor("table")[0];
-        if (c && c.querySelector('[data-cupboard="1"]')) back = true;
-        if (performance.now() - t0 > 4000 && t && t.querySelector("[data-folded]")) break;
-        await T.frames(1);
-      }
-      return { back, pile: !!(T.decor("table")[0] && T.decor("table")[0].querySelector("[data-folded]")) };
-    });
-    assert.deepEqual(got, { back: false, pile: true });
-  }, { mode: "window", cfg: cfg("day", "sunny", "morning"), timeout: 120000 });
-
-  h.test("24 Dec, a window that runs from the day into dusk: the cupboard leaves as the laying begins", async (p) => {
-    await until(p, () => T.decor("cupboard").length === 1 && T.decor("table").length === 1, null, 15000);
-    await p.evaluate(() => { window.was = sfTest.SHOW.run; wb.setPreview({ condition: "sunny", phase: "dusk" }); });
-    await until(p, () => T.decor("cupboard").length === 0 && T.decor("table")[0] && T.decor("table")[0].querySelector("[data-folded]"), null, 40000);
-    assert.ok(await p.evaluate(() => sfTest.SHOW.run === window.was), "the same window");
-  }, { mode: "window", cfg: cfg("day", "sunny", "morning"), timeout: 90000 });
-
-  // The walk, frame by frame: how much of the lamb and its cart another walker covers, and of the home's things.
-  for (const [vw, demo] of [[1280, null], [390, null], [1280, "home"], [390, "home"]]) {
-    h.test(`the walk at ${vw} px${demo ? " on the demo dashboard" : ""}: nobody walks over the lamb, nor through the home`, async (p) => {
-      const got = await p.evaluate(async () => {
-        const q = (n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`), on = (e) => e && +getComputedStyle(e).opacity > 0.5 && T.rect(e).b > 0 && T.rect(e).x > 0 && T.rect(e).x < innerWidth; // (one still to come, or gone, waits off the screen)
-        const meet = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
-        const rect = (e) => { const r = T.rect(e); return { l: r.l, r: r.l + r.w, t: r.t, b: r.b }; };
-        const t0 = performance.now(), out = { frames: 0, lamb: 0, home: 0 };
-        let come = false;
-        while (performance.now() - t0 < 75000) {
-          const c = q("carter");
-          if (come && !c) break;
-          for (const who of ["piper", "carter", "shepherd"]) {
-            const e = q(who);
-            if (!on(e)) continue;
-            const r = rect(e);
-            if (r.t > innerHeight) continue;
-            if (!e.hasAttribute("data-sf-fixed")) for (const id of ["window", "crib", "table"]) for (const b of T.decor(id)) if (meet(r, rect(b)) > 400) { out.home++; out.at = out.at || [who, id, r, rect(b)]; } // more than a corner, on a jump between cards
-            if (who === "carter" || !on(c)) continue;
-            const k = rect(c), d = c.querySelector(".fl").style.transform ? -1 : 1, mid = (k.l + k.r) / 2;
-            const m = meet({ ...k, l: d > 0 ? k.l : mid + 2, r: d > 0 ? mid - 2 : k.r }, r); // the rear half: the cart
-            if (m > out.lamb) Object.assign(out, { lamb: m, on: [who, d, k, r] });
-          }
-          if (on(c)) { come = true; out.frames++; }
-          await T.frames(1);
-        }
-        return out;
-      });
-      assert.ok(got.frames > 60, JSON.stringify(got));
-      assert.ok(got.lamb < 40, `the lamb's cart is covered: ${JSON.stringify(got)}`);
-      assert.equal(got.home, 0, `the walk crosses the home: ${JSON.stringify(got)}`);
-    }, { mode: "window", viewport: { width: vw, height: 800 }, cfg: cfg("day", "rainy", "night"), ...(demo ? { query: { demo } } : {}), timeout: 120000 });
-  }
-
-  h.test("the notes rise from the piper's pipe", async (p) => {
-    await until(p, () => { const n = document.querySelector("#skyfolk-show [data-note]"); return n && +getComputedStyle(n).opacity > 0.6; }, null, 60000);
-    const [dx, dy] = await p.evaluate(() => { const n = T.rect(document.querySelector("#skyfolk-show [data-note]")), a = T.rect(document.querySelector('#skyfolk-show [data-sf-actor="piper"]')); return [Math.abs(n.x - a.x), n.b - a.t]; });
-    assert.ok(dx < 60 && dy < 24 && dy > -40, `beside his head: ${dx}, ${dy}`);
-  }, { mode: "window", cfg: cfg("day", "clear-night", "night"), timeout: 90000 });
-
-  h.test("a scroll in the middle of a tune takes the notes off at once", async (p) => {
-    await until(p, () => document.querySelector("#skyfolk-show [data-note]"), null, 60000);
-    const left = await p.evaluate(async () => { window.dispatchEvent(new Event("scroll")); await T.frames(3); return document.querySelectorAll("#skyfolk-show [data-note]").length; });
-    assert.equal(left, 0);
-  }, { mode: "window", cfg: cfg("day", "clear-night", "night"), timeout: 90000 });
-
-  h.test("the walk in the mistral: into the wind, the cloaks and ribbons blown the way the cypress leans", async (p) => {
-    for (const who of ["piper", "shepherd", "carter"]) {
-      await until(p, (sel) => { const e = document.querySelector(sel); return e && +getComputedStyle(e).opacity > 0.5 && T.rect(e).x > 0 && T.rect(e).x < innerWidth; }, actor(who), 60000); // on its way, not still to come
-      const got = await p.evaluate(([sel, who]) => {
-        const e = document.querySelector(sel), S = sfTest.season("noel-provencal-fr").internals.ART, img = e.querySelector("img"), src = img && img.src, url = (k) => sfTest.lazyArt({ [k]: S[k] })()[k].url;
-        return { left: /-1/.test(e.querySelector(".fl").style.transform), wind: src === url(`${who}Wind`), calm: src === url(who) };
-      }, [actor(who), who]);
-      assert.deepEqual(got, { left: true, wind: true, calm: false }, who);
+// Watch every frame and keep what was ever on the screen.
+const install = (p) => p.evaluate(() => {
+  const W = (window.__w = { who: [], dishes: 0, cloths: [], candles: 0, high: [], santons: [], manger: [], holly: 0, carried: [], fingers: [], setting: [], worn: [], drops: 0, measure: 0, span: 0, mouse: [], cloak: 0, head: [], nougat: [], passed: 0, under: 0, looks: [], sleeves: 0, pane: [], umbrella: 0, saucerTable: 0, ribbon: 0, cupboard: [], road: [], moon: 0, hands: [] });
+  const add = (a, v) => { if (v != null && !a.includes(v)) a.push(v); };
+  const all = (q) => [...document.querySelectorAll(q)];
+  const tick = () => {
+    const room = T.decor("np-room")[0];
+    if (room) {
+      const q = (s) => [...room.querySelectorAll(s)];
+      W.dishes = Math.max(W.dishes, q("[data-dish]").length);
+      const t = room.querySelector("[data-cloths]");
+      if (t) add(W.cloths, +t.dataset.cloths);
+      W.candles = Math.max(W.candles, q('[data-candle="1"]').length);
+      W.saucerTable = Math.max(W.saucerTable, q('[data-wheat="table"]').length);
+      for (const e of q('[data-wheat="sill"]')) add(W.high, +e.dataset.high);
+      add(W.santons, q("[data-santon]").length || null);
+      const m = room.querySelector("[data-manger]");
+      if (m) add(W.manger, +m.dataset.manger);
+      W.holly += q("[data-holly]").length;
+      for (const [k, s] of [["fog", "[data-fog]"], ["frost", "[data-frost]"], ["open", '[data-window="open"]'], ["shutter", "[data-shutter]"], ["sill", "[data-sillsnow]"], ["rain", '[data-fall="0"]'], ["snow", '[data-fall="2"]']]) if (room.querySelector(s)) add(W.pane, k);
+      const b = room.querySelector("[data-branch]");
+      if (b && b.getAnimations().length) add(W.pane, "lash");
     }
-    assert.equal(+(await attr(p, "window", "data-window")) % 2, 1, "the cypress bent");
-  }, { mode: "window", cfg: cfg("day", "windy", "night"), timeout: 120000 });
+    for (const a of all("#skyfolk-show [data-sf-actor]")) {
+      if (+getComputedStyle(a).opacity < 0.3) continue;
+      add(W.who, a.dataset.sfActor);
+      if (a.dataset.sleeves) W.sleeves++;
+      if (a.dataset.look) add(W.looks, a.dataset.look);
+      if (a.querySelector('[data-look="umbrella"]')) W.umbrella++;
+    }
+    for (const e of all("#skyfolk-show [data-carried]")) add(W.carried, e.dataset.carried);
+    for (const e of all("#skyfolk-show [data-fingers]")) add(W.fingers, +e.dataset.fingers);
+    for (const e of all("#skyfolk-show [data-setting]")) add(W.setting, +e.dataset.setting);
+    W.drops += all("#skyfolk-show [data-drop]").length;
+    W.measure += all("#skyfolk-show [data-measure]").length;
+    W.span += all("#skyfolk-show [data-np-span]").length;
+    // everybody of the family has two hands, no more, at every frame
+    for (const [name, who] of [["grandmother", "gran"], ["girl", "girl"], ["boy", "boy"], ["father", "father"]]) {
+      if (!all(`#skyfolk-show [data-sf-actor="${name}"]`).length) continue;
+      const n = all(`#skyfolk-show [data-np-hand="${who}"]`).length;
+      if (n !== 2) add(W.hands, `${name}:${n}`);
+    }
+    W.cloak += all("#skyfolk-show [data-cloak]").length;
+    W.passed += all("#skyfolk-show [data-passed]").length;
+    W.ribbon += all('#skyfolk-show [data-saucer="ribbon"]').length;
+    W.moon += all("[data-moonlight]").length + T.decor("np-room").filter((e) => e.querySelector("[data-moonlight]")).length;
+    for (const e of all("#skyfolk-show [data-mouse]")) add(W.mouse, e.dataset.mouse);
+    for (const e of all("#skyfolk-show [data-head]")) add(W.head, e.dataset.head);
+    for (const e of all("#skyfolk-show [data-nougat]")) add(W.nougat, e.dataset.nougat);
+    for (const e of all("#skyfolk-show [data-np-under]")) W.under++;
+    for (const e of all("#skyfolk-show [data-cloth]")) add(W.worn, e.dataset.cloth);
+    requestAnimationFrame(tick);
+  };
+  tick();
+});
+const W = (p) => p.evaluate(() => window.__w);
+const wait = (p, fn, t = 90000) => until(p, fn, null, t);
+const run = (name, c, body, o = {}) => h.test(name, async (p) => { await install(p); try { await body(p); assert.deepEqual((await W(p)).hands, [], "two hands each"); } catch (e) { console.log(name, JSON.stringify(await W(p))); throw e; } }, { cfg: c, ...o });
 
-  h.test("the walk in the snow: snow on every hat, no umbrella", async (p) => {
-    for (const who of ["piper", "shepherd", "carter"]) await seen(p, `${actor(who)} [data-look="snow"]`, 60000);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-look="umbrella"]').length), 0);
-  }, { mode: "window", cfg: cfg("day", "snowy", "night"), timeout: 90000 });
+describe("Noël en Provence, the 24th", () => {
+  run("night: thirteen dishes set out, three candles, the girl counts to ten, the boy lends three", NIGHT(), async (p) => {
+    await wait(p, () => window.__w.carried.includes("bread") && window.__w.carried.includes("mandarin"));
+    const w = await W(p);
+    assert.equal(w.setting.length, 13);
+    assert.equal(w.dishes, 13);
+    assert.equal(w.candles, 3);
+    assert.equal(w.saucerTable, 3);
+    assert.ok(w.cloths.includes(3));
+    for (const n of [1, 5, 3]) assert.ok(w.fingers.includes(n), `${n} fingers`);
+    for (const who of ["grandmother", "father", "girl", "boy"]) assert.ok(w.who.includes(who), who);
+  }, { timeout: 150000 });
 
-  for (const condition of ["rainy", "snowy"]) h.test(`${condition}, indoors: the child at the crib wears nothing for the weather`, async (p) => {
-    await seen(p, actor("child"));
-    await counted(p, "crib", "[data-santon]", 4);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-look="umbrella"], #skyfolk-show [data-look="snow"]').length), 0);
-  }, { mode: "window", cfg: cfg("lead:3", condition, "morning"), timeout: 90000 });
+  run("dusk: three cloths, saucers with ribbons, holly, three candles", eve("dusk"), async (p) => {
+    await wait(p, () => window.__w.candles === 3 && window.__w.ribbon > 0);
+    const w = await W(p);
+    assert.deepEqual(w.cloths, [0, 1, 2, 3]);
+    assert.ok(w.holly > 0);
+    for (const who of ["grandmother", "father", "girl", "boy"]) assert.ok(w.who.includes(who), who);
+  }, { timeout: 150000 });
 
-  // What the home's things hide on the demo dashboard: words and icons, px².
-  for (const vw of [1280, 390]) for (const [name, c] of [["a lead day", cfg("lead:6", "cloudy", "morning")], ["the 25th", cfg("day:1", "cloudy", "morning")]]) h.test(`${name} on the demo at ${vw} px: the home's things leave the labels readable`, async (p) => {
-    // a lead day: the window with the wheat; the 25th: the table (the window, only the view by then, only where it hides no words)
-    const lead = name === "a lead day";
-    await until(p, (lead) => T.decor("crib").length === 1 && T.decor(lead ? "window" : "table").length === 1, lead, 15000);
-    const hid = await p.evaluate(() => {
-      const texts = [], walk = (n) => { for (const k of n.childNodes) { if (k.nodeType === 3 && k.data.trim()) { const g = document.createRange(); g.selectNodeContents(k); texts.push([k.data.trim(), ...g.getClientRects()]); } else if (k.nodeType === 1 && !/^(style|script)$/i.test(k.tagName) && !/^skyfolk-/.test(k.id)) { if (k.shadowRoot) walk(k.shadowRoot); walk(k); } } };
-      walk(document.body);
-      const out = [];
-      for (const id of ["window", "crib", "table"]) for (const b of T.decor(id)) {
-        const q = b.getBoundingClientRect();
-        for (const [t, ...rs] of texts) for (const r of rs) { const w = Math.min(q.right, r.right) - Math.max(q.left, r.left), v = Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top); if (w > 0 && v > 0 && w * v > 0.1 * r.width * r.height) out.push(`${id} over ${t}`); }
-      }
-      return { out, texts: texts.length };
-    });
-    assert.ok(hid.texts > 20, `${hid.texts} texts read`);
-    assert.deepEqual(hid.out, []);
-  }, { mode: "window", viewport: { width: vw, height: 800 }, cfg: c, query: { demo: "home" }, timeout: 60000 });
+  run("night, second sequence: drum, two shepherds, the lamb's cart; the cloak over the lamb", NIGHT(), async (p) => {
+    await wait(p, () => window.__w.head.includes("covered"), 180000);
+    const w = await W(p);
+    for (const who of ["drummer", "shepherd-young", "shepherd-old", "lamb-cart"]) assert.ok(w.who.includes(who), who);
+    assert.ok(w.head.includes("up"), "the lamb lifts its head");
+    assert.ok(w.cloak > 0);
+  }, { timeout: 200000 });
 
-  h.test("on its real dates (24 Dec 2027 is the first day)", async (p) => {
-    await until(p, () => T.stage(), null, 10000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 0]);
-  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-12-24" } } });
+  run("morning: three cloths from the cupboard on the boy's arms", eve("morning"), async (p) => {
+    await wait(p, () => ["grandmother", "boy", "girl"].every((n) => window.__w.who.includes(n)) && window.__w.worn.length > 0, 150000);
+    assert.deepEqual((await W(p)).cloths, [0], "the table still bare");
+  }, { timeout: 180000 });
+});
+
+describe("Noël en Provence, the week before and the days after", () => {
+  run("17 December: the wheat a finger high, watered and measured", cfg("lead", 0, "2027-12-17", "morning", true), async (p) => {
+    await wait(p, () => window.__w.span > 0);
+    const w = await W(p);
+    assert.deepEqual(w.high, [5]);
+    assert.ok(w.drops > 0 && w.measure > 0);
+    assert.ok(w.who.includes("boy") && w.who.includes("girl"));
+  });
+  run("23 December: the wheat over a hand high", cfg("lead", 6, "2027-12-23", "morning", true), async (p) => {
+    await wait(p, () => window.__w.high.length > 0);
+    assert.deepEqual((await W(p)).high, [14]);
+  });
+  run("19 December: the fishwife unwrapped and set in the moss", cfg("lead", 2, "2027-12-19", "afternoon", false), async (p) => {
+    await wait(p, () => window.__w.santons.includes(3));
+    const w = await W(p);
+    assert.deepEqual(w.santons, [2, 3]);
+    assert.ok(w.carried.includes("santon"));
+    assert.deepEqual(w.manger, [0]);
+  });
+  run("23 December: Mary and Joseph beside an empty manger", cfg("lead", 6, "2027-12-23", "afternoon", false), async (p) => {
+    await wait(p, () => window.__w.santons.includes(8));
+    assert.deepEqual((await W(p)).manger, [0]);
+  });
+  run("20 December, night: a mouse among the sheep, by moonlight", cfg("lead", 3, "2027-12-20", "night", false, CLEAR), async (p) => {
+    await wait(p, () => window.__w.mouse.includes("still") && window.__w.mouse.includes("run"));
+    const w = await W(p);
+    assert.ok(w.moon > 0);
+    assert.deepEqual(w.who, []);
+  });
+  run("25 December, small hours: a lamp, the infant laid in the manger", cfg("day", 1, "2027-12-25", "night", true, CLEAR), async (p) => {
+    await wait(p, () => window.__w.manger.includes(1));
+    const w = await W(p);
+    assert.deepEqual(w.manger, [0, 1]);
+    assert.ok(w.carried.includes("lamp") && w.carried.includes("infant"));
+    assert.ok(w.who.includes("grandmother") && w.who.includes("girl"));
+  });
+  run("25 December, afternoon: two cloths, a dish handed on", cfg("day", 1, "2027-12-25", "afternoon", false), async (p) => {
+    await wait(p, () => window.__w.passed > 0);
+    assert.deepEqual((await W(p)).cloths, [2]);
+  });
+  run("26 December: one cloth, four hands over the last nougat", cfg("after", 0, "2027-12-26", "morning", true), async (p) => {
+    await wait(p, () => window.__w.nougat.includes("broken") || window.__w.carried.includes("nougat"), 150000);
+    const w = await W(p);
+    assert.deepEqual(w.cloths, [1]);
+    assert.ok(w.carried.includes("nougat"));
+    for (const who of ["grandmother", "father", "girl", "boy"]) assert.ok(w.who.includes(who), who);
+  }, { timeout: 150000 });
+  run("a hot 26 December: the window open, sleeves rolled", cfg("after", 0, "2027-12-26", "morning", true, { temperature: 28 }), async (p) => {
+    await wait(p, () => window.__w.sleeves > 0 && window.__w.pane.includes("open"));
+  });
+});
+
+describe("Noël en Provence in weather", () => {
+  const roadWith = (name, wx, look, pane, more) => run(name, NIGHT(wx), async (p) => {
+    await wait(p, () => window.__w.who.includes("shepherd-old") && window.__w.who.includes("lamb-cart"), 180000);
+    const w = await W(p);
+    assert.ok(w.looks.includes(look), look);
+    if (pane) assert.ok(w.pane.includes(pane), pane);
+    assert.equal(w.umbrella, 0);
+    if (more) await more(p, w);
+  }, { timeout: 200000 });
+  roadWith("rain: drops on the pane, hoods, no umbrella", { condition: "rainy" }, "rain", "rain");
+  roadWith("strong wind: cloaks to one side, the branch lashes", { condition: "windy" }, "wind", "lash");
+  roadWith("snow and frost: snow on the sill, frost, sheepskins", { condition: "snowy", temperature: -3 }, "fine", "sill", async (p, w) => {
+    assert.ok(w.pane.includes("frost") && w.pane.includes("snow"));
+  });
+  run("storm: half-closed shutters, the table, no shepherds", NIGHT({ condition: "lightning-rainy" }), async (p) => {
+    await wait(p, () => window.__w.carried.includes("bread"));
+    const w = await W(p);
+    assert.ok(w.pane.includes("shutter"));
+    assert.ok(!w.who.some((n) => n === "drummer" || n.startsWith("shepherd")));
+    assert.equal(w.umbrella, 0);
+  }, { timeout: 150000 });
+});
+
+describe("Noël en Provence on narrow cards, and stopped halfway", () => {
+  run("no card for the room: the shepherds along the bottom", NIGHT(), async (p) => {
+    await wait(p, () => window.__w.who.includes("shepherd-old"), 60000);
+    assert.equal(await p.evaluate(() => T.decor("np-room").length), 0);
+  }, { viewport: PHONE, query: { cols: "4", stack: "0" } });
+
+  run("390 px: the room and the dishes", NIGHT(), async (p) => {
+    await wait(p, () => window.__w.setting.length > 2, 60000);
+  }, { viewport: PHONE });
+
+  for (const [name, c, ready] of [
+    ["the dishes", NIGHT(), () => window.__w.setting.length > 2],
+    ["the watering", cfg("lead", 0, "2027-12-17", "morning", true), () => window.__w.drops > 0],
+  ]) run(`stopped halfway in ${name} (scroll, then hidden): no error, nothing left`, c, async (p) => {
+    await wait(p, ready);
+    await p.evaluate(() => window.scrollBy(0, 40));
+    await p.waitForTimeout(1500);
+    await p.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+    await p.waitForTimeout(1500);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-sf-actor], #skyfolk-show [data-sf-tied]").length), 0);
+    assert.deepEqual(p.errs, []);
+  });
+
+  run("reduced motion: no error", NIGHT(), async (p) => {
+    await p.waitForTimeout(3000);
+    assert.deepEqual(p.errs, []);
+  }, { reduced: true });
 });

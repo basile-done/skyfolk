@@ -1,16 +1,19 @@
-Lead, morning: the fair up, a child looks up at the shut doors | gayant-fr:lead,sunny,morning,19
-Lead, dusk: the fair's lamps, a parent and child at the shut doors | gayant-fr:lead,clear-night,dusk,17
-Sunday morning: out of the house, drum and hobby-horse | gayant-fr:day,sunny,morning,19
-Sunday afternoon: the great procession, the hobby-horse bucks | gayant-fr:day,sunny,afternoon,22
-Sunday evening: a parent and child walk home past the shut doors | gayant-fr:day,clear-night,night,rising:0,15
-Monday: the walk, Binbin tries a low door | gayant-fr:day:1,sunny,afternoon,21
-Monday evening: lanterns behind the band | gayant-fr:day:1,clear-night,night,rising:0,17
-Tuesday: the giants call at the fair | gayant-fr:day:2,sunny,afternoon,22
-Tuesday dusk: the walk home, feints at the door | gayant-fr:day:2,cloudy,dusk,18
-Tuesday night: in at last, the doors shut | gayant-fr:day:2,clear-night,night,rising:0,16
-After: the fair goes on, someone passes a feather in the street | gayant-fr:after,sunny,morning,18
-Sunday, rain: umbrellas, Marie's feathers droop | gayant-fr:day,rainy,afternoon,15
-Sunday, wind: the cape streams, the windmill spins | gayant-fr:day,windy,afternoon,17
-Sunday, heat: a porter ducks out to mop his brow | gayant-fr:day,sunny,afternoon,hot,33
-Sunday, snow | gayant-fr:day,snowy,afternoon,freezing,-3
-Small hours: a neighbour walks past the shut doors | gayant-fr:day:1,clear-night,night,rising,14
+Sunday, afternoon, parade: Gayant four times a person high, shoes under the skirt, lance, shield with a D | gayant-fr:day:0,sunny,afternoon,rising:0,22,2027-07-11
+Sunday, afternoon, parade, beat 1: the hobby-horse in red and green bucks, people step back | gayant-fr:day:0,partlycloudy,afternoon,rising:0,22,2027-07-11
+Sunday, morning, first sequence, dance, beat 3: two giants turning, a row of shoes | gayant-fr:day:0,sunny,morning,rising:1,19,2027-07-11
+Sunday, morning, second sequence, kiss, beat 2: a child lifted to a giant baby's cheek | gayant-fr:day:0,partlycloudy,morning,rising:1,19,2027-07-11
+Sunday, dawn, out: Gayant's plume under the beam of the high door | gayant-fr:day:0,sunny,dawn,rising:1,14,2027-07-11
+Monday, morning, first sequence, skirts: two faces between porters' shoes | gayant-fr:day:1,sunny,morning,rising:1,19,2027-07-12
+Monday, afternoon, first sequence, doors: a bonnet against a low lintel | gayant-fr:day:1,sunny,afternoon,rising:0,22,2027-07-12
+Monday, dusk, lanterns: children with steady paper lanterns behind a drum | gayant-fr:day:1,clear-night,dusk,rising:0,18,2027-07-12
+Tuesday, dusk, home, beat 2: Gayant leaning in at the door, the crowd booing | gayant-fr:day:2,sunny,dusk,rising:0,19,2027-07-13
+Tuesday, dusk, home, beat 4: the plume goes in last, waving at shut doors | gayant-fr:day:2,partlycloudy,dusk,rising:0,19,2027-07-13
+Friday, morning, fair: a child on a wooden horse, a hat waved | gayant-fr:lead:0,sunny,morning,rising:1,19,2027-07-09
+Friday, dusk, peep: a large painted eye behind the gap | gayant-fr:lead:0,clear-night,dusk,rising:0,17,2027-07-09
+Wednesday, morning, first sequence, feather: a child with a feather walks like a giant | gayant-fr:after:0,sunny,morning,rising:1,17,2027-07-14
+Sunday, afternoon, rain: clear capes, drooping feathers, no umbrella | gayant-fr:day:0,rainy,afternoon,rising:0,15,2027-07-11
+Sunday, afternoon, storm: peep, no giant in the street | gayant-fr:day:0,lightning-rainy,afternoon,rising:0,17,2027-07-11
+Sunday, afternoon, strong wind: cape and feathers to one side | gayant-fr:day:0,windy,afternoon,rising:0,17,2027-07-11
+Sunday, afternoon, snow, -3 degrees: a scarf round Binbin, breath from under a skirt | gayant-fr:day:0,snowy,afternoon,rising:0,freezing,-3,2027-07-11
+Sunday, afternoon, 390 px wide: Gayant and Binbin along the bottom, Gayant three times a person | gayant-fr:day:0,sunny,afternoon,rising:0,23,2027-07-11
+Every link: no squint, no float with a wheel | gayant-fr:day:0,sunny,afternoon,rising:0,24,2027-07-11

@@ -1,34 +1,62 @@
 {
   "id": "matarii-i-nia-fr",
-  "summary": "Matari'i i ni'a, on 20 November, marks the time when the Pleiades rise in the east at sunset and the season of abundance begins in French Polynesia: the rains return and the breadfruit ripens. A public holiday since 2025, it is kept with a ceremony for the stars, a parade of flowered floats, dance and song.",
+  "summary": "Matari'i i ni'a, on 20 November, marks the evening when the Pleiades rise in the east at sunset and the season of abundance begins in French Polynesia: the rains return and the breadfruit ripens. A public holiday since 2025, it is kept with a ceremony for the stars, a parade of flowered floats, dance and song.",
   "days": [
     {
-      "match": { "part": "day" },
-      "title": "20 November",
-      "phases": { "small": "watch", "afternoon": "parade", "dusk": "rising", "night": "shore" }
+      "match": {},
+      "title": "Matari'i i ni'a: the Pleiades in the evening sky",
+      "phases": {
+        "small": "shore",
+        "dawn": null,
+        "morning": null,
+        "afternoon": [
+          "games",
+          "float"
+        ],
+        "dusk": "rise",
+        "night": [
+          "flowers",
+          "rise"
+        ]
+      }
     }
   ],
   "scenes": {
-    "parade": "A float heaped with flowers rolls along a card with dancers behind it, as flowered floats and hundreds of dancers parade in Papeete; their clothes here are the show's own. Where another card has room, someone at a table weaves a flower crown: craft workshops are part of the day, and one programme, from 2022, included flower crowns.",
-    "rising": "People on the shore look east while a small, tight cluster of stars comes up low over the sea. It is the Pleiades: their return in the evening sky opened the season of rains, ripe breadfruit and good fishing.",
-    "shore": "Later in the evening the same people are still on the shore, some of them sitting, and the Pleiades stand a little higher over the sea. A few loose blossoms lie on the sand. This quiet evening is the show's own.",
-    "watch": "In the small hours before the day begins, one person sits on the quiet shore by a dark sea. The parade and the rising of the stars are still to come. This scene is the show's own."
+    "shore": "Before the day the beach lies empty under the night sky, and a small crab comes out of the sand, goes sideways to the water, waits for a wave and goes back. The beach and the crab are the show's own.",
+    "games": "A grandmother weaves a crown of flowers for a girl while a boy walks on low stilts. One source lists stilts, kites and flower crowns among the pastimes of the day in 2022; the family and its clothes are the show's own.",
+    "float": "A float heaped with flowers passes with dancers behind it, as Papeete's parade brings flowered floats and hundreds of dancers. The cart drawn by hand and the clothes are the show's own.",
+    "rise": "At dusk a family on the beach watches the sea until a tight little cluster of stars, the Pleiades, comes up, and the grandmother points. Their rising at sunset opens the season of abundance, when the rains return.",
+    "flowers": "One after another they lay small bunches of white blossoms at the edge of a low fire on the sand. One source describes such a fire in 2022, fed with fragrant flowers that carried wishes for the new season."
   },
   "weather": {
-    "clear": "At dusk and in the evening, under a clear sky, the small cluster stands over the sea and glints on the water.",
-    "cloudy": "At dusk and in the evening cloud hides the cluster; the people on the shore still look east.",
-    "rain": "The day opens the season when the rains return, so in this show nobody minds the rain and no umbrellas go up. At dusk and in the evening cloud hides the stars.",
-    "storm": "In a storm the swell runs higher at dusk and in the evening, cloud hides the stars, and the people on the shore stay.",
-    "snow": "In snow flakes settle on heads and on the float; at dusk and in the evening the sand turns white and cloud hides the stars.",
-    "fog": "In fog at dusk and in the evening banks of mist lie over the sea and the stars are hidden.",
-    "exceptional": "In wild weather the float goes on without hurry; at dusk and in the evening cloud hides the stars and the watchers stay.",
-    "freezing": "When it is freezing, breath shows in the air.",
-    "hot": "In the heat a drop of sweat falls now and then, from the dancers in the afternoon and from the people on the shore at dusk and in the evening."
+    "rain": "Nobody hurries: a palm held out to the drops, and cloud turns the stars into a pale patch. No umbrellas.",
+    "storm": "They stand under a roof of palm leaves and look out; no stilts, no kite and no float.",
+    "snow": "Snow on the palm, the sand and the crowns, and a flake to catch.",
+    "fog": "The sea's line is lost and the cluster shows as one soft patch; still they point.",
+    "cloudy": "Cloud turns the cluster into a soft pale patch.",
+    "freezing": "Blankets round the shoulders, breath in the air.",
+    "hot": "A leaf fan in the grandmother's hand, and feet in the water's edge."
   },
   "sources": [
-    { "publisher": "Outremers 360", "title": "Histoires et cultures d'Océanie, par Alexandre Juster", "url": "https://outremers360.com/bassin-pacifique-appli/histoires-et-cultures-doceanie-en-polynesie-francaise-quand-un-lever-detoiles-devient-un-jour-ferie-par-alexandre-juster" },
-    { "publisher": "Polynésie française, Direction de la culture et du patrimoine", "title": "Matari'i ni'a 2026 (Hiro'a no. 227)", "url": "https://www.service-public.pf/dcp/2026/11/24/matarii-nia-2026-a-lecoute-des-signes-du-ciel-de-la-terre-hiroa-n-227-novembre-2026/" },
-    { "publisher": "Outremers 360", "url": "https://outremers360.com/bassin-pacifique-appli/polynesie-pour-leur-premiere-edition-les-festivites-du-matarii-i-nia-rassemblent-plus-de-6-000-personnes-a-papeete" },
-    { "publisher": "Polynésie française, Direction de la culture et du patrimoine", "title": "Matari'i i ni'a 2022, dossier de présentation", "url": "https://www.service-public.pf/dcp/wp-content/uploads/sites/25/2022/11/2022-Matarii-i-nia-dossier-de-presentation-vf.pdf" }
+    {
+      "publisher": "Outremers 360",
+      "title": "Histoires et cultures d'Océanie. En Polynésie française, quand un lever d'étoiles devient un jour férié, par Alexandre Juster",
+      "url": "https://outremers360.com/bassin-pacifique-appli/histoires-et-cultures-doceanie-en-polynesie-francaise-quand-un-lever-detoiles-devient-un-jour-ferie-par-alexandre-juster"
+    },
+    {
+      "publisher": "Polynésie française, Direction de la culture et du patrimoine",
+      "title": "Matari'i ni'a 2026 : à l'écoute des signes du ciel, de la terre (Hiro'a no. 227, November 2026)",
+      "url": "https://www.service-public.pf/dcp/2026/11/24/matarii-nia-2026-a-lecoute-des-signes-du-ciel-de-la-terre-hiroa-n-227-novembre-2026/"
+    },
+    {
+      "publisher": "Polynésie française, Direction de la culture et du patrimoine",
+      "title": "Matari'i i ni'a 2022, dossier de présentation",
+      "url": "https://www.service-public.pf/dcp/wp-content/uploads/sites/25/2022/11/2022-Matarii-i-nia-dossier-de-presentation-vf.pdf"
+    },
+    {
+      "publisher": "Outremers 360",
+      "title": "Les festivités du Matari'i i ni'a rassemblent plus de 6 000 personnes à Papeete (22 November 2025)",
+      "url": "https://outremers360.com/bassin-pacifique-appli/polynesie-pour-leur-premiere-edition-les-festivites-du-matarii-i-nia-rassemblent-plus-de-6-000-personnes-a-papeete"
+    }
   ]
 }

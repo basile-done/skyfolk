@@ -1,13 +1,15 @@
-Small hours: the cold pan wiped, a crate brought | omelette-de-bessieres-fr:day,clear-night,night,rising,cool,8
-Dawn: bowls set out, the empty pan warming | omelette-de-bessieres-fr:day,partlycloudy,dawn,cool,8
-Morning: cracked, poured, stirred, the first plate | omelette-de-bessieres-fr:day,sunny,morning,mild,14
-Afternoon: stirred, a tray to the table, free plates | omelette-de-bessieres-fr:day,sunny,afternoon,mild,17
-Dusk: the pan wiped empty, the crates stacked | omelette-de-bessieres-fr:day,cloudy,dusk,cool,11
-Evening: a last wipe, the step swept | omelette-de-bessieres-fr:day,clear-night,night,rising:0,cool,8
-Rain: guests under umbrellas | omelette-de-bessieres-fr:day,rainy,afternoon,cool,9
-Storm: steam leaning hard | omelette-de-bessieres-fr:day,lightning-rainy,morning,cool,10
-Wind: the steam leans | omelette-de-bessieres-fr:day,windy,afternoon,mild,13
-Snow: snow on the heads and the shells | omelette-de-bessieres-fr:day,snowy,afternoon,freezing,-3
-Fog: lantern glows | omelette-de-bessieres-fr:day,fog,morning,cold,4
-Heat: sunglasses and sweat | omelette-de-bessieres-fr:day,sunny,afternoon,hot,33
-Frost: breath at the table | omelette-de-bessieres-fr:day,sunny,morning,freezing,-4
+Morning, second sequence: two tall white hats, two long poles, a pan more than twice a person wide full of yellow | omelette-de-bessieres-fr:day,sunny,morning,rising:1,13,2027-03-29
+Morning, second sequence, first beat: four hands on a big bowl, a yellow stream, steam | omelette-de-bessieres-fr:day,partlycloudy,morning,rising:1,13,2027-03-29
+Morning, first sequence: two crack eggs side by side, shells in the air | omelette-de-bessieres-fr:day,sunny,morning,rising:1,12,2027-03-29
+Afternoon: a plate handed into a child's two hands; shells at hip height | omelette-de-bessieres-fr:day,sunny,afternoon,rising:0,16,2027-03-29
+Afternoon: the grandfather's second plate | omelette-de-bessieres-fr:day,sunny,afternoon,rising:0,17,2027-03-29
+Small hours: a cook, a clean pan, a lantern, unlit wood | omelette-de-bessieres-fr:day,clear-night,night,rising:1,6,2027-03-29
+Dawn: small flames under the middle of the pan, a crate carried in | omelette-de-bessieres-fr:day,sunny,dawn,rising:1,7,2027-03-29
+Dusk: shells into a sack, an empty pan | omelette-de-bessieres-fr:day,partlycloudy,dusk,rising:0,12,2027-03-29
+Night: a cat in the pan, a hat on its handle | omelette-de-bessieres-fr:day,clear-night,night,rising:0,8,2027-03-29
+Afternoon, rain: yellow capes, limp hats, no umbrella | omelette-de-bessieres-fr:day,rainy,afternoon,rising:0,11,2027-03-29
+Afternoon, storm: a round lid held over the pan | omelette-de-bessieres-fr:day,lightning-rainy,afternoon,rising:0,12,2027-03-29
+Morning, strong wind, second sequence: steam to one side | omelette-de-bessieres-fr:day,windy,morning,rising:1,12,2027-03-29
+Afternoon, snow, minus 3: snow on hats and shells, breath | omelette-de-bessieres-fr:day,snowy,afternoon,rising:0,freezing,-3,2027-03-29
+Morning, fog, second sequence: a soft disc of fire | omelette-de-bessieres-fr:day,fog,morning,rising:1,8,2027-03-29
+Afternoon, no wide card: two cooks with a pole on their shoulders, a crate hung from it | omelette-de-bessieres-fr:day,sunny,afternoon,rising:0,15,2027-03-29

@@ -70,7 +70,8 @@ describe("sf-andrei-ro", () => {
     const r = await p.evaluate(async () => {
       let max = 0;
       for (let i = 0; i < 60; i++) { max = Math.max(max, T.decor("garlic").length); await T.sleep(100); }
-      // each braid hangs from a card's top edge at its right corner
+      // each braid hangs from a card's top edge at its right corner, once one just hung swings no more
+      await T.until(() => T.decor("garlic").every((b) => !b.getAnimations().length), 10000);
       const ok = T.decor("garlic").every((b) => { const r = __rect(b); return T.cards().some((c) => r.top < c.t && r.bottom > c.t + 10 && r.right <= c.r && r.right > c.r - 30); });
       return { max, ok };
     });
@@ -223,16 +224,17 @@ describe("sf-andrei-ro", () => {
       }
       // each print sits in a snow cap: its mark starts within the cap band over a card's top edge
       const inCap = prints.every((q) => T.cards().some((c) => q.y >= c.t - 13 && q.y <= c.t + 3));
-      // in pairs: each print has a partner PAW px from it on the same row
+      // in pairs: each print has a partner PAW px from it, as high as the snow is there (a cap slopes)
       const { PAW } = sfTest.season("sf-andrei-ro").internals;
-      const paired = prints.filter((q) => prints.some((o) => o !== q && Math.abs(o.y - q.y) <= 3 && Math.abs(Math.abs(o.x - q.x) - PAW) <= 1)).length;
-      return { breath, dents, n: prints.length, inCap, paired, band: sfTest.SHOW.run.ctx().band };
+      const alone = prints.filter((q) => !prints.some((o) => o !== q && Math.abs(o.y - q.y) <= 6 && Math.abs(Math.abs(o.x - q.x) - PAW) <= 1));
+      const paired = prints.length - alone.length;
+      return { breath, dents, n: prints.length, inCap, paired, alone, band: sfTest.SHOW.run.ctx().band };
     });
     assert.equal(r.band, "freezing");
     assert.ok(r.breath, "breath clouds");
     assert.ok(r.n >= 8 && r.dents >= r.n, `paw prints in the snow caps, each with its notch: ${JSON.stringify(r)}`);
     assert.ok(r.inCap, "every mark in a cap");
-    assert.ok(r.paired >= r.n - 1, `in pairs: ${r.paired} of ${r.n}`);
+    assert.ok(r.paired >= r.n - 1, `in pairs: ${r.paired} of ${r.n}: ${JSON.stringify(r.alone)}`);
   }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "night", band: "freezing" }), timeout: T_OUT });
 
   h.test("the afterglow's last day at dusk: the last ghost rises over a card and waves goodbye (the arm up and out, in turn)", async (p) => {

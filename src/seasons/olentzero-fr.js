@@ -1,744 +1,1235 @@
-// olentzero-fr: Olentzero in the French Basque Country, 24 Dec (23 Dec: smoke from a charcoal stack high on the mountain while children stuff a straw figure and set a big beret on it; 24 Dec by day: four children carry the figure on a litter from door to door, a bigger one knocks, a householder puts something in the basket; at dusk the round goes on with a hand lamp and a stout man with a sack starts down the mountain path; at night he walks between the sleeping houses; small hours and dawn: the mountain and one thread of smoke)
+// olentzero-fr: Olentzero, 23 and 24 December (the charcoal burner by his smoking mound; the straw figure stuffed, then carried from door to door on a laurel litter; his way down the mountain with his sack and his news; the log in the hearth)
 //
-// What the research entry "olentzero" records: a charcoal burner who comes
-// down from the mountain on the night of 24 December, stout, in dark working
-// clothes and a big beret, a pipe in his mouth, marked with soot, a sack on
-// his back; a figure of him made of straw and rags carried on shoulders from
-// house to house, sung at each door, for money or food for the Christmas meal;
-// four children carrying it like a bed and a bigger one knocking, with laurel
-// leaves and a hand lamp (one account). The show's own: the lead day, the
-// basket, the cat, the sleeping houses, the hours and every weather. The soot is
-// smudges on an ordinary face, the pipe is never lit, there is no fire near
-// him or his figure, and nothing of the news he brings is drawn.
-//
-// plan() picks the scene per part and time of day:
-//   smoke  the mountain with the charcoal stack, and a cat (small hours, dawn, the night of the 23rd);
-//   stuff  23 Dec by day: two children stuff the figure and set the beret on it;
-//   round  24 Dec, morning and afternoon: the litter goes to a door;
-//   lamp   24 Dec, dusk: the round with a hand lamp, the man on the mountain path;
-//   comes  24 Dec, night: he walks between the sleeping houses.
+// The French Basque Country. Sourced: the round with the straw figure, his way
+// down from the mountain with the news of the longer days (two sources or
+// more); the log at which he warms himself (one source). The mound, the
+// stuffing, the news told with two hands, the basket, the robin and all the
+// weather are the show's own. His face is an ordinary ruddy face with a few
+// smudges of soot, the pipe is unlit, and no figure ever has an umbrella.
 
 // ---- art
-const OZ_PAL = {
+const OL_PAL = {
   ...PAL,
-  C: "#3b4258", c: "#262b3b", // his old coat and its shade
-  B: "#1d2233", // the beret
-  P: "#4a3b32", // trousers
-  J: "#8a7658", j: "#62533c", // the sack and its folds
-  K: "#15151a", // charcoal
-  M: "#8b7d76", // a smudge of soot
-  Z: "#d9907a", // a ruddy cheek
-  y: "#e8c24a", Y: "#b8902a", // straw and its shade
-  h: "#d8bd8c", H: "#b79a68", // the figure's sackcloth face
-  W: "#a6784a", X: "#7a5330", // the litter's wood
-  G: "#4f7a44", // laurel
-  t: "#cfc4ae", T: "#a99d86", // canvas sheet
-  F: "#f3eee2", f: "#d5cdbb", // whitewash
-  R: "#a65f45", V: "#84472f", // roof tiles
-  D: "#5f4129", U: "#47301d", // timber
-  S: "#8f9096", N: "#6d6e75", // stone
-  Q: "#ffb347", // lamplight
-  g: "#9fb3bf", // a window pane by day
-  E: "#c9702f", // a note of the song
-  A: "#cfd2d8", // ash, smoke
-  m: "#5f7360", I: "#4a5c4d", q: "#788b72", // the mountain
-  p: "#cbb68c", // the path
-  O: "#2a2320", // a dark inside
+  c: "#e5866c", S: "#8a776d", K: "#3a2d26", M: "#8e3b30", B: "#27407a", D: "#1a2c58", T: "#6b4a33", t: "#3f2b1e",
+  P: "#56627c", p: "#a48d68", O: "#3a281c", q: "#b97f45", J: "#b09568", j: "#7d6641", L: "#222028", Y: "#dcb448", h: "#e2cd9c",
+  R: "#8e2b25", m: "#6a5c52", z: "#c9ad7c", Z: "#a68c62", G: "#87a09b", g: "#66827f", E: "#8a6a48", F: "#6c5038",
+  V: "#3f7a41", U: "#2c5a30", W: "#eee9dc", C: "#c8453c", I: "#e7edf2", i: "#93a9c6", x: "#4a3b40", X: "#31272c",
+  1: "#f2b450", 2: "#ffdf82", 3: "#ee7a2c", 4: "#8d93a3", 5: "#c9ced8", 6: "#3f74c0",
+  7: "#5f708c", 8: "#eef3fa", 9: "#4f5057", N: "#c4603c", // 7, 8: a breath; 9: a dark pane; N: a chestnut
 };
-
-// Olentzero, 20 x 25, facing right: a sack of charcoal on his back, a big head
-// under a big beret, an unlit pipe, a wide old coat over a stout belly.
-// Frames: walk 0-3, jump 4, slip 5, stand 6.
-const LEGS = [
-  ["...PP.....PP...", "..PP.......PP..", ".aaa.......aaaa"], [".....PPPP......", ".....PP.PP.....", ".....aaa.aaa..."],
-  ["....PP...PP....", "...PP.....PP...", "..aaa.....aaaa."], [".....PPPP......", "......PPPP.....", "......aaaaa...."],
-  ["..PP.......PP..", ".aaa.......aaa.", "..............."], ["PP...........PP", "aaa.........aaa", "..............."],
-  [".....PP..PP....", ".....PP..PP....", ".....aaa.aaa..."],
-];
-function olenFrame(legs, arm, low) {
-  const g = grid(20, 25), [P, H, V] = pen(g);
-  // the sack: tied at the neck, black lumps showing
-  P(3, 6, "K"); H(2, 4, 7, "K"); H(2, 5, 8, "J"); H(3, 4, 9, "j");
-  H(1, 6, 10, "J"); for (let y = 11; y <= 17; y++) H(0, 7, y, "J"); H(1, 6, 18, "J");
-  V(2, 12, 16, "j"); P(4, 14, "j"); P(1, 15, "K");
-  // the coat, wide at the belly
-  H(8, 13, 12, "C"); H(7, 14, 13, "C");
-  for (let y = 14; y <= 19; y++) H(6, y >= 15 && y <= 18 ? 16 : 15, y, "C");
-  H(6, 15, 20, "c"); V(6, 14, 19, "c"); H(10, 11, 16, "c"); P(12, 18, "K"); P(8, 19, "M");
-  // the rope of the sack over the shoulder
-  P(7, 11, "a"); P(8, 12, "a"); P(9, 13, "a"); P(10, 14, "a");
-  // the head: big, hair at the back, one eye, a nose, the pipe
-  for (let y = 5; y <= 11; y++) H(8, 15, y, "s");
-  V(7, 5, 9, "a"); V(8, 5, 8, "a"); P(9, 5, "a"); P(9, 7, "Z"); H(9, 14, 11, "s");
-  P(13, 7, "k"); H(12, 13, 6, "a"); P(16, 8, "s");
-  P(12, 9, "Z"); P(11, 9, "M"); P(11, 8, "M"); P(14, 5, "M");
-  P(14, 10, "a"); P(15, 10, "a"); P(16, 10, "a"); H(17, 18, 10, "b"); H(17, 18, 9, "b"); P(17, 9, "X");
-  // the beret, pulled low in wind
-  const b = low ? 1 : 0;
-  H(9, 14, 1 + b, "B"); H(7, 16, 2 + b, "B"); H(5, 17, 3 + b, "B"); H(6, 17, 4 + b, "B"); P(11, 0 + b, "B");
-  // the near arm and its sooty hand
-  if (arm === "up") { P(12, 14, "c"); P(14, 13, "c"); P(15, 12, "c"); P(13, 14, "c"); P(16, 11, "s"); }
-  else { V(11, 14, 17, "c"); V(12, 14, 17, "c"); P(11, 18, "s"); P(12, 18, "M"); }
-  LEGS[legs].forEach((row, i) => [...row].forEach((ch, x) => { if (ch !== ".") P(x + 3, 21 + i, ch); }));
-  return out(g);
-}
-const olen = (low) => [...[0, 1, 2, 3, 4].map((l) => olenFrame(l, "down", low)), olenFrame(5, "up", low), olenFrame(6, "down", low)];
-
-// Him far off on the mountain path, 11 x 14: the same beret, pipe, sack and
-// coat. Two steps each: 0 as he is, 2 the beret pulled low in wind, 4 snow on
-// the beret and the sack.
-const FAR_WALK = [["....PPPP...", "...PP..PP..", "...PP...PP.", "..aaa...aaa"], ["....PPPP...", "....PPPP...", ".....PP....", "....aaaa..."]];
-const FAR_TOP = [
-  ["....BBB....", "..BBBBBBB..", "...asss....", "...asksbb..", "JJJ.sss....", "JJJJCCCC..."],
-  ["...........", "....BBB....", "..BBBBBBB..", "...asksbb..", "JJJ.sss....", "JJJJCCCC..."],
-  ["....nnn....", "..nnBBBnn..", "...asss....", "...asksbb..", "nnn.sss....", "JJJnCCCC..."],
-];
-const FAR = FAR_TOP.flatMap((top) => FAR_WALK.map((legs) => [...top, "JjJJCCCCC..", "JJJJCCCCCs.", "JjJ.CCCCC..", ".JJ.cccc...", ...legs]));
-const farLook = (P) => (P.snow ? 4 : P.low ? 2 : 0);
-
-// A child, 12 wide, facing right. Frames: walk 0-3, jump 4, slip 5, stand 6,
-// knock 7, sing 8, stuff 9 (both arms out), up 10 (an arm raised), cheer 11.
-const KLEGS = [
-  ["...PP..PP...", "..PP....PP..", ".aaa....aaa."], ["....PPPP....", "....PP.PP...", "....aaaaaa.."], ["...PP..PP...", "...PP...PP..", "..aaa...aaa."], ["....PPPP....", ".....PPPP...", ".....aaaaa.."],
-  ["..PP....PP..", ".aaa....aaa.", "............"], ["PP........PP", "aaa......aaa", "............"], ["....PP.PP...", "....PP.PP...", "....aaaaaaa."],
-];
-const KARMS = {
-  down: [["c", 5, 9], ["c", 5, 10], ["s", 5, 11]], knock: [["c", 7, 8], ["c", 8, 8], ["c", 9, 7], ["s", 10, 7], ["s", 11, 7]],
-  stuff: [["c", 7, 9], ["c", 8, 9], ["c", 9, 10], ["s", 10, 10], ["y", 11, 10], ["y", 11, 9], ["Y", 10, 11]],
-  up: [["c", 9, 7], ["c", 10, 6], ["c", 10, 5], ["c", 10, 4], ["c", 10, 3], ["s", 10, 2]], cheer: [["c", 8, 7], ["c", 9, 6], ["s", 10, 5], ["c", 3, 8], ["c", 2, 7], ["s", 1, 6]],
-};
-function kidFrame(k, legs, arm, mouth, basket) {
-  const g = grid(k.big ? 14 : 12, k.big ? 19 : 17), [P, H, V] = pen(g), e = k.big ? 2 : 0;
-  H(3, 8, 0, k.A); H(2, 8, 1, k.A);
-  for (let y = 2; y <= 6; y++) H(4, 8, y, "s");
-  V(2, 2, 5, k.A); V(3, 2, 6, k.A); P(4, 2, k.A);
-  if (k.long) V(2, 6, 8, k.A);
-  P(7, 4, "k"); P(9, 4, "s"); P(6, 5, "Z"); if (mouth) P(8, 6, "k");
-  H(3, 8, 7, k.S);
-  for (let y = 8; y <= 12 + e; y++) H(3, 8, y, k.C);
-  V(3, 8, 12 + e, k.D);
-  for (const [c, x, y] of KARMS[arm]) P(x, y, c === "c" ? k.D : c);
-  KLEGS[legs].forEach((row, i) => [...row].forEach((ch, x) => { if (ch !== ".") P(x, 13 + e + i, ch); }));
-  if (basket) { // on the forearm, out in front
-    H(8, 12, 11, "X"); P(8, 10, "X"); P(9, 9, "X"); P(10, 8, "X"); P(11, 9, "X"); P(12, 10, "X");
-    H(8, 12, 12, "W"); H(8, 12, 13, "X"); H(9, 11, 14, "W");
+// A thick limb through pts, with a dark edge so it shows against the body.
+const limbOn = (g, pts, ch, edge, hand = true) => {
+  const at = [];
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = pts[i - 1], [c, d] = pts[i], n = Math.max(Math.abs(c - a), Math.abs(d - b), 1);
+    for (let k = 0; k <= n; k++) at.push([Math.round(a + ((c - a) * k) / n), Math.round(b + ((d - b) * k) / n)]);
   }
-  return out(g);
-}
-const kidSheet = (k, basket) => [
-  ...[0, 1, 2, 3, 4].map((l) => kidFrame(k, l, "down", false, basket)), kidFrame(k, 5, "cheer", false, basket), kidFrame(k, 6, "down", false, basket),
-  kidFrame(k, 6, "knock", false, basket), kidFrame(k, 6, "down", true, basket), kidFrame(k, 6, "stuff", false, basket), kidFrame(k, 6, "up", false, basket), kidFrame(k, 6, "cheer", true, basket),
-];
-const KF = { stand: 6, knock: 7, sing: 8, stuff: 9, up: 10, cheer: 11 };
-const KIDS = {
-  knocker: { A: "a", S: "y", C: "J", D: "j", big: true },
-  k1: { A: "a", S: "r", C: "u", D: "c" },
-  k2: { A: "X", S: "v", C: "Y", D: "D" },
+  for (const [x, y] of at) for (let j = -1; j <= 2; j++) for (let i = -1; i <= 2; i++) if ((i > -1 && i < 2) || (j > -1 && j < 2)) px(g, x + i, y + j, edge);
+  for (const [x, y] of at) { hl(g, x, x + 1, y, ch); hl(g, x, x + 1, y + 1, ch); }
+  if (!hand) return;
+  const [x, y] = pts[pts.length - 1];
+  for (let j = -1; j <= 2; j++) hl(g, x - 1, x + 2, y + j, "s");
+  px(g, x - 1, y - 1, edge); px(g, x + 2, y + 2, edge); px(g, x - 1, y + 2, edge); px(g, x + 2, y - 1, edge);
 };
-// The four bearers, two behind and two near: hair and coat.
-const BEARERS = [{ A: "X", C: "c", D: "K" }, { A: "a", C: "j", D: "a" }, { A: "a", C: "u", D: "c", long: true }, { A: "k", C: "J", D: "j" }];
+const STEP = [[-2, 2], [0, 0], [2, -2], [0, 0]];
 
-// The straw figure of him, sitting, drawn at (ox, oy) on a grid: 20 wide, 17
-// tall. stage 0: half stuffed, slack; 1: stuffed, bare head; 2: with the big
-// beret and the pipe. Straw at the neck, the cuffs and the ankles, a
-// sackcloth face with a stitched cross of an eye: a dummy, not a man.
-function figure(g, ox, oy, stage) {
-  const [P0, H0, V0] = pen(g), P = (x, y, c) => P0(ox + x, oy + y, c), H = (a, b, y, c) => H0(ox + a, ox + b, oy + y, c);
-  const full = stage > 0;
-  // the coat, patched
-  H(6, 11, 8, "C"); for (let y = 9; y <= 14; y++) H(full ? 4 : 6, full ? 13 : 11, y, "C");
-  H(5, 12, 14, "c"); H(6, 7, 11, "J"); H(6, 7, 12, "J"); H(10, 11, 10, "j"); P(9, 9, "a"); P(9, 11, "a"); P(9, 13, "a");
-  // the legs out in front, straw at the ankles
-  H(10, 15, 15, "P"); H(10, 15, 16, "P");
-  if (full) { P(16, 14, "y"); P(16, 15, "y"); P(17, 15, "y"); P(16, 16, "Y"); P(17, 16, "y"); H(17, 18, 16, "a"); P(18, 15, "a"); }
-  // the arm, a tuft of straw for a hand
-  H(11, 14, 11, "c"); P(15, 10, "y"); P(15, 11, "y"); P(16, 11, "Y"); P(16, 12, "y"); P(15, 12, "Y");
-  P(3, 13, "y"); P(2, 14, "Y"); P(3, 12, "y");
-  // straw at the neck, out of the cuffs and the hem; a cord round the middle
-  H(5, 12, 8, "y"); P(4, 9, "y"); P(3, 8, "Y"); P(13, 9, "y"); P(14, 8, "y"); P(13, 7, "Y"); P(6, 9, "Y"); P(9, 9, "Y"); P(11, 9, "y");
-  P(17, 9, "y"); P(17, 11, "y"); P(18, 12, "Y"); P(14, 12, "y"); P(16, 10, "y"); P(2, 12, "y"); P(2, 15, "y"); P(4, 15, "Y");
-  P(5, 15, "y"); P(8, 15, "y"); P(9, 15, "Y");
-  H(full ? 5 : 6, full ? 12 : 11, 12, "p");
-  // the face
-  for (let y = 3; y <= 7; y++) H(6, 11, y, full ? "h" : "H");
-  V0(ox + 6, oy + 3, oy + 7, "H"); P(9, 4, "k"); P(10, 5, "k"); P(10, 4, "H"); P(9, 5, "H"); P(9, 7, "a"); P(10, 7, "a"); P(8, 6, "M"); P(7, 6, "M");
-  if (stage < 2) { P(7, 2, "y"); P(8, 1, "y"); P(9, 2, "Y"); P(10, 1, "y"); P(6, 2, "Y"); }
-  else {
-    H(6, 11, 0, "B"); H(4, 13, 1, "B"); H(3, 14, 2, "B"); P(9, -1, "B");
-    P(5, 3, "y"); P(5, 4, "Y");
-    P(11, 7, "a"); P(12, 7, "a"); H(13, 14, 7, "b"); H(13, 14, 6, "b");
+// Olentzero, facing right. OW × OH; his feet on the last row.
+const OW = 40, OH = 36;
+const BERET = (H, hx, hy, snow) => {
+  if (snow) { // a white round cake on the dark rim
+    H(18 + hx, 22 + hx, hy - 3, "n"); H(15 + hx, 26 + hx, hy - 2, "n"); H(14 + hx, 28 + hx, hy - 1, "n"); H(13 + hx, 29 + hx, hy, "n"); H(11 + hx, 30 + hx, hy + 1, "n"); H(11 + hx, 30 + hx, hy + 2, "B"); H(11 + hx, 30 + hx, hy + 3, "B"); H(14 + hx, 27 + hx, hy + 4, "D");
+    for (const [x0, x1, y] of [[12, 15, 2], [19, 24, 2], [28, 29, 2], [21, 22, 3], [16, 18, -1], [24, 25, 0]]) H(x0 + hx, x1 + hx, hy + y, y < 1 ? "I" : "n"); // uneven, over the rim
+    return;
   }
-}
-// The litter's box and poles, its laurel, the hand lamp at its front.
-function litterBox(g, ox, oy) {
+  H(21 + hx, 22 + hx, hy - 1, "D"); H(16 + hx, 26 + hx, hy, "B"); H(13 + hx, 29 + hx, hy + 1, "B"); H(11 + hx, 30 + hx, hy + 2, "B"); H(11 + hx, 30 + hx, hy + 3, "B"); H(14 + hx, 27 + hx, hy + 4, "D");
+};
+const headOn = (g, hx, hy, o = {}) => {
   const [P, H] = pen(g);
-  H(ox, ox + 21, oy, "W"); for (let y = 1; y <= 3; y++) H(ox, ox + 21, oy + y, "X");
-  H(ox + 1, ox + 20, oy + 2, "W");
-  for (const x of [2, 7, 13, 18]) { P(ox + x, oy + 1, "G"); P(ox + x + 1, oy + 2, "G"); P(ox + x + 2, oy + 1, "G"); }
-}
-// The round: the litter on four children's shoulders with the figure on it,
-// 46 x 36. Frames: walk 0-3, jump 4, slip 5, stand 6, sing 7.
-const GAIT = [
-  [["P", 1, 0], ["P", 6, 0], ["a", 0, 1], ["a", 6, 1]], [["P", 3, 0], ["P", 4, 0], ["a", 3, 1], ["a", 4, 1]],
-  [["P", 2, 0], ["P", 5, 0], ["a", 1, 1], ["a", 5, 1]], [["P", 3, 0], ["P", 5, 0], ["a", 3, 1], ["a", 5, 1]],
+  for (let y = 5; y <= 12; y++) H((y === 12 ? 16 : 15) + hx, 26 + hx, y + hy, "s");
+  H(15 + hx, 16 + hx, hy + 5, "K"); H(15 + hx, 15 + hx, hy + 6, "K"); H(15 + hx, 15 + hx, hy + 7, "K"); P(17 + hx, hy + 8, "c");
+  const e = o.eye || 0;
+  P(21 + hx, hy + 7 + e, "k"); P(21 + hx, hy + 8 + e, "k"); P(25 + hx, hy + 7 + e, "k"); P(25 + hx, hy + 8 + e, "k");
+  P(27 + hx, hy + 8, "s"); P(27 + hx, hy + 9, "c"); P(26 + hx, hy + 9, "c");
+  H(18 + hx, 19 + hx, hy + 9, "c"); H(18 + hx, 19 + hx, hy + 10, "c"); P(25 + hx, hy + 10, "c");
+  H(17 + hx, 18 + hx, hy + 6, "S"); P(23 + hx, hy + 9, "S"); if (o.wiped) { H(22 + hx, 24 + hx, hy + 5, "S"); P(20 + hx, hy + 5, "S"); }
+  // the short black beard round the chin, his own small mouth in it
+  H(15 + hx, 16 + hx, hy + 10, "K"); H(16 + hx, 19 + hx, hy + 11, "K"); H(24 + hx, 26 + hx, hy + 11, "K");
+  H(17 + hx, 26 + hx, hy + 12, "K"); H(18 + hx, 25 + hx, hy + 13, "K"); H(20 + hx, 23 + hx, hy + 14, "K");
+  H(21 + hx, 23 + hx, hy + 11, "M");
+  if (o.pipe !== false && o.cold) { H(23 + hx, 24 + hx, hy + 13, "l"); H(25 + hx, 26 + hx, hy + 14, "l"); H(26 + hx, 28 + hx, hy + 15, "l"); H(26 + hx, 28 + hx, hy + 16, "q"); H(26 + hx, 28 + hx, hy + 14, "m"); } // in the cold it hangs low, clear of his breath
+  else if (o.pipe !== false) { H(24 + hx, 29 + hx, hy + 11, "q"); P(29 + hx, hy + 10, "q"); H(29 + hx, 31 + hx, hy + 9, "q"); H(29 + hx, 31 + hx, hy + 8, "q"); P(30 + hx, hy + 7, "m"); }
+};
+const bellyOn = (g, coat, o = {}) => {
+  const [P, H] = pen(g), thin = o.thin || 0;
+  const rows = [[15, 26], [13, 28], [12, 29], [11, 30], [10, 31], [10, 31], [10, 31], [10, 31], [11, 30], [11, 30], [12, 29], [12, 29]];
+  rows.forEach(([a, b], i) => H(a + (i > 3 && i < 10 ? thin : 0), b - (i > 2 && i < 10 ? thin * 2 : 0), 15 + i, coat));
+  H(11 + thin, 30 - thin * 2, 23, "t");
+  P(23 - thin, 17, "t"); P(23 - thin, 20, "t"); H(14, 16, 25, "t");
+};
+const ozFrame = (o, f) => {
+  const g = grid(OW, OH), [P, H] = pen(g);
+  const coat = o.hot ? "6" : "T"; // hot: his blue shirt, so the bare forearms show
+  const walking = f < 4 ? f : f >= 12 && f <= 19 ? f % 4 : -1;
+  const lean = f === 10 ? 4 : 0, [a, b] = walking < 0 ? [0, 0] : STEP[walking];
+  // legs, patched trousers, boots heels down
+  for (const [x, d, patch] of [[14, a, true], [23, b, false]]) {
+    for (let y = 27; y <= 32; y++) { const s = Math.round((d * (y - 26)) / 6); H(x + s, x + s + 4, y, "P"); }
+    if (patch) { H(x + 1 + Math.round(d / 2), x + 2 + Math.round(d / 2), 29, "p"); H(x + 1 + Math.round(d / 2), x + 2 + Math.round(d / 2), 30, "p"); }
+    H(x + d, x + d + 5, 33, "O"); H(x + d - 0, x + d + 6, 34, "O"); H(x + d, x + d + 6, 35, "O");
+  }
+  bellyOn(g, coat);
+  const hx = lean * 2, hy = 4 + (f === 10 ? 5 : f === 7 ? -1 : 0);
+  if (f === 10) for (let y = 15; y <= 19; y++) H(22, 33, y + 1, coat);
+  headOn(g, hx - (f === 7 ? 3 : 0), hy - 3, { eye: f === 7 ? -2 : 0, pipe: ![8, 9, 10, 11, 20].includes(f), wiped: o.wiped, cold: o.cold });
+  if (f !== 10) BERET(H, f === 7 ? -6 : 0, f === 7 ? 2 : hy - 3, o.snow);
+  else { H(17 + hx, 24 + hx, hy + 1, "K"); H(16 + hx, 26 + hx, hy + 2, "K"); H(15 + hx, 18 + hx, hy + 3, "K"); } // bareheaded: his hair
+  if (o.cold) { H(15 + hx, 27 + hx, hy + 12, "C"); H(14 + hx, 28 + hx, hy + 13, "C"); H(14, 16, 18, "C"); H(14, 16, 19, "C"); H(14, 16, 20, "C"); }
+  const arm = (pts) => {
+    if (!o.hot) return limbOn(g, pts, coat, "t");
+    const mid = [(pts[0][0] + pts[1][0]) >> 1, (pts[0][1] + pts[1][1]) >> 1]; // rolled above the elbow
+    limbOn(g, pts, "s", "t"); limbOn(g, [pts[0], mid], coat, "t", false);
+  };
+  const carry = () => arm([[14, 18], [9, 20], [9, 15]]);
+  if (f <= 4) { carry(); arm(f === 1 ? [[26, 18], [31, 22], [31, 25]] : f === 3 ? [[26, 18], [29, 23], [27, 26]] : [[26, 18], [31, 22], [30, 26]]); }
+  else if (f === 5) { arm([[13, 18], [8, 22], [8, 27]]); arm([[27, 18], [32, 22], [32, 27]]); }
+  else if (f === 6) { arm([[13, 18], [8, 22], [8, 27]]); arm([[27, 18], [35, 14], [30, 5]]); }
+  else if (f === 7) { arm([[13, 18], [8, 22], [9, 27]]); arm([[27, 18], [32, 22], [32, 26]]); }
+  else if (f === 8) { arm([[13, 18], [9, 23], [16, 19]]); arm([[28, 18], [32, 23], [25, 19]]); }
+  else if (f === 9) { arm([[13, 18], [8, 18], [1, 16]]); arm([[27, 18], [32, 18], [37, 16]]); }
+  else if (f === 10) { // bowing, the beret swept out in his hand
+    arm([[14, 19], [10, 24], [13, 27]]); arm([[29, 19], [32, 24], [33, 27]]);
+    H(30, 37, 28, "B"); H(28, 39, 29, o.snow ? "n" : "B"); H(29, 38, 30, "B"); H(31, 36, 31, "D");
+  } else if (f === 11) { // a fist under his beard, one finger upright before his lips
+    arm([[13, 18], [8, 22], [8, 27]]); arm([[27, 18], [34, 23], [24, 19]]);
+    for (let y = 12; y <= 17; y++) { P(21, y, "k"); H(22, 23, y, "s"); P(24, y, "k"); } H(22, 23, 11, "k");
+  }
+  else if (f <= 15) { carry(); arm([[27, 18], [36, 12], [31, 4]]); }
+  else if (f <= 19) { // the sack held over his head with both hands
+    H(12, 30, 0, "J"); for (let y = 1; y <= 3; y++) H(9, 33, y, "J"); H(8, 34, 4, "J"); H(8, 34, 5, "j"); H(8, 11, 6, "J"); H(8, 10, 7, "J"); H(31, 34, 6, "J"); H(32, 34, 7, "J"); H(14, 16, 0, "L"); H(20, 23, 0, "L"); P(15, 2, "j"); P(26, 3, "j");
+    arm([[14, 18], [7, 16], [9, 8]]); arm([[27, 18], [35, 16], [32, 8]]);
+  } else if (f === 20) { arm([[13, 18], [13, 25], [24, 18]]); arm([[28, 18], [33, 23], [29, 17]]); }
+  else { arm([[13, 18], [8, 22], [8, 27]]); arm([[27, 18], [36, 12], [31, 4]]); }
+  return out(g);
+};
+const OZ_N = 22;
+const ozSheet = (o) => Array.from({ length: OZ_N }, (_, f) => ozFrame(o, f));
+
+// Olentzero sitting (on a stump, on a stool too small), facing right.
+const SW = 48, SH = 34;
+const sitFrame = (o, f) => {
+  const g = grid(SW, SH), [P, H] = pen(g);
+  const belly = f === 8 ? 4 : f === 9 ? -2 : 0, feet = f === 6;
+  // legs forward, the boots on or off
+  for (let y = 25; y <= 29; y++) H(22, 33, y, "P");
+  H(27, 30, 26, "p"); H(27, 30, 27, "p");
+  if (o.socks) {
+    if (feet) { // both feet up to the warmth, soles to the fire, a toe out of one sock
+      for (let y = 24; y <= 28; y++) H(30, 39, y, "P");
+      for (let y = 19; y <= 28; y++) H(y < 21 || y > 26 ? 41 : 40, y < 21 || y > 26 ? 45 : 46, y, "4");
+      H(40, 41, 27, "5"); H(40, 41, 28, "5");
+      for (let y = 15; y <= 19; y++) H(y === 15 ? 43 : 42, y === 15 ? 45 : 46, y, "s"); P(45, 16, "c"); H(42, 46, 20, "O");
+    }
+    else { for (let y = 28; y <= 31; y++) H(31, 34, y, "P"); H(31, 39, 32, "5"); H(31, 39, 33, "4"); H(32, 36, 31, "5"); H(40, 42, 31, "s"); H(40, 42, 32, "s"); P(42, 31, "c"); }
+  } else { for (let y = 28; y <= 31; y++) H(30, 34, y, "P"); H(30, 37, 32, "O"); H(30, 37, 33, "O"); }
+  bellyOn(g, "T", { thin: belly });
+  const back = f === 7;
+  if (back) { // his head turned right round to the corner
+    const h = grid(SW, SH);
+    headOn(h, 0, 1, { pipe: false }); BERET((a, b, y, c) => hl(h, a, b, y, c), 0, 1, o.snow);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < SW; x++) if (h[y][x] !== ".") px(g, 33 - x, y + 3, h[y][x]);
+  } else { headOn(g, 0, 1, { pipe: f === 4, cold: o.cold }); BERET(H, 0, 1, o.snow); }
+  if (o.cold) { H(15, 27, 16, "C"); H(14, 28, 17, "C"); }
+  const arm = (pts) => limbOn(g, pts, "T", "t");
+  const bowl = (x, y) => { H(x, x + 11, y, "h"); H(x, x + 11, y + 1, "q"); H(x + 1, x + 10, y + 2, "q"); H(x + 2, x + 9, y + 3, "q"); H(x + 4, x + 7, y + 4, "O"); };
+  const spoon = (x, y) => { H(x, x + 2, y, "4"); H(x, x + 2, y + 1, "4"); P(x + 3, y + 2, "4"); P(x + 4, y + 3, "4"); P(x + 5, y + 4, "4"); };
+  if (f === 0 || f === 2) { bowl(27, 21); spoon(f ? 29 : 34, 17); arm([[14, 19], [18, 26], [27, 24]]); arm([[27, 18], [36, 16], [f ? 33 : 37, 19]]); }
+  else if (f === 1) { bowl(27, 21); arm([[14, 19], [18, 26], [27, 24]]); arm([[27, 18], [35, 21], [30, 14]]); spoon(24, 11); }
+  else if (f === 3) { // the bowl turned over, high, and he peers up under it
+    H(30, 37, 2, "O"); H(28, 39, 3, "q"); H(27, 40, 4, "q"); H(26, 41, 5, "q"); H(26, 41, 6, "h");
+    arm([[14, 19], [22, 21], [27, 9]]); arm([[27, 18], [37, 17], [39, 9]]);
+  } else if (f === 4) { bowl(27, 21); arm([[14, 19], [18, 26], [27, 24]]); arm([[27, 18], [36, 24], [38, 22]]); }
+  else if (f === 5) { arm([[15, 19], [24, 22], [39, 17]]); arm([[27, 18], [34, 15], [43, 13]]); }
+  else if (f === 10) { arm([[14, 19], [12, 24], [17, 27]]); arm([[27, 18], [34, 21], [38, 19]]); H(37, 42, 15, "L"); H(36, 43, 16, "L"); H(36, 43, 17, "L"); H(37, 41, 18, "L"); }
+  else if (f === 11) { arm([[14, 19], [12, 24], [17, 27]]); arm([[27, 18], [36, 21], [45, 24]]); }
+  else if (f === 12) { arm([[14, 19], [6, 21], [3, 26]]); arm([[27, 18], [33, 23], [30, 26]]); } // back into his sack
+  else { arm([[14, 19], [11, 24], [15, 28]]); arm([[27, 18], [33, 23], [30, 26]]); }
+  return out(g);
+};
+const sitSheet = (o) => Array.from({ length: 13 }, (_, f) => sitFrame(o, f));
+const sackRows = (() => {
+  const g = grid(14, 18), [P, H] = pen(g);
+  H(6, 9, 1, "L"); H(5, 11, 2, "L"); H(8, 10, 0, "L"); H(4, 7, 3, "L");
+  H(3, 11, 4, "j"); H(3, 11, 5, "J");
+  for (let y = 6; y <= 17; y++) H(y > 15 ? 2 : y < 8 ? 2 : 0, y > 15 ? 11 : y < 8 ? 11 : 13, y, "J");
+  H(3, 4, 9, "j"); H(8, 10, 13, "j"); P(2, 14, "j"); H(4, 6, 6, "j"); H(9, 10, 3, "L");
+  return out(g);
+})();
+const coatOver = ["....tTTWWTTt....", "..tTTTTWWTTTTt..", ".tTTTTTttTTTTTt.", "tTTTtTTqtTTtTTTt", "tTTttTTttTTttTTt", "tTTttTTqtTTttTTt", "tTTttTTttTTttTTt", "ttt.tTTttTTt.ttt", "sss.tTTttTTt....", "....tttttttt...."].map((r) => r.replace(/s/g, "t"));
+const fist = ["ssss", "ssss", "ssss", ".ss."];
+const robin = ["....aaa..", "...aakaay", "a..aaCCC.", "aaaaCCCC.", ".aaCCCC..", "...O..O.."];
+const drips = [0, 1].map((k) => {
+  const g = grid(OW + 2, 22), [P] = pen(g);
+  for (const [x, y] of [[11, 9], [16, 11], [29, 10], [33, 8], [9, 7]]) { P(x, y + k * 5, "v"); P(x, y + 1 + k * 5, "g"); P(x, y + 2 + k * 5, "u"); }
+  return out(g);
+});
+
+// The children, facing right. coat, hair, beret colour, girl, tall; wet (cape and hood), hot (shirt), cold (scarf), night.
+const KW = 24;
+const kidFrame = (o, f) => {
+  const tall = o.tall ? 4 : 0, H0 = 25 + tall, g = grid(KW, H0), [P, H] = pen(g);
+  const walk = f < 4 ? f : f >= 5 && f <= 8 ? f - 5 : -1, [a, b] = walk < 0 ? [0, 0] : STEP[walk];
+  const coat = o.hot && !o.wet ? "W" : o.coat;
+  for (const [x, d] of [[9, a], [13, b]]) {
+    for (let y = 18 + tall; y < H0 - 1; y++) { const s = Math.round((d * (y - 17 - tall)) / 6); H(x + s, x + s + 1, y, o.girl ? "O" : "P"); }
+    H(x + d, x + d + 2, H0 - 1, "k");
+  }
+  for (let y = 11; y <= 18 + tall; y++) { const w = o.girl || o.wet ? Math.floor((y - 11) / 3) : 0; H(8 - w, 15 + w, y, coat); }
+  if (o.hot) H(8, 15, 18 + tall, o.coat);
+  for (let y = 3; y <= 9; y++) H(8, 15, y, "s");
+  H(9, 14, 10, "s");
+  H(8, 15, 2, o.hair); H(8, 9, 3, o.hair); H(8, 9, 4, o.hair); H(8, 8, 5, o.hair); H(8, 8, 6, o.hair);
+  if (o.girl) { for (let y = 5; y <= 12; y++) H(6, 8, y, o.hair); H(6, 7, 13, o.hair); }
+  const open = f === 10 || f === 19;
+  P(12, 5, "k"); P(12, 6, "k"); P(15, 5, "k"); P(15, 6, "k"); P(11, 7, "c"); P(10, 7, "c");
+  if (open) { H(12, 14, 8, "M"); H(12, 14, 9, "M"); } else H(13, 14, 8, "M");
+  if (o.wet) { H(9, 14, 0, coat); H(7, 16, 1, coat); H(7, 16, 2, coat); for (let y = 3; y <= 11; y++) H(6, 8, y, coat); H(16, 16, 3, coat); }
+  else if (o.beret) { H(10, 14, 0, o.beret); H(7, 16, 1, o.beret); H(7, 16, 2, o.beret); }
+  if (o.cold) { H(8, 15, 11, "C"); H(8, 15, 12, "C"); H(7, 8, 13, "C"); H(7, 8, 14, "C"); }
+  if (o.hood) { /* the night shirt's collar */ }
+  const arm = (pts) => {
+    if (!o.hot) return limbOn(g, pts, coat, "t");
+    limbOn(g, pts, "s", "t"); limbOn(g, pts.slice(0, 2), coat, "t", false);
+  };
+  const t = tall >> 1;
+  const hold = () => arm([[14, 13], [19, 16], [18, 11]]); // the hand up on the pole at the shoulder
+  const basketArm = () => arm([[14, 12], [18, 15], [21, 13]]); // bent: the basket hangs by the elbow
+  if (o.basket) { if (f === 11) arm([[15, 12], [19, 10], [22, 8]]); else arm([[7, 12], [4, 16], [5, 19]]); basketArm(); }
+  else if (f === 18) { arm([[7, 12], [4, 16], [5, 19]]); arm([[14, 13], [17, 16], [18, 18]]); } // stooping to set the litter down
+  else if (f === 19) { arm([[7, 12], [4, 16], [5, 19]]); hold(); }
+  else if (f === 20) { arm([[7, 12], [3, 19], [2, 24]]); arm([[16, 12], [20, 19], [21, 24]]); } // holding the sleeves
+  else if (f === 21) { arm([[7, 12], [2, 12], [6, 9]]); arm([[16, 12], [22, 12], [19, 9]]); } // the beret lowered
+  else if (f === 22) { arm([[7, 12], [2, 8], [6, 1]]); arm([[16, 12], [22, 8], [19, 1]]); } // the beret held up
+  else if (f === 23) { arm([[8, 13], [8, 17], [13, 15]]); arm([[14, 12], [13, 16], [16, 12]]); } // straw drawn back, to push
+  else if (f < 4 || f === 4) { const s = walk === 0 ? 2 : walk === 2 ? -2 : 0; arm([[7, 12], [4 - s / 2, 15 + t], [4 - s, 18 + t]]); arm([[15, 12], [18 + s / 2, 15 + t], [18 + s, 18 + t]]); }
+  else if (f <= 9) { arm([[7, 12], [4, 16], [5, 19]]); hold(); }
+  else if (f === 10) { arm([[7, 12], [3, 16], [4, 19]]); arm([[15, 12], [19, 16], [18, 19]]); }
+  else if (f === 11) { arm([[7, 12], [4, 16], [4, 19]]); arm([[14, 12], [18, 14], [21, 10]]); }
+  else if (f === 12) { arm([[8, 13], [13, 17], [19, 14]]); arm([[14, 12], [18, 13], [21, 11]]); }
+  else if (f === 13) { arm([[8, 13], [13, 18], [19, 18]]); arm([[14, 12], [19, 15], [21, 16]]); }
+  else if (f === 14) { arm([[7, 12], [3, 17], [10, 16]]); arm([[15, 12], [20, 17], [14, 17]]); }
+  else if (f === 15) { arm([[7, 12], [4, 12], [1, 11]]); arm([[15, 12], [18, 12], [21, 11]]); }
+  else if (f === 16) { arm([[8, 13], [12, 15], [19, 14 + t]]); arm([[14, 12], [18, 12], [21, 12 + t]]); }
+  else { hold(); arm([[9, 12], [3, 9], [2, 3]]); }
+  return out(g);
+};
+const kidSheet = (o) => Array.from({ length: 24 }, (_, f) => kidFrame(o, f));
+const KIDS = [
+  { coat: "C", hair: "a", beret: "B" }, { coat: "6", hair: "b", beret: "" }, { coat: "y", hair: "k", beret: "R", girl: true },
+  { coat: "3", hair: "b", beret: "" }, { coat: "u", hair: "a", beret: "", girl: true, tall: true },
 ];
-function bearer(g, x, y, k, step, mouth) {
-  const [P, H, V] = pen(g);
-  H(x + 2, x + 6, y, k.A); H(x + 1, x + 6, y + 1, k.A);
-  for (let r = 2; r <= 5; r++) H(x + 3, x + 6, y + r, "s");
-  V(x + 1, y + 2, y + 4, k.A); V(x + 2, y + 2, y + 5, k.A);
-  if (k.long) V(x + 1, y + 5, y + 7, k.A);
-  P(x + 5, y + 3, "k"); P(x + 7, y + 3, "s"); P(x + 4, y + 4, "Z"); if (mouth) P(x + 6, y + 5, "k");
-  for (let r = 6; r <= 12; r++) H(x + 2, x + 6, y + r, k.C);
-  V(x + 2, y + 6, y + 12, k.D); P(x + 6, y + 8, "s"); P(x + 5, y + 8, k.D); P(x + 5, y + 9, k.D);
-  for (const [c, dx, dy] of GAIT[step]) { if (c === "P") { V(x + dx, y + 13, y + 14, "P"); P(x + dx + 1, y + 13, "P"); } else H(x + dx, x + dx + 1, y + 14 + dy, "a"); }
-}
-// Where each bearer stands, art px: the two behind, then the two near.
-const BEARER_AT = [[6, 21], [37, 21], [1, 22], [33, 22]];
-function litterFrame(step, o = {}) {
-  const g = grid(46, 38), [P, H, V] = pen(g), top = 22;
-  const carry = (i, s) => bearer(g, ...BEARER_AT[i], BEARERS[i], s % 4, o.mouth);
-  carry(0, step + 1); carry(1, step + 3);
-  litterBox(g, 11, top + 3);
-  figure(g, 12, top - 14, 2);
-  H(3, 43, top + 7, "X"); H(3, 43, top + 6, "W"); // the near pole, on their shoulders
-  carry(2, step); carry(3, step + 2);
-  H(3, 9, top + 7, "X"); H(3, 9, top + 6, "W"); H(35, 43, top + 7, "X"); H(35, 43, top + 6, "W");
-  if (o.lamp) { // the hand lamp, hung under the front of the near pole
-    P(29, top + 8, "k"); H(28, 30, top + 9, "k"); for (let y = 10; y <= 12; y++) H(28, 30, top + y, "Q"); P(29, top + 11, "n"); H(28, 30, top + 13, "k");
+const KID_LOOKS = { "": {}, Wet: { wet: true }, Hot: { hot: true }, Cold: { cold: true }, WetCold: { wet: true, cold: true } };
+
+// The old woman in the blue pinafore, facing right: 0 stand, 1 2 clapping, 3 holding the food out, 4 reaching up, 5 reaching,
+// 6 laying a thing in the basket, 7 putting the chestnut in the straw hand.
+const womanFrame = (f) => {
+  const g = grid(22, 28), [P, H] = pen(g);
+  for (let y = 24; y <= 26; y++) { H(8, 9, y, "O"); H(13, 14, y, "O"); }
+  H(8, 10, 27, "k"); H(13, 15, 27, "k");
+  for (let y = 11; y <= 23; y++) { const w = Math.floor((y - 11) / 4); H(7 - w, 15 + w, y, "x"); }
+  for (let y = 14; y <= 23; y++) H(10, 15 + Math.floor((y - 11) / 5), y, "v");
+  H(10, 14, 13, "v"); H(10, 10, 11, "v"); H(10, 10, 12, "v"); H(14, 14, 11, "v"); H(14, 14, 12, "v");
+  for (let y = 4; y <= 10; y++) H(8, 15, y, "s");
+  H(8, 15, 2, "4"); H(7, 14, 3, "4"); H(7, 9, 4, "4"); H(7, 8, 5, "4"); H(7, 8, 6, "4"); H(8, 11, 1, "4"); H(5, 7, 1, "5"); H(4, 7, 2, "5"); H(5, 7, 3, "5");
+  P(12, 6, "k"); P(15, 6, "k"); P(11, 8, "c"); H(13, 14, 9, "M");
+  g.unshift(...grid(22, 8));
+  const arm = (pts) => limbOn(g, pts.map(([x, y]) => [x, y + 8]), "x", "X");
+  if (f === 0) { arm([[7, 12], [4, 16], [5, 19]]); arm([[15, 12], [18, 16], [17, 19]]); }
+  else if (f === 1) { arm([[8, 13], [13, 17], [16, 12]]); arm([[15, 12], [19, 15], [17, 12]]); }
+  else if (f === 2) { arm([[8, 13], [12, 18], [16, 17]]); arm([[15, 12], [19, 10], [18, 6]]); }
+  else if (f === 3) { arm([[8, 13], [12, 17], [16, 16]]); arm([[14, 12], [17, 15], [20, 14]]); }
+  else if (f === 4) { arm([[7, 12], [4, 16], [5, 19]]); arm([[14, 12], [20, 5], [20, -7]]); }
+  else if (f === 5) { arm([[7, 12], [4, 16], [5, 19]]); arm([[14, 12], [18, 13], [20, 11]]); }
+  else if (f === 6) { arm([[8, 13], [12, 17], [16, 16]]); arm([[14, 12], [18, 15], [21, 16]]); }
+  else { arm([[7, 12], [4, 16], [5, 19]]); arm([[14, 12], [18, 9], [20, 5]]); }
+  return out(g);
+};
+// The straw figure, sitting, facing right: 0 half full, 1 nearly full, 2 whole, 3 its head nodding forward. No beret: that is its own picture.
+const strawFrame = (f) => { // 4 5: half and nearly full, a sleeve held out on each side
+  const held = f > 3, g = grid(24, 24), [P, H] = pen(g), fill = held ? f - 4 : Math.min(f, 2), nod = f === 3 ? 3 : 0;
+  const w = fill === 0 ? 3 : fill === 1 ? 1 : 0;
+  // legs out in front, straw at the ankles
+  for (let y = 19; y <= 22; y++) H(9, 19 - w, y, "P");
+  H(14, 15, 20, "p"); H(20 - w, 22 - w, 19, "Y"); H(20 - w, 23 - w, 21, "Y"); H(20 - w, 22 - w, 23, "Y");
+  // the old coat, fat with straw
+  const rows = [[7, 14], [5, 16], [4, 17], [3, 18], [3, 18], [3, 18], [3, 18], [4, 17], [5, 16]];
+  rows.forEach(([a, b], i) => H(a + w, b - w, 11 + i, "T"));
+  H(4 + w, 17 - w, 17, "t"); P(12, 13, "t"); P(12, 15, "t"); H(6, 8, 14, "p"); H(6, 8, 15, "p");
+  if (fill < 2) { P(5, 22, "Y"); P(4, 23, "Y"); P(7, 23, "Y"); }
+  // the rag head with its stitched face and little beard
+  for (let y = 3; y <= 11; y++) H((y < 4 || y > 10 ? 9 : 8) + nod, (y < 4 || y > 10 ? 15 : 16) + nod, y + (nod ? 2 : 0), "z");
+  const hy = nod ? 2 : 0;
+  H(11 + nod, 12 + nod, 6 + hy, "k"); H(11 + nod, 12 + nod, 7 + hy, "k"); H(14 + nod, 15 + nod, 6 + hy, "k"); H(14 + nod, 15 + nod, 7 + hy, "k"); H(11 + nod, 15 + nod, 10 + hy, "F"); P(11 + nod, 9 + hy, "F"); P(13 + nod, 9 + hy, "F"); P(15 + nod, 9 + hy, "F"); P(9 + nod, 7 + hy, "Z"); P(9 + nod, 9 + hy, "Z");
+  H(15 + nod, 19 + nod, 9 + hy, "q"); H(19 + nod, 20 + nod, 8 + hy, "q"); H(19 + nod, 20 + nod, 7 + hy, "q");
+  for (const [x, y] of [[7, 4], [6, 3], [7, 7], [6, 8], [17, 5], [18, 4]]) P(x + nod, y + hy, "Y");
+  H(9, 15, 12, "Y"); P(8, 13, "Y"); P(16, 13, "Y"); P(11, 13, "Y");
+  // the arm, straw bursting from the wrist
+  if (held) {
+    limbOn(g, [[6 + w, 12], [3, 14], [1, 15]], "T", "t", false); limbOn(g, [[17 - w, 12], [20, 14], [21, 15]], "T", "t", false);
+    for (const [x, y] of [[0, 17], [1, 18], [2, 17], [21, 17], [22, 18], [23, 17]]) P(x, y, "Y");
+  } else {
+    limbOn(g, [[7 + w, 13], [10, 17], [15, 16]], "T", "t", false);
+    for (const [x, y] of [[17, 15], [18, 14], [19, 13], [17, 16], [18, 16], [19, 16], [20, 16], [17, 17], [18, 18], [19, 19]]) P(x, y, "Y");
   }
-  if (o.sheet) { // a canvas sheet on two sticks over the figure
-    V(12, 8, top + 2, "D"); V(33, 8, top + 2, "D");
-    H(14, 31, 5, "t"); H(11, 34, 6, "t"); H(10, 35, 7, "t"); H(10, 35, 8, "T"); for (let x = 11; x <= 35; x += 4) P(x, 9, "T");
+  return out(g);
+};
+const BERET_S = ["......DD......", "...BBBBBBBB...", ".BBBBBBBBBBBB.", "BBBBBBBBBBBBBB", "..DDDDDDDDDD.."];
+const BERET_ASKEW = ["..BBBB........", ".BBBBBBB......", "BBBBBBBBBB....", "DDBBBBBBBBBB..", "...DDDBBBBBBB.", "......DDBBBBBB", ".........DDD.."];
+const sheetPad = (frames) => { const h = Math.max(...frames.map((f) => f.length)); return frames.map((f) => [...Array(h - f.length).fill(".".repeat(f[0].length)), ...f]); };
+const oilcloth = (() => { // a checked blue and white one
+  const g = grid(20, 12), [, H] = pen(g), at = (x, y) => px(g, x, y, ((x >> 1) + (y >> 1)) % 2 ? "W" : "6");
+  for (let y = 0; y <= 10; y++) { const w = Math.min(9, 3 + y); for (let x = 10 - w; x <= 9 + w; x++) at(x, y); }
+  for (const x of [1, 2, 3, 8, 9, 10, 11, 16, 17, 18]) at(x, 11);
+  H(7, 12, 0, "u");
+  return out(g);
+})();
+// The box, heaped with laurel leaves and twigs, on short legs; its poles are apart.
+const litterRows = (snow, w = 34) => {
+  const g = grid(w, 17), [P, H] = pen(g);
+  for (let y = 9; y <= 14; y++) H(3, w - 4, y, y === 9 ? "E" : "F");
+  for (let y = 15; y <= 16; y++) { H(4, 6, y, "O"); H(w - 7, w - 5, y, "O"); }
+  for (let j = 0; j < 6; j++) for (let i = 0; i * 4 < w - 2; i++) {
+    if (j === 0 && (i % 3 === 0 || i * 4 > w - 8)) continue;
+    const x = i * 4 + (j % 2) * 2 + ((i * 7 + j * 3) % 3) - 1, y = 2 + j * 2 + ((i * 5 + j) % 3) - 1, up = (i + j) % 2 ? 1 : -1;
+    const c = (i * 2 + j) % 4 === 0 ? "e" : (i + j * 2) % 3 ? "V" : "U";
+    P(x, y + up, c); H(x + 1, x + 2, y, c); H(x + 1, x + 2, y + 1, c === "U" ? "V" : "U"); P(x + 3, y - up, c);
+    if (snow && j < 2) H(x + 1, x + 2, y, "n");
+  }
+  for (const [x, y] of [[1, 6], [2, 7], [w - 2, 4], [w - 3, 5], [9, 1], [10, 2], [w - 11, 0], [w - 11, 1]]) P(x, y, "b");
+  return out(g);
+};
+const poleRows = (w) => { const g = grid(w, 3), [, H] = pen(g); H(0, w - 1, 0, "l"); H(0, w - 1, 1, "q"); H(0, w - 1, 2, "E"); return out(g); };
+const gripRows = [".ss.", "ssss", "ssss"];
+const lampRows = [".OOO.", "OOOOO", "O222O", "O212O", "OOOOO"];
+const basketRows = (n) => {
+  const g = grid(14, 11), [P, H, V] = pen(g);
+  H(4, 9, 0, "E"); P(3, 1, "E"); P(10, 1, "E"); V(2, 2, 5, "E"); V(11, 2, 5, "E");
+  if (n > 0) { H(4, 6, 3, "l"); H(3, 7, 4, "l"); H(3, 7, 5, "b"); }
+  if (n > 1) { H(9, 10, 3, "d"); H(8, 10, 4, "d"); }
+  if (n > 2) { H(5, 8, 2, "l"); }
+  if (n > 3) { H(8, 10, 2, "d"); }
+  H(0, 13, 6, "E"); for (let y = 7; y <= 10; y++) H(y > 9 ? 2 : 1, y > 9 ? 11 : 12, y, y % 2 ? "q" : "E"); H(5, 8, 7, "W"); H(6, 7, 8, "W");
+  return out(g);
+};
+const loafRows = ["..llll..", ".llllll.", "llbllbll", "bbbbbbbb"];
+const sausageRows = ["dd......", ".ddddd..", "...ddddd", "......dd"];
+const chestnutRows = [".NNN.", "NhhNN", "NhNNN", "NNNNN", ".lll."];
+const noteRows = ["...uu..", "...uuu.", "...u.uu", "...u..u", "...u...", ".uuu...", "uuuu...", "uuuu...", ".uu...."];
+const breathRows = [".7777.", "788887", ".7777."];
+const printRows = [".4444...", "444444.4", "444444.4", ".4444..."];
+
+// The white house with dark red beams: 0 shut, 1 open. eave: a long porch roof to stand under.
+const houseRows = (open, lit, snow) => {
+  const g = grid(36, 44), [P, H, V] = pen(g);
+  for (let y = 0; y <= 8; y++) H(Math.max(0, 12 - y * 2), Math.min(35, 23 + y * 2), y, y % 3 === 2 ? "d" : "R");
+  H(0, 35, 8, "d");
+  for (let y = 9; y <= 43; y++) H(2, 33, y, "w");
+  H(2, 33, 9, "R"); H(2, 33, 10, "R"); V(2, 9, 43, "R"); V(3, 9, 43, "R"); V(32, 9, 43, "R"); V(33, 9, 43, "R");
+  for (let y = 15; y <= 24; y++) H(7, 13, y, lit ? "1" : "9");
+  V(10, 15, 24, "R"); H(7, 13, 19, "R"); H(6, 14, 14, "R"); H(6, 14, 25, "R"); V(6, 14, 25, "R"); V(14, 14, 25, "R");
+  H(17, 29, 12, "R"); H(17, 29, 13, "R"); V(17, 12, 43, "R"); V(18, 12, 43, "R"); V(28, 12, 43, "R"); V(29, 12, 43, "R");
+  for (let y = 14; y <= 43; y++) H(19, 27, y, open ? (y < 18 ? "X" : "x") : "R");
+  if (!open) { V(22, 15, 42, "d"); V(25, 15, 42, "d"); P(26, 29, "y"); P(26, 30, "y"); }
+  else for (let y = 14; y <= 43; y++) H(19, 20, y, "d");
+  if (snow) { for (let y = 0; y <= 7; y++) { P(Math.max(0, 12 - y * 2), y, "n"); P(Math.min(35, 23 + y * 2), y, "n"); P(Math.max(0, 13 - y * 2), y, "n"); } H(12, 23, 0, "n"); }
+  return out(g);
+};
+const eaveRows = (() => { const g = grid(46, 6), [, H] = pen(g); H(0, 41, 0, "d"); H(0, 43, 1, "R"); H(0, 45, 2, "R"); H(0, 45, 3, "d"); return out(g); })();
+const postRows = Array.from({ length: 42 }, () => "Rd");
+
+// The mountain with its path, w cells wide and 46 tall. PATH: the path's bends as [fraction of w, cells above the ground].
+const PATH = [[0.687, 20], [0.36, 18], [0.58, 9], [0.5, 0]];
+const MH = 46;
+const mountain = (w, snow) => {
+  const g = grid(w, MH), [P, H] = pen(g);
+  const top = (x) => {
+    const u = x / w, a = 4 + Math.abs(u - 0.3) * 76, b = 16 + Math.abs(u - 0.76) * 80;
+    return Math.round(Math.min(a, b) + ((x * 7) % 5 < 2 ? 1 : 0));
+  };
+  for (let x = 0; x < w; x++) for (let y = Math.min(MH, top(x)); y < MH; y++) P(x, y, y < top(x) + 2 ? (snow || (x / w > 0.22 && x / w < 0.38 && y < 9) ? "n" : "g") : y > MH - 9 && (x + y) % 7 < 2 ? "g" : "G");
+  for (let i = 1; i < PATH.length; i++) {
+    const [u0, h0] = PATH[i - 1], [u1, h1] = PATH[i], n = 60;
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round((u0 + ((u1 - u0) * k) / n) * w), y = Math.round(MH - 1 - (h0 + ((h1 - h0) * k) / n)), th = i === 1 ? 1 : i === 2 ? 2 : 3;
+      for (let t = 0; t < th; t++) H(x - th, x + th, y + t, snow ? "n" : t ? "Z" : "z");
+    }
   }
   return out(g);
-}
-const litterSheet = (o) => [...[0, 1, 2, 3, 0, 1, 1].map((s) => litterFrame(s, o)), litterFrame(1, { ...o, mouth: true })];
-const LF = { stand: 6, sing: 7 };
-
-// The figure being made, 26 x 26, resting on its litter on the ground. Frames:
-// 0-2 the stages, 3-5 the same under the sheet.
-function makingFrame(stage, sheet) {
-  const g = grid(26, 26), [P, H, V] = pen(g);
-  figure(g, 3, 5, stage);
-  litterBox(g, 2, 22);
-  P(1, 25, "y"); P(0, 24, "y"); P(24, 25, "y"); P(25, 24, "Y");
-  if (sheet) { V(1, 3, 22, "D"); V(24, 3, 22, "D"); H(4, 21, 0, "t"); H(1, 24, 1, "t"); H(0, 25, 2, "t"); H(0, 25, 3, "T"); }
+};
+// The rock at the path's bend, higher and wider than he is when far off.
+const rockRows = (snow) => {
+  const g = grid(36, 32), [P, H] = pen(g);
+  // its ragged outline: [from, to] of each row, two knobs at the top
+  const edge = [[11, 14], [9, 16], [8, 18], [7, 19], [7, 25], [6, 28], [4, 29], [4, 29], [5, 30], [4, 32], [2, 32], [2, 31], [3, 32], [2, 33], [1, 33], [1, 34], [2, 34], [1, 33], [0, 33], [0, 34], [1, 35], [0, 35], [0, 34], [1, 34], [0, 35], [0, 35], [1, 35], [0, 34], [0, 35], [0, 35], [1, 34], [2, 33]];
+  edge.forEach(([a, b], y) => { H(a, b, y, "4"); H(a, a + 2, y, "5"); H(b - 4 - (y % 3), b, y, "S"); });
+  // cracks running aslant, and tufts of moss
+  for (const [x, y, n, d] of [[13, 3, 9, 1], [24, 9, 8, -1], [6, 14, 9, 1], [19, 19, 10, 1], [10, 23, 7, -1]]) for (let k = 0; k < n; k++) { const cx = x + d * (k >> 1); P(cx, y + k, "9"); P(cx + 1, y + k, "5"); }
+  for (const [x, y] of [[5, 27], [28, 29], [26, 6], [9, 10], [15, 30]]) { H(x, x + 3, y, "U"); H(x + 1, x + 2, y - 1, "V"); }
+  if (snow) edge.slice(0, 6).forEach(([a, b], y) => H(a, b, y, y < 4 ? "n" : "I"));
   return out(g);
-}
-const BERET = [["..BBBBBB..", "BBBBBBBBBB", "BBBBBBBBBB"]];
-const STRAW = [["....y.....", ".y..y..Y..", "..yyyyyy.y", "yyYyyyYyyy", "YyyyYyyyyY"]];
-const BREAD = [[".WWW.", "WyWyW", "XXXXX"]];
-const COIN = [["yy", "yy"]];
-const NOTE = [["..EEEEEE", "..EEEEEE", "..E....E", "..E....E", "..E....E", ".EE...EE", "EEE..EEE", "EE...EE."]];
-const PUFFS = [[".AA..", "AAAA.", "AAAA.", ".AA..", "....."], [".AA..", "AAAA.", "AAAAA", ".AAA.", "..A.."]];
-
-// A house of the village, 40 x 38: a tiled roof, a whitewashed wall with
-// timber, the door on the left. Frames: 0 shut, a window lit; 1 shut, dark
-// (asleep); 2 open with the householder; 3 the householder's hand out. 4-7
-// the same with snow on the roof, 8-15 all of them with the window unlit, by
-// day.
-function houseFrame(f, snow, day) {
-  const g = grid(40, 38), [P, H, V] = pen(g);
-  V(31, 2, 7, "N"); V(32, 2, 7, "S"); H(30, 33, 1, "S");
-  for (let y = 4; y <= 12; y++) { const w = Math.min(19, 4 + (y - 4) * 2); H(19 - w, 20 + w, y, y % 2 ? "R" : "V"); }
-  for (let y = 13; y <= 35; y++) H(2, 37, y, "F");
-  H(2, 37, 13, "D"); V(2, 13, 35, "D"); V(37, 13, 35, "D"); V(21, 14, 35, "U"); H(22, 36, 16, "D");
-  H(1, 38, 36, "S"); H(1, 38, 37, "N");
-  // the window
-  H(24, 34, 19, "D"); for (let y = 20; y <= 27; y++) H(25, 33, y, f === 1 ? "O" : day ? "g" : "Q"); V(29, 20, 27, "D"); H(25, 33, 23, "D"); H(24, 34, 28, "D"); V(24, 19, 28, "D"); V(34, 19, 28, "D");
-  // the door
-  H(5, 18, 14, "D"); V(5, 14, 35, "D"); V(18, 14, 35, "D");
-  if (f < 2) { for (let y = 15; y <= 35; y++) H(6, 17, y, "X"); V(9, 15, 35, "U"); V(13, 15, 35, "U"); P(15, 26, "y"); }
-  else {
-    for (let y = 15; y <= 35; y++) H(6, 17, y, "O");
-    V(16, 15, 35, "X"); V(17, 15, 35, "X");
-    H(9, 13, 17, "a"); H(8, 14, 18, "a"); for (let y = 19; y <= 23; y++) H(9, 13, y, "s"); V(14, 19, 22, "a"); P(9, 21, "k"); P(11, 23, "Z");
-    for (let y = 24; y <= 31; y++) H(8, 14, y, "j"); for (let y = 27; y <= 33; y++) H(9, 13, y, "F"); H(9, 13, 34, "P"); H(9, 13, 35, "a");
-    if (f === 3) { H(4, 8, 26, "J"); H(3, 6, 27, "J"); P(1, 27, "s"); P(2, 27, "s"); P(1, 28, "s"); }
-    else { V(8, 25, 29, "J"); P(8, 30, "s"); }
+};
+const moundRows = (snow) => {
+  const g = grid(34, 30), [P, H] = pen(g);
+  for (let y = 4; y < 30; y++) { const d = Math.round(16 * Math.sqrt((y - 3) / 27)); H(17 - d, 16 + d, y, y % 6 === 0 ? "F" : "E"); }
+  H(13, 20, 3, "F"); H(15, 18, 4, "X");
+  for (const [x, y] of [[8, 16], [22, 12], [13, 22], [26, 21], [18, 17], [6, 25], [21, 27]]) { H(x, x + 3, y, "F"); P(x + 1, y - 1, "U"); P(x + 2, y - 1, "U"); }
+  if (snow) { H(10, 14, 6, "n"); H(19, 23, 6, "n"); H(8, 10, 9, "n"); H(24, 26, 9, "n"); }
+  return out(g);
+};
+const smokeRows = (k, flat) => {
+  const g = grid(24, 18), [, H] = pen(g);
+  if (flat) for (let x = 0; x < 20; x++) { const y = 16 - (x > 6 ? 2 : 1) - ((x + k * 3) % 8 < 4 ? 0 : 1); H(x + 2, x + 3, y, x > 12 ? "5" : "4"); }
+  else for (let y = 17; y >= 0; y--) { const x = 10 + Math.round(Math.sin((y + k * 4) / 3) * 2.5); H(x, x + (y < 7 ? 2 : 1), y, y < 7 ? "5" : "4"); }
+  return out(g);
+};
+const lanternRows = ["..OO..", ".O..O.", "OOOOOO", "O2122O", "O2222O", "O2122O", "OOOOOO", "444444", "4555554".slice(0, 6)];
+const stumpRows = ["..llllllllll..", ".lbllllllbll..", ".aaaaaaaaaaaa.", ".aabaaaaabaaa.", ".aabaaaaabaaa.", "aaaaaaaaaaaaaa"];
+// The village at night: two house fronts, the window with the child on the first.
+const villageRows = (snow) => {
+  const g = grid(100, 58), [, H, V] = pen(g);
+  const pane = (x0, x1, y0, y1) => {
+    for (let y = y0; y <= y1; y++) H(x0, x1, y, "1");
+    H(x0 - 1, x1 + 1, y0 - 1, "R"); H(x0 - 1, x1 + 1, y1 + 1, "R"); V(x0 - 1, y0, y1, "R"); V(x1 + 1, y0, y1, "R");
+  };
+  const house = (x0, x1, y0, win) => {
+    for (let y = 0; y <= 7; y++) H(x0 + Math.max(0, 8 - y * 2), x1 - Math.max(0, 8 - y * 2), y0 + y, snow && y < 2 ? "n" : "R");
+    for (let y = y0 + 8; y < 58; y++) H(x0 + 2, x1 - 2, y, "5");
+    H(x0 + 2, x1 - 2, y0 + 8, "R"); V(x0 + 2, y0 + 8, 57, "R"); V(x1 - 2, y0 + 8, 57, "R");
+    if (win) { pane(x0 + 6, x0 + 29, 28, 47); H(x0 + 4, x0 + 31, 49, "R"); pane(x0 + 14, x0 + 22, y0 + 12, y0 + 18); }
+    else { // a door a head above a grown-up
+      H(x1 - 18, x1 - 3, 11, "R"); for (let y = 12; y < 58; y++) H(x1 - 17, x1 - 4, y, "d"); V(x1 - 13, 13, 56, "R"); V(x1 - 8, 13, 56, "R"); H(x1 - 6, x1 - 5, 38, "y");
+      pane(x0 + 7, x0 + 13, 16, 24); V(x0 + 10, 16, 24, "R"); H(x0 + 7, x0 + 13, 20, "R");
+    }
+  };
+  house(0, 37, 4, true); house(62, 99, 0, false);
+  return out(g);
+};
+const winKid = [0, 1].map((f) => {
+  const g = grid(24, 18), [P, H] = pen(g);
+  for (let y = 1; y <= 8; y++) H(8, 15, y, "s");
+  H(8, 15, 0, "b"); H(7, 16, 1, "b"); H(7, 8, 2, "b"); H(7, 8, 3, "b"); H(15, 16, 2, "b"); P(10, 4, "k"); P(13, 4, "k"); P(9, 6, "c"); P(14, 6, "c"); H(11, 12, 7, "M");
+  for (let y = 9; y <= 17; y++) H(8, 15, y, "W");
+  H(10, 13, 9, "v");
+  if (f) { limbOn(g, [[8, 10], [1, 6]], "W", "t"); limbOn(g, [[14, 10], [21, 6]], "W", "t"); }
+  else { limbOn(g, [[7, 11], [6, 15]], "W", "t"); limbOn(g, [[15, 11], [16, 15]], "W", "t"); }
+  return out(g);
+});
+// The room at night: a dark wall and floor, the stone hearth with its one big log.
+const roomRows = (() => {
+  const g = grid(100, 44), [P, H, V] = pen(g);
+  for (let y = 0; y < 44; y++) H(y < 2 ? 2 : 0, y < 2 ? 97 : 99, y, y >= 40 ? "F" : "x");
+  H(0, 99, 40, "E");
+  for (let y = 8; y < 40; y++) H(66, 98, y, (y % 6 === 0 || (y % 12 < 6 ? y : y + 3) % 9 === 0) ? "4" : "5");
+  H(63, 99, 6, "4"); H(63, 99, 7, "5"); H(63, 99, 8, "4");
+  for (let y = 17; y < 40; y++) H(y < 20 ? 73 : 71, y < 20 ? 92 : 94, y, "L");
+  H(69, 96, 40, "4"); H(69, 96, 41, "4");
+  return out(g);
+})();
+const logRows = ["..aaaaaaaaaaaaaaaaaa..", "laaabaaaaaaaaabaaaaaal", "llaaaaaabaaaaaaaaaabll", "laaaaaaaaaaaabaaaaaall", "..OOOOOOOOOOOOOOOOOO.."];
+const flameRows = [0, 1].map((k) => {
+  const g = grid(22, 14), [, H] = pen(g);
+  const h = k ? [3, 7, 10, 7, 12, 8, 11, 6, 8, 4, 2] : [4, 6, 9, 8, 11, 9, 12, 7, 7, 5, 2];
+  h.forEach((v, i) => { for (let y = 14 - v; y < 14; y++) H(i * 2, i * 2 + 1, y, y > 14 - v / 2 ? "2" : "3"); });
+  return out(g);
+});
+const stoolRows = ["qqqqqqqqqqqq", "EEEEEEEEEEEE", ".EE......EE.", ".EE......EE.", ".EE......EE."];
+const bootRows = ["OOOO...OOOO..", "OOOO...OOOO..", "OOOO...OOOO..", "OOOOOO.OOOOOO", "OOOOOO.OOOOOO"];
+const lumpRows = ["..LL..", "LLLLL.", "LLLLLL", ".LLLL."];
+const tuftRows = ["..Y.Y.Y..", "Y.YYYYY.Y", ".YYYYYYY.", "YYYlYYYYY", ".YYYYYlY."];
+const heapRows = ["........Y.Y.......", ".....Y.YYYYY.Y....", "...YYYYYlYYYYYY...", ".YYlYYYYYYYYlYYY.Y", "YYYYYYlYYYYYYYYYYY"];
+const buttonRows = [".WWW.", "WkWkW", "WWWWW", "WkWkW", ".hhh."];
+const bankRows = (() => {
+  const g = grid(52, 30), [P] = pen(g);
+  for (let y = 0; y < 30; y++) for (let x = 0; x < 52; x++) {
+    const d = Math.min(((x - 18) / 18) ** 2 + ((y - 19) / 12) ** 2, ((x - 34) / 17) ** 2 + ((y - 14) / 13) ** 2);
+    if (d <= 0.6 || (d <= 1 && (x + y) % 2)) P(x, y, "5");
   }
-  if (snow) { H(30, 33, 0, "n"); for (let y = 4; y <= 12; y++) { const w = Math.min(19, 4 + (y - 4) * 2); P(19 - w, y - 1, "n"); P(19 - w + 1, y - 1, "n"); P(20 + w, y - 1, "n"); P(20 + w - 1, y - 1, "n"); } H(15, 24, 3, "n"); }
   return out(g);
-}
-const HOUSE = [0, 1].flatMap((day) => [0, 1].flatMap((snow) => [0, 1, 2, 3].map((f) => houseFrame(f, snow, day))));
-const houseLook = (P) => (P.snow ? 4 : 0) + (P.lamp ? 0 : 8);
+})();
 
-// The mountain, 68 x 42: two shoulders and a summit, a charcoal burner's stack
-// (an earth-covered heap, smoke from its top) on the left one, and the path
-// down from beside it. Frames: 0, 1 with snow on the heights.
-const PATH = [[24, 21], [35, 24], [42, 26], [31, 30], [25, 32], [38, 35], [49, 37], [55, 40]];
-function mountainFrame(snow) {
-  const g = grid(68, 42), [P, H, V] = pen(g);
-  const ridge = [[0, 41], [7, 31], [12, 22], [24, 22], [30, 17], [38, 7], [41, 9], [47, 16], [52, 19], [60, 29], [67, 41]];
-  const topAt = (x) => { for (let i = 1; i < ridge.length; i++) if (x <= ridge[i][0]) { const [a, b] = [ridge[i - 1], ridge[i]]; return Math.round(a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])); } return 41; };
-  for (let x = 0; x < 68; x++) {
-    const t = topAt(x);
-    V(x, t, 41, "m"); P(x, t, "q");
-    if (x > 39) V(x, Math.max(t + 1, Math.round(7 + (x - 38) * 1.5)), 41, "I");
-    if (snow) V(x, t, Math.min(41, t + (t < 18 ? 3 : 1) + (x % 3 === 0 ? 1 : 0)), "n");
-  }
-  for (const [x, y] of [[7, 37], [13, 33], [18, 28], [20, 37], [45, 23], [53, 31], [60, 36], [33, 20], [44, 38]]) { P(x, y, "I"); H(x - 1, x + 1, y + 1, "I"); P(x, y + 2, "a"); }
-  for (let i = 1; i < PATH.length; i++) { const [a, b] = [PATH[i - 1], PATH[i]]; line(g, a[0], a[1], b[0], b[1], "p"); line(g, a[0], a[1] + 1, b[0], b[1] + 1, "p"); }
-  // the stack on its level ground
-  H(12, 24, 21, "X"); H(14, 22, 20, "a"); H(14, 22, 19, "D"); H(15, 21, 18, "D"); H(16, 20, 17, "a"); H(17, 19, 16, "D");
-  H(15, 17, 19, "X"); H(19, 20, 18, "X"); P(18, 15, "K");
-  if (snow) { H(12, 13, 21, "n"); H(23, 24, 21, "n"); }
-  return out(g);
-}
-const MOUNTAIN = [mountainFrame(false), mountainFrame(true)];
-const SMOKE_AT = [18, 14]; // art px of the stack's top
-
-// The cat, 14 x 9, facing right: walk 0-3, jump 4, slip 5, sit 6.
-function catFrame(legs, sit) {
-  const g = grid(14, 10), [P, H, V] = pen(g);
-  if (sit) { H(4, 9, 5, "N"); H(4, 9, 6, "N"); H(3, 9, 7, "N"); H(3, 9, 8, "N"); H(2, 9, 9, "N"); H(8, 11, 2, "N"); H(8, 11, 3, "N"); H(8, 11, 4, "N"); P(8, 1, "N"); P(11, 1, "N"); P(10, 3, "y"); V(1, 7, 9, "N"); P(0, 6, "N"); return out(g); }
-  H(3, 10, 5, "N"); H(2, 10, 6, "N"); H(3, 9, 7, "N"); V(1, 2, 5, "N"); P(0, 2, "N"); P(2, 5, "N");
-  H(10, 13, 3, "N"); H(10, 13, 4, "N"); P(10, 2, "N"); P(12, 2, "N"); P(12, 3, "y");
-  [[3, 9], [4, 10], [3, 9], [5, 8], [2, 11], [1, 12]][legs].forEach((x) => V(x, 8, 9, "N"));
-  return out(g);
-}
-const CAT = [...[0, 1, 2, 3, 4, 5].map((l) => catFrame(l, false)), catFrame(0, true)];
-
-const art = (frames, o) => ({ frames, pal: OZ_PAL, ...o });
-const snowOn = (frames, maxRow = 2) => art(snowTop(frames, { rel: true, maxRow }), { ring: false });
-const OLEN = olen(false), OLEN_LOW = olen(true);
-const BODY = { knocker: kidSheet(KIDS.knocker, true), k1: kidSheet(KIDS.k1, false), k2: kidSheet(KIDS.k2, false) };
-const LITTER = litterSheet({}), MAKING = [false, true].flatMap((sheet) => [0, 1, 2].map((s) => makingFrame(s, sheet)));
-// Snow on the figure and on the heads of the four who carry it.
-const LITTER_SNOW = snowTop(LITTER, { maxRow: 24, skip: "yY" });
+const art = (frames, o) => ({ frames, pal: OL_PAL, ...o });
+const over = (frames) => art(frames, { ring: false });
+const OZ_LOOKS = { "": {}, Hot: { hot: true }, Cold: { cold: true }, Snow: { snow: true }, SnowCold: { snow: true, cold: true }, Wiped: { wiped: true }, WipedHot: { wiped: true, hot: true }, WipedCold: { wiped: true, cold: true }, WipedSnow: { wiped: true, snow: true }, WipedSnowCold: { wiped: true, snow: true, cold: true } };
 const ART = {
-  olen: art(OLEN), olenLow: art(OLEN_LOW), olenSnow: snowOn(OLEN, 3),
-  far: art(FAR),
-  knocker: art(BODY.knocker), k1: art(BODY.k1), k2: art(BODY.k2),
-  knockerSnow: snowOn(BODY.knocker), k1Snow: snowOn(BODY.k1), k2Snow: snowOn(BODY.k2),
-  litter: art(LITTER), litterLamp: art(litterSheet({ lamp: true })), litterSheet: art(litterSheet({ sheet: true })), litterSheetLamp: art(litterSheet({ sheet: true, lamp: true })),
-  litterSnow: art(LITTER_SNOW, { ring: false }),
-  making: art(MAKING), beret: art(BERET), straw: art(STRAW),
-  bread: art(BREAD), coin: art(COIN), note: art(NOTE, { ring: false }), smoke: art(PUFFS, { ring: false }),
-  house: art(HOUSE), mountain: art(MOUNTAIN), cat: art(CAT),
+  ...Object.fromEntries(Object.entries(OZ_LOOKS).map(([v, o]) => [`oz${v}`, art(ozSheet(o))])),
+  sit: art(sitSheet({})), sitCold: art(sitSheet({ cold: true })), sitSnow: art(sitSheet({ snow: true })), sitLog: art(sitSheet({ socks: true })),
+  ...Object.fromEntries(KIDS.flatMap((o, i) => Object.entries(KID_LOOKS).map(([v, more]) => [`kid${i}${v}`, art(kidSheet({ ...o, ...more }))]))),
+  ...Object.fromEntries(Object.entries(KID_LOOKS).map(([v, more]) => [`girl${v}`, art(kidSheet({ ...KIDS[4], ...more, basket: true }))])),
+  woman: art(Array.from({ length: 8 }, (_, f) => womanFrame(f))),
+  straw: art(Array.from({ length: 6 }, (_, f) => strawFrame(f))),
+  beret: art(sheetPad([BERET_S, BERET_ASKEW])), beretSnow: art(sheetPad([["......nn......", "...nnnnInnn...", ".BnnnnnnnnnnB.", "BBnnBBnnnnBnBB", "BBBBBBBBBnBBBB", "..DDDDDDDDDD.."], ["..nnnn........", ".nnInnnn......", "BnnnnnnnnB....", "DDBnBBnnnnnB..", "...DDDBBnnBnB.", "......DDBBBBBB", ".........DDD.."]])),
+  oilcloth: art([oilcloth]), litter: art([litterRows(false)]), litterSnow: art([litterRows(true)]), lamp: art([lampRows]),
+  litterSm: art([litterRows(false, 24)]), litterSmSnow: art([litterRows(true, 24)]), grip: art([gripRows]),
+  pole80: art([poleRows(80)]), pole66: art([poleRows(66)]), pole52: art([poleRows(52)]),
+  sack: art([sackRows]), coat: art([coatOver]), fist: art([fist]), robin: art([robin]), drips: over(drips),
+  basket: art([0, 1, 2, 3, 4].map(basketRows)), loaf: art([loafRows]), sausage: art([sausageRows]), chestnut: art([chestnutRows]),
+  note: art([noteRows]), breath: over([breathRows]), print: over([printRows]),
+  house: art([houseRows(false, false, false), houseRows(true, false, false)]), houseLit: art([houseRows(false, true, false), houseRows(true, true, false)]),
+  houseSnow: art([houseRows(false, false, true), houseRows(true, false, true)]), houseSnowLit: art([houseRows(false, true, true), houseRows(true, true, true)]), eave: art([eaveRows]), post: art([postRows]),
+  mount: art([mountain(100, false)], { ring: false }), mountSnow: art([mountain(100, true)], { ring: false }),
+  mountBig: art([mountain(120, false)], { ring: false }), mountBigSnow: art([mountain(120, true)], { ring: false }),
+  rock: art([rockRows(false)]), rockSnow: art([rockRows(true)]), mound: art([moundRows(false)]), moundSnow: art([moundRows(true)]), smoke: over([smokeRows(0), smokeRows(1)]), smokeFlat: over([smokeRows(0, true), smokeRows(1, true)]),
+  lantern: art([lanternRows]), stump: art([stumpRows]),
+  village: art([villageRows(false)]), villageSnow: art([villageRows(true)]), winKid: art(winKid),
+  room: art([roomRows], { ring: false }), log: art([logRows]), flame: over(flameRows), stool: art([stoolRows]), boots: art([bootRows]), lump: art([lumpRows]),
+  tuft: art([tuftRows]), heap: art([heapRows]), button: art([buttonRows]), bank: art([bankRows], { ring: false }),
 };
 const sprites = lazyArt(ART);
 
-// ---- the story's choices (pure; unit-tested)
-const SCENES = ["smoke", "stuff", "round", "lamp", "comes"];
-const BY_CELL = {
-  lead: ["smoke", "smoke", "stuff", "stuff", "stuff", "smoke"],
-  day: ["smoke", "smoke", "round", "round", "lamp", "comes"],
-};
-const sceneOf = (ctx) => (BY_CELL[ctx.part] || BY_CELL.day)[cell(ctx)];
-// What the weather and the hour change.
-function plan(ctx) {
-  const f = ctx.family, wind = windOf(ctx);
+// ---- the story's choices (pure; the unit tests check it)
+//   scene (and opener): stack, stuff, round, down, news, log; now: the one this sequence plays.
+//   st: what the date has seen: turn (the scenes of the dusk so far), news.
+function plan(ctx, st = {}) {
+  const one = (scene) => ({ scene, now: scene });
+  if (smallHours(ctx) || ctx.phase === "dawn") return { ...one("stack"), ...looksOf(ctx) };
+  const day = ctx.phase === "morning" || ctx.phase === "afternoon";
+  let p;
+  if (ctx.part === "lead") p = one(day ? "stuff" : "stack");
+  else if (day) p = one("round");
+  else if (ctx.phase === "dusk") p = { opener: "down", scene: "round", now: (st.turn || 0) % 2 ? "round" : "down" };
+  else p = st.news ? one("log") : { opener: "news", scene: "log", now: "news" };
+  return { ...p, ...looksOf(ctx) };
+}
+function looksOf(ctx) {
+  const f = ctx.family, storm = f === "storm", wet = f === "rain" || storm;
   return {
-    scene: sceneOf(ctx), snow: f === "snow", sheet: f === "rain" || f === "storm", low: wind >= 2, wind,
-    lamp: lampsLit(ctx), hurry: WILD(f), fog: f === "fog",
+    wet, storm, wind: !wet && windOf(ctx) >= 2, snow: f === "snow", cold: ctx.band === "freezing", fog: f === "fog",
+    hot: ctx.band === "hot" || (Number.isFinite(ctx.temperature) && ctx.temperature >= 25),
+    lamps: lampsLit(ctx), eve: ctx.phase === "dusk" || ctx.phase === "night",
   };
 }
+const ozName = (P, wiped) => "oz" + (wiped ? "Wiped" : "") + (P.snow ? "Snow" : "") + (P.cold ? "Cold" : !P.snow && P.hot && !P.wet ? "Hot" : "");
+const kidName = (P, i) => (i === "girl" ? "girl" : `kid${i}`) + (P.wet ? "Wet" : "") + (P.cold ? "Cold" : !P.wet && P.hot ? "Hot" : "");
+// Which scene a card can hold (pure): how wide each needs it, how tall it stands over it.
+const SIZE = { stack: [200, 92], down: [200, 96], round: [200, 92], stuff: [200, 72], news: [200, 116], log: [200, 90] };
+// The litter's carriers as [kid, px from the litter's centre (towards its front: minus), far partner].
+const carriersOn = (w) => (w >= 300 ? [[0, -64, true], [3, -48, false], [1, 62, true], [2, 46, false]] : w >= 260 ? [[0, -48, true], [3, -34, false], [1, 48, true], [2, 34, false]] : [[0, -36, false], [1, 38, false]]);
 
-// ---- standing things on the cards
-// How bad a place card c is for decoration d, where it would end up on it →
-// { fits (side px left and right of it are on the card), rank (smaller is
-// better, in this order): names, icons and controls under it, in steps of a
-// twentieth of it; a card low on the screen; the same under the figures
-// beside it; all that is drawn under it, graphs and pictures too }.
-function coverOn(c, d, side = [0, 0]) {
-  const up = d.h - d.sink, lo = c.left + d.inset, hi = c.left + c.width - d.inset - d.w, { x } = quietX(c, d.zone === "top-left" ? lo : hi, d.w, up, lo, hi);
-  const words = { top: c.top, free: c.free, room: c.room, ink: Array.isArray(c.ink) ? c.ink.filter((q) => q.k >= 1) : c.ink };
-  const share = (from, w) => (w ? Math.round((20 * inkCost(words, from, w, up)) / (w * up)) : 0);
-  return {
-    fits: x - side[0] >= c.left && x + d.w + side[1] <= c.left + c.width,
-    rank: [share(x, d.w), c.top < innerHeight * 0.75 ? 0 : 1, share(x - side[0], side[0]) + share(x + d.w, side[1]), inkCost(c, x, d.w, up)],
-  };
-}
-// One picture on one card, the card kept while it lasts. o: zone, inset,
-// minW (card width), room (px above the card), side ([left, right]: px the
-// figures of its scene need beside it), drawn(box). Another of ours keeps to
-// another card where it can.
-function stand(run, id, sp, o = {}) {
-  const kept = run.ozCards || (run.ozCards = {}), all = run.ozStood || (run.ozStood = {});
-  if (propLive(all[id])) return all[id];
-  const d = run.decorate({
-    id, zone: o.zone || "top-right", w: sp.w, h: sp.h, inset: o.inset != null ? o.inset : 8, sink: 2, data: { f: 0, ...o.data },
-    pick: (cards, d2) => {
-      const need = Math.max(sp.w + (o.pad != null ? o.pad : 16), o.minW || 0), up = o.room || sp.h - 2;
-      const fits = (c) => c.width >= need && (c.room == null || c.room >= up);
-      let c = cards.find((k) => k.el === kept[id] && fits(k));
-      if (!c) {
-        // one that none of ours stands on, with room for the scene, where
-        // there is one; of those the least bad place (#81)
-        const taken = Object.keys(kept).filter((k) => k !== id).map((k) => kept[k]), spot = spotNeed(d2);
-        const prefer = (list, ok) => { const l = list.filter(ok); return l.length ? l : list; };
-        const at = new Map(cards.filter(fits).map((k) => [k, coverOn(k, d2, o.side)]));
-        const list = prefer(prefer([...at.keys()], (k) => !taken.includes(k.el)), (k) => at.get(k).fits);
-        c = blankFirst(list.sort((a, b) => at.get(a).rank.reduce((r, v, i) => r || v - at.get(b).rank[i], 0) || a.top - b.top), spot)[0];
-      }
-      if (c) kept[id] = c.el;
-      return c ? [c] : [];
-    },
-    draw: (box) => {
-      box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { attrs: "data-spot" });
-      if (o.drawn) o.drawn(box);
-    },
-    grow: fadeIn,
-  });
-  all[id] = d;
-  return d;
-}
-const boxOf = (d) => (d && !d.dead ? boxesOf(d)[0] || null : null);
-function setSpot(d, sp, f) {
-  if (!d || d.dead) return;
-  d.data.f = f;
-  const box = boxOf(d);
-  if (box) setFrame(box.el.querySelector("[data-spot]"), sp, f);
-}
-
-// The mountain's smoke: three slow puffs from the stack, leaning with the wind.
-function smokeInto(run, host, P) {
-  const S = sprites(), lean = [2, 6, 22, 34][P.wind];
-  for (let i = 0; i < 3; i++) {
-    const el = frameEl(S.smoke, i % 2, SMOKE_AT[0] * 2 - 2, SMOKE_AT[1] * 2 - 4, { attrs: "data-smoke" });
-    el.style.opacity = "0";
-    host.appendChild(el);
-    run.fx(el, [{ transform: "translate(0px,0px) scale(.6)", opacity: 0 }, { transform: `translate(${lean * 0.3}px,-13px) scale(1)`, opacity: 0.95, offset: 0.35 }, { transform: `translate(${lean}px,-34px) scale(1.5)`, opacity: 0 }],
-      { duration: 4200, delay: -i * 1400, iterations: Infinity, easing: "linear" });
+// ---- the stage: one decoration on one card
+function stageDraw(box) {
+  const S = sprites(), s = box.data, P = s.P;
+  let h = "";
+  const put = (sp, x, y, o = {}) => { h += frameHtml(sp, o.f || 0, x, box.h - y - sp.h, { attrs: o.a || "", flip: o.flip }); };
+  if (s.kind === "stack" || s.kind === "down") {
+    const m = S[(s.big ? "mountBig" : "mount") + (P.snow ? "Snow" : "")];
+    h += `<div style="position:absolute;left:0;top:0;width:${box.w}px;height:${box.h}px;opacity:.66">${imgHtml(m, 0, box.h - m.h)}</div>`;
+    if (s.kind === "stack") {
+      const mx = Math.round(box.w * 0.62);
+      put(S[P.snow ? "moundSnow" : "mound"], mx, 0, { a: "data-ol=mound" });
+      put(S[P.wind ? "smokeFlat" : "smoke"], mx + (P.wind ? 36 : 12), 52, { a: "data-ol=smoke" });
+      const lx = Math.round(box.w * 0.05);
+      h += steadyGlowHtml(30, lx + 8, box.h - 16, { opacity: P.lamps ? 0.9 : 0.4 });
+      put(S.lantern, lx, 0, { a: "data-ol=lantern" });
+      put(S.stump, s.seat - 16, 0, { a: "data-ol=stump" });
+    }
+  } else if (s.kind === "round") {
+    const sp = S["house" + (P.snow ? "Snow" : "") + (P.eve ? "Lit" : "")];
+    if (P.storm) { put(S.post, box.w - 6, 0); for (const ex of [56, 122, 188]) h += frameHtml(S.eave, 0, Math.min(ex, box.w - S.eave.w), box.h - 86, {}); }
+    put(sp, 0, 0, { f: s.open ? 1 : 0, a: `data-ol=house data-open=${s.open ? 1 : 0}` });
+  } else if (s.kind === "news") {
+    put(S[P.snow ? "villageSnow" : "village"], 0, 0, { a: "data-ol=village" });
+  } else if (s.kind === "log") {
+    h += `<div style="position:absolute;left:0;top:0;opacity:.96">${imgHtml(S.room, 0, box.h - S.room.h)}</div>`;
+    h += steadyGlowHtml(s.stoked ? 96 : 64, 165, box.h - 26, { opacity: s.stoked ? 1 : 0.75, attrs: `data-ol=glow data-stoked=${s.stoked ? 1 : 0}` });
+    put(S.flame, 143, 16, { a: "data-ol=flame" });
+    put(S.log, 141, 8, { a: "data-ol=hearthlog" });
+    if (s.stoked) put(S.lump, 146, 16, { a: "data-ol=coal" });
+    // the straw figure sits in the corner: it belongs to the room
+    put(S.straw, 0, 6, { f: 2, a: "data-ol=straw" });
+    h += frameHtml(S[P.snow ? "beretSnow" : "beret"], 0, 12, box.h - 6 - S.straw.h - 2, {});
+    put(S.sack, s.seat - 50, 4, { a: "data-ol=sack" });
+    put(S.stool, s.seat - 20, 6, { a: "data-ol=stool" });
+    put(S.boots, s.seat - 4, 4, { a: "data-ol=boots" });
+  }
+  box.el.innerHTML = h;
+  if (s.kind === "stack" || s.kind === "log") {
+    const img = box.el.querySelector(s.kind === "stack" ? "[data-ol=smoke] img" : "[data-ol=flame] img"), sp = S[s.kind === "stack" ? "smoke" : "flame"];
+    if (img && s.run) s.run.loop(img, sp.w, s.kind === "stack" ? 1600 : 900, 2);
   }
 }
-// The mountain on a card, its smoke and, once he has started down, the man at
-// his place on the path (data.man: 0 not yet, 1 at its foot; data.P: the
-// weather it is drawn for), so a redraw after a scroll keeps him there.
-function mountain(run, P) {
-  const f = P.snow ? 1 : 0, d = stand(run, "mendi", sprites().mountain, {
-    zone: "top-left", inset: 1, pad: 2, data: { f, P },
-    drawn: (box) => {
-      smokeInto(run, box.el, box.data.P);
-      if (box.data.man) box.el.appendChild(farMan(box.data.man, box.data.P));
-    },
-  });
-  if (d && !d.dead && (d.data.f !== f || d.data.P.wind !== P.wind)) { Object.assign(d.data, { f, P }); DECOR.redraw(d); }
-  return d;
-}
-// The mountain for one scene: on its card, or on the screen's bottom edge
-// where no card holds it. → { d, host, right (its right edge on the screen's
-// bottom, 0 on a card) } or null once the run ended.
-async function hill(run, P) {
-  const d = mountain(run, P);
-  if (!(await boxed(run, d))) return null;
-  const box = boxOf(d);
-  if (box) { unstage(run, "mendi"); return { d, host: box.el, right: 0 }; }
-  const S = sprites(), el = stage(run, "mendi", S.mountain, 8, P.snow ? 1 : 0, (e) => smokeInto(run, e, P));
-  return { d: null, host: el, right: 8 + S.mountain.w };
-}
-// The path by its length: at u (0 the top, 1 the foot) → { x, y (the top left
-// of his box, his feet on the path), back (going left) }.
-const PATH_AT = PATH.reduce((r, p, i) => [...r, i ? r[i - 1] + Math.hypot(p[0] - PATH[i - 1][0], p[1] - PATH[i - 1][1]) : 0], []);
-const PATH_U = PATH_AT.map((v) => v / PATH_AT[PATH_AT.length - 1]);
-function pathAt(u) {
-  const i = Math.max(1, PATH_U.findIndex((v) => v > u && v > 0)), k = u >= 1 ? PATH.length - 1 : i;
-  const a = PATH[k - 1], b = PATH[k], t = Math.min(1, (u - PATH_U[k - 1]) / (PATH_U[k] - PATH_U[k - 1]));
-  return { x: (a[0] + (b[0] - a[0]) * t) * 2 - 11, y: (a[1] + (b[1] - a[1]) * t) * 2 - 26, back: b[0] < a[0] };
-}
-// A sequence of dusk takes him from one of these places to the next: from
-// beside the stack to the foot in three, and there he stands until night.
-const STOPS = [0.12, 0.42, 0.7, 1];
-const nextStop = (u) => STOPS.find((v) => v > u + 0.08) || 1;
-function farMan(u, P) {
-  const p = pathAt(u);
-  return frameEl(sprites().far, farLook(P) + 1, p.x, p.y, { attrs: "data-far-man", flip: p.back });
-}
-// He walks on down the path, turning with it, from where the date last saw
-// him (the diary's down: a halt or a new window never puts him back up) to
-// the next stop; the whole path takes ms. Ends early when the mountain is
-// redrawn under him or M.stop is set: he stands at the place he had reached.
-async function comeDown(run, M, P, ms) {
-  M.host.querySelectorAll("[data-far-man]").forEach((e) => e.remove());
-  const S = sprites(), D = diaryOf(run, "ozDate", {}), seen = D.st.down, u0 = seen || STOPS[0], u1 = nextStop(u0);
-  const keep = (u) => { diaryMark(D, "down", u); if (M.d) M.d.data.man = u; };
-  const el = farMan(u0, P), from = pathAt(u0), total = ms * (u1 - u0), f = farLook(P);
-  M.host.appendChild(el);
-  keep(u0);
-  if (!seen) run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 });
-  if (u0 >= 1) return true; // at the foot already
-  const kf = [u0, ...PATH_U.filter((v) => v > u0 && v < u1), u1].map((u) => { const p = pathAt(u); return { transform: `translate(${p.x - from.x}px,${p.y - from.y}px)`, offset: (u - u0) / (u1 - u0) }; });
-  const walk = run.fx(el, kf, { duration: total, fill: "forwards", easing: "linear" }), t0 = performance.now();
-  for (let i = 1; ; i++) {
-    if (!(await run.sleep(160))) return false;
-    const u = Math.min(u1, u0 + (performance.now() - t0) / ms);
-    if (!el.isConnected) return false;
-    keep(u);
-    if (u >= u1 || M.stop) break;
-    setFrame(el, S.far, f + (i >> 2) % 2);
-    el.firstElementChild.style.transform = pathAt(u).back ? "scaleX(-1)" : "";
+// The decoration for a scene of this kind on its card → { d, box, card, y } or null (no card wide enough).
+async function stageFor(run, kind, P) {
+  const st = run.ol || (run.ol = {});
+  const [minW, up] = SIZE[kind];
+  const cards = DECOR.forPass(run.owner).filter((c) => c.width >= minW && c.room >= up - 16);
+  if (!cards.length) return null;
+  let card = cards.find((c) => c.el === st.el);
+  if (!card) {
+    const roomy = cards.filter((c) => c.room >= up), wide = (roomy.length ? roomy : cards).filter((c) => kind !== "round" || c.width >= 260);
+    card = blankFirst(upperCards(wide.length ? wide : cards, minW, 0.92), { w: minW, up })[0] || cards[0];
+    st.el = card.el;
   }
-  walk.cancel();
-  el.replaceWith(farMan(D.st.down, P));
-  return !M.stop;
+  if (st.d && !st.d.dead && (st.kind !== kind || st.on !== card.el)) { const old = st.d; st.d = null; await DECOR.retire(old); }
+  const big = card.width >= 290 && (kind === "down" || kind === "stack");
+  const w = kind === "round" ? (P.storm ? Math.min(282, card.width) : 72) : big ? 240 : 200;
+  const data = { kind, P, big, run, open: false, stoked: false, seat: kind === "log" ? 92 : Math.round(w * 0.3) };
+  if (!st.d || st.d.dead) {
+    st.kind = kind; st.on = card.el;
+    st.d = run.decorate({
+      id: "ol-stage", zone: "top-left", w, h: up, inset: 0, sink: 2, slide: kind !== "round",
+      data, pick: (cs) => cs.filter((c) => c.el === card.el), draw: stageDraw, grow: (box) => fadeIn(box, 600), leave: fadeOut,
+    });
+  } else { Object.assign(st.d.data, data); DECOR.redraw(st.d); }
+  const box = firstBox(st.d);
+  if (!box) return null;
+  return { d: st.d, box, card, x: box.x, y: card.top - (card.cap ? 2 : 0) };
 }
-
-// Wait until a decoration has its box on a card (or give up; soon, once the
-// page was found to have no card at all).
-async function boxed(run, d) {
-  for (let t = 0, max = run.ozBare ? 100 : 1500; d && !d.dead && !boxOf(d) && t < max; t += 100) if (!(await run.sleep(100))) return false;
-  run.ozBare = !boxOf(d) && !(DECOR.forPass(run.owner) || []).length;
-  return true;
-}
-// A picture on the screen's bottom edge, where no card holds it: it stays
-// from one sequence to the next until the scene or the screen changes. made:
-// what is added to a new one.
-function stage(run, id, sp, x, f, made) {
-  const all = run.ozStage || (run.ozStage = {}), key = [innerWidth, innerHeight, Math.round(x)].join(), had = all[id];
-  if (had && had.key === key && had.el.isConnected) { setFrame(had.el.querySelector("[data-spot]"), sp, f); return had.el; }
-  unstage(run, id);
-  const el = document.createElement("div");
-  el.dataset.sfStageProp = "";
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${innerHeight - sp.h}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = frameHtml(sp, f, 0, 0, { attrs: "data-spot" });
-  run.stage.appendChild(el);
-  if (made) made(el);
-  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
-  all[id] = { el, key };
-  return el;
-}
-function unstage(run, id) {
-  const had = (run.ozStage || {})[id];
-  if (!had) return;
-  delete run.ozStage[id];
-  const { el } = had, a = run.dead ? null : run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
-  if (a && a.finished) a.finished.then(() => el.remove(), () => el.remove()); else el.remove();
-}
-// The place of a scene at a standing picture: its card's leg and the
-// picture's left edge, or a stage on the bottom edge (o.from: no further left
-// than that where the screen allows). → { d, x, L, set(f) }
-async function place(run, id, sp, o) {
-  const d = stand(run, id, sp, o);
-  if (!(await boxed(run, d))) return null;
-  const box = boxOf(d);
-  if (box) { unstage(run, id); return { d, x: box.x, L: cardLeg(box.card, 1, 4), set: (f) => setSpot(d, sp, f) }; }
-  const x = Math.round(Math.min(innerWidth - sp.w - 4, Math.max(innerWidth * 0.62, o.from || 0))), el = stage(run, id, sp, x, o.data.f);
-  return { d: null, x, L: null, set: (f) => setFrame(el.querySelector("[data-spot]"), sp, f) };
-}
+const setStage = (X, o) => { if (X.A && !X.A.d.dead) { Object.assign(X.A.d.data, o); DECOR.redraw(X.A.d); } };
 
 // ---- the figures
-const fadeAt = (C, a, o0, o1, ms) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: o0 }, { ...C.at(a, a.x, a.y), opacity: o1 }], ms);
-const vanish = (C, a) => fadeAt(C, a, 1, 0, 450);
-const KNOCKER = { name: "knocker" }; // data-sf-actor
-function kid(run, C, kind, look) {
-  const S = sprites(), sp = S[kind];
-  return C.actor(sp, kind, { dress: (el) => LOOKS.dress(run, el, look, { umbrella: [-9, -16], strips: { snow: S[`${kind}Snow`] }, glow: 60, mouth: [8, 12] }) });
+const LEAN = -8;
+const leanOn = (X, a, deg = LEAN) => { if (X.P.wind) { a.el.sq.style.transformOrigin = "50% 100%"; a.el.sq.style.transform = `rotate(${deg}deg)`; } };
+// One breath, and another, for as long as the figure is shown: from its mouth,
+// mx px before its middle and my px over its feet. It is part of the figure,
+// so it goes where the figure goes and looks, and is seen only when it is.
+function breathe(X, a, mx, my) {
+  if (!X.P.cold) return;
+  const { run, S, C } = X;
+  const puffOut = () => {
+    if (C.done || C.halted || !a.el.isConnected) return;
+    if (shown(a.el) && !a.hush) rise(run, a.el.fl, S.breath, parseFloat(a.el.style.width) / 2 + mx + 5, parseFloat(a.el.style.height) - my + 6, { dx: 9, up: 3, ms: 1100, cls: "ol-breath" });
+    run.later(1300, puffOut);
+  };
+  run.later(500, puffOut);
 }
-function bearers(run, C, P, look) {
-  const S = sprites(), sp = S[P.sheet ? (P.lamp ? "litterSheetLamp" : "litterSheet") : P.lamp ? "litterLamp" : "litter"];
-  return C.actor(sp, "litter", { dress: (el) => {
-    LOOKS.dress(run, el, look, { strips: P.sheet ? {} : { snow: S.litterSnow }, brow: [30, 46], mouth: [36, 54] });
-    if (P.lamp) run.glow(el, 56, 2 * 30, 2 * 34);
-  } });
+function person(X, sp, name, o = {}) {
+  const a = X.C.actor(sp, name, { speed: X.speed, cycle: o.cycle || 560, dress: (el) => LOOKS.dress(X.run, el, X.look, { umbrella: null, sweat: o.sweat }) });
+  a.el.style.opacity = "0";
+  return a;
 }
-function olentzero(run, C, P, look) {
-  const S = sprites(), sp = P.low ? S.olenLow : S.olen;
-  return C.actor(sp, "olentzero", { dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.olenSnow }, glow: 84, brow: [8, 12], mouth: [16, 22] }) });
+const fade = (X, a, from, to, ms = 500) => { const p = X.C.move(a.el, [{ opacity: from }, { opacity: to }], ms); a.el.style.opacity = String(to); return p; };
+// A thing or a pose moved on the level, at the walkers' pace or in ms.
+function glide(X, a, x, y, ms) {
+  const x0 = a.x, y0 = a.y;
+  const p = X.C.move(a.el, [X.C.at(a, x0, y0), X.C.at(a, x, y)], ms, "linear");
+  X.C.place(a, x, y, a.d);
+  return p;
 }
-// A note of the song over a child's head (x, y in the actor's box).
-function note(run, a, x, y) {
-  return rise(run, a.el, sprites().note, x, y, { up: 14, ms: 1500, dx: (Math.random() - 0.5) * 8 });
+function thing(X, sp, name, x, y, d = 1, f = 0) {
+  const a = X.C.actor(sp, name);
+  X.C.place(a, x, y, d);
+  X.C.pose(a, f, d);
+  return a;
+}
+// his name, written out for the self-test's conformance check
+const BURNER = { name: "olentzero" };
+// Olentzero, with his sack on his back and the fist that holds it.
+function burner(X, sacked = true) {
+  const { S, run, P, look } = X;
+  const a = person(X, S[ozName(P)], BURNER.name, { cycle: 800, sweat: false });
+  a.sack = () => {
+    wearFrame(a.el, S.sack, -4, 22, "sack");
+    if (P.hot && !P.wet && !P.cold) wearFrame(a.el, S.coat, -6, 30, "coat");
+    wearFrame(a.el, S.fist, 17, 28, "fist");
+  };
+  a.unsack = () => ["sack", "coat", "fist"].forEach((k) => a.el.querySelector(`[data-look="${k}"]`)?.remove());
+  if (sacked && !P.storm) a.sack();
+  if (P.wet && !P.storm) { const img = wearFrame(a.el, S.drips, 0, -4, "drips").querySelector("img"); if (img) run.loop(img, S.drips.w, 700, 2); }
+  leanOn(X, a, -6);
+  a.base = P.storm ? 16 : P.wind ? 12 : 0;
+  breathe(X, a, 4, 50);
+  return a;
+}
+const walkPose = (X, a, dir) => X.C.cycle(a, a.base, 4, 800, dir);
+const standFrame = (P) => (P.storm ? 16 : P.wind ? 21 : 4);
+async function stride(X, a, x, y = a.y) {
+  const d = x < a.x ? -1 : 1, ms = (Math.hypot(x - a.x, y - a.y) / a.speed) * 1000;
+  walkPose(X, a, d);
+  X.C.place(a, a.x, a.y, d);
+  const p = X.C.move(a.el, [X.C.at(a, a.x, a.y), X.C.at(a, x, y)], ms, "linear");
+  X.C.place(a, x, y, d);
+  await $(p);
+  X.C.pose(a, standFrame(X.P), d);
+}
+// Very large footprints behind him.
+function prints(X, x0, y0, x1, y1, clear = 1e9) { // none right of clear: the rock
+  if (!X.P.snow) return;
+  const { run, S } = X, n = Math.max(1, Math.floor(Math.abs(x1 - x0) / 20)), ms = (Math.hypot(x1 - x0, y1 - y0) / X.speed) * 1000;
+  for (let i = 0; i < n; i++) run.later((ms * (i + 0.5)) / n + 800, () => {
+    if (X.C.done || X.C.halted || x0 + ((x1 - x0) * i) / n > clear) return;
+    run.stage.insertAdjacentHTML("afterbegin", imgHtml(S.print, x0 + ((x1 - x0) * i) / n - 8, y0 + ((y1 - y0) * i) / n - 6, { attrs: 'data-ol="print"' }));
+    const img = run.stage.firstElementChild;
+    run.fx(img, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 7000, fill: "forwards" }).finished.then(() => img.remove(), () => img.remove());
+  });
 }
 
-// ---- the scenes
-// The house of the round: the litter and the knocker stand left of it.
-const DOOR = { zone: "top-right", minW: 250, room: 78, inset: 14, side: [104, 0] };
-// The round at a door: the knocker ahead, the litter behind; knock, the door
-// opens, the song, something into the basket, and on their way. right: the
-// mountain's right edge on the bottom of the screen, which they keep clear of.
-// → false when a halt or the window's end cut it short.
-async function round(run, ctx, P, right = 0) {
-  const S = sprites(), look = LOOKS.of(ctx), shut = houseLook(P);
-  const H = await place(run, "etxe", S.house, { ...DOOR, data: { f: shut }, from: right && right + 160 });
-  if (!H) return false;
-  H.set(shut);
-  const speed = P.hurry ? 78 : 46, kx = H.x, gap = S.knocker.w / 2 + S.litter.w / 2 - 4, lx = kx - gap;
-  const y = H.L ? H.L.y : innerHeight - 2, from = H.L ? Math.max(H.L.c.l + S.litter.w / 2 - 6, lx - 130) : Math.min(lx, Math.max(right + S.litter.w / 2, lx - 180));
-  try {
-    return await castPass(run, { side: 1, legs: H.L ? [H.L] : null, speed, cycle: P.hurry ? 360 : 520 }, async (C) => {
-      const lit = bearers(run, C, P, look), kn = kid(run, C, KNOCKER.name, look), g = H.L || { y, x0: from, x1: innerWidth };
-      kn.stand = KF.stand; lit.stand = LF.stand;
-      await Promise.all([routeStepIn({ C }, lit, from, 1, 500, y, LF.stand), routeStepIn({ C }, kn, from + gap, 1, 500, y, KF.stand)]);
-      await $(Promise.all([C.walk(lit, g, lx), C.walk(kn, g, kx)]).then((r) => r.every(Boolean)));
-      C.pose(lit, LF.stand, 1); C.pose(kn, KF.stand, 1);
-      await $(C.wait(250));
-      for (let i = 0; i < 2; i++) { C.pose(kn, KF.knock, 1); await $(C.wait(260)); C.pose(kn, KF.stand, 1); await $(C.wait(200)); }
-      await $(C.wait(P.hurry ? 100 : 500));
-      H.set(shut + 2);
-      const beats = P.hurry ? 4 : 9;
-      for (let i = 0; i < beats; i++) {
-        C.pose(kn, i % 2 ? KF.stand : KF.sing, 1); C.pose(lit, i % 2 ? LF.sing : LF.stand, 1);
-        if (i % 3 !== 2) { if (i % 2 && !P.sheet) note(run, lit, (i >> 1) % 2 ? 76 : 12, 42); else note(run, kn, 14, 0); }
-        await $(C.wait(360));
-      }
-      C.pose(kn, KF.stand, 1); C.pose(lit, LF.stand, 1);
-      H.set(shut + 3);
-      await $(C.wait(400));
-      // from the householder's hand into the basket
-      const gift = (run.ozGift = (run.ozGift || 0) + 1) % 2 ? S.bread : S.coin;
-      const hand = { x: H.x + 4, y: y - 22 }, basket = { x: kx + 7, y: y - 12 };
-      await $(C.toss(gift, 0, hand, basket, 12, 650, { attrs: "data-sf-gift" }));
-      wearFrame(kn.el, gift, gift === S.coin ? 20 : 16, 19, "food", 0);
-      H.set(shut + 2);
-      C.pose(kn, KF.cheer, 1); C.pose(lit, LF.sing, 1);
-      await $(C.wait(P.hurry ? 300 : 800));
-      C.pose(kn, KF.stand, 1); C.pose(lit, LF.stand, 1);
-      H.set(shut);
-      await $(C.wait(400));
-      // on to the next door
-      const far = H.L ? H.L.c.r - kn.w / 2 + 4 : innerWidth + S.litter.w, on = Math.max(0, far - kx);
-      await $(Promise.all([C.walk(lit, g, lx + on), C.walk(kn, g, kx + on)]).then((r) => r.every(Boolean)));
-      await $(Promise.all([vanish(C, lit), vanish(C, kn)]).then((r) => r.every(Boolean)));
-    });
-  } finally {
-    H.set(shut); // also when a halt cut the visit short
+// ---- his way down the mountain
+async function down(X) {
+  const { C, S, run, P, A } = X, { x, y, box } = A;
+  const at = (i) => ({ x: x + PATH[i][0] * box.w, y: y - PATH[i][1] * 2, s: [0.5, 0.64, 0.8, 1][i] });
+  // he starts hidden behind the rock at the bend (in fog, in the bank)
+  const from = { x: at(0).x + 3, y: at(0).y };
+  let bank = null;
+  if (P.fog) { bank = thing(X, S.bank, "fogbank", at(0).x, at(0).y + 8); bank.el.style.opacity = "0.9"; }
+  const a = burner(X);
+  const sq = a.el.sq, lean = P.wind ? " rotate(-6deg)" : "";
+  sq.style.transformOrigin = "50% 100%";
+  const size = (s) => (sq.style.transform = `scale(${s})${lean}`);
+  size(at(0).s);
+  a.k = at(0).s;
+  C.place(a, from.x, from.y, -1);
+  const rock = P.fog ? null : thing(X, S[P.snow ? "rockSnow" : "rock"], "rock", at(0).x, y - 32);
+  // far off, his own colours half mixed with the pale blue-grey of the mountains
+  let haze = null;
+  if (!P.fog) {
+    run.stage.insertAdjacentHTML("afterbegin", '<svg width="0" height="0" style="position:absolute"><filter id="ol-haze" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"/></filter></svg>');
+    haze = run.stage.firstElementChild;
   }
-}
-// Dusk: the round goes on with the lamp while, high up, he starts down. A
-// halted round stops him too: both go on in the next sequence.
-async function dusk(run, ctx, P) {
-  const H = stand(run, "etxe", sprites().house, { ...DOOR, data: { f: houseLook(P) } });
-  if (!(await boxed(run, H))) return false;
-  const M = await hill(run, P);
-  if (!M) return false;
-  await Promise.all([round(run, ctx, P, M.right).then((ok) => { if (!ok) M.stop = true; }), comeDown(run, M, P, P.hurry ? 12000 : 24000)]);
+  const mix = (k) => haze.querySelector("feColorMatrix").setAttribute("values", `${1 - k} 0 0 0 ${k * 0.68} 0 ${1 - k} 0 0 ${k * 0.76} 0 0 ${1 - k} 0 ${k * 0.8} 0 0 0 1 0`);
+  if (P.fog) {
+    Object.assign(sq.style, { filter: "saturate(0) contrast(.12)", maskImage: "linear-gradient(#000 50%, transparent 72%)", maskSize: "100% 300%", maskRepeat: "no-repeat", maskPosition: "0 100%" });
+    run.fx(sq, [{ maskPosition: "0 100%" }, { maskPosition: "0 0%" }], { duration: 3000, delay: 1400, fill: "both" });
+    run.later(5200, () => { if (C.done || C.halted) return; run.fx(sq, [{ filter: "saturate(0) contrast(.12)" }, { filter: "saturate(1) contrast(1)" }], { duration: 2500, fill: "forwards" }).finished.then(() => { sq.style.filter = sq.style.maskImage = ""; }, () => {}); });
+  }
+  walkPose(X, a, -1);
+  if (haze) { // clearer as he comes nearer
+    mix(0.5);
+    sq.style.filter = "url(#ol-haze)";
+    for (let i = 1; i <= 16; i++) run.later(2500 + i * 320, () => { if (C.done || C.halted) return; mix(0.5 * (1 - i / 16)); if (i === 16) { sq.style.filter = ""; haze.remove(); } });
+    await $(fade(X, rock, 0, 1, 600));
+    a.el.style.opacity = "1"; // behind it: nothing of him shows
+  } else await $(fade(X, a, 0, 1, 1600));
+  for (let i = 1; i < 4; i++) {
+    const q = at(i), p = i === 1 ? { ...at(0), ...from } : at(i - 1), d = q.x < p.x ? -1 : 1, ms = i === 1 ? 4200 : 3000;
+    walkPose(X, a, d);
+    C.place(a, a.x, a.y, d);
+    const m = C.move(a.el, [C.at(a, p.x, p.y), C.at(a, q.x, q.y)], ms, "linear");
+    C.move(sq, [{ transform: `scale(${p.s})${lean}` }, { transform: `scale(${q.s})${lean}` }], ms, "linear");
+    size(q.s);
+    a.k = q.s;
+    C.place(a, q.x, q.y, d);
+    prints(X, p.x, p.y, q.x, q.y, rock && i === 1 ? rock.x - 44 : 1e9);
+    await $(m);
+    if (i === 1 && rock) a.el.parentNode.appendChild(a.el); // out whole: from here he is nearer than the rock
+    if (bank && i === 1) fade(X, bank, 0.9, 0, 3000);
+  }
+  C.pose(a, standFrame(P), 1);
+  await $(C.wait(700));
+  // the sack set down at his side, his brow wiped, one more smudge
+  const ground = thing(X, S.sack, "sack", a.x - 36, y); // in a storm: off his head
+  a.unsack();
+  if (P.hot && !P.wet && !P.cold) wearFrame(ground.el, S.coat, -4, 8, "coat");
+  C.pose(a, 5, 1);
+  await $(C.wait(1000));
+  C.pose(a, 6, 1);
+  await $(C.wait(1200));
+  C.swap(a, S[ozName(P, true)]);
+  C.pose(a, 6, 1);
+  await $(C.wait(700));
+  C.pose(a, 5, 1);
+  await $(C.wait(700));
+  if (P.cold) { C.pose(a, 20, 1); await $(C.wait(2000)); }
+  C.pose(a, 7, 1);
+  await $(C.wait(1800));
+  C.pose(a, 8, 1);
+  await $(C.wait(1800));
+  C.pose(a, 9, 1);
+  await $(C.wait(2600));
+  C.pose(a, 5, 1);
+  await $(C.wait(600));
+  if (!P.storm) a.sack(); // in a storm the pose holds it
+  ground.el.remove();
+  C.pose(a, standFrame(P), 1);
+  await $(C.wait(600));
+  const end = A.card.r - 24;
+  run.later(Math.max(0, ((end - a.x) / a.speed) * 1000 - 600), () => { if (!C.done && !C.halted) fade(X, a, 1, 0, 600); });
+  await stride(X, a, end, y);
+  await $(C.wait(300));
   return true;
 }
-// The 23rd: two children stuff the figure and set the big beret on its head.
-async function stuff(run, ctx, P) {
-  const S = sprites(), look = LOOKS.of(ctx), D = diaryOf(run, "ozDate", {}), over = P.sheet ? 3 : 0;
-  const done = !!D.st.beret, first = done ? 2 : D.st.full ? 1 : 0;
-  const M = await place(run, "lasto", S.making, { zone: "top-right", inset: 44, minW: 190, room: 68, side: [34, 34], data: { f: over + first } });
-  if (!M) return false;
-  M.set(over + first);
-  const far = await hill(run, P);
-  if (!far) return false;
-  const speed = P.hurry ? 84 : 52, ax = M.x - 8, bx = M.x + S.making.w + 8, y = M.L ? M.L.y : innerHeight - 2;
-  await castPass(run, { side: 1, legs: M.L ? [M.L] : null, speed, cycle: P.hurry ? 340 : 500 }, async (C) => {
-    const a = kid(run, C, "k1", look), b = kid(run, C, "k2", look), g = M.L || { y, x0: 0, x1: innerWidth };
-    a.stand = b.stand = KF.stand;
-    const from = M.L ? Math.max(M.L.c.l + 14, ax - 110) : Math.max(ax - 140, Math.min(ax, far.right + 16));
-    await Promise.all([routeStepIn({ C }, a, from, 1, 500, y, KF.stand), routeStepIn({ C }, b, bx + 2, -1, 500, y, KF.stand)]);
-    await $(C.walk(a, g, ax));
-    C.pose(a, KF.stand, 1); C.pose(b, KF.stand, -1);
-    const tuck = async (n) => {
-      for (let i = 0; i < n; i++) {
-        C.pose(a, i % 2 ? KF.stand : KF.stuff, 1); C.pose(b, i % 2 ? KF.stuff : KF.stand, -1);
-        puff(run, i % 2 ? M.x + 40 : M.x + 14, y - 24, { n: 4, colour: "#e8c24a", spread: 14 });
-        await $(C.wait(420));
-      }
-    };
-    if (!done) {
-      if (!first) {
-        await tuck(6);
-        M.set(over + 1);
-        diaryMark(D, "full");
-      }
-      await tuck(4);
-      C.pose(b, KF.stand, -1);
-      C.pose(a, KF.up, 1);
-      const beret = wearFrame(a.el, S.beret, 12, -3, "beret", 0);
-      await $(C.wait(900));
-      beret.remove();
-      await $(C.toss(S.beret, 0, { x: a.x + 10, y: a.y - 34 }, { x: M.x + 24, y: y - S.making.h + 16 }, 18, 800, { attrs: "data-sf-beret" }));
-      diaryMark(D, "beret");
-      M.set(over + 2);
+// No mountain: he walks the bottom of the screen (or a card) with his sack.
+async function walkBy(X, L) {
+  const { C } = X, a = burner(X), x0 = L.x0, x1 = L.x1, d = x1 < x0 ? -1 : 1;
+  a.speed = Math.max(a.speed, Math.abs(x1 - x0) / 26);
+  C.place(a, x0 + (L.c ? d * 10 : d * 40), L.y, d);
+  C.pose(a, standFrame(X.P), d);
+  await $(fade(X, a, 0, 1, 600));
+  prints(X, a.x, L.y, x1, L.y);
+  await stride(X, a, L.c ? x1 - d * 10 : x1 - d * 40, L.y);
+  await $(fade(X, a, 1, 0, 600));
+  return true;
+}
+
+// ---- the mound
+async function stack(X) {
+  const { C, S, run, P, A } = X, { x, y } = A, seat = x + A.d.data.seat;
+  const a = person(X, S[P.snow ? "sitSnow" : P.cold ? "sitCold" : "sit"], BURNER.name, { sweat: false });
+  C.place(a, seat + 10, y - 2, 1);
+  C.pose(a, 0, 1);
+  wearFrame(a.el, S.robin, 36, P.snow ? -12 : -8, "robin");
+  breathe(X, a, -4, 46);
+  await $(fade(X, a, 0, 1, 700));
+  const eat = [[0, 900], [1, 1100], [0, 800], [1, 1100], [0, 800], [1, 1100], [4, 900], [2, 350], [0, 350], [2, 350], [0, 350], [2, 350], [0, 350], [2, 600], [3, 3000], [4, 2400]];
+  for (const [f, ms] of eat) { C.pose(a, f, 1); await $(C.wait(ms)); }
+  await $(fade(X, a, 1, 0, 600));
+  return true;
+}
+
+// ---- the straw figure and its beret
+function strawMan(X, x, y, d, f) {
+  const a = thing(X, X.S.straw, "straw", x, y, d, f);
+  a.beret = wearFrame(a.el, X.S[X.P.snow ? "beretSnow" : "beret"], 12, -2, "beret");
+  return a;
+}
+const notes = (X, x, y) => rise(X.run, X.run.stage, X.S.note, x, y, { up: 26, ms: 1600 });
+
+// ---- the litter: two poles on the carriers' shoulders, a hand of each on them
+// Heights over the ground, px: the near and the far pole, and how far they go down when it is set down.
+const NEAR = 28, FAR = 36, LIFT = 14;
+// Its parts behind (far) and before (not far) the near carriers, as members
+// { a, dx, up } of the group; list: the carriers it rests on that are there.
+function litterPart(X, cx, y, half, list, far) {
+  const { S, P, run } = X, G = [];
+  const put = (sp, name, dx, up, o = {}) => { const a = thing(X, sp, name, cx + dx, y - up, -1, o.f || 0); G.push({ a, dx, up, prop: true, grip: !!o.grip }); return a; };
+  const two = list.every((c) => !c[2]);
+  const pole = S["pole" + (half + 8)];
+  const grips = () => list.filter((c) => !!c[2] === far).forEach((c) => put(S.grip, "grip", c[1] - 14, (c[2] ? FAR : NEAR) - 5, { grip: true }));
+  if (far) {
+    put(pole, "pole", 0, (two ? NEAR + 4 : FAR) - 5);
+    grips();
+    const box = put(S[(half < 58 ? "litterSm" : "litter") + (P.snow ? "Snow" : "")], "litter", 0, LIFT);
+    const straw = strawMan(X, cx, y - LIFT - 30, -1, 2);
+    G.push({ a: straw, dx: 0, up: LIFT + 30, prop: true });
+    if (P.wet) wearFrame(straw.el, S.oilcloth, 4, 26, "oilcloth");
+    if (P.wind) { leanOn(X, straw, -10); box.el.sq.style.transformOrigin = "50% 100%"; box.el.sq.style.transform = "skewX(-10deg)"; }
+    return { G, box, straw };
+  }
+  put(pole, "pole", 0, NEAR - 5);
+  const lamp = put(S.lamp, "lamp", -(half + 5), NEAR - 14); // hung under the front tip of the near pole
+  if (P.lamps) run.glow(lamp.el, 34, lamp.w / 2, lamp.h / 2);
+  grips();
+  return { G, lamp };
+}
+
+// ---- the round from door to door
+async function round(X) {
+  const { C, S, run, P, A } = X;
+  const card = A.card, y = A.y, door = A.x + 48, D = X.D, four = card.width >= 260;
+  const basket = () => Math.min(4, (D.basket || 0));
+  const list = carriersOn(card.width), half = card.width >= 300 ? 72 : four ? 58 : 44;
+  const stop = door + 44 + half + 36; // the litter's centre
+  const start = Math.max(stop, card.r - half - 10);
+  const gap = half + 36; // the tall girl ahead of the centre
+  const G = [];
+  const kid = ([i, dx, isFar]) => {
+    const a = person(X, S[kidName(P, i)], "carrier", { cycle: 520 });
+    const m = { a, dx, up: isFar ? 8 : 0, i };
+    leanOn(X, a);
+    // only where no other face is before the mouth: the front one behind, the back one before
+    if (four ? (dx < 0) === isFar : true) breathe(X, a, 3, 36);
+    G.push(m);
+    return m;
+  };
+  list.filter((c) => c[2]).forEach(kid);
+  // the litter and its straw passenger, the lamp hung at the front
+  const back = litterPart(X, start, y, half, list, true), straw = back.straw, askew = straw.beret;
+  G.push(...back.G);
+  setFrame(askew, S[P.snow ? "beretSnow" : "beret"], 0);
+  list.filter((c) => !c[2]).forEach(kid);
+  const front = litterPart(X, start, y, half, list, false), litter = back.box;
+  G.push(...front.G);
+  const girl = person(X, S[kidName(P, "girl")], "girl", { cycle: 520 });
+  leanOn(X, girl);
+  breathe(X, girl, 3, 44);
+  const bk = wearFrame(girl.el, S.basket, 26, 32, "basket", basket());
+  G.push({ a: girl, dx: -gap, up: 0 });
+  const kids = G.filter((m) => !m.prop && m.a !== girl), props = G.filter((m) => m.prop), grips = G.filter((m) => m.grip);
+  const all = (f, d = -1) => kids.forEach((m) => C.pose(m.a, f, d));
+  let down = false; // the litter stands: the carriers' hands are off it
+  const sung = (open) => all(down ? (open ? 10 : 4) : open ? 19 : 9);
+  G.forEach((m) => { C.place(m.a, start + m.dx, y - m.up, -1); m.a.el.style.opacity = "0"; });
+  const bobbing = (ms) => G.forEach((m) => { if (m.a !== girl) bob(run, m.a, [0, -2, 0], { duration: 520, iterations: Math.max(1, Math.round(ms / 520)) }); });
+  const march = async (to) => {
+    const from = litter.x, ms = (Math.abs(from - to) / X.speed) * 1000;
+    if (ms < 100) return true;
+    kids.forEach((m) => C.cycle(m.a, 5, 4, 520, -1));
+    C.cycle(girl, 0, 4, 520, -1);
+    bobbing(ms);
+    let k = 0;
+    const nodding = () => { if (C.done || C.halted || k++ * 520 >= ms) return; C.pose(straw, k % 2 ? 3 : 2, -1); run.later(520, nodding); };
+    nodding();
+    const moves = G.map((m) => glide(X, m.a, to + m.dx, y - m.up, ms));
+    if ((await Promise.all(moves)).some((v) => !v)) throw STOP;
+    all(9);
+    C.pose(girl, 4, -1);
+    C.pose(straw, 2, -1);
+    return true;
+  };
+  // the carriers stoop with it, set it down and let go; or take it up again
+  const to = (m, k) => glide(X, m.a, m.a.x, y - m.up + LIFT * k, 450);
+  const lower = async (on) => {
+    const move = (k) => Promise.all(props.map((m) => to(m, k))).then((v) => { if (!v.every(Boolean)) throw STOP; });
+    if (on) {
+      await move(0.5);
+      all(18);
+      await move(1);
       await $(C.wait(300));
-    } else await tuck(5);
-    C.pose(a, KF.cheer, 1); C.pose(b, KF.cheer, -1);
-    await $(C.wait(1800));
-    C.pose(a, KF.stand, 1); C.pose(b, KF.stand, -1);
-    await $(C.wait(2200));
-    await $(C.walk(a, g, from));
-    await $(Promise.all([vanish(C, a), vanish(C, b)]).then((r) => r.every(Boolean)));
-  });
-  return true;
-}
-// Small hours, dawn and the night of the 23rd: the mountain, its smoke, a cat.
-async function smoke(run, ctx, P) {
-  const S = sprites(), look = LOOKS.of(ctx);
-  const M = await hill(run, P);
-  if (!M) return false;
-  const side = (run.ozCat = -(run.ozCat || -1));
-  await cardPass(run, {
-    sprite: S.cat, name: "cat", side, look, speed: P.hurry ? 60 : 34, cycle: 560,
-    dress: (el) => LOOKS.dress(run, el, { ...look, acc: null, sweat: false }, { glow: 46 }),
-  });
-  await run.sleep(1800);
-  return true;
-}
-// The night of the 24th: two houses asleep, on the cards or, without any, on
-// the bottom edge; he walks from one to the next and stands a moment beside
-// the first he comes to.
-async function comes(run, ctx, P) {
-  const S = sprites(), look = LOOKS.of(ctx), dark = P.snow ? 5 : 1, on = [];
-  for (const [id, zone] of [["etxe", "top-right"], ["auzo", "top-left"]]) {
-    const d = stand(run, id, S.house, { zone, inset: 14, data: { f: dark } });
-    if (!(await boxed(run, d))) return false;
-    setSpot(d, S.house, dark);
-    if (boxOf(d)) on.push(boxOf(d));
-  }
-  if (!on.length) for (const [id, u] of [["etxe", 0.62], ["auzo", 0.1]]) stage(run, id, S.house, Math.min(innerWidth - S.house.w - 4, innerWidth * u), dark);
-  else for (const id of ["etxe", "auzo"]) unstage(run, id);
-  const side = (run.ozSide = -(run.ozSide || -1));
-  const legs = on.length ? routeVia(run, { side, room: 56, max: 3, want: new Set(on.map((b) => b.card.el)) }) || [cardLeg(on[0].card, side)] : null;
-  await castPass(run, { side, legs, speed: P.hurry ? 72 : 36, cycle: P.hurry ? 340 : 620, stand: 6 }, async (C, rl) => {
-    const a = olentzero(run, C, P, look);
-    if (!rl) return C.stroll(a, side, P.hurry ? 7000 : 14000);
-    let rested = false;
-    await $(C.drop(a, rl[0], rl[0].x0, legDir(rl[0])));
-    for (let i = 0; i < rl.length; i++) {
-      const g = rl[i], d = legDir(g), box = on.find((b) => b.card.el === g.c.el);
-      if (i) await $(legHop(C, a, g, 4));
-      if (box && !rested) {
-        rested = true;
-        await $(C.walk(a, g, onLeg(g, d > 0 ? box.x - a.w / 2 : box.x + S.house.w + a.w / 2)));
-        C.pose(a, 6, d);
-        await $(C.wait(P.hurry ? 300 : 1500));
-      }
-      await $(C.walk(a, g, g.x1));
+      grips.forEach((m) => fade(X, m.a, 1, 0, 250));
+      all(4);
+    } else {
+      all(18);
+      grips.forEach((m) => fade(X, m.a, 0, 1, 250));
+      await $(C.wait(400));
+      await move(0.5);
+      all(9);
+      await move(0);
     }
-    await $(C.exit(a, legDir(rl[rl.length - 1])));
-  });
-  await run.sleep(900);
+    down = on;
+  };
+  all(9);
+  C.pose(girl, 4, -1);
+  C.pose(straw, 2, -1);
+  if ((await Promise.all(G.map((m) => fade(X, m.a, 0, 1, 600)))).some((v) => !v)) throw STOP;
+  // the litter a little askew on its way
+  setFrame(askew, S[P.snow ? "beretSnow" : "beret"], 1);
+  await march(stop);
+  if (P.storm) await lower(true); // under the eaves
+  // the knock
+  const girlAt = door + 44;
+  C.cycle(girl, 0, 4, 520, -1);
+  await $(glide(X, girl, girlAt, y, (Math.abs(girl.x - girlAt) / X.speed) * 1000 + 100));
+  for (let i = 0; i < 3; i++) { C.pose(girl, 11, -1); await $(C.wait(320)); C.pose(girl, 4, -1); await $(C.wait(220)); }
+  // they sing, the straw man nods
+  const sing = async (n) => {
+    for (let t = 0; t < n; t++) {
+      sung(!(t % 2));
+      C.pose(girl, t % 2 ? 4 : 10, -1);
+      C.pose(straw, t % 2 ? 2 : 3, -1);
+      const m = kids[t % kids.length];
+      notes(X, m.a.x, m.a.y - 50);
+      if (t % 2 === 0) notes(X, girl.x + 6, y - 58);
+      await $(C.wait(560));
+    }
+    sung(false);
+    C.pose(girl, 4, -1);
+    C.pose(straw, 2, -1);
+  };
+  await sing(6);
+  // she opens and claps to the time
+  setStage(X, { open: true });
+  const w = person(X, S.woman, "woman", { sweat: false });
+  breathe(X, w, 5, 40);
+  C.place(w, door, y, 1);
+  C.pose(w, 0, 1);
+  await $(fade(X, w, 0, 1, 500));
+  C.pose(girl, 10, -1);
+  for (let t = 0; t < 8; t++) { C.pose(w, t % 2 ? 2 : 1, 1); sung(!(t % 2)); if (t % 2 === 0) notes(X, kids[(t >> 1) % kids.length].a.x, y - 58); await $(C.wait(430)); }
+  sung(false);
+  C.pose(girl, 4, -1);
+  // in, and back with a loaf in one hand and a sausage in the other; each is laid in the basket by hand
+  C.pose(w, 0, 1);
+  await $(fade(X, w, 1, 0, 450));
+  await $(C.wait(900));
+  C.pose(w, 3, 1);
+  const onHand = (el, hx, hy) => Object.assign(el.style, { left: `${hx - 10}px`, top: `${hy - 9}px` });
+  const loaf = wearFrame(w.el, S.loaf, 34, 39, "loaf"), saus = wearFrame(w.el, S.sausage, 26, 43, "sausage");
+  await $(fade(X, w, 0, 1, 500));
+  await $(C.wait(1200));
+  for (const el of [loaf, saus]) {
+    C.pose(w, 3, 1);
+    onHand(el, 44, 48); // in her front hand
+    await $(C.wait(500));
+    C.pose(w, 6, 1);
+    onHand(el, 46, 52); // over the basket
+    await $(C.wait(900));
+    el.remove();
+    D.basket = Math.min(4, basket() + 1);
+    setFrame(bk, S.basket, basket());
+    await $(C.wait(400));
+  }
+  // the litter set down; the beret straightened, a chestnut into the straw hand
+  if (!down) await lower(true);
+  const beside = straw.x - (four ? 28 : 16); // between the litter and the front carrier
+  C.pose(w, 0, 1);
+  w.el.parentNode.appendChild(w.el); // in front of the children
+  w.hush = true;
+  C.cycle(girl, 0, 4, 520, -1);
+  C.pose(girl, 4, -1);
+  await $(glide(X, w, beside, y, (Math.abs(w.x - beside) / X.speed) * 1000 + 300));
+  await $(C.wait(700));
+  C.pose(w, 4, 1);
+  await $(C.wait(900));
+  setFrame(askew, S[P.snow ? "beretSnow" : "beret"], 0);
+  await $(C.wait(1200));
+  C.pose(w, 3, 1);
+  const held = wearFrame(w.el, S.chestnut, 37, 37, "chestnut");
+  await $(C.wait(1200));
+  await $(glide(X, w, straw.x - 35, y, 300));
+  C.pose(w, 7, 1);
+  Object.assign(held.style, { left: "37px", top: "19px" });
+  await $(C.wait(900));
+  held.remove();
+  const inHandOfStraw = wearFrame(straw.el, S.chestnut, 34, 26, "chestnut");
+  await $(C.wait(1400));
+  C.pose(w, 0, 1);
+  await $(glide(X, w, door, y, (Math.abs(w.x - door) / X.speed) * 1000 + 200));
+  await $(fade(X, w, 1, 0, 450));
+  setStage(X, { open: false });
+  await lower(false);
+  // they walk on, out of the picture; the smallest carrier takes the chestnut as they go
+  const walkOn = march(-(half + 50));
+  const taker = kids.filter((m) => m.dx < 0).pop(); // the smallest, at the front
+  await $(C.wait(500));
+  C.pose(taker.a, 17, -1);
+  await $(C.wait(500));
+  inHandOfStraw.remove();
+  const got = wearFrame(taker.a.el, S.chestnut, 1, 3, "chestnut");
+  await $(C.wait(900));
+  C.cycle(taker.a, 5, 4, 520, -1);
+  got.remove();
+  const inMouth = wearFrame(taker.a.el, S.chestnut, 26, 14, "chestnut");
+  await $(C.wait(700));
+  inMouth.remove();
+  await $(walkOn);
   return true;
 }
-const PLAY = { smoke, stuff, round, lamp: dusk, comes };
+// No card for the round: two children carry the litter along the bottom of the screen.
+async function carry(X) {
+  const { C, S, run, P, L } = X, y = L.y, w = innerWidth;
+  const half = 44, list = carriersOn(0), from = w + half + 70, to = -(half + 60);
+  const speed = Math.max(X.speed, (from - to) / 26);
+  const back = litterPart(X, from, y, half, list, true);
+  const kids = list.map(([i, dx]) => ({ a: person(X, S[kidName(P, i)], "carrier", { cycle: 520 }), dx, up: 0 }));
+  const front = litterPart(X, from, y, half, list, false);
+  const G = [...back.G, ...kids, ...front.G];
+  G.forEach((m) => { C.place(m.a, from + m.dx, y - m.up, -1); m.a.el.style.opacity = "1"; });
+  kids.forEach((m) => { C.cycle(m.a, 5, 4, 520, -1); leanOn(X, m.a); breathe(X, m.a, 3, 36); });
+  const ms = ((from - to) / speed) * 1000;
+  G.forEach((m) => bob(run, m.a, [0, -2, 0], { duration: 520, iterations: Math.max(1, Math.round(ms / 520)) }));
+  if ((await Promise.all(G.map((m) => glide(X, m.a, to + m.dx, y - m.up, ms)))).some((v) => !v)) throw STOP;
+  return true;
+}
 
-// ---- one sequence
-async function play(run, ctx) {
-  const P = plan(ctx);
-  if (!(await run.settle(1500))) return;
-  // a new time of day: what stood for the last one goes
-  if (run.ozScene && run.ozScene !== P.scene) {
-    for (const d of Object.values(run.ozStood || {})) if (propLive(d)) await DECOR.retire(d);
-    run.ozStood = {}; run.ozCards = {};
-    for (const id of Object.keys(run.ozStage || {})) unstage(run, id);
+// ---- the stuffing, the day before
+async function stuff(X) {
+  const { C, S, run, P, A, ctx } = X, { x, y } = A, mid = x + 100;
+  const nearly = ctx.phase === "afternoon", full = nearly ? 1 : 0;
+  const helper = (i, name, px_, d, lift = 0) => {
+    const a = person(X, S[kidName(P, i)], name);
+    C.place(a, px_, y - lift, d);
+    C.pose(a, 4, d);
+    breathe(X, a, 3, i === 4 ? 44 : 36);
+    leanOn(X, a);
+    return a;
+  };
+  // the tall girl behind the figure, a hand at each sleeve
+  const girl = helper(4, "girl", mid, 1, 8);
+  C.pose(girl, 20, 1);
+  const heaps = [thing(X, S.heap, "straw-heap", mid + 80, y), thing(X, S.heap, "straw-heap", mid - 80, y)];
+  const figure = strawMan(X, mid, y - 2, 1, 4 + full);
+  figure.beret.remove();
+  if (P.wet) wearFrame(figure.el, S.oilcloth, 4, 26, "oilcloth");
+  const hands = [-19, 19].map((dx) => thing(X, S.grip, "grip", mid + dx, y - 14, 1));
+  const one = helper(0, "helper", mid - 36, 1), two = helper(1, "helper", mid + 36, -1);
+  hands.forEach((h) => h.el.parentNode.appendChild(h.el)); // her hands stay in sight
+  if ((await Promise.all([girl, one, two, ...heaps, figure, ...hands].map((a) => fade(X, a, 0, 1, 600)))).some((v) => !v)) throw STOP;
+  // straw from the hand into the coat
+  const work = async (n) => {
+    const tufts = [one, two].map((a) => wearFrame(a.el, S.tuft, 25, 21, "tuft"));
+    for (let t = 0; t < n; t++) {
+      for (const [k, a] of [one, two].entries()) {
+        const push = (t + k) % 2;
+        C.pose(a, push ? 16 : 23, a.d);
+        tufts[k].style.left = `${push ? 36 : 25}px`;
+        tufts[k].style.visibility = push ? "hidden" : "";
+      }
+      await $(C.wait(650));
+    }
+    tufts.forEach((b) => b.remove());
+  };
+  const walk = async (a, to, ms, d = a.d, to_y = y) => {
+    C.cycle(a, 0, 4, 520, d);
+    await $(glide(X, a, to, to_y, ms));
+    C.pose(a, 4, d);
+  };
+  // a walk that keeps the arms as they are
+  const walk16 = async (a, to, ms, d) => { C.pose(a, 16, d); bob(run, a, [0, -2, 0], { duration: 350, iterations: 2 }); await $(glide(X, a, to, y, ms)); };
+  await work(9);
+  // not fat enough: a pat on his own belly, and wider
+  C.pose(two, 4, -1);
+  await walk(one, mid - 54, 600, 1);
+  for (let t = 0; t < 4; t++) { C.pose(one, t % 2 ? 4 : 14, 1); await $(C.wait(450)); }
+  C.pose(one, 15, 1);
+  await $(C.wait(1600));
+  // a whole armful more, out of the heaps: off goes a button
+  await Promise.all([walk(one, mid - 62, 600, -1), walk(two, mid + 62, 900, 1)]);
+  C.pose(one, 18, -1);
+  C.pose(two, 18, 1);
+  await $(C.wait(500));
+  const big = [one, two].map((a) => wearFrame(a.el, S.heap, 26, 36, "armful"));
+  await $(C.wait(500));
+  C.pose(one, 16, -1);
+  C.pose(two, 16, 1);
+  big.forEach((b) => (b.style.top = "18px"));
+  await $(C.wait(700));
+  await Promise.all([walk16(one, mid - 34, 700, 1), walk16(two, mid + 32, 700, -1)]);
+  await $(C.wait(300));
+  big.forEach((b) => { b.style.visibility = "hidden"; b.remove(); }); // in the coat
+  C.pose(figure, 4 + 1, 1);
+  bob(run, figure, [0, -4, 0], 300);
+  const button = C.toss(S.button, 0, { x: mid + 4, y: y - 22 }, { x: mid + 62, y: y - 2 }, 48, 1500, { attrs: 'data-ol="button"' });
+  C.pose(one, 4, 1);
+  C.pose(two, 4, -1);
+  await $(button);
+  await $(C.wait(500));
+  // she lets go of the sleeves and sets the big beret on it
+  hands.forEach((h) => fade(X, h, 1, 0, 300));
+  C.pose(figure, 2, 1);
+  C.pose(girl, 22, 1);
+  const hat = thing(X, S[P.snow ? "beretSnow" : "beret"], "hat", mid + 2, y - 62);
+  const held = [-13, 17].map((dx) => thing(X, S.grip, "grip", mid + dx, y - 62, 1));
+  [hat, ...held].forEach((a) => (a.el.style.opacity = "0"));
+  await Promise.all([hat, ...held].map((a) => fade(X, a, 0, 1, 400)));
+  await $(C.wait(900));
+  C.pose(girl, 21, 1);
+  const set = [hat, ...held].map((a) => glide(X, a, a.x, y - 42, 1000));
+  if ((await Promise.all(set)).some((v) => !v)) throw STOP;
+  figure.beret = wearFrame(figure.el, S[P.snow ? "beretSnow" : "beret"], 12, -2, "beret");
+  await $(C.wait(700));
+  hat.el.remove();
+  held.forEach((h) => fade(X, h, 1, 0, 300));
+  // they step back, and it sinks slowly to one side
+  await Promise.all([walk(one, mid - 66, 700, 1), walk(two, mid + 58, 700, -1), walk(girl, mid - 38, 800, 1)]);
+  await $(C.wait(700));
+  const sq = figure.el.sq;
+  sq.style.transformOrigin = "20% 100%";
+  figure.el.dataset.sfReach = "8";
+  await $(C.move(sq, [{ transform: "rotate(0deg)" }, { transform: "rotate(-24deg)" }], 1800, "ease-in"));
+  sq.style.transform = "rotate(-24deg)";
+  await $(C.wait(500));
+  await Promise.all([walk(one, mid - 36, 500, 1), walk(two, mid + 36, 500, -1)]);
+  C.pose(one, 16, 1);
+  C.pose(two, 16, -1);
+  C.move(sq, [{ transform: "rotate(-24deg)" }, { transform: "rotate(0deg)" }], 900);
+  sq.style.transform = "";
+  await $(C.wait(1800));
+  if ((await Promise.all([girl, one, two, ...heaps, figure].map((a) => fade(X, a, 1, 0, 600)))).some((v) => !v)) throw STOP;
+  return true;
+}
+
+// ---- the news at a window
+async function news(X) {
+  const { C, S, run, P, A } = X, { x, y } = A;
+  const child = thing(X, S.winKid, "window-child", x + 36, y - 20);
+  child.el.style.opacity = "0";
+  const a = burner(X);
+  C.place(a, x + 176, y, -1);
+  C.pose(a, standFrame(P), -1);
+  await $(fade(X, a, 0, 1, 700));
+  fade(X, child, 0, 1, 900);
+  prints(X, a.x, y, x + 112, y);
+  await stride(X, a, x + 112, y);
+  await $(C.wait(900));
+  diaryMark(X.diary, "news");
+  a.unsack();
+  const ground = thing(X, S.sack, "sack", a.x + 40, y);
+  a.hush = true;
+  C.pose(a, 10, -1);
+  await $(C.wait(2400));
+  a.hush = false;
+  C.pose(a, 5, -1);
+  await $(C.wait(700));
+  for (let i = 0; i < 2; i++) {
+    C.pose(a, 8, -1);
+    await $(C.wait(1100));
+    C.pose(a, 9, -1);
+    await $(C.wait(1500));
   }
-  run.ozScene = P.scene;
-  await PLAY[P.scene](run, ctx, P);
-  await run.sleep(900);
+  C.pose(child, 1, 1);
+  C.pose(a, 5, -1);
+  await $(C.wait(2600));
+  a.hush = true;
+  C.pose(a, 11, -1);
+  await $(C.wait(2200));
+  a.hush = false;
+  C.pose(child, 0, 1);
+  if (!P.storm) a.sack(); // in a storm the pose holds it
+  ground.el.remove();
+  C.pose(a, standFrame(P), -1);
+  await $(C.wait(500));
+  const end = x + 20;
+  await $(fade(X, child, 1, 0, 500));
+  run.later(Math.max(0, ((a.x - end) / a.speed) * 1000 - 600), () => { if (!C.done && !C.halted) fade(X, a, 1, 0, 600); });
+  prints(X, a.x, y, end, y);
+  await stride(X, a, end, y);
+  return true;
+}
+
+// ---- the log in the hearth
+async function hearth(X) {
+  const { C, S, run, P, A } = X, { x, y } = A, seat = x + A.d.data.seat;
+  const a = person(X, S.sitLog, BURNER.name, { sweat: false });
+  C.place(a, seat + 4, y - 6, 1);
+  C.pose(a, 4, 1);
+  await $(fade(X, a, 0, 1, 900));
+  const say = async (f, ms) => { C.pose(a, f, 1); await $(C.wait(ms)); };
+  await say(4, 800);
+  await say(5, 3200);
+  await say(6, 3400);
+  await say(4, 600);
+  await say(7, 2400);
+  await say(4, 500);
+  await say(7, 1200);
+  await say(8, 2400);
+  await say(9, 1800);
+  await say(12, 1200);
+  await say(10, 1600);
+  await say(11, 700);
+  setStage(X, { stoked: true });
+  await say(11, 500);
+  await say(5, 3000);
+  await $(fade(X, a, 1, 0, 700));
+  return true;
+}
+
+const SCENES = { stack, stuff, round, down, news, log: hearth };
+
+async function olentzero(run, ctx) {
+  if (!(await run.settle(800))) return;
+  const D = diaryOf(run, "olDate", { basket: 0 });
+  const P = plan(ctx, D.st), kind = P.now;
+  const A = await stageFor(run, kind, P);
+  if (run.dead) return false;
+  const daytime = ctx.phase === "morning" || ctx.phase === "afternoon";
+  const L = A ? cardLeg(A.card, 1, 14) : edgeLeg(1, 0);
+  const speed = 44;
+  if (ctx.phase === "dusk" && ctx.part === "day") diaryMark(D, "turn", (D.st.turn || 0) + 1);
+  return castPass(run, { legs: A ? [L] : null, speed }, async (C) => {
+    const X = { run, ctx, P, C, A, D, diary: D, S: sprites(), L, speed, look: LOOKS.of(ctx) };
+    if (!(await C.wait(500))) return false;
+    if (A) { await SCENES[kind](X); return true; }
+    if (kind === "news") diaryMark(D, "news");
+    if (daytime) await carry(X); else await walkBy(X, L);
+    return true;
+  });
 }
 
 defineSeason({
   id: "olentzero-fr",
   name: "Olentzero",
-  aka: ["Olentzaro", "Orentzaro", "Onentzaro"],
   since: "0.3.4",
+  version: 2,
+  aka: ["Olentzaro", "Orentzaro", "Onentzaro"],
   cultures: ["france"],
   date: DATE.fixed(12, 24),
   region: ["Nouvelle-Aquitaine"],
   parts: { lead: { days: 1 }, after: { days: 0 } },
-  snowCaps: true,
-  play,
+  play: olentzero,
   art: ART,
   selftest: {
     part: "day",
-    weather: { condition: "sunny", phase: "morning" },
-    actor: { name: "the child who knocks", select: '[data-sf-actor="knocker"]' },
-    decor: { name: "the house", id: "etxe", min: 1 },
+    weather: { condition: "partlycloudy", phase: "dusk" },
+    actor: { name: "Olentzero with his sack", select: '[data-sf-actor="olentzero"]' },
+    decor: { name: "the mountain", id: "ol-stage", min: 1 },
   },
-  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, houseLook, STOPS, nextStop, SMOKE_AT, FAR, KIDS, BEARERS, BEARER_AT, LITTER_SNOW, farLook },
+  internals: { ART, OL_PAL, PATH, SIZE, plan, carriersOn, ozName, kidName, sprites },
 });

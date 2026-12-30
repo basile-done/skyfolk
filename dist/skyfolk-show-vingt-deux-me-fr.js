@@ -2,709 +2,830 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.4";
 export const id = "vingt-deux-me-fr";
-export const helpers = ["route"];
+export const helpers = ["diary","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, blankCost, blankFirst, boxesOf, breath, byTop, cardLeg, cast, castPass, defineSeason, edgeLeg, fadeFrame, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, hl, imgHtml, inView, lazyArt, line, onCardEl, out, ownCard, puff, px, quietX, setFrame, sharedArt, shown, steadyGlowHtml, sweat, tint, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, blankCost, blankFirst, breath, cardLeg, castPass, defineSeason, diaryOf, edgeLeg, follow, fr, grid, lazyArt, line, onActor, out, padTo, pen, puff, px, rise, shown, smallHours, spotNeed, steadyGlowHtml, sweat, upperCards, windOf } = K;
 { // the show's own code
-// vingt-deux-me-fr: 22 mé (Martinique, 22 May), the abolition of slavery: a conch shell at daybreak and rows of drummers astride their drums, people walking up a hill road, a singer, a chorus and two dancers before the drum with dominoes nearby, and at dusk and night a line of torches
+// vingt-deux-me-fr: 22 mé, Martinique marks the end of slavery (22 May): a conch at daybreak, rows of drummers, a walk over a hill, song and dance, torches at dusk
 //
-// A memorial day: sober and proud, never playful. The people are people of
-// today in ordinary clothes; nothing of 1848 is drawn. The only fire is the
-// flame of the torches, held still. Nobody jumps or bounces: walkers fade in,
-// walk and fade out. The drum lies on its side, the drummer sits astride it
-// with both hands on the skin, a second player behind with two short sticks.
-//
-// One scene for each time of day (sceneOf): the small hours one person
-// waiting by a drum (the show's own), dawn the conch and the drums, morning
-// the march, afternoon the song and dance, dusk and night the torches. The
-// scenes that stay put are card decorations (they come back after a scroll or
-// a resize); the walkers are cast actors. Without cards everything stands or
-// walks along the bottom of the screen.
+// A day of memory: people of today only, calm faces, no history drawn, no
+// flag, no fire but the small flames in the hands. No umbrellas: in rain the
+// figures wear coats with hoods, drawn here. The plain drum held between the
+// knees, the clothes, the empty stools and the weather are the show's own.
 
-// ---- palette: skins 1-5, then plain clothes, wood, goat skin, flame
-const VD_PAL = {
-  ...PAL, 1: "#5c3624", 2: "#754529", 3: "#8d5836", 4: "#a66c44", 5: "#bd845a", h: "#1c1514", x: "#aaa39c",
-  q: "#e9e4d6", c: "#c96a4a", t: "#2f8683", p: "#76508c", j: "#3d5a85", m: "#8a7a55", z: "#474752",
-  i: "#ecd9ad", f: "#f08a2a", 6: "#e79a8c", 7: "#f9d9c6", 8: "#c98295", 9: "#93a56b",
+// ---- art
+const VM_PAL = {
+  ...PAL,
+  K: "#91603e", L: "#ae7a52", M: "#7d5138", h: "#2a1d18", G: "#d4cfc6",
+  W: "#f4f1e8", E: "#e9dfc6", B: "#b9d4e8", Y: "#f0dfa0", V: "#cfe3c8", I: "#eccbc4", U: "#3b6fb6",
+  T: "#b8ac94", D: "#6f747c", Q: "#5f7f8c", Z: "#5f8a5a", J: "#465a7a",
+  x: "#e3c99a", p: "#f2c4bc", q: "#dd8f8a", j: "#fbe4da", f: "#ff9d2e", S: "#e0bd62", C: "#8d6a2e",
+  "1": "#5c3526", "2": "#784732", "3": "#4a2a1e", "4": "#a9a49c", t: "#2f7a36", P: "#e7d8b0", m: "#8fa3b8", z: "#c9d3dc",
+  "5": "#bb8254", "6": "#d09a66", "7": "#a86c47", "8": "#2b4c92", "9": "#2f6b46",
 };
-
-// ---- the people: capitals are tinted per person (H hair, S skin, J top,
-// D the top's shade, P trousers or skirt, Q the far leg, F shoes)
-const HAIR = {
-  short: ["....HHHH....", "...HHHHHH...", "...HHSSSS...", "...HSSSkS...", "...HSSSSSS..", "....SSSSS...", ".....SS....."],
-  round: ["...HHHHH....", "..HHHHHHH...", "..HHHHSSS...", "..HHHSSkS...", "..HHSSSSSS..", "....SSSSS...", ".....SS....."],
-  bun: [".HH.HHHH....", ".HHHHHHHH...", "...HHSSSS...", "...HSSSkS...", "...HSSSSSS..", "....SSSSS...", ".....SS....."],
-  long: ["....HHHH....", "...HHHHHH...", "..HHHSSSS...", "..HHSSSkS...", "..HHSSSSSS..", "..HH.SSSS...", "..HH.SS....."],
-  bald: ["............", "....SSSS....", "...SSSSSS...", "...HSSSkS...", "...HSSSSSS..", "....SSSSS...", ".....SS....."],
-};
-const TORSO = ["....JJJJ....", "...JJJJJJ...", "...JJDDJJ...", "...JJDDJJ...", "...JJDDJJ...", "...JJJDDJ...", "...JJJJSS..."];
-// the same without the resting arm, for a figure whose two arms are drawn
-const TORSO_OPEN = ["....JJJJ....", ...Array(6).fill("...JJJJJJ...")];
-const LEGS = {
-  trousers: {
-    stand: ["....PPPP....", "....PPPP....", "....PPPP....", "....PPPP....", "....PPPP....", "....PPPP....", "....PPPP....", "....FFFFF..."],
-    stride: ["....PPPP....", "...QPPPPP...", "...QQ..PP...", "..QQ....PP..", "..QQ....PP..", ".QQ......PP.", ".QQ......PP.", ".FF......FFF"],
-    pass: ["....PPPP....", "....PPPP....", "....PPPPP...", "....PP.QQ...", "....PP..QQ..", "....PP..FF..", "....PP......", "....FFF....."],
-  },
-  skirt: {
-    stand: ["....PPPP....", "...PPPPPP...", "...PPPPPP...", "..PPPPPPPP..", "..PPPPPPPP..", "....SS.SS...", "....SS.SS...", "....FF.FFF.."],
-    stride: ["....PPPP....", "...PPPPPP...", "...PPPPPPP..", "..PPPPPPPPP.", "..PPPPPPPPP.", "....SS..SS..", "...SS....SS.", "...FF....FF."],
-    pass: ["....PPPP....", "...PPPPPP...", "...PPPPPP...", "..PPPPPPPP..", "..PPPPPPPP..", "....SS.SS...", "....SS..FF..", "....FF......"],
-  },
-};
-// hair, skin, top, top's shade, legs, their colour, shoes: thirteen people,
-// each with one look in every scene, and each at most once in a scene
-const PEOPLE = [
-  { hair: "short", S: "2", H: "h", J: "q", D: "x", legs: "trousers", P: "j", F: "k" },
-  { hair: "bun", S: "4", H: "h", J: "t", D: "j", legs: "skirt", P: "z", F: "a" },
-  { hair: "round", S: "3", H: "h", J: "y", D: "b", legs: "trousers", P: "z", F: "k" },
-  { hair: "long", S: "5", H: "k", J: "c", D: "d", legs: "trousers", P: "j", F: "a" },
-  { hair: "bald", S: "1", H: "x", J: "e", D: "z", legs: "trousers", P: "m", F: "k" },
-  { hair: "short", S: "3", H: "x", J: "p", D: "z", legs: "skirt", P: "j", F: "k" },
-  { hair: "round", S: "2", H: "h", J: "v", D: "u", legs: "trousers", P: "a", F: "k" },
-  { hair: "long", S: "1", H: "h", J: "q", D: "x", legs: "skirt", P: "c", F: "a" },
-  { hair: "bun", S: "5", H: "k", J: "9", D: "m", legs: "trousers", P: "z", F: "k" },
-  { hair: "bald", S: "2", H: "h", J: "8", D: "p", legs: "trousers", P: "j", F: "k" },
-  { hair: "short", S: "4", H: "k", J: "u", D: "j", legs: "trousers", P: "z", F: "k" },
-  { hair: "long", S: "3", H: "h", J: "g", D: "v", legs: "skirt", P: "p", F: "k" },
-  { hair: "round", S: "1", H: "x", J: "c", D: "d", legs: "trousers", P: "z", F: "k" },
-];
-const colours = (w) => ({ H: w.H, S: w.S, J: w.J, D: w.D, P: w.P, Q: w.P === "z" ? "k" : "z", F: w.F });
-const bodyOf = (w, legs, torso = TORSO) => [...HAIR[w.hair], ...torso, ...LEGS[w.legs][legs]];
-// A figure on a wider grid (its left edge at x 0), then details.
-const wide = (rows, w, h, dy = 0) => { const g = grid(w, h); rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, x, y + dy, ch); })); return g; };
-const limb = (g, x0, y0, x1, y1, ch) => { line(g, x0, y0, x1, y1, ch); line(g, x0, y0 + 1, x1, y1 + 1, ch); };
-const block = (g, x, y, ch) => { hl(g, x, x + 1, y, ch); hl(g, x, x + 1, y + 1, ch); };
-// The head of person w (rows 0-6 of the standing figure) at (x, y), in its
-// own colours; flip: facing left, x still its left edge.
-const headOn = (g, w, x, y, flip) => HAIR[w.hair].forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") px(g, x + (flip ? 11 - i : i), y + j, w[ch] || ch); }));
-// A hand up in front, at the chest, that holds an umbrella: the shaft (one
-// pixel past the nose) ends in it. HOLD: the shaft's last pixel.
-const HOLD = [11, 10];
-const heldUp = (g, w) => { limb(g, 6, 9, 8, 11, w.D); limb(g, 9, 11, 10, 10, w.D); block(g, 11, 9, w.S); };
-
-// Walkers: 0-3 the walk, 4 standing; in the rain with a hand up for the umbrella.
-const STEPS = ["stride", "pass", "stride", "pass", "stand"];
-const MARCHERS = [0, 1, 2, 3, 4, 5, 6];
-const WALKER = MARCHERS.map((i) => tint(STEPS.map((k) => bodyOf(PEOPLE[i], k)), colours(PEOPLE[i])));
-const WALKER_RAIN = MARCHERS.map((i) => tint(STEPS.map((k) => { const g = wide(bodyOf(PEOPLE[i], k), 14, 22); heldUp(g, PEOPLE[i]); return out(g); }), colours(PEOPLE[i]), true));
-
-// Torch bearers: the arm forward, the stick beyond the face, the flame two
-// rows clear above the head; 0-3 the walk, 4 standing. Flame 0 upright, 1
-// leaning ahead, away from the head (wind), 2 low (rain). The flame is the same in every walk frame: it never flickers.
-const FLAMES = [
-  ["..y..", ".fyf.", ".fyyf", "ffyyf", "ffyff", ".fff."],
-  [".....", "....y", "..yff", "fyyf.", "fyff.", "fff.."],
-  [".....", ".....", ".....", "..y..", ".fyf.", ".fff."],
-];
-function bearerOf(w, legs, flame) {
-  const g = wide(bodyOf(w, legs), 17, 30, 8);
-  limb(g, 6, 17, 12, 16, w.D);
-  block(g, 12, 16, w.S);
-  for (let y = 6; y <= 15; y++) px(g, 13, y, "a");
-  FLAMES[flame].forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, x + 11, y, ch); }));
-  return out(g);
-}
-const BEARER_PEOPLE = [0, 1, 2, 3, 4, 6];
-const BEARER = BEARER_PEOPLE.map((i) => [0, 1, 2].flatMap((flame) => tint(STEPS.map((k) => bearerOf(PEOPLE[i], k, flame)), colours(PEOPLE[i]), true)));
-// ---- the drum, lying on its side: a hollowed trunk, a little narrower at the
-// back, and the goat skin on its right end seen nearly edge on; 24 wide from x
-const trunkTop = (k) => Math.round(14 - (2 * k) / 19); // its top row, k px from the back end
-function drumOn(g, x) {
-  for (let k = 0; k <= 19; k++) {
-    const top = trunkTop(k), ch = k === 0 || k === 4 || k === 15 ? "a" : "b";
-    for (let y = top; y <= 20; y++) px(g, x + k, y, y === 20 ? "a" : ch);
+const GW = 40, GH = 36, CX = 20; // one grid for every figure; the feet on the bottom row
+const WALK = [[-3, 3], [-1, 1], [3, -3], [1, -1]];
+const limb = (g, pts, ch) => {
+  for (let i = 1; i < pts.length; i++) {
+    line(g, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], ch);
+    line(g, pts[i - 1][0] + 1, pts[i - 1][1], pts[i][0] + 1, pts[i][1], ch);
   }
-  [2, 1, 0, 0, 0, 0, 0, 0, 1, 2].forEach((end, i) => { px(g, x + 18 + end, 11 + i, "a"); hl(g, x + 19 + end, x + 23 - end, 11 + i, "i"); });
+};
+const hand = (g, x, y, skin) => { const [, H] = pen(g); H(x, x + 1, y, skin); H(x, x + 1, y + 1, skin); };
+// An open palm held up, fingers apart, the thumb towards the face; its
+// finger tips on row y, centred on x. s: the side of the body it is on.
+const openHand = (g, skin, x, y, s) => { const [P, H] = pen(g); P(x - 1, y, skin); P(x + 1, y, skin); H(x - 1, x + 1, y + 1, skin); H(x - 1, x + 1, y + 2, skin); H(x - 1, x + 1, y + 3, skin); P(x - 2 * s, y + 2, skin); };
+// every face's mouth: a darker tone of its own skin; LIT: the warm light on it
+const MOUTH = { K: "1", L: "2", M: "3" };
+const LIT = { K: "5", L: "6", M: "7" };
+// An arm from the shoulder through the elbow to the hand; short: bare forearm.
+const arm = (g, o, s, e, w) => {
+  limb(g, [s, e], o.top);
+  limb(g, [e, w], o.short ? o.skin : o.top);
+  hand(g, w[0], w[1], o.skin);
+};
+// The conch: cream with pale brown whorls, its point at the left (the
+// mouth), the dark opening at the wide end turned to the viewer.
+const SHELL = [
+  "........PP...",
+  ".....PPlPPPP.",
+  "...PlPPlPPPPP",
+  "PPPPlPPPlpppP",
+  "..PPlPPlp33pP",
+  "....PPlp333p.",
+  "......Pp33pP.",
+  "........ppp..",
+];
+// The plain wooden drum with its light skin: its top row at y, centred on x.
+const drum = (g, x, y, half, h) => {
+  const [P, H] = pen(g);
+  for (let i = 0; i < h; i++) {
+    const w = half + (i > 2 && i < h - 2 ? 1 : 0);
+    H(x - w, x + w, y + i, i === 0 || i === 3 || i === h - 1 ? "a" : i < 3 ? "x" : "b");
+    if (i > 3 && i < h - 1) for (const d of [-2, 2]) P(x + d, y + i, "l");
+  }
+};
+const flame = (g, x, y, lean) => { // its foot at (x, y); lean: blown forward, away from its bearer
+  const [P, H] = pen(g);
+  H(x - 1, x + 1, y, "f"); H(x - 1 + (lean ? 1 : 0), x + 1 + (lean ? 1 : 0), y - 1, "f"); P(x, y - 1, "y");
+  H(x + (lean ? 1 : 0), x + (lean ? 2 : 0), y - 2, "f"); P(lean ? x + 3 : x, y - 3, "f"); P(x, y, "y");
+};
+const torch = (g, x, y, lean) => { const [, , V] = pen(g); V(x, y - 4, y + 2, "b"); V(x + 1, y - 4, y + 2, "a"); const [, H] = pen(g); H(x - 1, x + 2, y - 5, "k"); H(x - 1, x + 2, y - 4, "a"); flame(g, x, y - 6, lean); };
+const lantern = (g, x, y) => { // hanging under the hand at (x, y)
+  const [P, H, V] = pen(g);
+  P(x, y + 2, "k"); P(x + 1, y + 2, "k"); H(x - 2, x + 3, y + 3, "k");
+  for (let i = 4; i < 9; i++) { H(x - 1, x + 2, y + i, "y"); P(x - 2, y + i, "k"); P(x + 3, y + i, "k"); V(x, y + 4, y + 8, "x"); }
+  H(x - 2, x + 3, y + 9, "k");
+};
+const hat = (g, x, hy) => { const [, H] = pen(g); H(x - 2, x + 2, hy - 2, "S"); H(x - 3, x + 3, hy - 1, "S"); H(x - 3, x + 3, hy, "C"); H(x - 6, x + 6, hy + 1, "S"); };
+const scarf = (g, x, ty, half) => { const [, H, V] = pen(g); H(x - half + 1, x + half - 1, ty + 2, "r"); V(x + 1, ty + 3, ty + 5, "r"); V(x + 2, ty + 3, ty + 5, "d"); }; // low on the chest, well under the chin
+// A head seen from the front. face: "" | "up" (lifted to the light) | "bow" | "side" (eyes to the figure's left) | "sing" | "smile"
+// An old man has short white hair on the top of the head only, ears and clean cheeks.
+function headFront(g, o, x, hy, face) {
+  const [P, H, V] = pen(g), n = o.kid ? 5 : 6, hair = o.hair, oldMan = o.old && !o.woman;
+  if (o.hood) for (let i = -1; i <= n + 1; i++) H(x - (i < 0 ? 3 : 4), x + (i < 0 ? 3 : 4), hy + i, o.top);
+  if (oldMan && !o.hood) H(x - 2, x + 2, hy - 1, hair);
+  const crown = oldMan && !o.hood ? 3 : 2;
+  H(x - crown, x + crown, hy, hair); H(x - 3, x + 3, hy + 1, hair);
+  for (let i = 2; i <= n; i++) H(x - (i === n ? 2 : 3), x + (i === n ? 2 : 3), hy + i, o.skin);
+  if (!oldMan) { V(x - 3, hy + 2, hy + 3, hair); V(x + 3, hy + 2, hy + 3, hair); }
+  else if (!o.hood) { V(x - 4, hy + 3, hy + 4, o.skin); V(x + 4, hy + 3, hy + 4, o.skin); }
+  if (o.woman && !o.hood) { V(x - 4, hy + 1, hy + 7, hair); V(x + 4, hy + 1, hy + 7, hair); if (!o.hat) H(x - 1, x + 1, hy - 1, hair); }
+  const mouth = MOUTH[o.skin];
+  if (face === "bow") { if (!oldMan) H(x - 2, x + 2, hy + 2, hair); P(x - 1, hy + 3, "k"); P(x + 1, hy + 3, "k"); H(x - 1, x + 1, hy + 5, mouth); } // the calm face, lower
+  else {
+    const ey = hy + 3, my = ey + 2, dx = face === "side" ? -1 : face === "smile" ? 1 : 0;
+    if (face === "up") { H(x - 2, x + 2, hy + 2, LIT[o.skin]); V(x + 2, hy + 3, hy + 4, LIT[o.skin]); }
+    P(x - 1 + dx, ey, "k"); P(x + 1 + dx, ey, "k");
+    if (face === "sing") V(x, hy + 4, hy + 5, "k");
+    else if (face === "smile") { H(x, x + 1, my, mouth); }
+    else H(x - 1 + dx, x + 1 + dx, my, mouth);
+  }
+  if (o.hat && !o.hood) hat(g, x, hy);
+  if (o.snow && oldMan && !o.hood) H(x - 2, x + 2, hy - 1, "n"); // lying on the hair, no higher
+  else if (o.snow) { const t = hy - (o.hat ? 2 : o.hood ? 1 : 0); H(x - 1, x + 1, t - 1, "n"); H(x - 3, x + 3, t, "n"); }
 }
-// One drum with its two players, 34 × 21, facing right: d astride it, t behind.
-// f: 0 both hands on the skin and both sticks on the wood, 1 and 2 one hand
-// and one stick lifted. No hand comes higher than the chin.
-function unitOf(d, t, f) {
-  const g = grid(34, 21);
-  drumOn(g, 10);
-  // the second player, kneeling behind the drum
-  headOn(g, t, 0, 3);
-  for (let y = 10; y <= 15; y++) hl(g, 3, 7, y, t.J);
-  for (let y = 16; y <= 18; y++) hl(g, 2, 7, y, t.P);
-  hl(g, 2, 8, 19, t.P); hl(g, 1, 8, 20, t.P); px(g, 0, 20, t.F); px(g, 0, 19, t.F);
-  // two short sticks slanting down to the wood; only the tip lifts
-  const a = f === 1 ? 2 : 0, b = f === 2 ? 2 : 0;
-  limb(g, 6, 10, 9, 10, t.D); block(g, 10, 10, t.S); line(g, 12, 11, 17, 13 - b, "i");
-  limb(g, 5, 13, 8, 14, t.D); block(g, 9, 14, t.S); line(g, 11, 15, 16, 17 - a, "i");
-  // the drummer astride the drum, leaning to the skin
-  headOn(g, d, 18, 0);
-  [[20, 24], [20, 25], [20, 25], [19, 25], [19, 24], [18, 23]].forEach(([x0, x1], i) => hl(g, x0, x1, 7 + i, i === 5 ? d.P : d.J));
-  // the leg first, its dark edge parting it from the wood; then both arms down onto the skin
-  line(g, 19, 14, 23, 17, "o"); line(g, 21, 18, 20, 20, "o");
-  limb(g, 19, 12, 24, 15, d.P); line(g, 20, 12, 25, 15, d.P); limb(g, 24, 16, 23, 18, d.P); line(g, 25, 16, 24, 19, d.P);
-  hl(g, 22, 25, 20, d.F); hl(g, 22, 24, 19, d.F);
-  // a short sleeve, a bare forearm and a hand over the rim, flat on the goat
-  // skin: the near hand on its near side, the far hand beyond it
-  const far = f === 2 ? 3 : 0, near = f === 1 ? 3 : 0;
-  line(g, 25, 8, 27, 8, d.D); line(g, 28, 8, 31, 9 - (far >> 1), d.S);
-  for (let y = 10; y <= 12; y++) hl(g, 32, 33, y - far, d.S);
-  limb(g, 23, 8, 25, 10 - (near >> 1), d.D); line(g, 26, 9, 28, 9, "o"); limb(g, 26, 10 - (near >> 1), 28, 11 - near, d.S);
-  for (let y = 11; y <= 13; y++) hl(g, 29, 30, y - near, d.S);
+const dims = (o) => (o.kid ? { hy: 18, ty: 24, hip: 30, half: 3 } : { hy: 12, ty: 19, hip: 27, half: 4 });
+const seat = (o) => (o.kid ? { hy: 19, ty: 25, hip: 31, half: 3 } : { hy: 15, ty: 22, hip: 29, half: 4 });
+const torsoFront = (g, o, B, to) => {
+  const [, H, V] = pen(g);
+  for (let y = B.ty; y <= to; y++) H(CX - B.half, CX + B.half, y, o.top);
+  if (o.coat) V(CX, B.ty + 2, to, "k");
+  if (o.scarf) scarf(g, CX, B.ty, B.half);
+};
+const shoulders = (g, o, B) => { const [, H] = pen(g); if (o.snow) for (const s of [-1, 1]) { const x = CX + s * (B.half + 1); H(x - 1, x + 1, B.ty, "n"); H(x - (s > 0 ? 1 : 0), x + (s < 0 ? 1 : 0), B.ty - 1, "n"); } };
+// ---- a drummer, seated, from the front, the drum between the knees
+function seated(o, pose) {
+  const g = grid(GW, GH), [P, H, V] = pen(g), B = seat(o), dt = o.kid ? 29 : 27, dh = GH - dt, half = o.kid ? 3 : 4;
+  const legs = o.bottom; // the stool shows beside them
+  for (const y of [B.hip, B.hip + 1]) H(CX - half - 3, CX + half + 3, y, legs);
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? CX - half - 3 : CX + half + 2;
+    V(x, B.hip + 2, 34, legs); V(x + 1, B.hip + 2, 34, legs); H(x - (s < 0 ? 1 : 0), x + (s < 0 ? 1 : 2), 35, "k");
+  }
+  torsoFront(g, o, B, B.hip);
+  if (pose === "look") H(CX - 1, CX + 1, B.ty - 1, o.skin);
+  const bow = pose === "bow", hy = B.hy + (bow ? 2 : pose === "look" ? -1 : 0);
+  headFront(g, o, CX, hy, bow ? "bow" : pose === "look" ? "up" : pose === "lup" || pose === "ldown" ? "side" : pose === "smile" ? "smile" : "");
+  drum(g, CX, dt, half, dh);
+  const up = pose === "up" || pose === "lup";
+  for (const s of [-1, 1]) {
+    const sh = [CX + s * B.half - (s > 0 ? 1 : 0), B.ty + 1], ex = CX + s * (B.half + 5), elbow = [ex - (s > 0 ? 1 : 0), B.ty + 4];
+    if (up) { // lifted to the chest only, palms down to the drum, fingers hanging
+      const x = CX + s * 5, y = dt - 4;
+      limb(g, [sh, elbow], o.top);
+      limb(g, [elbow, [x - (s > 0 ? 1 : 0), y]], o.short ? o.skin : o.top);
+      H(x - 1, x + 1, y - 1, "o"); V(x - 2, y, y + 2, "o"); V(x + 2, y, y + 2, "o"); P(x, y + 2, "o"); // set off from the coat
+      H(x - 1, x + 1, y, o.skin); H(x - 1, x + 1, y + 1, o.skin); P(x - 1, y + 2, o.skin); P(x + 1, y + 2, o.skin);
+    } else if (pose === "knees") arm(g, o, sh, [CX + s * (half + 3), B.ty + 4], [CX + s * (half + 3) - (s > 0 ? 1 : 0), B.hip - 1]);
+    else if (s > 0 && (pose === "arm" || pose === "smile")) arm(g, o, sh, [CX + 10, B.ty + 2], [CX + 18, B.ty + 3]);
+    else { // at rest: one hand at each side of the skin, well apart
+      const x = CX + s * 4;
+      limb(g, [sh, elbow], o.top);
+      limb(g, [elbow, [x - (s > 0 ? 1 : 0), dt - 2]], o.top);
+      line(g, elbow[0], elbow[1] + 1, x - (s > 0 ? 1 : 0), dt - 1, "o");
+      H(x - 1, x + 1, dt - 1, o.skin); H(x - 1, x + 1, dt, o.skin); P(x - 1, dt + 1, o.skin); P(x + 1, dt + 1, o.skin);
+    }
+  }
+  shoulders(g, o, B);
   return out(g);
 }
-// The players of each drum, [astride, with the sticks]: the first six at dawn, the fourth in the afternoon too.
-const PAIRS = [[0, 1], [8, 4], [9, 7], [10, 11], [3, 5], [12, 6]];
-const UNIT = PAIRS.flatMap(([a, b]) => [0, 1, 2].map((f) => unitOf(PEOPLE[a], PEOPLE[b], f)));
-
-// ---- the conch shell: 0 held at the waist, 1 at the lips, 2 sounding
-const CONCH_ROWS = ["...66.", "66767.", "..6776", "...66."];
-function conchOf(w, f) {
-  const g = wide(bodyOf(w, "stand"), 20, 22);
-  const at = f ? [10, 3] : [10, 11];
-  if (f) { limb(g, 7, 8, 11, 7, w.D); block(g, 11, 7, w.S); } else { limb(g, 7, 9, 10, 12, w.D); block(g, 9, 13, w.S); }
-  CONCH_ROWS.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, x + at[0], y + at[1], ch); }));
-  if (f === 2) for (const [x, y] of [[17, 2], [18, 3], [18, 4], [18, 5], [17, 6]]) px(g, x, y, "v");
+// ---- the old man putting down his drum, from the front: held at the waist, then set on the ground
+function setting(o, low) {
+  const g = grid(GW, GH), [, H, V] = pen(g), d = low ? 6 : 0, B = { ...dims(o), hy: 12 + d, ty: 19 + d, hip: 29 };
+  for (const x of [CX - 7, CX + 6]) { if (low) { V(x, B.hip, 34, o.bottom); V(x + 1, B.hip, 34, o.bottom); H(x, x + 1, 35, "k"); } }
+  if (low) H(CX - 7, CX + 7, B.hip, o.bottom);
+  else for (const x of [CX - 3, CX + 2]) { V(x, B.hip, 34, o.bottom); V(x + 1, B.hip, 34, o.bottom); H(x, x + 1, 35, "k"); }
+  torsoFront(g, o, B, B.hip);
+  headFront(g, o, CX, B.hy, low ? "bow" : "");
+  const dt = low ? 27 : 23;
+  drum(g, CX, dt, 4, low ? 9 : 8);
+  for (const s of [-1, 1]) {
+    const sh = [CX + s * 4 - (s > 0 ? 1 : 0), B.ty + 1], x = CX + s * 5 - (s > 0 ? 0 : 1);
+    arm(g, o, sh, [CX + s * 7 - (s > 0 ? 1 : 0), B.ty + (low ? 3 : 4)], [x, low ? dt + 3 : dt + 2]);
+  }
   return out(g);
 }
-const CONCH_BLOWER = 2;
-const CONCH = tint([0, 1, 2].map((f) => conchOf(PEOPLE[CONCH_BLOWER], f)), colours(PEOPLE[CONCH_BLOWER]), true);
-
-// ---- the song: 0 quiet, 1 singing (the mouth open, a hand raised before the
-// chest); in the rain that hand holds an umbrella in both
-function singerOf(w, f, rain) {
-  const g = wide(bodyOf(w, "stand"), 14, 22);
-  if (f) px(g, 8, 5, "k");
-  if (rain) heldUp(g, w);
-  else if (f) { limb(g, 6, 9, 10, 10, w.D); block(g, 11, 9, w.S); }
+// ---- a person standing, from the front
+function front(o, pose) {
+  const g = grid(GW, GH), [P, H, V] = pen(g), B = dims(o), child = o.child;
+  const lifts = pose.startsWith("lift"), look = pose === "look";
+  if (child) childFront(g, o.childLooks);
+  for (const x of [CX - 3, CX + 2]) { V(x, B.hip, 34, o.bottom); V(x + 1, B.hip, 34, o.bottom); H(x, x + 1, 35, "k"); }
+  if (o.skirt || o.woman) for (let y = B.ty + 5; y <= (o.skirt ? 33 : 31); y++) H(CX - Math.min(o.skirt ? 9 : 6, B.half + ((y - B.ty - 4) >> 1)), CX + Math.min(o.skirt ? 9 : 6, B.half + ((y - B.ty - 4) >> 1)), y, o.skirt ? o.skirtc : o.top);
+  torsoFront(g, o, B, o.coat || o.hood ? B.hip + 3 : B.hip - 1);
+  if (look) H(CX - 1, CX + 1, B.ty - 1, o.skin);
+  headFront(g, o, CX, B.hy - (look ? 1 : 0), look ? "up" : pose === "sing" ? "sing" : "");
+  if (child) for (const s of [-1, 1]) { const x = CX + s * 5 - (s > 0 ? 0 : 1); V(x, B.hy, B.ty + 3, o.childLooks.bottom); V(x + 1, B.hy, B.ty + 3, o.childLooks.bottom); H(x, x + 1, B.ty + 4, "n"); H(x, x + 1, B.ty + 5, "l"); H(CX + s * 2, CX + s * 5, B.hy - 1, o.childLooks.bottom); }
+  const L = [CX - B.half, B.ty + 1], R = [CX + B.half - 1, B.ty + 1], down = (s) => arm(g, o, s < 0 ? L : R, [CX + s * (B.half + 2) - (s > 0 ? 1 : 0), B.ty + 4], [CX + s * (B.half + 2) - (s > 0 ? 1 : 0), B.ty + 8]);
+  const stick = () => { if (o.stick) { V(CX - 7, B.ty + 7, 35, "a"); arm(g, o, L, [CX - 7, B.ty + 4], [CX - 8, B.ty + 6]); return true; } return false; };
+  if (lifts) { // the elbow bent, the light held at face height
+    const x = CX + (child ? 11 : 8), y = B.hy + 4;
+    if (pose === "liftL") { arm(g, o, R, [x + 1, B.ty + 3], [x, B.hy + 2]); lantern(g, x, B.hy + 2); hand(g, x, B.hy + 2, o.skin); }
+    else { torch(g, x, y, pose === "liftS"); arm(g, o, R, [x + 1, B.ty + 3], [x, y]); }
+    if (child) arm(g, o, L, [CX - 8, B.ty + 4], [CX - 6, B.ty]); // on the shin, well above the foot
+    else if (!stick()) down(-1);
+  } else if (pose === "sing") { down(-1); arm(g, o, R, [CX + 9, B.ty + 2], [CX + 14, B.ty - 1]); }
+  else if (pose === "clap0" || pose === "clap1") { // forearms outlined, the hands before the chest
+    const shut = pose === "clap1";
+    for (const s of [-1, 1]) {
+      const e = [CX + s * (shut ? 7 : 8) - (s > 0 ? 1 : 0), B.ty + 5], w = shut ? [s < 0 ? CX - 3 : CX + 1, B.ty + 2] : [CX + s * 7 - (s > 0 ? 1 : 0), B.ty + 1];
+      line(g, e[0], e[1] + 2, w[0] + (s < 0 ? 1 : 0), w[1] + 2, "o");
+      arm(g, o, s < 0 ? L : R, e, w);
+    }
+    if (shut) for (const dy of [1, 4]) { P(CX - 1, B.ty + dy, "y"); P(CX, B.ty + dy, "y"); } // the clap, between the hands
+  }
+  else if (pose === "fan0" || pose === "fan1") {
+    down(-1);
+    const b = pose === "fan1" ? 1 : 0, fx = CX + 6 + b * 2, fy = B.hy + 3 + b * 2;
+    [[2, 5], [1, 6], [0, 7], [0, 7], [1, 6], [2, 5]].forEach(([x0, x1], i) => { H(fx + x0, fx + x1, fy + i - 1, i === 0 ? "C" : "S"); if (i > 1) { P(fx + 2, fy + i - 1, "C"); P(fx + 5, fy + i - 1, "C"); } });
+    V(fx + 3, fy + 5, fy + 7, "a");
+    arm(g, o, R, [CX + 8, B.ty + 4], [fx + 2, fy + 6]);
+  } else { if (!stick()) down(-1); down(1); }
+  if (!o.child) shoulders(g, o, B);
   return out(g);
 }
-const sing = (i, rain) => tint([0, 1].map((f) => singerOf(PEOPLE[i], f, rain)), colours(PEOPLE[i]), true);
-const SINGERS = [5, 6, 1]; // who calls, then the two who answer
-
-// ---- the two dancers: 0 standing, 1 and 2 a step, the arms open; their feet
-// never leave the ground
-function dancerOf(w, f) {
-  const g = wide(bodyOf(w, STEPS[f ? f - 1 : 4], f ? TORSO_OPEN : TORSO), 16, 22);
-  if (f === 1) { limb(g, 7, 8, 12, 9, w.D); block(g, 12, 9, w.S); limb(g, 4, 8, 1, 11, w.D); block(g, 0, 11, w.S); }
-  if (f === 2) { limb(g, 7, 8, 12, 12, w.D); block(g, 12, 12, w.S); limb(g, 4, 8, 1, 13, w.D); block(g, 0, 13, w.S); }
+// The small child on the shoulders: seen from the front, above the father's head.
+function childFront(g, c) {
+  const [, H] = pen(g);
+  for (let y = 6; y <= 12; y++) H(CX - 3, CX + 3, y, c.top);
+  headFront(g, { ...c, kid: true, hat: c.hat }, CX, 1, "");
+  H(CX - 5, CX - 4, 9, c.skin); H(CX + 4, CX + 5, 9, c.skin); H(CX - 4, CX - 3, 8, c.top); H(CX + 3, CX + 4, 8, c.top);
+}
+// ---- a person from the side, facing right
+// pose: walk0..3, stand, k0..k2 (the shell), carry0..3 (the drum on the shoulder), bow1, bow2, rest (stopped for breath)
+// hold: "" | "torch" | "lant" | "shelter" | "arm" (on a partner's arm) | "offer" (giving it)
+function side(o, pose, hold = "") {
+  const g = grid(GW, GH), [P, H, V] = pen(g), B = dims(o), m = /^(walk|carry)(\d)$/.exec(pose), step = m ? WALK[+m[2]] : [0, 0];
+  const lean = pose === "bow1" ? 3 : pose === "bow2" ? 6 : pose === "rest" ? 4 : 0, drop = pose === "bow1" ? 1 : pose === "bow2" ? 3 : pose === "rest" ? 2 : 0;
+  const sx = CX + lean, sy = B.ty + 1 + drop, hx = CX + lean + (lean ? 2 : 0), hy = B.hy + drop + (pose === "bow2" ? 2 : lean ? 1 : 0);
+  const far = o.stick ? CX - 8 : 0;
+  if (o.stick) { V(far, B.ty + 8 + (pose === "rest" ? 1 : 0), 35, "a"); arm(g, o, [sx - 2, sy], [CX - 5, B.ty + 6], [far, B.ty + 8]); }
+  if (o.child) { // the child sits high, on the father's neck
+    const c = o.childLooks;
+    for (let y = 7; y <= B.hy + 1; y++) H(CX - 4, CX + 1, y, c.top);
+    headFront(g, { ...c, kid: true }, CX - 1, 1, "");
+  }
+  if (pose.startsWith("carry")) drum(g, CX - 8, B.ty - 5, 4, 10);
+  step.forEach((d, i) => { const k = i ? 1 : -1; limb(g, [[CX + k - 1, B.hip], [CX + k - 1 + d, 34]], o.bottom); H(CX + k - 1 + d, CX + k + 1 + d, 35, "k"); });
+  if (o.skirt) for (let y = lean ? B.hip - 1 : B.ty + 4; y <= 33; y++) { const w = Math.min(lean ? 7 : 10, 3 + ((y - B.ty - 3) >> 1)); H(CX - w, CX + w, y, o.skirtc); }
+  else if (o.woman) for (let y = B.ty + 4; y <= 31; y++) { const w = Math.min(5, 3 + ((y - B.ty - 4) >> 2)); H(CX - w, CX + w, y, o.top); }
+  // the trunk, from the hip to the shoulder
+  const bottom = o.coat || o.hood ? B.hip + 3 : B.hip, top = B.ty + drop;
+  for (let y = top; y <= bottom; y++) {
+    const d = y >= B.hip ? 0 : Math.round((lean * (B.hip - y)) / Math.max(1, B.hip - top));
+    H(CX - 3 + d, CX + 3 + d, y, o.top);
+  }
+  if (o.scarf) scarf(g, sx, top, 4);
+  // the head
+  const n = o.kid ? 5 : 6;
+  const oldMan = o.old && !o.woman;
+  if (o.hood) for (let i = -1; i <= n + 1; i++) H(hx - 4, hx + (i < 1 ? 3 : 0), hy + i, o.top);
+  if (oldMan && !o.hood) H(hx - 2, hx + 2, hy - 1, o.hair);
+  H(hx - (oldMan && !o.hood ? 3 : 2), hx + (oldMan && !o.hood ? 3 : 2), hy, o.hair); H(hx - 3, hx + 3, hy + 1, o.hair);
+  for (let i = 2; i <= n; i++) { H(hx - 3, hx - 2, hy + i, o.hood ? o.top : oldMan ? o.skin : o.hair); H(hx - 1, hx + 3 - (i === n ? 1 : 0), hy + i, o.skin); }
+  if (oldMan && !o.hood) V(hx - 1, hy + 3, hy + 4, LIT[o.skin]); // the ear
+  if (o.woman && !o.hood) { H(hx - 5, hx - 4, hy + 2, o.hair); H(hx - 5, hx - 4, hy + 3, o.hair); V(hx - 3, hy + 6, hy + 7, o.hair); }
+  P(hx + 2, hy + (pose.startsWith("bow") ? 4 : 3), "k");
+  H(hx + 1, hx + (o.kid ? 1 : 2), hy + 5, MOUTH[o.skin]); // behind the front of the face
+  P(hx + 4, hy + 4, o.skin); // the nose
+  if (o.hat && !o.hood) hat(g, hx, hy);
+  if (o.snow) H(hx - 2, hx + 2, hy - (o.hat ? 2 : o.hood || oldMan ? 1 : 0), "n");
+  if (o.child) { // his leg hangs down along his father's side
+    const c = o.childLooks;
+    limb(g, [[CX - 3, B.hy - 1], [CX - 2, B.ty - 1], [CX - 2, B.ty + 3]], c.bottom); H(CX - 2, CX - 1, B.ty + 4, "n"); H(CX - 2, CX - 1, B.ty + 5, "l");
+    for (const x of [CX - 3, CX]) V(x, B.ty + 1, B.ty + 5, "o");
+    H(CX - 2, CX - 1, B.ty + 6, "o"); // a leg and a foot, set off from the shirt
+  }
+  // the near arm
+  const sh = [sx, sy];
+  if (pose.startsWith("k")) {
+    const at = pose === "k0" ? [CX + 3, B.ty + 4] : pose === "k1" ? [CX + 3, B.ty] : [hx + 4, hy + 2]; // k2: the point at her mouth
+    stamp2(g, SHELL, at[0], at[1]);
+    arm(g, o, sh, [CX + 2, at[1] + 8], [at[0] + 6, at[1] + 6]);
+    arm(g, o, [sx - 1, sy], [CX + 1, at[1] + 6], [at[0] + 1, at[1] + 4]);
+  } else if (pose.startsWith("carry")) { // the arm comes up round the drum, the hand laid over its top
+    line(g, CX - 6, B.ty + 7, CX - 12, B.ty - 3, "o");
+    arm(g, o, sh, [CX - 5, B.ty + 5], [CX - 11, B.ty - 5]);
+    H(CX - 11, CX - 8, B.ty - 6, o.skin); H(CX - 11, CX - 8, B.ty - 5, o.skin); H(CX - 11, CX - 8, B.ty - 4, "o");
+  } else if (pose === "bow1" || pose === "bow2") arm(g, o, sh, [sx - 4, sy + 4], [sx - 6, sy + 7]);
+  else if (pose === "rest") arm(g, o, sh, [sx - 2, sy + 6], [sx + 2, sy + 2]);
+  else if (hold === "torch" || hold === "shelter") {
+    // in wind the torch is carried low in front, the flame blowing on ahead,
+    // and further out from the child on a father's shoulders
+    const x = CX + (hold === "shelter" && o.child ? 10 : 8), y = B.ty + (hold !== "shelter" ? 2 : o.kid ? 8 : 10);
+    torch(g, x, y, hold === "shelter");
+    arm(g, o, sh, [CX + 2, B.ty + 6], [x - 1, y]);
+    if (hold === "shelter" && !o.child) { arm(g, o, [sx + 1, sy + 1], [CX + 2, y - 3], [CX + 4, y - 6]); if (o.kid) hand(g, CX + 4, y - 8, o.skin); else openHand(g, o.skin, CX + 5, y - 9, 1); } // on the side the wind comes from
+  } else if (hold === "lant") { const x = CX + 8, y = o.kid ? B.ty - 1 : B.ty + 3; arm(g, o, sh, [CX + 2, B.ty + 6], [x, y]); lantern(g, x, y); } // a child holds it higher, off the ground
+  else if (hold === "arm") arm(g, o, sh, [CX + 4, B.ty + 6], [CX + 11, B.ty + 5]);
+  else if (hold === "offer") arm(g, o, [sx - 1, sy], [CX - 6, B.ty + 5], [CX, B.ty + 6]);
+  else if (o.child) arm(g, o, sh, [sx + 2, sy + 4], [CX - 2, B.ty]); // holding the child's shin
+  else arm(g, o, sh, [sx + (step[0] >> 1), sy + 4], [sx + step[0], sy + 8]);
+  if (o.snow && !o.child) { const [, H] = pen(g); H(sx - 5, sx - 1, top, "n"); H(sx - 4, sx - 2, top - 1, "n"); }
   return out(g);
 }
-const DANCERS = [7, 0];
+function stamp2(g, rows, x, y) { rows.forEach((r, i) => [...r].forEach((c, k) => { if (c !== ".") px(g, x + k, y + i, c); })); }
 
-// ---- neighbours at dominoes: 54 × 20; upright tiles before each player, a
-// short run of flat ones between them. 0 both still, 1 the left one's hand at
-// a tile, 2 the right one's
-const TABLE = [4, 3];
-function seated(g, w, x, flip, reach) {
-  const P = (X, y, ch) => px(g, flip ? x + 11 - X : x + X, y, ch);
-  const H = (x0, x1, y, ch) => { for (let X = x0; X <= x1; X++) P(X, y, ch); };
-  headOn(g, w, flip ? x + 1 : x - 1, 1, flip);
-  for (let y = 8; y <= 13; y++) H(2, 6, y, w.J);
-  H(2, 9, 14, w.P); H(2, 9, 15, w.P);
-  for (let y = 16; y <= 18; y++) H(8, 9, y, w.P);
-  H(8, 10, 19, w.F);
-  for (let y = 16; y <= 19; y++) H(2, 3, y, "a");
-  H(1, 5, 16, "b");
-  const hy = reach ? 8 : 10;
-  H(5, 7, 10, w.D); H(6, 9, reach ? 9 : 11, w.D); H(6, 9, 10, w.D); H(10, 11, hy, w.S); H(10, 11, hy + 1, w.S);
+// ---- the people
+const who = (skin, hair, top, bottom, more) => ({ skin, hair, top, bottom, ...more });
+const PEOPLE = {
+  old: who("M", "G", "W", "T", { old: true }),
+  d1: who("K", "h", "E", "V", { woman: true }),
+  d2: who("L", "h", "W", "I", { woman: true }),
+  d3: who("M", "h", "B", "D", {}),
+  boy: who("L", "h", "Y", "T", { kid: true }),
+  conch: who("K", "G", "U", "U", { woman: true, old: true }),
+  w0: who("L", "G", "I", "I", { woman: true, old: true, stick: true }),
+  w1: who("M", "h", "V", "D", {}),
+  w2: who("K", "h", "E", "D", { child: true, childLooks: who("K", "h", "Y", "B", {}) }),
+  w3: who("L", "h", "Y", "Y", { woman: true }),
+  w4: who("M", "h", "B", "B", { kid: true, woman: true }),
+  w5: who("K", "h", "W", "T", {}),
+  singer: who("L", "h", "I", "I", { woman: true }),
+  c0: who("M", "h", "V", "V", { woman: true }),
+  c1: who("K", "h", "W", "D", {}),
+  c2: who("L", "h", "B", "B", { woman: true }),
+  she: who("K", "h", "W", "W", { woman: true, skirt: true, skirtc: "Y" }),
+  he: who("M", "h", "E", "T", {}),
+};
+// The weather's dress: R rain coats with hoods, C coats and scarves, H short sleeves, T a straw hat, N snow.
+const DRESS = ["", "R", "C", "RC", "N", "CN", "H", "HT", "RH"];
+// no coat near a skin tone: a bare brown coat would read as a bare chest
+const RAINCOAT = ["y", "Q", "Z"], COAT = ["9", "J", "Z"];
+function dressed(name, v) {
+  const n = Object.keys(PEOPLE).indexOf(name), o = { ...PEOPLE[name] };
+  if (v.includes("C")) Object.assign(o, { top: name === "conch" ? "U" : name === "d3" ? "8" : COAT[n % 3], coat: true, scarf: true });
+  if (v.includes("R")) Object.assign(o, { top: RAINCOAT[n % 3], coat: false, hood: true });
+  if (v.includes("H")) o.short = true;
+  if (v.includes("T")) o.hat = true;
+  if (v.includes("N")) o.snow = true;
+  if (o.childLooks) o.childLooks = { ...o.childLooks, hood: o.hood, top: o.hood ? "y" : o.coat ? "J" : o.childLooks.top, hat: o.hat, snow: o.snow };
+  return o;
 }
-function dominoOf(f) {
-  const g = grid(54, 20);
-  seated(g, PEOPLE[TABLE[0]], 0, false, f === 1);
-  seated(g, PEOPLE[TABLE[1]], 42, true, f === 2);
-  for (let y = 12; y <= 14; y++) hl(g, 11, 42, y, y === 14 ? "a" : "l");
-  for (let y = 15; y <= 19; y++) { px(g, 13, y, "a"); px(g, 40, y, "a"); }
-  for (const x of [13, 16, 36, 39]) for (let y = 9; y <= 11; y++) hl(g, x, x + 1, y, y === 10 ? "k" : "n");
-  for (const x of [19, 25, 31]) for (let y = 12; y <= 13; y++) { hl(g, x, x + 4, y, "n"); px(g, x + 2, y, "k"); }
+// The poses of each kind of figure: name → a frame's painter.
+const WALKS = (hold, tag) => Object.fromEntries([0, 1, 2, 3].map((i) => [`${tag}${i}`, (o) => side(o, `walk${i}`, hold)]).concat([[`${tag}s`, (o) => side(o, "stand", hold)]]));
+const SEATED = ["down", "up", "ldown", "lup", "look", "bow"];
+const drummer = Object.fromEntries(SEATED.map((p) => [p, (o) => seated(o, p)]));
+const KINDS = {
+  old: {
+    ...drummer, arm: (o) => seated(o, "arm"), smile: (o) => seated(o, "smile"), knees: (o) => seated(o, "knees"),
+    hold: (o) => setting(o, false), low: (o) => setting(o, true),
+    ...Object.fromEntries([0, 1, 2, 3].map((i) => [`c${i}`, (o) => side(o, `carry${i}`)])),
+  },
+  drummer,
+  conch: { k0: (o) => side(o, "k0"), k1: (o) => side(o, "k1"), k2: (o) => side(o, "k2") },
+  walker: {
+    ...WALKS("", "w"), ...WALKS("torch", "t"), ...WALKS("lant", "n"), ...WALKS("shelter", "h"),
+    look: (o) => front(o, "look"), lift: (o) => front(o, "lift"), liftL: (o) => front(o, "liftL"), liftS: (o) => front(o, "liftS"),
+  },
+  oldw: { rest: (o) => side(o, "rest"), ...WALKS("arm", "a") },
+  young: { ...WALKS("offer", "o") },
+  singer: { stand: (o) => front(o, "stand"), sing: (o) => front(o, "sing"), clap0: (o) => front(o, "clap0"), clap1: (o) => front(o, "clap1"), fan0: (o) => front(o, "fan0"), fan1: (o) => front(o, "fan1") },
+  dancer: { ...WALKS("", "w"), bow1: (o) => side(o, "bow1"), bow2: (o) => side(o, "bow2") },
+};
+const kindsOf = (n) => (n === "old" ? ["old"] : /^d\d|boy/.test(n) ? ["drummer"] : n === "conch" ? ["conch"] : n === "w0" ? ["walker", "oldw"] : n === "w1" ? ["walker", "young"] : n[0] === "w" ? ["walker"] : n === "she" || n === "he" ? ["dancer"] : ["singer"]);
+const posesOf = (n) => Object.assign({}, ...kindsOf(n).map((k) => KINDS[k]));
+const IX = Object.fromEntries(Object.keys(PEOPLE).map((n) => [n, Object.fromEntries(Object.keys(posesOf(n)).map((p, i) => [p, i]))]));
+
+// ---- things
+// wider than the sitter, so that its ends and both legs show beside him
+const stool = (snow, kid) => {
+  const g = grid(21, 7), [, H, V] = pen(g), x0 = kid ? 1 : 0, x1 = 20 - x0;
+  H(x0, x1, 0, snow ? "n" : "l"); H(x0, x1, 1, snow ? "n" : "l"); H(x0, x1, 2, "a");
+  for (const x of [x0, x1 - 1]) { V(x, 3, 6, "b"); V(x + 1, 3, 6, "a"); }
   return out(g);
-}
-const DOMINOES = [0, 1, 2].map(dominoOf);
-
-// ---- the small hours: one person on the ground beside a silent drum; 0 a
-// hand on the knee, 1 that hand laid on the drum; in the rain the other hand
-// holds an umbrella (WAIT_HOLD: the shaft's last pixel)
-const WAIT_HOLD = [11, 11];
-function waitOf(w, f, rain) {
-  const g = grid(38, 21);
-  drumOn(g, 14);
-  headOn(g, w, -2, 6);
-  for (let y = 13; y <= 18; y++) hl(g, 1, 5, y, w.J);
-  hl(g, 1, 7, 19, w.P); hl(g, 1, 7, 20, w.P);
-  limb(g, 5, 19, 8, 15, w.P); limb(g, 8, 15, 10, 19, w.P); hl(g, 9, 11, 20, w.F);
-  if (rain) { limb(g, 5, 13, 10, 11, w.D); block(g, 11, 10, w.S); }
-  if (f) { limb(g, 3, 15, 8, 14, w.D); limb(g, 8, 14, 14, 13, w.D); block(g, 15, 12, w.S); } else { limb(g, 3, 15, 6, 16, w.D); block(g, 7, 15, w.S); }
+};
+const HILL_H = 12; // drawn at scale 3: 36 px
+const rise2 = (t) => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 1.5); // the road over the hill, 0..1
+const hill = (w, snow) => {
+  const g = grid(w, HILL_H + 1), [P, H] = pen(g);
+  for (let x = 0; x < w; x++) {
+    const top = HILL_H - Math.round(HILL_H * rise2((x + 0.5) / w));
+    for (let y = top; y <= HILL_H; y++) P(x, y, y < top + 2 ? (snow && y === top ? "n" : "P") : y === top + 2 ? "t" : snow && (x * 3 + y * 5) % 17 === 0 ? "n" : (x + y * 3) % 13 === 0 ? "t" : "e");
+  }
   return out(g);
-}
-const waiting = (rain) => [0, 1].map((f) => waitOf(PEOPLE[0], f, rain));
-
-const art = (frames, extra) => ({ frames, pal: VD_PAL, ...extra });
+};
+const fog = (() => {
+  const w = 76, h = 16, g = grid(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = Math.min(...[[14, 10, 13, 6], [30, 7, 16, 7], [48, 8, 17, 8], [62, 10, 13, 6]].map(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
+    if (d < 0.7 || (d < 1 && (x + y) % 2)) px(g, x, y, "z");
+  }
+  return out(g);
+})();
+const art = (frames, o) => ({ frames, pal: VM_PAL, ...o });
 const ART = {
-  unit: art(UNIT), conch: art(CONCH), dominoes: art(DOMINOES), wait: art(waiting(false)), waitRain: art(waiting(true)),
+  stool: art([stool(false), stool(true), stool(false, true), stool(true, true)]),
+  hill: art([hill(113, false), hill(113, true)], { scale: 3 }),
+  hillNarrow: art([hill(82, false), hill(82, true)], { scale: 3 }),
+  hillTiny: art([hill(64, false), hill(64, true)], { scale: 3 }),
+  fog: art([fog], { ring: false }),
+  // sound going out from the shell (to the left): three sizes
+  wave: art([["..y", ".y.", "y..", "y..", "y..", ".y.", "..y"], ["...y", "..y.", ".y..", "y...", "y...", "y...", ".y..", "..y.", "...y"]].map((r) => padTo([...r, ...blank(4, 9 - r.length)], 4))),
+  note: art([["..yy.", "..y.y", "..y..", "..y..", "yyy..", "yyy.."]]),
+  star: art([["..y..", "..n..", "ynnny", "..n..", "..y.."], [".....", "..y..", ".yny.", "..y..", "....."]]),
+  puff: art([[".mmm..", "mnnnm.", "mnnnnm", "mnnnm.", ".mmm.."]], { ring: false }),
 };
-DANCERS.forEach((p, i) => { ART[`dancer${i}`] = art(tint([0, 1, 2].map((f) => dancerOf(PEOPLE[p], f)), colours(PEOPLE[p]), true)); });
-SINGERS.forEach((p, i) => { ART[`singer${i}`] = art(sing(p, false)); ART[`singer${i}Rain`] = art(sing(p, true)); });
-WALKER.forEach((f, i) => { ART[`walker${i}`] = art(f); ART[`walker${i}Rain`] = art(WALKER_RAIN[i]); });
-BEARER.forEach((f, i) => { ART[`bearer${i}`] = art(f); });
-// Snow, an overlay for every figure out in it: on each head, and on the
-// drum's wood where nothing stands over it; ok(x, y): how low the top of
-// column x may lie (never the nose).
-const snowOn = (frames, ok) => frames.map((f) => {
-  const g = grid(f[0].length + 2, f.length + 2);
-  for (let x = 0; x < f[0].length; x++) { const y = f.findIndex((r) => r[x] !== "."); if (y >= 0 && ok(x, y, f[y][x])) px(g, x + 1, y + 1, "n"); }
-  return out(g);
-});
-const wood = (y, ch) => y >= 11 && y <= 14 && "ab".includes(ch);
-const SNOW = {
-  unit: (x, y, ch) => y <= (x < 12 ? 5 : 2) || wood(y, ch),
-  wait: (x, y, ch) => y <= 8 || wood(y, ch),
-  bearer: (x, y, ch) => y >= 8 && y <= 10 && !"yfa".includes(ch),
-};
-for (const [name, a] of Object.entries(ART)) {
-  if (!/Rain$|dominoes/.test(name)) ART[`${name}Snow`] = art(snowOn(a.frames, SNOW[name.replace(/\d$/, "")] || ((x, y) => y <= 2)), { ring: false });
+for (const n of Object.keys(PEOPLE)) for (const v of DRESS) {
+  let made = null;
+  Object.defineProperty(ART, `${n}${v}`, { enumerable: true, get: () => made || (made = art(Object.values(posesOf(n)).map((f) => f(dressed(n, v))))) });
 }
 const sprites = lazyArt(ART);
 
-// ---- the plan of one sequence: pure, from the context alone
-const SCENES = ["wait", "drums", "march", "bele", "torches"];
-function sceneOf(ctx) {
-  const c = ctx || {};
-  if (c.phase === "dawn") return "drums";
-  if (c.phase === "morning") return "march";
-  if (c.phase === "dusk") return "torches";
-  if (c.phase === "night") return c.rising === true ? "wait" : "torches";
-  return "bele";
-}
+// ---- the story's choices (pure; the unit tests check it)
+//   scene: wait (the small hours), conch (dawn), dance (the afternoon), torches
+//   (dusk and night). The morning has two in turn: the opener (drums), then
+//   the scene (march), and so on.
 function plan(ctx) {
-  const c = ctx || {}, fam = c.family, band = c.band, scene = sceneOf(c);
-  const rain = fam === "rain" || fam === "storm", snow = fam === "snow", windy = windOf(c) >= 2;
+  const f = ctx.family, t = ctx.temperature, small = smallHours(ctx), phase = ctx.phase;
+  const scene = small ? "wait" : phase === "dawn" ? "conch" : phase === "morning" ? "march" : phase === "dusk" || phase === "night" ? "torches" : "dance";
+  const rain = f === "rain" || f === "storm", cold = ctx.band === "freezing", snow = f === "snow";
+  const hot = Number.isFinite(t) ? t >= 25 : ctx.band === "hot";
+  const byDay = phase === "morning" || phase === "afternoon" || phase === "dawn";
+  const wind = windOf(ctx) >= 2 && !rain;
+  const flame = f === "storm" && (phase === "dusk" || phase === "night") ? "lant" : wind ? "shelter" : "torch";
+  const plain = (rain ? "R" : "") + (cold ? "C" : "") + (snow ? "N" : "");
+  const dress = plain + (hot && !cold && !snow ? "H" : "");
   return {
-    scene,
-    rain, snow,
-    flame: rain ? 2 : windy ? 1 : 0,
-    glow: fam === "fog" ? 64 : c.phase === "night" ? 52 : 40,
-    dominoes: scene === "bele" && !rain && !snow && fam !== "exceptional",
-    breath: band === "freezing" || band === "cold",
-    sweat: band === "hot" && !rain && !snow,
-    pace: fam === "storm" || fam === "exceptional" ? 1.35 : 1,
+    scene, opener: scene === "march" ? "drums" : null, rain, cold, snow, hot, wind, flame, fog: f === "fog", dress,
+    walkerDress: hot && !rain && !cold && !snow && byDay ? "HT" : dress,
   };
 }
-
-// ---- the scenes that stay put: rows of figures along a card
-const GAP = 6, INSET = 4, ROW_H = 64; // (an umbrella's top is 62 px up)
-const BEAT = 320; // ms, one step of a scene that stays put
-const rowW = (items) => items.reduce((s, it, i) => s + it.w + (i < items.length - 1 ? it.gap : 0), 0);
-// The row without the figure it can best do without.
-function fewer(items) {
-  let worst = 0;
-  items.forEach((it, i) => { if (it.drop >= items[worst].drop) worst = i; });
-  return items.filter((_, i) => i !== worst);
-}
-// The figures of a row that fit w px, centred; need: kept in this order when
-// the card is narrow (the rest is left out, never squeezed). → [{ …item, x }]
-function layout(items, w) {
-  let keep = items;
-  while (keep.length > 1 && rowW(keep) > w) keep = fewer(keep);
-  let x = Math.round((w - rowW(keep)) / 2);
-  return keep.map((it) => { const at = { ...it, x }; x += it.w + it.gap; return at; });
-}
-// (a picture's width on screen: its frame and the ring round it, 2 px a pixel)
-const item = (fig, sp, o = {}) => ({ fig, sp, w: (ART[sp].frames[0][0].length + 2) * 2, h: (ART[sp].frames[0].length + 2) * 2, drop: 0, gap: GAP, ...o });
-// The figures of each scene: those of its first card, then the ones for
-// other cards. drop: on a narrow card the highest goes first, so the drums
-// outlast the conch, and the song keeps its singer and an answer.
-function rows(scene, P) {
-  if (scene === "drums") {
-    const unit = (k) => item("drum", "unit", { variant: k, drop: k });
-    return [[item("conch", "conch", { drop: 1.5 }), unit(0), unit(1), unit(2)], [unit(3), unit(4), unit(5)]];
-  }
-  const wet = P.rain ? "Rain" : "";
-  if (scene === "bele") {
-    const first = [
-      item("drum", "unit", { variant: 3, gap: 10 }),
-      item("dancer", "dancer0", { flip: true, drop: 2 }), item("dancer", "dancer1", { flip: true, gap: 10 }),
-      item("singer", `singer0${wet}`, { flip: true }),
-      item("chorus", `singer1${wet}`, { flip: true, drop: 1 }), item("chorus", `singer2${wet}`, { flip: true, drop: 3 }),
-    ];
-    return P.dominoes ? [first, [item("dominoes", "dominoes", { drop: 9 })]] : [first];
-  }
-  if (scene === "wait") return [[item("waiter", `wait${wet}`)]];
-  return [];
-}
-// All of them in one line, for a screen without cards: the table a little
-// apart from the song, and the first to go where the line does not fit.
-function oneLine(scene, P) {
-  const [first, ...more] = rows(scene, P);
-  return P.dominoes ? [...first.slice(0, -1), { ...first.at(-1), gap: 48 }, ...more.flat()] : [first, ...more].flat();
-}
-// Which frame a figure shows at the step t of the scene (k: its place in the
-// row; begun: how many drums have joined). The conch opens the day, and is
-// lowered once the drums are all in.
-function frameOf(it, k, t, begun) {
-  if (it.fig === "drum") return it.variant * 3 + (it.variant < begun ? [1, 0, 2, 0][t % 4] : 0);
-  if (it.fig === "conch") return t < 3 || begun >= PAIRS.length ? 0 : t % 4 < 2 ? 2 : 1;
-  if (it.fig === "singer") return (t % 12) < 6 ? 1 : 0;
-  if (it.fig === "chorus") return (t % 12) >= 6 ? 1 : 0;
-  if (it.fig === "dancer") return [1, 0, 2, 0][Math.floor((t + (k % 2) * 2) / 2) % 4];
-  if (it.fig === "dominoes") return [0, 0, 0, 1, 1, 0, 0, 2, 2, 0, 0, 0][Math.floor(t / 2) % 12];
-  return (t % 16) >= 9 ? 1 : 0; // the one waiting
-}
-// Where the shared umbrella goes on a sprite w px wide so that its shaft (its
-// ninth column, down to its seventeenth row) ends at pixel [x, y], in the
-// hand → [left, top] px; behind the figure, so the hand closes over it.
-const holdAt = ([x, y], w, flip) => [flip ? w - (x + 1) * 2 - 20 : (x + 1) * 2 - 18, (y + 1) * 2 - 34];
-const holdOf = (sp) => (/Rain$/.test(sp) ? (sp.startsWith("wait") ? WAIT_HOLD : HOLD) : null);
-function drawRow(box) {
-  const S = sprites(), d = box.data, row = layout(d.items, box.w);
-  // the row stands where the card above is emptiest (the middle when all is alike)
-  const x0 = row[0].x, rw = rowW(row), up = Math.max(...row.map((it) => it.h));
-  const off = rw < box.w ? Math.round(quietX(box.card, box.x + x0, rw, up, box.x, box.x + box.w - rw).x - box.x - x0) : 0;
-  let h = "";
-  for (const [i, it0] of row.entries()) {
-    const it = { ...it0, x: it0.x + off };
-    const sp = S[it.sp], y = box.h - sp.h;
-    const f = frameOf(it, i, d.t, d.begun), hold = holdOf(it.sp), snow = d.snow && S[`${it.sp}Snow`];
-    if (hold) { const [ux, uy] = holdAt(hold, sp.w, it.flip); h += imgHtml(sharedArt().umbrella, it.x + ux, y + uy, { attrs: "data-umbrella" }); }
-    h += frameHtml(sp, f, it.x, y, { flip: it.flip, attrs: `data-fig="${it.fig}" data-i="${i}"` });
-    if (snow) h += frameHtml(snow, f, it.x, y, { flip: it.flip, attrs: `data-snow="${i}"` });
-  }
-  box.el.innerHTML = h;
-}
-// Step every figure of a row on, in place (a redraw gives the same picture).
-function stepRow(dec, t, begun) {
-  if (!dec || dec.dead) return;
-  Object.assign(dec.data, { t, begun });
-  const S = sprites();
-  for (const b of boxesOf(dec)) {
-    layout(dec.data.items, b.w).forEach((it, i) => {
-      const f = frameOf(it, i, t, begun);
-      const el = b.el.querySelector(`[data-i="${i}"]`), snow = b.el.querySelector(`[data-snow="${i}"]`);
-      if (el) setFrame(el, S[it.sp], f);
-      if (snow) setFrame(snow, S[`${it.sp}Snow`], f);
-    });
-  }
-}
-// Cards that can hold a row, those where it would cover least of what is
-// drawn above them first (an empty spot before any other).
-function rowCards(run, h, list = DECOR.forDecor(run.owner)) {
-  const own = ownCard(run), need = { w: 240, up: h };
-  const fit = list.filter((c) => c.el !== own && c.width >= 170 && c.room >= h && c.top < innerHeight - 24);
-  const cost = new Map(fit.map((c) => [c, blankCost(c, { ...need, w: Math.min(need.w, c.width - 2 * INSET) })]));
-  return blankFirst(byTop(fit).sort((a, b) => cost.get(a) - cost.get(b)), need);
-}
-// Of cards in order of choice, those at least w px wide before the rest.
-const wideFirst = (cards, w) => [...cards.filter((c) => c.width >= w), ...cards.filter((c) => c.width < w)];
-// The decorations are drawn again on the page as it is now (after a scroll, a
-// resize or a dialog), or about a second and a half has passed.
-async function settled(run) {
-  for (let i = 0; i < 25 && DECOR.on && DECOR.state !== "shown"; i++) if (!(await run.sleep(60))) return false;
-  return !run.dead;
-}
-// d while it stands on a card in view, else null. One whose card has left the
-// screen is gone for good: were it kept, it would come back on a scroll beside
-// the same people somewhere else.
-function inView(d) {
-  if (!d || d.dead || d.leaving) return null;
-  if (boxesOf(d).length) return d;
-  DECOR.remove(d, false);
-  return null;
-}
-// The rows after the first are extras: only where they cover nothing drawn
-// above their card, with fewer figures where all of them do not fit; no such
-// place, no more rows. → { c, items } or null.
-const quiet = (c, items) => rowW(items) <= c.width - 2 * INSET && blankCost(c, { w: rowW(items), up: Math.max(...items.map((it) => it.h)) }) <= 0.5;
-function quietRow(cards, items) {
-  for (let some = items; some.length; some = some.length > 1 ? fewer(some) : []) {
-    const c = cards.find((k) => quiet(k, some));
-    if (c) return { c, items: some };
-  }
-  return null;
-}
-// The decorations of a sitting scene, one per card, kept while the scene
-// lasts and their cards are in view (st.rows: the first row, then as many
-// more as it takes to seat the others where there is a blank place).
-async function setRows(run, st, P) {
-  st.rows = st.rows.map(inView);
-  if (!st.rows[0]) await clearRows(st); // the first row went: the scene starts again on the cards in view
-  if (run.dead) return;
-  const [all, ...more] = rows(P.scene, P), cards = rowCards(run, ROW_H);
-  const free = () => cards.filter((k) => !st.rows.some((o) => o && o.data.el === k.el));
-  const put = (n, el, items) => {
-    const was = st.rows[n], want = { items, snow: P.snow }, key = JSON.stringify(want);
-    if (was) {
-      // umbrellas up, snow on: the row changes by a cross-fade
-      if (was.data.key !== key) { Object.assign(was.data, want); fadeFrame(run, was, key, 900, "key"); }
-      return;
-    }
-    st.rows[n] = inView(run.decorate({
-      id: n ? `row-${n + 1}` : "row", zone: "top", h: ROW_H, inset: INSET, sink: 2,
-      pick: onCardEl(el), data: { ...want, el, key, t: st.t, begun: st.begun },
-      draw: drawRow, grow: (b) => fadeIn(b, 900), leave: fadeOut,
-    }));
-  };
-  // the first row wants a card wide enough for all of it
-  const at = st.rows[0] ? st.rows[0].data.el : (wideFirst(free(), rowW(all) + 2 * INSET)[0] || {}).el;
-  if (!at) return;
-  put(0, at, all);
-  let rest = more.flat();
-  const same = (a) => (b) => a.sp === b.sp && a.variant === b.variant, seat = (items) => { rest = rest.filter((it) => !items.some(same(it))); };
-  for (let n = 1; n < st.rows.length; n++) {
-    const was = st.rows[n], c = was && cards.find((k) => k.el === was.data.el), stays = c && was.data.items.every((it) => rest.some(same(it))) && quiet(c, was.data.items);
-    if (stays) { seat(was.data.items); put(n, c.el, was.data.items); } else if (was) { DECOR.retire(was); st.rows[n] = null; }
-  }
-  for (let n = 1; rest.length; n++) {
-    if (st.rows[n]) continue;
-    const q = quietRow(free(), rest);
-    if (!q) break;
-    seat(q.items);
-    put(n, q.c.el, q.items);
-    if (!st.rows[n]) break; // its card is no longer there
-  }
-}
-// The rows fade out; done when they are gone.
-function clearRows(st) {
-  const gone = st.rows.map((d) => inView(d) && DECOR.retire(d));
-  st.rows = [];
-  return Promise.all(gone);
-}
-// The next step of a sitting scene: the drummers come in one after another
-// once the conch has sounded. → the step
-function nextStep(st, P) {
-  const t = st.t++;
-  if (P.scene !== "drums") st.begun = 99;
-  else if (t > 6 && t % 3 === 0 && st.begun < PAIRS.length) st.begun++;
-  return t;
-}
-// Breath in the cold, sweat in the heat, rain off the skins: now and then
-// from one figure of figs in turn: [{ fig, x, y, w, flip }], x, y its top left.
-const FACE = { drum: [58, 12], waiter: [18, 24], dominoes: [20, 14] }; // the mouth, px from there (others [22, 12])
-function rowWeather(run, P, figs, t, o) {
-  if (t % 5 || !figs.length) return;
-  const { fig, x, y, w, flip } = figs[(t / 5) % figs.length], [mx, my] = FACE[fig] || [22, 12], at = (dx) => x + (flip ? w - dx : dx);
-  if (P.breath) breath(run, at(mx), y + my, o);
-  else if (P.sweat) puff(run, at(mx - 8), y + my - 4, { ...o, n: 2, spread: 8, colour: "#9ad0ff", dy: 8, ms: 900 });
-  if (P.rain && fig === "drum") puff(run, x + 62, y + 36, { ...o, n: 3, spread: 10, colour: "#9ad0ff", dy: -3, ms: 700 });
-}
-const figsOf = (b) => layout(b.data.items, b.w).map((it, i) => {
-  const el = b.el.querySelector(`[data-i="${i}"]`);
-  return { ...it, x: b.x + parseFloat(el.style.left), y: b.y + parseFloat(el.style.top) };
-});
-// A sitting scene with cards: play for about ms, a step every beat. → false without a card for it
-async function sitting(run, st, P, ms) {
-  await setRows(run, st, P);
-  if (!st.rows[0]) return false;
-  for (let n = Math.round(ms / BEAT); n > 0; n--) {
-    const t = nextStep(st, P);
-    for (const d of st.rows) stepRow(d, t, st.begun);
-    for (const d of st.rows) for (const b of boxesOf(d)) rowWeather(run, P, figsOf(b), t, { parent: d.g });
-    if (!(await run.sleep(BEAT))) break;
-    // its card scrolled away: the next sequence finds one in view
-    if (DECOR.state === "shown" && !boxesOf(st.rows[0]).length) break;
-  }
-  return true;
-}
-// With no card for it, the same figures in one line along the bottom of the
-// screen, as many as fit. They stay until the window ends, the scene or the
-// weather changes, or a scroll brings a card into view.
-async function bottomRow(run, st, P) {
-  const S = sprites(), scrolls = run.giftGen, was = JSON.stringify(P);
-  return castPass(run, { legs: null }, async (C) => {
-    const M = layout(oneLine(P.scene, P), innerWidth - 2 * INSET).map((it, i) => {
-      const a = C.actor(S[it.sp], it.fig), hold = holdOf(it.sp);
-      C.place(a, INSET + it.x + it.w / 2, innerHeight - 2, it.flip ? -1 : 1);
-      if (P.snow && S[`${it.sp}Snow`]) C.wear(a, S[`${it.sp}Snow`], "snow");
-      if (hold) umbrellaOn(run, a.el, hold);
-      return { it, a, i };
-    });
-    const pose = (t) => M.forEach(({ it, a, i }) => C.pose(a, frameOf(it, i, t, st.begun), a.d));
-    pose(st.t);
-    M.forEach(({ a }) => C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], 700));
-    const figs = M.map(({ it, a }) => ({ ...it, x: a.x - a.w / 2, y: a.y - a.h + 2 }));
-    while (run.left() > 0 && run.due() && JSON.stringify(plan(run.ctx())) === was) {
-      const t = nextStep(st, P);
-      pose(t);
-      rowWeather(run, P, figs, t, { fixed: true });
-      if (!(await C.wait(BEAT))) return;
-      if (run.giftGen !== scrolls && t % 3 === 0 && run.calm() && rowCards(run, ROW_H).length) break;
-    }
-    await Promise.all(M.map(({ a }) => C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 500)));
-  });
-}
-// An umbrella in an actor's hand, behind it (hold: where the shaft ends).
-function umbrellaOn(run, el, hold) {
-  const [x, y] = holdAt(hold);
-  el.fl.prepend(run.wear(el, sharedArt().umbrella, x, y, "umbrella"));
+// The hill that fits a card w px wide (pure): it never hangs past the card.
+const hillFor = (w) => (w >= 348 ? "hill" : w >= 260 ? "hillNarrow" : "hillTiny");
+// No card for a row: the walkers along the bottom, with torches from dusk.
+const lit = (ctx) => smallHours(ctx) || ctx.phase === "dusk" || ctx.phase === "night";
+// The places on a card w px wide (pure), px from its left edge.
+function stageOn(w) {
+  if (w < 200) return null;
+  const narrow = w < 260, mid = Math.round(w / 2);
+  const gap = narrow ? 56 : Math.min(58, Math.floor((w - 52) / 4));
+  const keys = narrow ? ["d1", "old", "boy"] : ["d1", "d3", "d2", "old", "boy"];
+  // the boy sits close by the old man, within reach of his arm
+  const xs = keys.map((k, i) => i * gap - (k === "boy" ? gap - 46 : 0));
+  const shift = Math.round(mid - (xs[0] + xs[xs.length - 1]) / 2);
+  const row = Object.fromEntries(keys.map((k, i) => [k, xs[i] + shift]));
+  const g = Math.min(340, w - 8), x0 = Math.round((w - g) / 2), at = (f) => Math.round(x0 + g * f);
+  const dance = narrow
+    ? { singer: 60, chorus: [22], she: [at(0.52), at(0.57)], drum: w - 30 }
+    : { singer: at(0.32), chorus: [at(0.035), at(0.125), at(0.215)], she: [at(0.43), at(0.6)], he: [at(0.74), at(0.72)], drum: at(0.915) };
+  const walkers = narrow ? [["w2", 0], ["w1", 48], ["w0", 82]] : [["w2", 0], ["w3", 34], ["w5", 80], ["w4", 114], ["w1", 160], ["w0", 194]];
+  return { narrow, keys, row, dance, walkers };
 }
 
-// ---- the walkers: fade in, walk a path, fade out; nobody jumps
-const fade = (C, a, from, to, ms = 500) => C.move(a.el, [{ opacity: from }, { opacity: to }], ms);
-// A scroll, resize or dialog ends a walk on a card. The shared scene would let
-// its actors hop out; on this day they stand and fade where they are.
-function fadeAway(C) {
-  for (const a of C.actors.splice(0)) {
-    C.pose(a, (a.base || 0) + 4);
-    const gone = () => a.el.remove();
-    C.run.fx(a.el, [{ opacity: +getComputedStyle(a.el).opacity }, { opacity: 0 }], { duration: 350, fill: "forwards" }).finished.then(gone, gone);
-  }
+// ---- the figures
+// the drummers' name, written out for the self-test's conformance check
+const DRUMMER = { name: "drummer" };
+// In the wind a figure leans with it, away from the sky's side; one that turns
+// to the front stands upright, so that its eyes stay level.
+const FRONT = /^(look|lift|sing|stand|clap|fan)/;
+const hold = (a, pose, d = a.d) => {
+  if (a.leans) { a.el.sq.style.transformOrigin = "50% 100%"; a.el.sq.style.transform = FRONT.test(pose) ? "" : "rotate(7deg)"; }
+  return a.C.pose(a, IX[a.key][pose], d);
+};
+const walking = (a, tag, d) => a.C.cycle(a, IX[a.key][`${tag}0`], 4, 560, d);
+const fadeTo = (C, a, from, to, ms = 500) => C.move(a.el, [{ opacity: from }, { opacity: to }], ms);
+// A figure's mouth, from its box's left (facing right) and top.
+function breathe(X, a) {
+  let next = performance.now() + 300 + Math.random() * 900;
+  follow(X.run, a.el, (at) => {
+    if (performance.now() < next || !at || !shown(a.el)) return;
+    next = performance.now() + 1500 + Math.random() * 500;
+    const kid = PEOPLE[a.key].kid, seatedOne = a.seated, hy = seatedOne ? (kid ? 19 : 15) : kid ? 18 : 12;
+    const side_ = !seatedOne && !a.frontal;
+    const { x, y } = onActor(at, [side_ ? 56 : 42, (hy + 6) * 2 + 4]);
+    rise(X.run, X.run.stage, X.S.puff, x + (side_ ? a.d * 6 : 8), y + 5, { dx: a.d * 8, up: 6, ms: 1300 });
+  }, 150);
 }
-// The speed along the bottom of the screen, near that on a card: nobody glides.
-const EDGE_SPEED = 44;
-// Walk straight from where a stands to (x, y).
-async function climb(C, a, x, y, speed) {
-  const x0 = a.x, y0 = a.y, ms = (Math.hypot(x - x0, y - y0) / speed) * 1000;
-  if (ms < 30) return true;
-  C.pose(a, -1, x >= x0 ? 1 : -1);
-  a.x = x;
-  a.y = y;
-  return C.move(a.el, [C.at(a, x0, y0), C.at(a, x, y)], ms);
-}
-// One walker along a path [[x, y], …].
-async function walkPath(C, a, path, speed) {
-  C.place(a, path[0][0], path[0][1], 1);
-  C.pose(a, -1);
+function figure(X, key, name, x, y, pose, d = 1, o = {}) {
+  const { C, S, P, run, look } = X, sp = S[`${key}${o.dress != null ? o.dress : P.dress}`];
+  const a = C.actor(sp, name, { dress: (el) => LOOKS.dress(run, el, look, { umbrella: null, sweat: false }) });
+  a.key = key; a.C = C; a.seated = !!o.seated; a.speed = o.speed || 28;
+  a.el.dataset.who = key;
+  a.leans = P.wind && !a.seated;
+  hold(a, pose, d);
+  C.place(a, x, y, d);
   a.el.style.opacity = "0";
-  const inn = fade(C, a, 0, 1);
-  for (const [x, y] of path.slice(1)) if (!(await climb(C, a, x, y, speed))) return false;
-  await inn;
-  C.pose(a, 4);
-  return fade(C, a, 1, 0, 400);
+  if (P.cold) breathe(X, a);
+  return a;
 }
-// ---- the hill road: a low slope on one card, the road along its top
-const RISE = 20;
-const slopeAt = (u) => Math.round(RISE * Math.min(1, Math.max(0, (u - 0.12) / 0.62)));
-function drawHill(box) {
-  let h = "";
-  for (let x = 0; x < box.w; x += 4) {
-    const u = x / box.w, y = slopeAt(u), w = Math.min(4, box.w - x), top = box.h - y - 4;
-    h += `<div data-hill style="position:absolute;left:${x}px;top:${top}px;width:${w}px;height:${y + 4}px;background:${(x / 4) % 5 === 2 ? "#47793f" : "#53884a"}"></div>`
-      + `<div data-road style="position:absolute;left:${x}px;top:${top}px;width:${w}px;height:3px;background:${box.data.snow ? "#f4f7fb" : "#d2bb8f"}"></div>`;
+const show = (C, list, ms = 600) => Promise.all(list.map((a) => fadeTo(C, a, 0, 1, ms)));
+const hide = (C, list, ms = 600) => Promise.all(list.map((a) => fadeTo(C, a, 1, 0, ms)));
+function stoolAt(X, x, y, key) {
+  const { C, S, P } = X, a = C.actor(S.stool, "stool");
+  C.pose(a, (P.snow ? 1 : 0) + (PEOPLE[key].kid ? 2 : 0), 1);
+  C.place(a, x, y, 1);
+  a.el.style.opacity = "0";
+  return a;
+}
+function thing(X, sp, name, x, y, op = 1, d = 1) {
+  const a = X.C.actor(sp, name);
+  X.C.pose(a, 0, d);
+  X.C.place(a, x, y, d);
+  a.el.style.opacity = String(op);
+  return a;
+}
+// The row on its stools: → the drummers by key (the boy made before the old man, whose hand lies on him).
+function row(X, keys, at, y) {
+  const stools = keys.map((k) => stoolAt(X, at[k], y, k));
+  const M = {};
+  [...keys].sort((a, b) => (a === "old") - (b === "old")).forEach((k) => { M[k] = figure(X, k, DRUMMER.name, at[k], y, "down", 1, { seated: true }); });
+  return { M, list: keys.map((k) => M[k]), stools };
+}
+const beat = async (X, list, ms = 900) => {
+  list.forEach((a) => hold(a, a.key === "boy" ? "lup" : "up"));
+  await $(X.C.wait(ms / 2));
+  list.forEach((a) => hold(a, a.key === "boy" ? "ldown" : "down"));
+  await $(X.C.wait(ms / 2));
+};
+
+async function drums(X, G) {
+  const { C } = X, { M, list, stools } = row(X, G.keys, G.x, G.y);
+  await $(show(C, [...stools, ...list]));
+  await $(C.wait(700));
+  for (let i = 0; i < 3; i++) await beat(X, [M.old], 1600);
+  const order = G.keys.filter((k) => k !== "old"), on = [M.old];
+  for (const k of order) { // one after the other, the boy last
+    on.push(M[k]);
+    if (k === "boy") hold(M.boy, "ldown");
+    for (let i = 0; i < (k === "boy" ? 2 : 1); i++) await beat(X, on, 1300);
   }
-  box.el.innerHTML = h;
+  for (let i = 0; i < 9; i++) await beat(X, list, 1000);
+  list.forEach((a) => hold(a, "down"));
+  await $(C.wait(1400));
+  hold(M.old, "smile");
+  hold(M.boy, "ldown");
+  await $(C.wait(4200));
+  hold(M.old, "down");
+  await $(C.wait(600));
+  await $(hide(C, [...stools, ...list]));
+  return true;
 }
-// The walkers' path over that hill, from the box it stands in: always uphill
-// to the right, so the hill never turns round.
-function hillPath(box) {
-  const at = (u) => [box.x + u * box.w, box.y + box.h - 3 - slopeAt(u)];
-  return [at(0.05), at(0.12), at(0.74), at(0.95)];
+// Sound marks from (x, y), going out towards d, small or full.
+function sound(X, x, y, d, small) {
+  const { C, S, run } = X, a = thing(X, S.wave, "wave", x, y, 0, -d);
+  if (small) a.el.sq.style.transform = "scale(0.8)";
+  else C.pose(a, 1, -d);
+  C.move(a.el, [{ ...C.at(a, x, y), opacity: 1 }, { ...C.at(a, x + d * (small ? 24 : 60), y - 6), opacity: 0 }], 1300).then(() => a.el.remove());
+  run.later(1700, () => a.el.remove());
 }
-// The hill on a card in view, the one there or a new one; null: no card
-// for it; false: its card scrolled away while it came up.
-async function setHill(run, st, P) {
-  st.hill = inView(st.hill);
-  if (st.hill) { fadeFrame(run, st.hill, P.snow, 1200, "snow"); return st.hill; }
-  const c = wideFirst(rowCards(run, 84), WIDE)[0];
-  if (!c) return null;
-  st.hill = inView(run.decorate({
-    id: "hill", zone: "top", h: RISE + 4, inset: INSET, sink: 1, pick: onCardEl(c.el), data: { snow: P.snow },
-    draw: drawHill, grow: (b) => fadeIn(b, 900), leave: fadeOut,
+async function conch(X, G) {
+  const { C } = X, keys = G.keys.slice(), n = keys.length;
+  // the row moves over to leave her the end of the card
+  const room = G.card.width - G.x[keys[n - 1]] + G.card.l;
+  const over = Math.min(0, room - 74), at = Object.fromEntries(keys.map((k) => [k, Math.max(G.card.l + 22, G.x[k] + over)]));
+  if (over && at[keys[0]] === G.card.l + 22) keys.forEach((k, i) => { at[k] = G.card.l + 22 + i * Math.min(52, (G.card.width - 100) / (n - 1)) - (k === "boy" ? 6 : 0); });
+  const { M, list, stools } = row(X, keys, at, G.y);
+  hold(M.old, "bow");
+  const wx = Math.min(G.card.r - 24, at[keys[n - 1]] + 56);
+  const her = figure(X, "conch", "blower", wx, G.y, "k0", -1);
+  await $(show(C, [...stools, ...list, her]));
+  await $(C.wait(1200));
+  hold(her, "k1");
+  await $(C.wait(800));
+  hold(her, "k2");
+  await $(C.wait(500));
+  const mouth = G.y - 40;
+  for (let i = 0; i < 11; i++) {
+    sound(X, wx - 34, mouth, -1);
+    if (i === 3) hold(M.old, "look");
+    await $(C.wait(480));
+  }
+  await $(C.wait(800));
+  hold(her, "k1");
+  await $(C.wait(600));
+  hold(her, "k0");
+  await $(C.wait(900));
+  // a second shell answers from far off, on the other side
+  for (let i = 0; i < 6; i++) { sound(X, G.card.l + 16, mouth - 20, 1, true); await $(C.wait(600)); }
+  await $(C.wait(1800));
+  await $(hide(C, [...stools, ...list, her]));
+  return true;
+}
+async function dance(X, G) {
+  const { C, S, run, P } = X, D = G.dance, x = (v) => G.card.l + v, y = G.y;
+  const seatStool = stoolAt(X, x(D.drum), y, "old");
+  const old = figure(X, "old", DRUMMER.name, x(D.drum), y, "down", 1, { seated: true });
+  const singer = figure(X, "singer", "singer", x(D.singer), y, "stand");
+  const chorus = D.chorus.map((v, i) => figure(X, `c${i}`, "chorus", x(v), y, "stand"));
+  [singer, ...chorus].forEach((a) => { a.frontal = true; });
+  const fans = P.hot ? chorus.slice(0, 1) : [];
+  fans.forEach((a) => hold(a, "fan0", -1)); // on her outer side, clear of the others
+  await $(show(C, [seatStool, old, singer, ...chorus]));
+  let beating = true, n = 0;
+  const tick = () => {
+    if (!beating || C.halted || run.dead) return;
+    hold(old, n++ % 2 ? "down" : "up");
+    fans.forEach((a) => hold(a, n % 2 ? "fan1" : "fan0"));
+    run.later(550, tick);
+  };
+  tick();
+  const call = async () => {
+    hold(singer, "sing");
+    for (let i = 0; i < 3; i++) {
+      const { x: nx, y: ny } = onActor(singer, [68, 30]);
+      rise(run, run.stage, S.note, nx, ny, { dx: 10, up: 24, ms: 1500 });
+      await $(C.wait(650));
+    }
+    hold(singer, "stand");
+    for (let i = 0; i < 4; i++) {
+      chorus.filter((a) => !fans.includes(a)).forEach((a) => hold(a, "clap1"));
+      await $(C.wait(300));
+      chorus.filter((a) => !fans.includes(a)).forEach((a) => hold(a, "clap0"));
+      await $(C.wait(300));
+    }
+    chorus.filter((a) => !fans.includes(a)).forEach((a) => hold(a, "stand"));
+    return true;
+  };
+  await $(call());
+  // the dancers come, one from each side, and turn round each other
+  const [sx, mx] = G.narrow ? [x(D.she[0]), 0] : [x(D.she[0]), x(D.he[0])];
+  const inX = [sx, mx || 0], she = figure(X, "she", "dancer", inX[0], y, "ws", 1);
+  const two = [she];
+  if (!G.narrow) two.push(figure(X, "he", "dancer", inX[1], y, "ws", -1));
+  await $(show(C, two));
+  const step = async (a, to, ms) => { // feet on the card all the way
+    const from = a.x, d = Math.sign(to - from) || a.d;
+    walking(a, "w", d);
+    await $(C.move(a.el, [C.at(a, from, y), C.at(a, to, y)], ms || (Math.abs(to - from) / 30) * 1000));
+    C.place(a, to, y, d);
+    hold(a, "ws", d);
+    return true;
+  };
+  const singing = call();
+  singing.catch(() => {});
+  if (two.length === 2) {
+    const c = Math.round((sx + mx) / 2), l = c - 17, r = c + 17, m = two[1];
+    await Promise.all([step(she, l), step(m, r)]);
+    for (const [a, b] of [[r, l], [l, r]]) { m.el.parentNode.appendChild(a === r ? m.el : she.el); await Promise.all([step(she, a, 1500), step(m, b, 1500)]); }
+    await Promise.all([step(she, x(D.she[1]) - 8), step(m, x(D.he[1]))]);
+  } else {
+    await $(step(she, sx + 26));
+    for (const to of [sx - 8, x(D.she[1])]) await $(step(she, to, 1500));
+  }
+  two.forEach((a) => hold(a, "ws", 1));
+  await $(singing);
+  await $(C.wait(700));
+  two.forEach((a) => hold(a, "bow1"));
+  await $(C.wait(500));
+  two.forEach((a) => hold(a, "bow2"));
+  beating = false;
+  await $(C.wait(700));
+  hold(old, "bow");
+  await $(C.wait(3000));
+  two.forEach((a) => hold(a, "bow1"));
+  hold(old, "down");
+  await $(C.wait(500));
+  two.forEach((a) => hold(a, "ws"));
+  await $(C.wait(1200));
+  await $(hide(C, [seatStool, old, singer, ...chorus, ...two]));
+  return true;
+}
+// A walker goes from where it is to x1, its feet on the road (yAt).
+async function go(X, a, x1, v, tag, yAt) {
+  const { C } = X, x0 = a.x, n = Math.max(1, Math.ceil(Math.abs(x1 - x0) / 6));
+  if (Math.abs(x1 - x0) < 1) return true;
+  walking(a, tag, 1);
+  const kf = Array.from({ length: n + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / n; return C.at(a, x, yAt(x)); });
+  await $(C.move(a.el, kf, (Math.abs(x1 - x0) / v) * 1000));
+  C.place(a, x1, yAt(x1), 1);
+  hold(a, `${tag}s`, 1);
+  return true;
+}
+const goneOff = async (X, a, end, v, tag, yAt) => { await $(go(X, a, end, v, tag, yAt)); await $(fadeTo(X.C, a, 1, 0, 450)); return true; };
+async function march(X, G) {
+  const { C, S, P } = X, c = G.card, y = G.y, mid = c.l + c.width / 2;
+  const sp = S[hillFor(c.width)], hw = sp.w - 6;
+  const yAt = (x) => y - Math.round(HILL_H * 3 * rise2((x - (mid - hw / 2)) / hw));
+  const hillA = thing(X, sp, "hill", mid, y, 0);
+  C.pose(hillA, P.snow ? 1 : 0, 1);
+  await $(fadeTo(C, hillA, 0, 1, 700));
+  const bank = P.fog ? thing(X, S.fog, "fog", mid, y - HILL_H * 3 + 10, 0.95) : null;
+  const list = G.walkers, span = list[list.length - 1][1], start = c.l + 16, end = c.r - 16;
+  const v = Math.max(30, (end - start) / 26), lead = Math.min(end - 30, Math.round(mid + span / 2));
+  const W = list.map(([key, off]) => ({ key, off, a: figure(X, key, "walker", start, yAt(start), "ws", 1, { dress: P.walkerDress }) }));
+  const old = W.find((w) => w.key === "w0"), young = W.find((w) => w.key === "w1");
+  const stopAt = Math.max(start + 8, mid - hw * 0.34);
+  const come = async (w) => {
+    await $(C.wait((w.off / v) * 1000));
+    await $(fadeTo(C, w.a, 0, 1));
+    if (w === old || w === young) {
+      await $(go(X, w.a, stopAt + (w === young ? old.off - young.off : 0), v, "w", yAt));
+      return true;
+    }
+    return go(X, w.a, lead - w.off, v, "w", yAt);
+  };
+  const front_ = W.filter((w) => w !== old && w !== young).map(come);
+  const pair = (async () => {
+    await Promise.all([come(old), come(young)]);
+    // she stops for breath; he waits, gives her his arm, and they go on together
+    hold(old.a, "rest");
+    await $(C.wait(2200));
+    hold(young.a, "os");
+    await $(C.wait(900));
+    hold(old.a, "as");
+    await $(C.wait(1000));
+    await Promise.all([go(X, young.a, lead - young.off, v, "o", yAt), go(X, old.a, lead - old.off, v, "a", yAt)]);
+    return true;
+  })();
+  await Promise.all([...front_, pair]);
+  await $(C.wait(300));
+  // the light they turn their faces to: soft and warm, high over the top of the road
+  hillA.el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(170, sp.w / 2, -88, { opacity: 0, attrs: "data-light", bg: "radial-gradient(circle,rgba(255,226,150,.85),rgba(255,226,150,.35) 45%,rgba(255,226,150,0) 70%)" }));
+  const light = hillA.el.fl.querySelector("[data-light]");
+  C.move(light, [{ opacity: 0 }, { opacity: 1 }], 900);
+  W.forEach((w) => hold(w.a, "look"));
+  await $(C.wait(2800));
+  C.move(light, [{ opacity: 1 }, { opacity: 0 }], 900);
+  W.forEach((w) => hold(w.a, w === old ? "as" : w === young ? "os" : "ws", 1));
+  await $(C.wait(300));
+  await Promise.all(W.map((w) => goneOff(X, w.a, end, v, w === old ? "a" : w === young ? "o" : "w", yAt)));
+  await $(fadeTo(C, hillA, 1, 0, 700));
+  if (bank) bank.el.remove();
+  return true;
+}
+// A small steady light round the flame or the lantern's glass: wide and soft in fog.
+function glowOn(X, a, up) {
+  const { P, lamp } = X, kid = PEOPLE[a.key].kid, hy = kid ? 18 : 12, ty = kid ? 24 : 19;
+  const wide = lamp === "shelter" && PEOPLE[a.key].child ? 2 : 0;
+  const x = up ? (CX + (PEOPLE[a.key].child ? 11 : 8) + 1) * 2 : (CX + 9 + wide) * 2 + 2;
+  const fy = lamp === "lant" ? (up ? hy + 8 : kid ? ty + 5 : ty + 9) : up ? hy - 4 : lamp === "shelter" ? ty + (kid ? 1 : 3) : ty - 5;
+  a.el.fl.querySelectorAll("[data-glow]").forEach((e) => e.remove());
+  a.el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.fog ? 52 : 26, x, (fy + 1) * 2, { opacity: P.fog ? 1 : 0.75, attrs: `data-glow="${P.fog ? "wide" : "small"}"` }));
+}
+// The walkers along a card (or along the bottom of the screen), with their torches or without.
+async function parade(X, G, lights) {
+  const { C, P } = X, y = G.y, start = G.start, end = G.end;
+  // in the wind each stands further back, so that no flame reaches the one ahead
+  const list = P.wind ? G.walkers.map(([key, off], i) => [key, off + 8 * i]) : G.walkers, span = list[list.length - 1][1];
+  const v = Math.max(24, (end - start) / 30), lead = Math.min(end - 24, Math.round((start + end) / 2 + span / 2));
+  const lamp = lights ? P.flame : "", tag = lamp === "lant" ? "n" : lamp === "shelter" ? "h" : lamp ? "t" : "w";
+  X.lamp = lamp;
+  const yAt = () => y;
+  const W = list.map(([key, off]) => ({ key, off, a: figure(X, key, "walker", start, y, `${tag}s`, 1, { dress: P.walkerDress }) }));
+  if (lamp) W.forEach((w) => glowOn(X, w.a, false));
+  await Promise.all(W.map(async (w) => {
+    await $(C.wait((w.off / v) * 1000));
+    await $(fadeTo(C, w.a, 0, 1));
+    return go(X, w.a, Math.max(start, lead - w.off), v, tag, yAt);
   }));
-  if (!st.hill) return null;
-  if (!(await run.sleep(700)) || !(await run.settle(1500)) || !(await settled(run))) return false;
-  st.hill = inView(st.hill);
-  return st.hill || false;
-}
-// Spacing in px between the walkers of a line, centre to centre.
-const SPACE = 40;
-async function march(run, st, P) {
-  const S = sprites(), hill = await setHill(run, st, P), b = hill && firstBox(hill);
-  if (run.dead || hill === false) return; // the next sequence finds another
-  const E = edgeLeg(1, 20), path = b ? hillPath(b) : [[E.x0, E.y], [E.x1, E.y]], x1 = path[path.length - 1][0];
-  const n = innerWidth < 600 ? 5 : 7, speed = (b ? 36 : EDGE_SPEED) * P.pace;
-  // on the hill the line comes by twice, its first walker again once all have set out
-  const start = (SPACE * 1000) / speed, round = Math.max(n * start, ((x1 - path[0][0]) * 1000) / speed + 2500);
-  await castPass(run, { legs: b ? [{ c: null, x0: path[0][0], x1, y: path[0][1] }] : null, halt: fadeAway }, async (C) => {
-    const look = LOOKS.of(run.ctx()), t0 = performance.now();
-    await Promise.all(MARCHERS.slice(0, n).map(async (_, k) => {
-      const a = C.actor(S[`walker${k}${P.rain ? "Rain" : ""}`], "marcher", {
-        dress: (el) => {
-          LOOKS.dress(run, el, { ...look, acc: look.acc === "snow" ? "snow" : null, glow: false }, { strips: { snow: S[`walker${k}Snow`] }, mouth: [7, 12] });
-          if (P.rain) umbrellaOn(run, el, HOLD);
-        },
-      });
-      a.el.style.opacity = "0";
-      for (let r = 0; r < (b ? 2 : 1); r++) {
-        if (!(await C.wait(k * start + r * round - (performance.now() - t0)))) return;
-        if (!(await walkPath(C, a, path, speed))) return;
-      }
-    }));
-  });
-}
-// ---- the torches: a line along one card, then along the next
-const TORCH_H = 66, WIDE = 280;
-function torchPaths(run, dir) {
-  const cards = wideFirst(rowCards(run, TORCH_H, DECOR.forPass(run.owner)), WIDE).slice(0, 2).sort((a, b) => a.top - b.top || a.left - b.left);
-  return cards.map((c) => { const L = cardLeg(c, dir, 16); return [[L.x0, L.y], [L.x1, L.y]]; });
-}
-async function torches(run, st, P) {
-  const S = sprites(), dir = st.dir;
-  let paths = torchPaths(run, dir);
-  const tied = paths.length > 0;
-  if (!tied) { const E = edgeLeg(dir, 20); paths = [[[E.x0, E.y], [E.x1, E.y]]]; }
-  const n = innerWidth < 600 ? 4 : 6, speed = (tied ? 42 : EDGE_SPEED) * P.pace;
-  st.dir = -st.dir;
-  await castPass(run, { legs: tied ? [{ c: null, x0: paths[0][0][0], x1: paths[0][1][0], y: paths[0][0][1] }] : null, halt: fadeAway }, async (C) => {
-    const look = LOOKS.of(run.ctx());
-    await Promise.all(BEARER_PEOPLE.slice(0, n).map(async (_, i) => {
-      const a = C.actor(S[`bearer${i}`], "torch-bearer", {
-        dress: (el) => {
-          // no umbrella (the hand holds the torch) and no flickering glow: a still one round the flame
-          LOOKS.dress(run, el, { ...look, acc: look.acc === "snow" ? "snow" : null, glow: false }, { strips: { snow: S[`bearer${i}Snow`] }, mouth: [7, 28] });
-          el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.glow, 29, 8, { opacity: 0.8 }));
-        },
-      });
-      // where this weather's flame starts in the sheet: 5 frames a flame, the walk its first four
-      a.base = P.flame * 5;
-      a.el.style.opacity = "0";
-      if (!(await C.wait((i * SPACE * 1000) / speed))) return;
-      await torchWalk(C, a, paths, speed);
-    }));
-  });
-}
-// A torch bearer along the paths, its walk the four frames of its flame.
-async function torchWalk(C, a, paths, speed) {
-  for (const path of paths) {
-    const [[x0, y0], [x1, y1]] = path, dir = x1 >= x0 ? 1 : -1;
-    C.place(a, x0, y0, dir);
-    C.cycle(a, a.base, 4, a.cycle, dir);
-    a.el.style.opacity = "0";
-    const inn = fade(C, a, 0, 1);
-    a.x = x1;
-    if (!(await C.move(a.el, [C.at(a, x0, y0), C.at(a, x1, y1)], (Math.abs(x1 - x0) / speed) * 1000))) return false;
-    await inn;
-    C.pose(a, a.base + 4, dir);
-    if (!(await fade(C, a, 1, 0, 400))) return false;
+  await $(C.wait(300));
+  if (lamp) { // they stop, turn to the front and lift them together
+    const up = lamp === "lant" ? "liftL" : lamp === "shelter" ? "liftS" : "lift";
+    W.forEach((w) => { hold(w.a, up, 1); glowOn(X, w.a, true); });
+    await $(C.wait(3200));
+    W.forEach((w) => { hold(w.a, `${tag}s`, 1); glowOn(X, w.a, false); });
+    await $(C.wait(400));
   }
+  await Promise.all(W.map((w) => goneOff(X, w.a, end, v, tag, yAt)));
+  return true;
+}
+// The small hours: empty stools under the stars; the old man brings his drum, sits and waits.
+async function waiting(X, G) {
+  const { C, S } = X, y = G.y, keys = G.keys, x = G.x.old;
+  const stools = keys.map((k) => stoolAt(X, G.x[k], y, k));
+  const stars = [[0.06, 62], [0.2, 90], [0.31, 54], [0.45, 80], [0.57, 58], [0.68, 96], [0.8, 66], [0.93, 84]]
+    .map(([f, up], i) => { const a = thing(X, S.star, "star", G.card.l + G.card.width * f, y - up, 0); C.pose(a, i % 3 ? 1 : 0, 1); return a; });
+  await $(show(C, [...stools, ...stars], 900));
+  await $(C.wait(1200));
+  const from = G.card.r - 16;
+  const old = figure(X, "old", DRUMMER.name, from, y, "c1", -1);
+  await $(fadeTo(C, old, 0, 1));
+  C.cycle(old, IX.old.c0, 4, 560, -1);
+  const v = Math.max(30, Math.abs(from - x) / 7);
+  await $(C.move(old.el, [C.at(old, from, y), C.at(old, x, y)], (Math.abs(from - x) / v) * 1000));
+  C.place(old, x, y, 1);
+  hold(old, "hold", 1);
+  await $(C.wait(900));
+  hold(old, "low");
+  await $(C.wait(1200));
+  old.seated = true;
+  hold(old, "knees");
+  await $(C.wait(1100));
+  hold(old, "down");
+  await $(C.wait(1600));
+  hold(old, "look");
+  await $(C.wait(4000));
+  await $(hide(C, [...stools, ...stars, old], 900));
   return true;
 }
 
-// ---- one sequence
-async function play(run, ctx) {
-  const st = run.vd || (run.vd = { rows: [], hill: null, scene: null, t: 0, begun: 0, dir: 1 }); // dir: the torches' way, turned each time
-  const P = plan(ctx);
-  if (!(await run.settle(1500)) || !(await settled(run))) return;
-  if (st.scene !== P.scene) {
-    // the scene before is gone before the next one comes
-    await Promise.all([clearRows(st), inView(st.hill) && DECOR.retire(st.hill)]);
-    if (run.dead) return;
-    Object.assign(st, { hill: null, scene: P.scene, t: 0, begun: 0 });
-  }
-  if (P.scene === "march") return march(run, st, P);
-  if (P.scene === "torches") return torches(run, st, P);
-  if (!(await sitting(run, st, P, 14000))) await bottomRow(run, st, P);
+// The card the row stands on: 260 px or more, else 200. Of those with room
+// over them, the one where the row covers the least of what is above it.
+function stageCard(run) {
+  const cards = DECOR.forPass(run.owner);
+  let pool = upperCards(cards, 260, 0.95);
+  if (!pool.length) pool = upperCards(cards, 200, 0.95);
+  const roomy = pool.filter((c) => c.room >= 66), list = blankFirst(roomy.length ? roomy : pool, { w: 200, up: 64 });
+  const cost = (c) => blankCost(c, spotNeed({ w: Math.min(280, c.width - 8), up: 64 }));
+  return list.reduce((best, c) => (!best || cost(c) < cost(best) ? c : best), null);
+}
+
+async function vingtDeuxMe(run, ctx) {
+  if (!(await run.settle(800))) return;
+  const D = diaryOf(run, "vm22", { n: 0 });
+  const P = plan(ctx), scene = P.opener && D.n % 2 === 0 ? P.opener : P.scene, S = sprites();
+  const card = stageCard(run), at = card && stageOn(card.width);
+  const L = card ? cardLeg(card, 1, 14) : edgeLeg(1, 40);
+  return castPass(run, { legs: card ? [L] : null, speed: 28 }, async (C) => {
+    const X = { run, ctx, P, S, C, look: LOOKS.of(ctx) };
+    if (!card) { // no card wide enough: walkers along the bottom of the screen
+      await parade(X, { y: L.y, start: 20, end: innerWidth - 20, walkers: stageOn(360).walkers }, lit(ctx));
+      return true;
+    }
+    const y = card.top - (card.cap ? 2 : 0);
+    const G = { ...at, card, y, x: Object.fromEntries(at.keys.map((k) => [k, card.l + at.row[k]])), start: card.l + 16, end: card.r - 16 };
+    if (scene === "wait") await waiting(X, G);
+    else if (scene === "conch") await conch(X, G);
+    else if (scene === "drums") await drums(X, G);
+    else if (scene === "march") await march(X, G);
+    else if (scene === "dance") await dance(X, G);
+    else await parade(X, G, true);
+    if (ctx.phase === "morning") D.n++;
+    await C.wait(900);
+    return true;
+  });
 }
 
 defineSeason({
   id: "vingt-deux-me-fr",
   name: "22 mé",
   since: "0.3.4",
+  version: 2,
   cultures: ["france"],
   date: DATE.fixed(5, 22),
   region: "Martinique",
   parts: { lead: { days: 0 }, after: { days: 0 } },
-  play,
+  play: vingtDeuxMe,
   art: ART,
   selftest: {
     part: "day",
-    weather: { condition: "sunny", phase: "dawn" },
-    decor: { name: "the drummers", id: "row", min: 1 },
+    weather: { condition: "sunny", phase: "morning" },
+    actor: { name: "a drummer", select: '[data-sf-actor="drummer"]' },
   },
-  internals: { sceneOf, plan, SCENES, rows, oneLine, layout, frameOf, slopeAt, hillPath, drawHill, ART, PEOPLE, PAIRS, CONCH_BLOWER, SINGERS, DANCERS, TABLE, MARCHERS, BEARER_PEOPLE, HOLD, WAIT_HOLD, VD_PAL },
+  internals: { ART, IX, PEOPLE, DRESS, VM_PAL, SHELL, MOUTH, plan, lit, hillFor, stageOn, dressed, rise2, sprites },
 });
 } // end of the show's own code
 }
