@@ -1,129 +1,130 @@
-// Mummers Parade (United States, Pennsylvania): 1 January; the scene by the
-// time of day; what rain, wind and snow change; the route test and the
-// stop's place; the sprites.
+// Mummers Parade: 1 January alone, which scene plays in which part of the day
+// and weather, the stage on a card, the sprite rules (bare faces, a feather fan
+// above the head, nobody with an umbrella but the comic's tiered one).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card } from "../env.mjs";
+import { T } from "../env.mjs";
 
 const ID = "mummers-us";
 const S = T.season(ID);
 const I = S.internals;
-const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "cool", phase: "morning", rising: false, wet: 0, ...extra });
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const ctx = (extra = {}) => ({ part: "day", family: "clear", condition: "sunny", band: "cold", temperature: 3, phase: "morning", rising: true, ...extra });
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part]; };
+const at = (i, extra) => ({ ...extra, phase: CELLS[i][0], rising: CELLS[i][1] });
+const scenes = (i, extra = {}, n = 3) => Array.from({ length: n }, (_, k) => I.planOf(ctx(at(i, extra)), k).scene);
 
 describe("Mummers Parade on the calendar", () => {
-  test("1 January 2027 to 2031, nothing the day before or after", () => {
-    for (const y of [2027, 2028, 2029, 2030, 2031]) {
-      assert.deepEqual(beat(y, 1, 1), [ID, "day"], `${y}`);
-      assert.equal(beat(y - 1, 12, 31), null, `${y} eve`);
-      assert.equal(beat(y, 1, 2), null, `${y} after`);
+  test("2027 to 2031: 1 January alone", () => {
+    for (let y = 2027; y <= 2031; y++) {
+      assert.equal(beat(y - 1, 12, 31), null);
+      assert.deepEqual(beat(y, 1, 1), [ID, "day", 0]);
+      assert.equal(beat(y, 1, 2), null);
     }
   });
-  test("the facts: the United States, Pennsylvania, 0.3.4, no lead or after, no other name", () => {
-    assert.deepEqual(S.cultures, ["usa"]);
+  test("one day, Pennsylvania", () => {
+    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
     assert.deepEqual(S.region, ["Pennsylvania"]);
-    assert.equal(S.since, "0.3.4");
-    assert.equal(S.parts.lead.days, 0);
-    assert.equal(S.parts.after.days, 0);
-    assert.ok(!S.aka || !S.aka.length);
-    const b = T.seasonFor(card({ shows: { cultures: ["usa"] }, seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01" } }));
-    assert.deepEqual([b.id, b.part], [ID, "day"]);
+    assert.deepEqual(S.cultures, ["usa"]);
   });
 });
 
 describe("the story", () => {
-  const row = (extra, key) => CELLS.map(([phase, rising]) => I.plan(ctx({ ...extra, phase, rising }))[key]);
-  test("the scene by the time of day", () => {
-    assert.deepEqual(row({}, "scene"), ["gather", "setoff", "march", "strut", "last", "last"]);
+  test("the table of the day, with the turns of the afternoon and dusk", () => {
+    assert.deepEqual([0, 1, 2, 5].map((i) => scenes(i)[0]), ["ready", "fans", "band", "party"]);
+    assert.deepEqual(scenes(3), ["comic", "fancy", "band"]);
+    assert.deepEqual(scenes(4), ["band", "comic", "band"]);
   });
-  test("the tall feather pieces go on at dawn; the rack empties; the comic walks in the afternoon; no child early", () => {
-    assert.deepEqual(row({}, "packs"), [false, true, true, true, true, true]);
-    assert.deepEqual(row({}, "rack"), [2, 1, 0, 0, 0, 0]);
-    assert.deepEqual(row({}, "comic"), [false, false, false, true, false, false]);
-    assert.deepEqual(row({}, "child"), [false, false, true, true, true, true]);
+  test("rain and storm: the parade waits; the night and the small hours keep their scene", () => {
+    for (const family of ["rain", "storm"]) {
+      for (const i of [1, 2, 3, 4]) assert.ok(scenes(i, { family }).every((s) => s === "wait"), `${family} ${i}`);
+      assert.deepEqual([scenes(0, { family })[0], scenes(5, { family })[0]], ["ready", "party"]);
+    }
   });
-  test("rain, storm and exceptional weather: under the roof; wind: no tall pieces, no huge costume", () => {
-    for (const family of ["rain", "storm", "exceptional"]) assert.ok(I.plan(ctx({ family })).under, family);
-    for (const family of ["clear", "partly", "cloudy", "snow", "fog"]) assert.ok(!I.plan(ctx({ family })).under, family);
-    const windy = I.plan(ctx({ family: "partly", condition: "windy", phase: "afternoon" }));
-    assert.deepEqual([windy.windy, windy.packs, windy.far, windy.comic], [true, false, false, true]);
+  test("strong wind: the band in place of the fancy and of the fans", () => {
+    const wind = { condition: "windy", family: "clear" };
+    assert.deepEqual(scenes(3, wind), ["comic", "band", "band"]);
+    assert.equal(scenes(1, wind)[0], "band");
   });
-  test("the huge costume: the afternoon, dry and calm, once in the day", () => {
-    const a = ctx({ phase: "afternoon" });
-    assert.ok(I.plan(a).far);
-    assert.ok(!I.plan(a, { far: true }).far);
-    assert.ok(!I.plan(ctx({ phase: "afternoon", family: "snow" })).far);
-    assert.ok(!I.plan(ctx()).far);
+  test("rows: freezing, snow, fog, hot from 25 degrees", () => {
+    assert.equal(I.planOf(ctx({ band: "freezing", temperature: -3 })).cold, true);
+    assert.equal(I.planOf(ctx({ family: "snow" })).snow, true);
+    assert.equal(I.planOf(ctx({ family: "fog" })).fog, true);
+    assert.equal(I.planOf(ctx({ temperature: 24 })).hot, false);
+    assert.equal(I.planOf(ctx({ temperature: 25 })).hot, true);
   });
-  test("who stands under the roof: three players always, the rack early, the comic in the afternoon", () => {
-    const names = (extra) => I.underRoof(I.plan(ctx({ family: "rain", ...extra }))).map(([n]) => n);
-    assert.deepEqual(names({}), ["banjo", "sax", "accordion"]);
-    assert.deepEqual(names({ phase: "night", rising: true }), ["rack", "banjo", "sax", "accordion"]);
-    assert.deepEqual(names({ phase: "afternoon" }), ["banjo", "sax", "accordion", "comic"]);
+  test("the boy is clumsy until a comic has played", () => {
+    assert.equal(I.planOf(ctx(), 0, {}).clumsy, true);
+    assert.equal(I.planOf(ctx(), 0, { comic: true }).clumsy, false);
   });
-  test("a route is refused where a leg, a jump, the drop in or the jump off would cross the box", () => {
-    const leg = (x0, x1, y) => ({ x0, x1, y });
-    const legs = [leg(100, 300, 300), leg(400, 600, 300)];
-    assert.equal(I.hits(legs, { x: 800, y: 700, w: 96, h: 52 }), false);
-    assert.equal(I.hits(legs, { x: 150, y: 260, w: 96, h: 52 }), true, "on a leg");
-    assert.equal(I.hits(legs, { x: 340, y: 240, w: 20, h: 20 }), true, "under the jump");
-    assert.equal(I.hits(legs, { x: 60, y: 100, w: 96, h: 52 }), true, "under the drop in");
-    assert.equal(I.hits(legs, { x: 650, y: 320, w: 96, h: 52 }), true, "under the jump off");
-    assert.equal(I.hits(legs, { x: 1100, y: 320, w: 96, h: 52 }, 80, 1280), true, "under the leap off, on its way to the screen's edge");
-    assert.equal(I.hits([leg(600, 400, 300), leg(300, 100, 300)], { x: 1100, y: 320, w: 96, h: 52 }, 80, 1280), false, "behind a leap off to the left edge");
+  test("rain: no drop is painted on the hand held out; they fall, one at a time", () => {
+    assert.ok(I.ART.comic.frames[9].every((row) => !row.includes("v")));
+    assert.equal(I.ART.drop.frames.length, 1);
   });
-  test("the roof is only as tall as who stands under it: lower without the comic", () => {
-    assert.ok(I.coverH(false) < I.coverH(true));
-    assert.equal(I.ART.awningLow.frames[0].length, 36);
-    assert.equal(I.ART.awning.frames[0].length, 46);
+  test("the clubhouse: three fans in the small hours and at night, the banjo player's there at dawn, the awning in the wet only", () => {
+    const P = (i, extra) => I.planOf(ctx(at(i, extra)));
+    assert.equal(I.houseFor("ready", P(0), false).rack.length, 3);
+    assert.equal(I.houseFor("party", P(5), false).rack.length, 3);
+    assert.equal(I.houseFor("fans", P(1), false).rack.length, 2);
+    assert.equal(I.houseFor("party", P(5), false).awn, -1);
+    assert.equal(I.houseFor("wait", P(2, { family: "rain" }), false).awn, 0);
   });
-  test("the stop: at least as far along as the last walker needs", () => {
-    const legs = [{ x0: 0, x1: 100 }, { x0: 500, x1: 300 }];
-    assert.deepEqual(I.stopSpot(legs, 80), { leg: 0, x: 80 });
-    assert.deepEqual(I.stopSpot(legs, 170), { leg: 1, x: 400 });
-    assert.equal(I.stopSpot(legs, 900), null);
-  });
-  test("with no blank spot, a standing thing takes the card whose least bad spot hides least, not the first in order", () => {
-    const at = (name, top, ink) => ({ name, top, left: 0, l: 0, r: 400, width: 400, room: 200, ink });
-    const text = (t, b, k) => ({ l: 0, r: 400, t, b, k }), spot = { w: 220, up: 94 };
-    const tiles = at("under two tiles and a heading", 235, [text(150, 235, 1)]), graph = at("under a graph", 747, [text(700, 747, 0.3)]), blank = at("blank", 900, []);
-    assert.deepEqual(I.leastFirst([tiles, graph], spot).map((c) => c.name), [graph.name, tiles.name]);
-    assert.deepEqual(I.leastFirst([tiles, graph, blank], spot).map((c) => c.name), [blank.name, graph.name, tiles.name]);
+  test("the stage: none under 200 px, two players on a narrow card, three on a wide one, the onlookers at the near end", () => {
+    assert.equal(I.stageOn(199), null);
+    assert.deepEqual([I.stageOn(230).n, I.stageOn(230).gran, I.stageOn(370).n], [2, null, 3]);
+    for (const w of [370, 500, 800]) {
+      const s = I.stageOn(w);
+      assert.ok(s.gran < s.boy && s.boy < s.out && s.out < s.stops[0] && s.stops[2] < s.in && s.in <= w - 24, `${w}`);
+      assert.ok(s.stops[1] - s.stops[0] >= 72, "a body of free road between two fans");
+      assert.ok(s.out - s.boy >= 56, "the last fan clear of the boy's raised hand");
+    }
+    for (const len of [200, 800, 3000]) assert.ok(len / I.speedFor(len, 11, 24) <= 11, "a long road is walked faster: never over a minute");
   });
 });
 
 describe("the sprites", () => {
-  test("every frame of a sprite is one size; players have 8, the comic 6", () => {
-    for (const [k, d] of Object.entries(I.ART)) for (const f of d.frames) assert.deepEqual([f.length, f[0].length], [d.frames[0].length, d.frames[0][0].length], k);
-    for (const k of I.PLAYERS) assert.equal(I.ART[k].frames.length, 8, k);
-    for (const k of ["comic", "comicLow"]) assert.equal(I.ART[k].frames.length, 6, k);
+  const top = (f, ch) => f.findIndex((r) => [...r].some((c) => ch.includes(c)));
+  test("a feather fan stands at least a head above the player and is twice the shoulders wide", () => {
+    const fan = I.ART.banjoFanPlay.frames[4], bare = I.ART.banjoPlay.frames[4];
+    assert.ok(top(bare, "BD") - top(fan, "WF") >= 9, "a head with its cap above the cap");
+    const width = (f) => Math.max(...f.map((r) => { const a = r.search(/[^.]/), b = r.length - [...r].reverse().join("").search(/[^.]/); return a < 0 ? 0 : b - a; }));
+    assert.ok(width(I.ART.fan.frames[0]) >= 20);
   });
-  test("a face is one natural skin tone with two eyes and a short mouth, the same in every frame", () => {
-    for (const k of I.PLAYERS) {
-      const skin = I.PLAYER_SKIN[k];
-      assert.ok(I.SKINS.includes(skin), k);
-      for (const f of I.ART[k].frames) {
-        assert.equal(f[4].slice(5, 11), `${skin}k${skin}${skin}k${skin}`, k);
-        assert.equal(f[5].slice(5, 11), `${skin}${skin}MM${skin}${skin}`, k);
-      }
+  test("the saxophonist stands visibly taller than the other two", () => {
+    const head = (n) => top(I.ART[n].frames[4], "BD");
+    assert.ok(head("banjoPlay") - head("saxPlay") >= 4 && head("accPlay") === head("banjoPlay"));
+  });
+  test("the banjo has a round white head in a rim", () => {
+    const chest = I.ART.banjoPlay.frames[4].join("");
+    assert.ok(chest.split("n").length - 1 >= 35 && chest.split("c").length - 1 >= 20, "a white disc and its rim");
+  });
+  test("freezing: a scarf on the comic too", () => {
+    for (const a of ["comic", "comicBare", "comicLow"]) assert.ok(I.ART[a + "Scarf"].frames[4].join("").includes("R"), a);
+  });
+  test("snow: an edged white heap on every hat, and the knock takes off the top canopy's only", () => {
+    const n = (f) => f.join("").split("n").length - 1;
+    for (const a of ["comic", "gran", "boy"]) { const s = I.SNOW_ART[a + "Snow"].frames[0].join(""); assert.ok(s.includes("n") && s.includes("c"), a); }
+    const full = n(I.SNOW_ART.comicSnow.frames[4]), after = n(I.SNOW_ART.comicKnockedSnow.frames[4]);
+    assert.ok(full > after && after > 0);
+  });
+  test("the dance at night: heads in profile, turned to the partner", () => {
+    for (const [a, stand, dance] of [["gran", 0, 3], ["comicBare", 4, 12]]) {
+      const nose = (f) => I.ART[a].frames[f].slice(8, 22).join("\n");
+      assert.notEqual(nose(stand), nose(dance), a);
     }
   });
-  test("snow on the tall feather piece lies on its coloured rays, where white shows", () => {
-    let n = 0;
-    I.FAN_SNOW.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "n") { n++; assert.ok("mi".includes(I.FAN[y - 1][x - 1]), `${x},${y}`); } }));
-    assert.ok(n >= 10, `${n} flakes`);
+  test("the fancy is twice as wide as the boy's stretched arms reach", () => {
+    assert.ok(I.FANCY_SIZES.wide.w > I.ART.boy.frames[5][0].length * 1.7);
+    assert.ok(I.FANCY_SIZES.small.w < I.FANCY_SIZES.wide.w);
   });
-  test("the comic sweats and breathes from his own face, behind his middle and under the canopies", () => {
-    const f = I.ART.comic.frames[0], w = (f[0].length + 2) * 2, at = ([dx, dy]) => [Math.floor((w / 2 + dx) / 2) - 1, Math.floor(dy / 2) - 1];
-    const [bx, by] = at(I.COMIC_FACE.brow), [mx, my] = at(I.COMIC_FACE.mouth);
-    assert.equal(f[by][bx], "s", "the brow is skin");
-    assert.ok("sM".includes(f[my][mx]), "the mouth is on the face");
+  test("every front face has two eyes and a mouth", () => {
+    for (const [name, f] of [["banjo", 4], ["sax", 4], ["acc", 4]]) {
+      const frame = I.ART[`${name}FanPlay`].frames[f];
+      assert.ok(frame.join("").includes("M"), name);
+    }
+    for (const a of ["comic", "gran", "boy", "fancy"]) assert.ok(I.ART[a].frames[a === "fancy" ? 2 : 0].join("").match(/k.*k/) && I.ART[a].frames[a === "fancy" ? 2 : 0].join("").includes("M"), a);
   });
-  test("the instruments are in the players' frames", () => {
-    const has = (k, ch) => I.ART[k].frames.every((f) => f.join("").includes(ch));
-    assert.ok(has("banjo", "CCCC"), "the banjo's round face");
-    assert.ok(has("sax", "GGGG"), "the saxophone's bell");
-    assert.ok(has("accordion", "d"), "the bellows");
+  test("no painted face: no white or red round the mouths", () => {
+    for (const a of ["banjoFanPlay", "comic", "boy", "gran"]) for (const row of I.ART[a].frames[0]) assert.ok(!/M{4}/.test(row), a);
   });
 });

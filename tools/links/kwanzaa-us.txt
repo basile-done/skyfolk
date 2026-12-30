@@ -1,16 +1,18 @@
-First evening, dusk: a child lights the black candle | kwanzaa-us:day:0,clear-night,dusk,rising:0,8
-Second evening: the black candle and the red beside it | kwanzaa-us:day:1,clear-night,night,rising:0,8
-Fourth evening: four flames, from the middle out | kwanzaa-us:day:3,partlycloudy,dusk,rising:0,10
-Seventh evening: all seven flames, a child with a toy | kwanzaa-us:day:6,clear-night,night,rising:0,5
-Small hours: a grown-up at the table, nothing lit | kwanzaa-us:day:2,clear-night,night,rising,2
-Morning: an ear of corn and a fruit for the mat | kwanzaa-us:day:1,sunny,morning,rising,8
-Afternoon: the children bring fruit | kwanzaa-us:day:3,cloudy,afternoon,10
-31 December, afternoon: the drum is carried in | kwanzaa-us:day:5,sunny,afternoon,10
-31 December, evening: the feast, six flames, the drum | kwanzaa-us:day:5,clear-night,night,rising:0,4
-1 January, morning: the children's gifts | kwanzaa-us:day:6,sunny,morning,rising,6
-1 January, afternoon: the children show their toys | kwanzaa-us:day:6,sunny,afternoon,9
-Evening, rain: umbrellas on the way, put away at the table | kwanzaa-us:day:2,rainy,night,rising:0,8
-Evening, snow and freezing: snow on the cards and on heads | kwanzaa-us:day:3,snowy,night,rising:0,freezing,-6
-Morning, fog: a soft glow with the family | kwanzaa-us:day:2,fog,morning,rising,3
-Afternoon, hot: sunglasses on the way | kwanzaa-us:day:4,sunny,afternoon,hot,34
-Evening, storm: the family hurries in | kwanzaa-us:day:4,lightning-rainy,dusk,rising:0,12
+26 December, dusk, beat 3: the girl on her grandfather's knee lights the black candle, no other burns | kwanzaa-us:day:0,partlycloudy,dusk,rising:0,2,2027-12-26
+28 December, dusk: three flames, black, one red, one green, next to the middle | kwanzaa-us:day:2,partlycloudy,dusk,rising:0,2,2027-12-28
+1 January, dusk: seven flames, three red left, black middle, three green right | kwanzaa-us:day:6,partlycloudy,dusk,rising:0,2,2028-01-01
+26 December, dusk, beat 2: a cup tipped in two hands over a small bowl of earth | kwanzaa-us:day:0,partlycloudy,dusk,rising:0,2,2027-12-26
+26 December, morning, table: a mat, two ears of corn side by side | kwanzaa-us:day:0,sunny,morning,rising:1,2,2027-12-26
+27 December, morning, own: a braid that stands up and one on the mother's head to match | kwanzaa-us:day:1,sunny,morning,rising:1,2,2027-12-27
+28 December, morning, chair: four at one chair leg, the grandfather sits down with care | kwanzaa-us:day:2,sunny,morning,rising:1,2,2027-12-28
+29 December, morning, coins: two heaps of coins pushed into one | kwanzaa-us:day:3,sunny,morning,rising:1,2,2027-12-29
+30 December, morning, lesson: a tie, then a bow taught in turn | kwanzaa-us:day:4,sunny,morning,rising:1,2,2027-12-30
+31 December, morning, drum: an ear on a drum's skin | kwanzaa-us:day:5,sunny,morning,rising:1,2,2027-12-31
+31 December, night, feast beat 1: a drum, dancing, six candles, a full table | kwanzaa-us:day:5,clear-night,night,rising:0,2,2027-12-31
+31 December, night, feast beat 2: a boy with a sheet, the grandfather's lips helping | kwanzaa-us:day:5,clear-night,night,rising:0,2,2027-12-31
+1 January, morning, gifts: a book read to a small drum | kwanzaa-us:day:6,sunny,morning,rising:1,2,2028-01-01
+26 December, dusk, rain: drops on the pane, no umbrella | kwanzaa-us:day:0,rainy,dusk,rising:0,2,2027-12-26
+27 December, dusk, snow, -5 degrees: frost at the pane, two flames | kwanzaa-us:day:1,snowy,dusk,rising:0,freezing,-5,2027-12-27
+31 December, night, 27 degrees: an open window, short sleeves | kwanzaa-us:day:5,clear-night,night,rising:0,27,2027-12-31
+27 December, morning, 390 px with no wide card: fruit and corn carried along the bottom (shoot with cols=4) | kwanzaa-us:day:1,sunny,morning,rising:1,2,2027-12-27
+Every link: natural faces, seven candles in a row, none full before 1 January, nobody drinking | kwanzaa-us:day:5,partlycloudy,dusk,rising:0,2,2027-12-31

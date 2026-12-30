@@ -1,20 +1,17 @@
-Sunday morning, quiet: the white church, dark steeple, a neighbour passing | patriots-day-us:lead,sunny,morning,cool,9
-Sunday afternoon: the fife and drum parade, onlookers waving | patriots-day-us:lead,partlycloudy,afternoon,mild,14
-Sunday dusk: two lanterns side by side in the steeple | patriots-day-us:lead,sunny,dusk,cool,8
-Sunday night, windy: the lanterns swing | patriots-day-us:lead,windy,night,rising:0,cool,7
-Monday small hours: a few neighbours already on the green | patriots-day-us:day,clear-night,night,rising,cold,1
-Monday dawn, clear and cold: the crowd, the long coats, frost, breath, the sun over the hills | patriots-day-us:day,sunny,dawn,cold,1
-Monday dawn, rain: umbrellas over the crowd | patriots-day-us:day,rainy,dawn,cool,7
-Monday dawn, snow: snow on heads and green, caps on cards | patriots-day-us:day,snowy,dawn,freezing,-4
-Monday morning, clear: the rider calls between the table and the doors, then a breakfast guest | patriots-day-us:day,sunny,morning,cool,9
-Monday morning, cloudy: the fife and drum parade with the long coats, then the rider | patriots-day-us:day,cloudy,morning,mild,11
-Monday morning, rain: the parade first, umbrellas over the company, then the rider | patriots-day-us:day,rainy,morning,cool,8
-Monday afternoon: the runners stream past the cups of water | patriots-day-us:day,partlycloudy,afternoon,mild,13
-Monday afternoon, rain: the runners splash, umbrellas | patriots-day-us:day,rainy,afternoon,cool,8
-Monday afternoon, heat: more cups | patriots-day-us:day,sunny,afternoon,hot,31
-Monday afternoon, storm: the runners hurry, umbrellas | patriots-day-us:day,lightning-rainy,afternoon,cool,9
-Monday afternoon, snow: snow on the runners and the onlookers | patriots-day-us:day,snowy,afternoon,freezing,-2
-Monday dusk: the lantern walk to the old bridge | patriots-day-us:day,sunny,dusk,cool,8
-Monday night, fog: the lantern walk, wider glows | patriots-day-us:day,fog,night,rising:0,cool,6
-Monday night, rain: the lantern walk, umbrella and lantern apart | patriots-day-us:day,rainy,night,rising:0,cool,7
-Monday night, windy: the lanterns swing in the hand | patriots-day-us:day,windy,night,rising:0,cool,7
+The Monday, morning, rider: a calling rider, people in nightcaps leaning out of two doors | patriots-day-us:day,sunny,morning,rising:1,9,2027-04-19
+The Monday, morning, rider: a young man in a nightshirt and one boot | patriots-day-us:day,partlycloudy,morning,rising:1,9,2027-04-19
+The Monday, morning, second sequence, breakfast: a pancake in the air, a girl's full plate | patriots-day-us:day,cloudy,morning,rising:1,9,2027-04-19
+The Monday, afternoon, runners: a cup taken in passing | patriots-day-us:day,sunny,afternoon,rising:0,9,2027-04-19
+The Monday, afternoon, runners: an old woman walking beside a grey-haired runner | patriots-day-us:day,partlycloudy,afternoon,rising:0,9,2027-04-19
+The Monday, dawn, the green: yawns in a row, still figures in long coats at the far end, empty hands | patriots-day-us:day,sunny,dawn,rising:1,9,2027-04-19
+The Monday, dusk, walk: four candle lanterns on a wooden bridge, lights on the water | patriots-day-us:day,partlycloudy,dusk,rising:0,9,2027-04-19
+The Sunday, dusk, signal: two lanterns in a white steeple, a girl with two fingers up | patriots-day-us:lead,partlycloudy,dusk,rising:0,9,2027-04-18
+The Sunday, afternoon, fifes: fife, drum, a child getting into step | patriots-day-us:lead,sunny,afternoon,rising:0,9,2027-04-18
+The Sunday, morning, church: two faces on the two sides of a lantern's glass | patriots-day-us:lead,sunny,morning,rising:1,9,2027-04-18
+The Monday, dawn, rain: hoods, no umbrella | patriots-day-us:day,rainy,dawn,rising:1,9,2027-04-19
+The Monday, dusk, storm: lanterns held close to the coat | patriots-day-us:day,lightning-rainy,dusk,rising:0,9,2027-04-19
+The Monday, dawn, -3 degrees: frost on the grass, breath | patriots-day-us:day,sunny,dawn,rising:1,freezing,-3,2027-04-19
+The Monday, afternoon, snow, -3 degrees: runners leaving prints | patriots-day-us:day,snowy,afternoon,rising:0,freezing,-3,2027-04-19
+The Monday, afternoon, 27 degrees: water over a head, two baskets | patriots-day-us:day,sunny,afternoon,rising:0,27,2027-04-19
+The Monday, morning, 390 px with no wide card: the rider along the bottom | patriots-day-us:day,sunny,morning,rising:1,7,2027-04-19
+Every link: no weapon, no smoke, no flag, no number on a runner | patriots-day-us:day,sunny,afternoon,rising:0,11,2027-04-19

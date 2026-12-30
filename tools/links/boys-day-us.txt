@@ -1,12 +1,14 @@
-small hours: the father with a lantern, his carp alone on the pole, filling and swimming | boys-day-us:day,clear-night,night,rising,mild,20
-dawn: the mother brings the basket with two folded carp to the pole, the elder boy with her | boys-day-us:day,sunny,dawn,rising,20
-morning: the family by the one-carp pole; tipped where there is room, the elder's carp goes up, then the younger's; the three swim | boys-day-us:day,sunny,morning,24
-morning, windy: the three carp streaming straight out | boys-day-us:day,windy,morning,24
-afternoon: the mother hands a leaf-wrapped rice cake to each boy under the swimming carp | boys-day-us:day,partlycloudy,afternoon,26
-afternoon, rain: the carp hang heavy and drip, umbrellas | boys-day-us:day,rainy,afternoon,21
-dusk: the family looks up, the lamp lit at the foot | boys-day-us:day,sunny,dusk,24
-evening: a last look, the mother and the little one go first | boys-day-us:day,clear-night,night,rising:0,22
-morning, fog: the carp hang, one stirs at a time | boys-day-us:day,fog,morning,16
-morning, snow: snow on heads and on the carp | boys-day-us:day,snowy,morning,freezing,-3
-afternoon, hot: dark glasses | boys-day-us:day,sunny,afternoon,hot,34
-dusk, storm: umbrellas, the carp stream hard | boys-day-us:day,lightning-rainy,dusk,18
+Morning: three carp filling one after another, the small boy blowing | boys-day-us:day,sunny,morning,rising:1,23,2027-05-05
+Morning, beat 1: the slanting pole, the blue carp handed up with both arms | boys-day-us:day,cloudy,morning,rising:1,23,2027-05-05
+Afternoon, first: three carp out in the wind, the family swimming below | boys-day-us:day,sunny,afternoon,rising:0,23,2027-05-05
+Afternoon, second: a leaf-wrapped cake, a leaf on a boy's head | boys-day-us:day,partlycloudy,afternoon,rising:0,23,2027-05-05
+Dawn: two faces at the two ends of a cloth fish | boys-day-us:day,sunny,dawn,rising:1,23,2027-05-05
+Small hours: the boy lying beside a carp of his own length | boys-day-us:day,clear-night,night,rising:1,23,2027-05-05
+Night: a lantern held up to the blue carp, a sleeping boy | boys-day-us:day,clear-night,night,rising:0,23,2027-05-05
+Afternoon, rain: hanging carp, drops, capes, no umbrella | boys-day-us:day,rainy,afternoon,rising:0,23,2027-05-05
+Afternoon, storm: both arms round the pole | boys-day-us:day,lightning-rainy,afternoon,rising:0,23,2027-05-05
+Afternoon, strong wind: the carp straight out | boys-day-us:day,windy,afternoon,rising:0,23,2027-05-05
+Afternoon, snow, -2 degrees: white lines on the carp, breath | boys-day-us:day,snowy,afternoon,rising:0,freezing,-2,2027-05-05
+Afternoon, 30 degrees: the boys in a carp's shade | boys-day-us:day,sunny,afternoon,rising:0,30,2027-05-05
+Afternoon, 390 px with no wide card: two with carp on sticks along the bottom | boys-day-us:day,sunny,afternoon,rising:0,23,2027-05-05
+The largest carp on top; no weapon, no doll | boys-day-us:day,sunny,morning,rising:1,22,2027-05-05

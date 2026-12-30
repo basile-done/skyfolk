@@ -1,12 +1,14 @@
-Small hours: the mother by the door, the outfit hung, the plate covered | eid-al-fitr-us:day,clear-night,night,rising,6
-Dawn: the child puts on the new dress, father and child embrace | eid-al-fitr-us:day,sunny,dawn,rising,cool,9
-Morning: breakfast at the table, cookies | eid-al-fitr-us:day,sunny,morning,rising,mild,15
-Afternoon: the visit, embrace and wrapped gift | eid-al-fitr-us:day,partlycloudy,afternoon,mild,17
-Afternoon, rain: the visit under umbrellas | eid-al-fitr-us:day,rainy,afternoon,11
-Afternoon, snow and freezing: snow on heads, breath | eid-al-fitr-us:day,snowy,afternoon,freezing,-4
-Afternoon, hot: sunglasses | eid-al-fitr-us:day,sunny,afternoon,hot,34
-Afternoon, windy: the visit | eid-al-fitr-us:day,windy,afternoon,14
-Afternoon, storm: a quicker visit | eid-al-fitr-us:day,lightning-rainy,afternoon,13
-Dusk: the visit by lamplight | eid-al-fitr-us:day,partlycloudy,dusk,12
-Evening: the visit, lit window | eid-al-fitr-us:day,clear-night,night,rising:0,8
-Fog: lamps lit | eid-al-fitr-us:day,fog,afternoon,9
+Morning, second sequence, visit beat 2: open arms at a decorated door, a small boy running into them | eid-al-fitr-us:day,sunny,morning,rising:1,14,2027-03-09
+Morning, second sequence, visit beat 3: two closed hands, a girl tapping one | eid-al-fitr-us:day,sunny,morning,rising:1,15,2027-03-09
+Morning, first sequence, breakfast beat 2: bread broken, everybody with a piece, daylight in the window | eid-al-fitr-us:day,sunny,morning,rising:1,16,2027-03-09
+Dawn, dress beat 1: a green shirt with sleeves far too long | eid-al-fitr-us:day,sunny,dawn,rising:1,13,2027-03-09
+Dawn, dress beat 3: a rose-red dress flying out in a turn | eid-al-fitr-us:day,sunny,dawn,rising:1,14,2027-03-09
+Small hours, hangers: two small new things on a door, a boy touching a sleeve | eid-al-fitr-us:day,clear-night,night,rising:1,14,2027-03-09
+Afternoon, second sequence, fair: an orange balloon dog led along, a balloon hat over a nose | eid-al-fitr-us:day,sunny,afternoon,rising:0,14,2027-03-09
+Night, cookies: a boy asleep, his father with the half cookie | eid-al-fitr-us:day,clear-night,night,rising:0,14,2027-03-09
+Dusk, rain, visit: clear capes over bright clothes, no umbrella | eid-al-fitr-us:day,rainy,dusk,rising:0,14,2027-03-09
+Afternoon, storm: at the door close together, no balloon man | eid-al-fitr-us:day,lightning-rainy,afternoon,rising:0,14,2027-03-09
+Morning, second sequence, snow, -4 degrees: open coats, breath, prints | eid-al-fitr-us:day,snowy,morning,rising:1,freezing,-4,2027-03-09
+Morning, second sequence, strong wind: hems and paper stars to one side | eid-al-fitr-us:day,windy,morning,rising:1,14,2027-03-09
+Morning, second sequence, 390 px with no wide card: the family along the bottom with a plate | eid-al-fitr-us:day,sunny,morning,rising:1,12,2027-03-09
+Every link: no script, no prayer, no building but a house door | eid-al-fitr-us:day,cloudy,afternoon,rising:0,12,2027-03-09

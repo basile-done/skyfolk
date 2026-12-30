@@ -1,727 +1,1255 @@
-// arbor-day-us: Arbor Day, the last Friday in April (the day only: in the morning a teacher and schoolchildren bring a sapling, dig with a spade in turns and set it in; in the afternoon a reader, a tree for public ground and a seedling handed to a child; at dusk the seedling goes in by a doorstep; at night and dawn the new tree alone with a bird)
+// arbor-day-us: Arbor Day (USA, the last Friday in April): a young tree with a small shy face is carried to the schoolyard, planted by three children and their teacher, read to, and by night has a bird moving in
 //
-// The young tree is the character: a sapling as tall as a child with a small
-// face in its leaves, a little unsure while it is planted and steadier by
-// evening. The planting stands as one decoration on a card (the hole, the
-// heap, the sapling, the spade), the people come onto the same card and go.
+// The planting, the schoolchildren, the seedlings given away and the paper
+// read aloud are sourced; the tree's face, the bird, the stake, the watering,
+// the hours and the weather are the show's own. No founder, no office mark,
+// no letters on any paper. No umbrellas: hands are busy, rain brings hoods.
 //
-// The tree goes in whatever the weather: in rain the planters wear hooded
-// raincoats and nobody waters; in wind the sapling is held and tied to a
-// stake; in a frost or snow the earth is hard (more strokes of the spade) and a flat blanket of
-// dead leaves goes round the stem; in the heat the watering can comes twice.
+// One card holds the yard: a strip of grass, the hole in the middle, the
+// heap to its right. wait (small hours, dawn): the sapling alone by a school
+// wall, the spade leaning, the bird. carry and plant take turns (morning),
+// read and seedlings take turns (afternoon), home (dusk), nest (night).
 
-// ---- the colours
-const AB_PAL = {
-  ...PAL, E: "#2f7d32", G: "#6cc24a", T: "#8a5a2b", c: "#d9c28f", M: "#7a4a24", m: "#a06a38", D: "#2e1c10",
-  i: "#b9c4cc", I: "#7d8a93", Q: "#e0701f", P: "#d88a3a", Y: "#ffd98a", F: "#fff2c4",
-  B: "#6fb0e8", L: "#8a6a40", K: "#7a7e4a", Z: "#a89468", U: "#2f4f66", V: "#e4d6b4", W: "#9c9488", O: "#3f6f8a", N: "#2c1c12",
+// ---- art
+const AD_PAL = {
+  ...PAL,
+  T: "#9c6440", G: "#3f8f55", J: "#2b6b3f", R: "#d9452f", Q: "#a82f1f", Y: "#f2c324", Z: "#c0940f",
+  U: "#3f74c9", V: "#2a5294", O: "#3b5fa3", p: "#2c4576", P: "#aab4bf", M: "#d3dae1", W: "#a9743f",
+  E: "#4b3020", F: "#6f4a2d", h: "#8fd14f", i: "#5aa638", j: "#b9ea72", C: "#dccba2", c: "#ae9868",
+  m: "#c8713c", N: "#8f4a25", q: "#f08ea0", x: "#f4f4f6", z: "#c4c6d0", I: "#8a5a3a", f: "#62402a",
+  A: "#e2503a", H: "#7fb2e8", y: "#e3a93a", D: "#9fb2c8", K: "#4a8a4e", L: "#356b3a", B: "#b5563a",
+  w: "#e0b52c", t: "#4a3c3c",
 };
-
-// ---- the people: one figure facing right on a 24 × 24 grid, its feet on the
-// bottom row. ht: its height in rows (22 grown-up, 18 and 17 children, 15 the
-// smallest, shorter than the spade's 18). o: pose, legs [a, b].
-const HEAD_ROWS = 6;
-const WALK4 = [[-1, 1], [0, 0], [1, -1], [0, 0]];
-// the spade: a T-grip, a shaft and a grey blade, its foot on row y1
-function spadeArt(g, x, y0, y1) {
-  const [P, H, V] = pen(g);
-  H(x - 1, x + 1, y0, "T"); V(x, y0 + 1, y1 - 4, "T");
-  H(x - 1, x + 1, y1 - 3, "I"); H(x - 1, x + 1, y1 - 2, "i"); H(x - 1, x + 1, y1 - 1, "i"); P(x, y1, "I");
-}
-const POSES = ["walk0", "walk1", "walk2", "walk3", "jump", "stand", "dig1", "dig2", "dig3", "pat", "hold", "haul0", "haul1", "lower", "pour", "read", "read2", "pot", "carry0", "carry1", "cheer"];
-const F = Object.fromEntries(POSES.map((p, i) => [p, i]));
-const BENT = { dig2: 1, pat: 3, lower: 2 }; // how many rows the head comes down
-function geometry(ht, pose) {
-  const top = 24 - ht + (BENT[pose] || 0), legH = ht >= 20 ? 7 : ht >= 17 ? 5 : 4;
-  return { top, hipY: 24 - legH, sy: top + HEAD_ROWS + 1 }; // hipY: the first row of the legs
-}
-function figure(ht, pose, hooded) {
-  const g = grid(24, 24), [P, H] = pen(g), { top, hipY, sy } = geometry(ht, pose), hx = BENT[pose] ? 1 : 0;
-  // head: hair, face, the eye
-  H(10 + hx, 13 + hx, top, "H"); H(9 + hx, 14 + hx, top + 1, "H");
-  for (let y = top + 2; y <= top + 4; y++) { H(10 + hx, 14 + hx, y, "s"); P(9 + hx, y, "H"); }
-  P(13 + hx, top + 3, "k"); H(10 + hx, 13 + hx, top + 5, "s");
-  if (pose === "read" || pose === "read2") P(14 + hx, top + 4, "d");
-  H(11 + hx, 12 + hx, top + HEAD_ROWS, "s");
-  // the raincoat's hood: its colour, a darker rim round the face, a point at
-  // the back, tucked into the collar
-  if (hooded) {
-    H(10 + hx, 12 + hx, top - 1, "J"); H(8 + hx, 13 + hx, top, "J"); H(7 + hx, 13 + hx, top + 1, "J"); P(14 + hx, top + 1, "h");
-    for (let y = top + 2; y <= top + 4; y++) { H(8 + hx, 9 + hx, y, "J"); P(10 + hx, y, "h"); }
-    H(9 + hx, 10 + hx, top + 5, "J"); P(11 + hx, top + 5, "h"); H(9 + hx, 12 + hx, top + HEAD_ROWS, "J"); P(13 + hx, top + HEAD_ROWS, "h");
-  }
-  // torso; a grown-up's raincoat is short, a jacket over the trousers
-  for (let y = top + HEAD_ROWS + 1; y < hipY; y++) H(9 + hx, 14 + hx, y, hooded && ht >= 20 && y > hipY - 3 ? "p" : "J");
-  // legs
-  const walk = pose.startsWith("walk") ? +pose[4] : /^(carry|haul)/.test(pose) ? 2 * +pose.slice(-1) : null;
-  const [a, b] = walk != null ? WALK4[walk] : [0, 0];
-  if (pose === "jump") { H(9, 14, hipY, "p"); H(8, 10, hipY + 1, "p"); H(13, 15, hipY + 1, "p"); H(8, 10, hipY + 2, "N"); H(13, 15, hipY + 2, "N"); }
-  else {
-    for (let y = hipY; y < 23; y++) {
-      const t = (y - hipY) / Math.max(1, 22 - hipY), A = Math.round(a * t), Bx = Math.round(b * t);
-      H(9 + A, 10 + A, y, "p"); H(13 + Bx, 14 + Bx, y, "p");
-    }
-    H(9 + a, 11 + a, 23, "N"); H(13 + b, 15 + b, 23, "N");
-  }
-  // arms: from the shoulder (13 + hx, sy)
-  const sx = 13 + hx;
-  const arm = (path, sleeve = 1) => path.forEach(([x, y], i) => P(sx + x, sy + y, i < sleeve ? "J" : "s"));
-  if (pose.startsWith("walk") || pose === "stand") arm([[0, 0], [0, 1], [0, 2], [0, 3]]);
-  else if (pose === "jump") arm([[0, 0], [1, -1], [2, -2], [2, -3]]);
-  // hands up, well over the hair
-  else if (pose === "cheer") for (const [x0, d] of [[0, 1], [-3, -1]]) arm([[0, 0], [1, -1], [2, -2], [3, -3], [3, -4], [4, -5], [4, -6], [4, -7], [4, -8], [5, -8]].map(([x, y]) => [x0 + d * x, y]), 5);
-  else if (pose === "dig1") { spadeArt(g, 18, 5, 22); arm([[0, 0], [1, 0], [2, 1], [3, 1], [4, 0]]); }
-  else if (pose === "dig2") { spadeArt(g, 18, 8, 23); arm([[0, 0], [1, 1], [2, 1], [3, 1]]); P(17, Math.min(20, sy + 7), "N"); }
-  else if (pose === "dig3") {
-    // the spade tipped up with a clod of earth on its blade
-    line(g, sx + 2, sy + 4, 20, sy, "T"); H(18, 21, sy - 1, "i"); H(19, 22, sy, "I"); H(19, 21, sy - 2, "M"); H(19, 20, sy - 3, "m");
-    arm([[0, 0], [1, 2], [2, 3]]);
-  } else if (pose === "pat") arm([[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]);
-  // both hands on the young tree's stem: held, carried, let down
-  else if (pose === "hold" || pose.startsWith("haul")) arm([[0, 0], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1]], 3);
-  else if (pose === "lower") arm([[0, 0], [1, 1], [2, 2], [3, 3], [4, 3], [5, 3]], 3);
-  else if (pose === "pour") {
-    // a watering can held out, its spout down and forward
-    arm([[0, 0], [1, 1], [2, 1], [3, 0]]);
-    H(17, 20, sy + 1, "O"); H(16, 20, sy + 2, "O"); H(16, 20, sy + 3, "O"); H(17, 20, sy + 4, "O");
-    P(17, sy, "O"); P(18, sy - 1, "O"); P(19, sy, "O"); P(21, sy + 3, "O"); P(22, sy + 4, "O"); P(23, sy + 5, "I");
-  } else if (pose === "read" || pose === "read2") {
-    // a plain sheet of paper, no writing on it
-    const y0 = sy - (pose === "read2" ? 2 : 1);
-    for (let y = y0; y < y0 + 6; y++) H(17, 21, y, "n");
-    P(21, y0, "g"); P(17, y0 + 5, "g");
-    arm([[0, 0], [1, 1], [2, 2], [3, 2]]);
-  } else if (pose === "pot" || pose === "carry0" || pose === "carry1") {
-    // a seedling in a small pot
-    arm([[0, 0], [1, 1], [2, 2], [3, 2]]);
-    const y = sy + 1;
-    H(17, 21, y, "Q"); H(18, 20, y + 1, "P"); H(18, 20, y + 2, "P");
-    P(19, y - 1, "E"); P(19, y - 2, "E"); P(19, y - 3, "E"); P(18, y - 3, "G"); P(17, y - 4, "G"); P(20, y - 3, "G"); P(21, y - 4, "G"); P(19, y - 4, "G"); P(19, y - 5, "G");
-  }
-  return out(g);
-}
-const sheet = (ht, hooded) => POSES.map((p) => figure(ht, p, hooded));
-const HT = { adult: 22, tall: 18, mid: 17, small: 15 };
-const sheets = (hooded) => Object.fromEntries(Object.entries(HT).map(([k, ht]) => [k, sheet(ht, hooded)]));
-const SHEETS = sheets(false), HOODED = sheets(true);
-// name → [height, hair, skin, jacket, trousers, raincoat, its hood's rim]: ordinary clothes, nothing of an office
+const W = 28, CX = 12, PAD = 6;
 const PEOPLE = {
-  teacher: ["adult", "#6b3b1c", "#c68a5e", "#c0562f", "#3a4a66", "#4f9a78", "#33694f"],
-  kid0: ["small", "#1a120c", "#8a5a3a", "#d63a33", "#2d5ea8", "#e8bc3a", "#a87f1c"],
-  kid1: ["mid", "#d9a441", "#f2c9a0", "#2f7f8a", "#4a4a58", "#6aaee0", "#3f7199"],
-  kid2: ["tall", "#22170f", "#c68a5e", "#7a4aa0", "#5b6b3a", "#d8606a", "#93363f"],
-  reader: ["adult", "#9a9a9a", "#f0c39a", "#4a6b4a", "#3a3a48", "#ecc548", "#a87f1c"],
-  neighbour: ["adult", "#22170f", "#8a5a3a", "#2d5ea8", "#6a5a44", "#4c7fb0", "#2f5479"],
-  grownup: ["adult", "#7a3a20", "#f2c9a0", "#8e2320", "#3a4a66", "#8a6aa8", "#5c4376"],
+  teacher: { name: "teacher", skin: "T", hair: "k", top: "G", shade: "J", legs: "a", T: 10, L: 9, A: 9, beard: true, glasses: true, coat: "G" },
+  bow: { skin: "s", hair: "b", top: "Y", shade: "Z", legs: "V", T: 6, L: 6, A: 7, bow: "r", long: true, coat: "Y" },
+  boy: { skin: "s", hair: "l", top: "U", shade: "V", legs: "a", T: 6, L: 6, A: 7, freckles: true, coat: "U" },
+  small: { skin: "s", hair: "k", top: "R", shade: "Q", legs: "V", T: 5, L: 4, A: 6, fringe: true, long: true, coat: "R" },
+  reader: { skin: "s", hair: "x", top: "O", shade: "p", legs: "a", T: 9, L: 7, A: 9, curls: true, coat: "O", skirt: 2 },
 };
-const palOf = ([, H, s, J, p]) => ({ ...AB_PAL, H, s, J, p });
-const rainOf = ([, H, s, , p, J, h]) => ({ ...AB_PAL, H, s, J, p, h });
+// Arms as [elbow, hand] in arm lengths from the shoulder, facing right.
+const ARM = {
+  down: [[0, 0.55], [0.05, 1]], back: [[-0.2, 0.55], [-0.25, 1]], swing: [[0.25, 0.55], [0.45, 0.95]],
+  fwd: [[0.25, 0.55], [0.9, 0.5]], low: [[0.45, 0.5], [0.85, 0.95]], knee: [[0.5, 0.45], [1.05, 0.75]],
+  high: [[0.6, 0.1], [1.0, -0.6]], up: [[0.55, -0.35], [0.7, -1.05]], upB: [[-0.55, -0.35], [-0.7, -1.05]],
+  open: [[0.55, 0.3], [1.05, 0.15]], openB: [[-0.55, 0.3], [-1.05, 0.15]], behind: [[-0.7, -0.6], [-1.15, -1.6]], offer: [[0.55, 0.25], [1.4, -0.1]],
+  round: [[0.8, 0.5], [1.7, 0.45]], roundB: [[0.7, 0.9], [1.6, 0.95]],
+  clapA: [[0.35, 0.5], [0.95, 0.1]], clapB: [[0.3, 0.1], [1.0, -0.55]], clapC: [[0.3, 0.75], [1.0, 0.65]],
+  chest: [[0.1, 0.65], [0.6, 0.3]], wave: [[0.7, 0], [0.85, -0.6]],
+};
+const FRAMES = {
+  w0: { legs: "a", near: "back", far: "swing" }, w1: { legs: "stand", near: "down", far: "down" },
+  w2: { legs: "b", near: "swing", far: "back" }, w3: { legs: "stand", near: "down", far: "down" },
+  stand: {}, c0: { legs: "a", near: "fwd", far: "fwd" }, c1: { legs: "b", near: "fwd", far: "fwd" },
+  t0: { legs: "a", near: "behind", far: "swing", head: "up" }, t1: { legs: "b", near: "behind", far: "back", head: "up" },
+  fwd: { near: "fwd", far: "fwd" }, chest: { near: "chest", far: "chest" }, high: { near: "high", far: "high" },
+  low: { near: "low", far: "low", bend: 3 }, up: { near: "up", far: "upB" }, open: { near: "open", far: "open" },
+  clap0: { near: "clapB", far: "clapC", mouth: "o" }, clap1: { near: "clapA", far: "clapA", mouth: "o" },
+  perch: { legs: "perch", near: "fwd", far: "fwd" }, hold: { near: "fwd", far: "fwd" },
+  kneel: { legs: "kneel", near: "low", far: "low" }, push0: { legs: "kneel", near: "knee", far: "low", bend: 3 }, push1: { legs: "kneel", near: "low", far: "knee", bend: 2 },
+  stamp0: { legs: "liftF", near: "open", far: "openB" }, stamp1: { legs: "stand", near: "open", far: "openB" },
+  hug: { legs: "kneel", near: "round", far: "roundB", bend: 1 }, tilt: { head: "tilt" },
+  talk0: { near: "wave", far: "fwd", mouth: "o" }, talk1: { near: "open", far: "fwd" }, show: { near: "high", far: "high", mouth: "o" },
+  offer: { near: "offer", far: "offer" }, dig: { legs: "kneel", near: "low", far: "chest" }, dig1: { legs: "kneel", near: "knee", far: "chest", bend: 2 },
+  p0: { legs: "a", near: "chest", far: "chest" }, p1: { legs: "b", near: "chest", far: "chest" },
+  serve: { near: "offer", far: "chest" }, give: { near: "fwd", far: "down" }, raise: { near: "high", far: "chest" }, brush0: { near: "up", far: "down" }, brush1: { near: "high", far: "down" },
+};
+const NAMES_AD = Object.keys(FRAMES);
+const FI = Object.fromEntries(NAMES_AD.map((n, i) => [n, i]));
+const heightOf = (o) => PAD + 7 + o.T + o.L;
+// The head, 8 wide, facing right, at (x, y); shear tips it (top towards -x for +).
+function headOn(g, o, x, y, v, mouth, shear) {
+  const [P, H] = pen(g), dx = (r) => -Math.round((6 - r) * shear), p = (c, r, ch) => P(x + c + dx(r), y + r, ch), h = (a, b, r, ch) => H(x + a + dx(r), x + b + dx(r), y + r, ch);
+  const s = o.skin, hair = o.hair;
+  h(1, 6, 0, hair); h(0, 7, 1, hair);
+  h(0, 7, 2, s); h(0, o.fringe ? 7 : 2, 2, hair);
+  if (o.fringe) { p(4, 3, hair); p(7, 3, hair); }
+  for (let r = 3; r <= 5; r++) h(1, 7, r, s);
+  h(2, 6, 6, s);
+  p(0, 3, hair); p(1, 3, hair); p(0, 4, hair);
+  if (o.long) { for (let r = 4; r <= 8; r++) { p(0, r, hair); if (r > 4) p(1, r, hair); } }
+  if (o.curls) { for (const [c, r] of [[1, -1], [3, -1], [5, -1], [-1, 1], [-1, 3], [0, 5], [-1, 4], [0, 2], [1, 4]]) p(c, r, hair); for (const [c, r] of [[2, 0], [5, 0], [1, 2], [0, 4], [3, 1]]) p(c, r, "z"); }
+  if (o.bow && !v.hood) { p(0, -2, "r"); p(1, -1, "r"); p(2, -1, "d"); p(3, -1, "r"); p(4, -2, "r"); p(0, -1, "r"); p(4, -1, "r"); }
+  // under a hood the bow lies flat on the back of it
+  const flatBow = () => { for (const [c, r] of [[-1, 1], [-1, 2], [0, 2], [1, 1], [1, 2]]) p(c, r, "r"); p(0, 1, "d"); };
+  // the eyes
+  p(4, 3, "k"); p(6, 3, "k");
+  if (o.glasses) { p(2, 3, "P"); for (const c of [3, 5, 6]) p(c, 3, "P"); p(3, 3, "n"); p(7, 3, "n"); for (const c of [3, 4, 6, 7]) p(c, 4, "P"); }
+  else p(3, 4, "q");
+  if (o.freckles) { p(3, 4, "N"); p(5, 4, "N"); p(7, 4, "N"); }
+  if (o.beard) { h(1, 3, 5, "k"); h(2, 7, 6, "k"); p(4, 5, "k"); p(7, 5, "k"); p(5, 5, "B"); p(6, 5, "B"); }
+  else if (mouth === "o") { p(5, 5, "d"); p(6, 5, "d"); p(5, 6, "d"); }
+  else { p(5, 5, "d"); p(6, 5, "d"); }
+  if (v.hood) {
+    const c = o.coat;
+    h(1, 6, -1, c); h(0, 7, 0, c); h(-1, 8, 1, c);
+    for (let r = 2; r <= 6; r++) { p(-1, r, c); p(0, r, c); p(1, r, c); }
+    p(2, 2, c); p(7, 2, c); h(0, 3, 7, c);
+    if (o.bow) flatBow();
+  }
+  if (v.blow) { const d = v.blow, edge = d < 0 ? 0 : 7; for (const [c, r] of [[1, 0], [2, 0], [3, 0], [4, 0], [1, 2], [2, 2], [3, 3], [2, 4]]) p(edge + d * c, r - (d > 0 ? 1 : 0), v.hood ? o.coat : hair); }
+}
+// One figure in one pose; → { rows, hands: [near, far] } (art px in the grid).
+function figure(who, name, v = {}) {
+  const o = PEOPLE[who], f = FRAMES[name], H = heightOf(o), g = grid(W, H), [P, Hl] = pen(g);
+  const legs = f.legs || "stand", kneel = legs === "kneel", drop = kneel ? o.L - 3 : 0, bend = f.bend || 0;
+  const hip = H - o.L + drop, top = hip - o.T, sx = CX + Math.round(bend * 0.8), sy = top + 1;
+  const pts = (spec, ax) => ARM[spec].map(([x, y]) => [ax + Math.round(x * o.A), sy + Math.round(y * o.A)]);
+  const hands = [];
+  const arm = (spec, ax, ch) => {
+    const [e, h] = pts(spec, ax), sleeve = v.hot && !v.hood ? o.skin : ch;
+    // in the heat the sleeve ends halfway down the upper arm
+    const mid = v.hot && !v.hood ? [Math.round((ax + e[0]) / 2), Math.round((sy + e[1]) / 2)] : e;
+    line(g, ax, sy, mid[0], mid[1], ch); line(g, ax + 1, sy, mid[0] + 1, mid[1], ch);
+    if (mid !== e) { line(g, mid[0], mid[1], e[0], e[1], sleeve); line(g, mid[0] + 1, mid[1], e[0] + 1, e[1], sleeve); }
+    line(g, e[0], e[1], h[0], h[1], sleeve); line(g, e[0] + 1, e[1], h[0] + 1, h[1], sleeve);
+    Hl(h[0], h[0] + 1, h[1], o.skin); Hl(h[0], h[0] + 1, h[1] + 1, o.skin);
+    return [h[0] + 1, h[1] + 1];
+  };
+  const far = arm(f.far || "down", sx + 1, o.shade);
+  // legs and boots
+  const boot = (x, y) => { Hl(x, x + 2, y, "a"); Hl(x, x + 2, y - 1, "a"); };
+  const leg = (x0, x1, y0, y1) => { for (let k = 0; k < 2; k++) line(g, x0 + k, y0, x1 + k, y1, o.legs); };
+  if (kneel) {
+    for (const x of [CX - 2, CX + 1]) { leg(x, x + 1, hip, H - 2); Hl(x - 4, x + 2, H - 1, o.legs); Hl(x - 4, x + 2, H - 2, o.legs); boot(x - 6, H - 1); }
+  } else {
+    const [a, b] = { stand: [0, 0], a: [-3, 3], b: [2, -2], perch: [3, 2], liftF: [0, 3] }[legs], up = legs === "liftF" ? 2 : 0;
+    leg(CX - 2, CX - 2 + a, hip, H - 2); boot(CX - 2 + a, H - 1);
+    leg(CX + 1, CX + 1 + b, hip, H - 2 - up); boot(CX + 1 + b, H - 1 - up);
+  }
+  // the body
+  const half = who === "small" ? 3 : 4, long = v.hood ? 3 : o.skirt || 0;
+  for (let y = top; y < hip + long; y++) {
+    const d = y >= hip ? 0 : Math.round((bend * (hip - y)) / o.T), x0 = CX - half + d + (who === "small" ? 0 : 0);
+    Hl(x0, x0 + half * 2 - 1, y, o.top); P(x0, y, o.shade); P(x0 + 1, y, o.shade);
+  }
+  if (who === "teacher" && !v.hood) { Hl(CX + 1 + bend, CX + 2 + bend, top, "n"); P(CX + 2 + bend, top + 1, "n"); for (let y = top + 2; y < hip; y += 2) P(CX + 2 + Math.round((bend * (hip - y)) / o.T), y, "J"); }
+  if (v.hood) for (let y = top + 1; y < hip + 3; y += 2) P(CX + 1 + (y < hip ? Math.round((bend * (hip - y)) / o.T) : 0), y, "n");
+  // the head
+  const tip = f.head === "tilt" ? 0.45 : 0;
+  headOn(g, o, CX - 4 + bend + (f.head === "up" ? 0 : 0), top - 7 + (f.head === "up" ? -1 : 0), v, f.mouth, tip);
+  const near = arm(f.near || "down", sx - 1, o.shade);
+  hands.push(near, far);
+  return { rows: out(g), hands };
+}
+const sheetOf = (who, v) => NAMES_AD.map((n) => figure(who, n, v).rows);
+const HANDS = Object.fromEntries(Object.keys(PEOPLE).map((w) => [w, NAMES_AD.map((n) => figure(w, n).hands)]));
+const VARIANTS = { "": {}, rain: { hood: true }, hot: { hot: true }, windB: { blow: -1 }, windF: { blow: 1 }, rainB: { hood: true, blow: -1 }, rainF: { hood: true, blow: 1 } };
 
-// ---- the young tree: a crown of leaves with a face and one bare twig on
-// top, a thin trunk, a ball of earth round its roots. Frames: 0 calm, 1
-// unsure (the lower leaves droop), 2 glad (leaves up), 3 asleep. 16 × 24 art
-// px: as tall as a child.
-const TWIG = 2; // the twig's rows above the crown
-function sapling(face) {
-  const g = grid(16, 24), up = pen(g), t = TWIG;
-  const P = (x, y, ch) => up[0](x, y + t, ch), H = (x0, x1, y, ch) => up[1](x0, x1, y + t, ch), V = (x, y0, y1, ch) => up[2](x, y0 + t, y1 + t, ch);
-  const leaf = (x, y, w) => { H(x + 1, x + w - 2, y, "G"); H(x, x + w - 1, y + 1, "G"); H(x + 1, x + w - 1, y + 2, "E"); };
-  V(8, -2, -1, "T"); P(9, -2, "T");
-  H(6, 9, 0, "G"); H(5, 10, 1, "G"); H(4, 11, 2, "G"); H(3, 12, 3, "G"); H(3, 12, 4, "G"); H(3, 12, 5, "G"); H(3, 12, 6, "G"); H(4, 11, 7, "G"); H(5, 10, 8, "E"); H(4, 4, 7, "E"); H(11, 11, 7, "E");
-  P(2, 3, "G"); P(13, 4, "G"); P(2, 5, "E"); P(13, 6, "E"); H(8, 10, 2, "E");
-  V(7, 8, 18, "T"); V(8, 8, 18, "a");
-  // the leaves on the trunk: droopy when unsure, lifted when glad
-  const d = face === 1 ? 2 : face === 2 ? -1 : 0;
-  leaf(2, 10 + d, 4); P(6, 11 + d, "T"); leaf(10, 12 + d, 4); P(9, 13 + d, "T");
-  // the face
-  if (face === 3 || face === 2) { H(5, 6, 4, "D"); H(9, 10, 4, "D"); }
-  else { P(5, 4, "D"); P(6, 4, "D"); P(9, 4, "D"); P(10, 4, "D"); P(5, 3, "n"); P(9, 3, "n"); }
-  if (face === 1) { P(7, 6, "D"); P(8, 6, "D"); }
-  else if (face === 2) { P(6, 5, "D"); H(7, 8, 6, "D"); P(9, 5, "D"); }
-  else { H(7, 8, 6, "D"); }
-  P(4, 5, "s"); P(11, 5, "s");
-  // the ball of earth round the roots
-  H(5, 10, 19, "c"); H(4, 11, 20, "M"); H(5, 10, 21, "M"); P(7, 19, "T"); P(8, 19, "T"); P(5, 20, "c"); P(10, 20, "c");
+// The girl flat on her belly, chin in her hands, head to the right.
+function lying(v) {
+  const g = grid(30, 13), [P, H] = pen(g), coat = "R", shade = "Q";
+  for (const y of [10, 11]) H(4, 11, y, "V");
+  line(g, 4, 10, 1, 7, "V"); line(g, 5, 10, 2, 7, "V"); H(0, 2, 5, "a"); H(0, 2, 6, "a");
+  for (let y = 8; y <= 11; y++) H(11, 19, y, coat);
+  H(11, 19, 11, shade);
+  // head raised, elbows down, hands under the chin
+  H(19, 24, 1, "k"); H(18, 25, 2, "k"); H(18, 25, 3, "k"); for (let y = 4; y <= 7; y++) H(20, 25, y, "s");
+  H(18, 19, 4, "k"); H(18, 19, 5, "k"); H(18, 19, 6, "k"); H(21, 25, 3, "k");
+  P(22, 5, "k"); P(24, 5, "k"); P(21, 6, "q"); P(23, 7, "d"); P(24, 7, "d");
+  if (v.hood) { H(19, 24, 0, coat); H(18, 25, 1, coat); H(17, 25, 2, coat); for (let y = 3; y <= 7; y++) H(17, 19, y, coat); }
+  line(g, 18, 9, 22, 11, shade); line(g, 22, 11, 22, 8, shade); line(g, 23, 11, 23, 8, shade);
+  H(22, 23, 8, "s"); H(24, 25, 8, "s");
   return out(g);
 }
-const SAPLING = [0, 1, 2, 3].map(sapling);
-const CALM = 0, UNSURE = 1, GLAD = 2, ASLEEP = 3;
-// the blanket of dead leaves, flat on the mound (dull browns and olive, the
-// earth showing between them), the stake and its tie, drops on the leaves
-const BLANKET = [["......LK..ZLK.......", "...KZLLKZ.KLZZLK.....", ".ZLK.LZKLLZK.LKLZKL.."]].map((f) => f.map((r) => r.padEnd(21, ".")));
-const STAKE = [["..T", "..T", "..T", "..T", "..T", "..T", "..T", "..T", "..T", "..T", "..T", "..T", "..T", "..T", "..T", "..a", "..a", "..a"]];
-const TIE = [["cccccccc", "c......c"]];
-const DROPS = [[
-  "................", "................", "..B.........B...", "................", "................", "................",
-  "...B........B...", "................", "................", "................", "..B.........B...", "................",
-]];
-// the hole in the ground and the heap of dug earth (3 sizes each: they grow
-// as the spade works), the mound of fresh earth round a planted tree
-const HOLE = [
-  ["....MMMMMMM....", ".....DDDDD.....", "...............", "..............."],
-  ["..MMMMMMMMMMM..", "...MDDDDDDDM...", ".....DDDDD.....", "..............."],
-  ["..MMMMMMMMMMM..", "MMDDDDDDDDDDDMM", "..DDDDDDDDDDD..", "....DDDDDDD...."],
-];
-const HEAP_ROWS = ["......mM......", ".....mMMm.....", "...mMMmMMm....", "..mMMMMMMmMm..", ".MMmMMMMMMMMM.", "MMMMMmMMMMMMMM"];
-const HEAP = [2, 4, 6].map((n) => HEAP_ROWS.map((r, i) => (i < 6 - n ? ".".repeat(14) : r)));
-const MOUND = [["........mMMMm........", "....mMMMMMMMMMMMm....", ".mMMMmMMMMMMMmMMMMm..", "MMMMMMMMMmMMMMMMMMMMM"]];
-const MOUND_SNOW = [["........nnnnn........", "....nnMMMMMMMMMnn....", ".nnMMmMMMMMMMmMMMnn..", "nnMMMMMMMmMMMMMMMMMnn"]];
-// the spade stuck in the earth (the tip of its blade hidden), a watering can
-// set down, a small pot with its seedling and empty
-const SPADE = [(() => { const g = grid(5, 20); spadeArt(g, 2, 0, 21); return out(g); })()];
-const POT = [["GG...GG", ".GG.GG.", "...E...", "..GE...", "...EGG.", ".QQQQQ.", "..PPP..", "..PPP.."]];
-POT.push(POT[0].map((r, i) => (i < 5 ? "......." : r)));
-const CAN = [[".....OOOO....", "....O....O...", "..OOOOOOO...I", "O.OOOOOOO..OI", "O.OOOOOOO.O..", "O.OOOOOOOO...", "..OOOOOOO...."]];
-// a small plain front door with its wall lamp and a step, snow on its eave in the second
-function doorArt(snow) {
-  const g = grid(18, 27), [P, H, V] = pen(g);
-  if (snow) H(0, 17, 0, "n");
-  H(0, 17, 1, "d"); H(0, 17, 2, "a");
-  for (let y = 3; y <= 24; y++) H(1, 16, y, "V");
-  V(1, 3, 24, "W"); V(16, 3, 24, "W");
-  for (let y = 6; y <= 24; y++) H(4, 11, y, "O");
-  H(4, 11, 5, "a"); V(3, 5, 24, "a"); V(12, 5, 24, "a");
-  H(5, 10, 8, "U"); H(5, 10, 15, "U"); V(5, 8, 15, "U"); V(10, 8, 15, "U"); H(6, 9, 11, "g"); P(10, 18, "y");
-  H(13, 15, 8, "k"); for (let y = 9; y <= 11; y++) { H(13, 15, y, "Y"); P(14, y, "F"); } H(13, 15, 12, "k");
-  H(0, 17, 25, "W"); H(0, 17, 26, "I");
+
+// The tree, 22 × 21: a crown of light green leaves with eyes and a mouth on a
+// thin stem, its roots in a tied cloth (ball) or in the ground.
+const LEAVES = [[6, 1], [9, 0], [12, 1], [15, 2], [4, 3], [7, 2], [10, 2], [13, 3], [17, 4], [3, 5], [5, 6], [16, 6], [18, 6], [2, 7], [4, 8], [17, 8], [6, 9], [9, 10], [12, 10], [15, 9]];
+const FACES = ["idle", "look", "away", "side", "down", "glad", "smile", "smileL", "smileR", "o", "rain", "half", "shut", "wide", "paper"];
+function tree(face, o = {}) {
+  // 30 wide: the middle 22 hold the tree, the rest is room for a crown blown over
+  const g = grid(30, 21), [p0, h0] = pen(g), P = (x, y, c) => p0(x + 4, y, c), H = (x0, x1, y, c) => h0(x0 + 4, x1 + 4, y, c);
+  const y0 = o.ball ? 0 : o.lift ? 1 : 3, lean = (y) => (o.wind ? [6, 6, 5, 5, 4, 4, 3, 3, 2, 1, 1, 0][Math.max(0, Math.min(11, y))] : 0);
+  for (let y = y0 + 11; y < (o.ball ? 16 : 21); y++) { P(10, y, "W"); P(11, y, "a"); }
+  if (o.ball === "bare") {
+    // the cloth off: a round ball of dark earth
+    for (const [x0, x1, y] of [[7, 14, 15], [5, 16, 16], [4, 17, 17], [4, 17, 18], [5, 16, 19], [7, 14, 20]]) H(x0, x1, y, "E");
+    for (const [x, y] of [[6, 17], [9, 19], [12, 16], [14, 18], [8, 16], [16, 17]]) P(x, y, "F");
+  } else if (o.ball) {
+    H(5, 16, 15, "F"); H(3, 18, 16, "E"); H(8, 9, 15, "E"); H(13, 14, 16, "F");
+    for (let y = 17; y <= 20; y++) H(y < 19 ? 3 : y < 20 ? 4 : 6, y < 19 ? 18 : y < 20 ? 17 : 15, y, "C");
+    for (const [x, y] of [[4, 17], [7, 18], [10, 19], [14, 19], [16, 18], [18, 17]]) P(x, y, "c");
+    H(8, 13, 14, "c"); P(7, 13, "C"); P(6, 13, "C"); P(14, 13, "C"); P(15, 13, "C"); P(10, 14, "a"); P(11, 14, "a");
+  } else { H(9, 12, 20, "a"); }
+  const blob = (x, y, c) => { H(x, x + 1, y - 1, c); H(x - 1, x + 2, y, c); H(x, x + 2, y + 1, c); };
+  for (let y = y0 + 1; y <= y0 + 10; y++) H(5 + lean(y - y0), 16 + lean(y - y0), y, "h");
+  LEAVES.forEach(([x, y], i) => {
+    const up = o.lift ? (y < 6 ? -1 : 0) : 0, wide = o.lift && y >= 4 ? Math.sign(x - 10) : 0;
+    blob(x + lean(y) + wide, y0 + y + up, ["h", "j", "i"][i % 3]);
+    P(x + lean(y) + wide + 1, y0 + y + up, "i");
+  });
+  if (o.lift) for (const [x, y] of [[1, 3], [20, 3], [8, -1], [14, 0]]) blob(x, y0 + y + 1, "j");
+  // the face: white eyes with a dark pupil, pink cheeks
+  const e = (x, y) => {
+    const X = x + lean(4), Y = y0 + y;
+    H(X - 1, X + 4, Y - 1, "j"); H(X - 1, X + 4, Y + 3, "h");
+    if (face === "shut") { H(X, X + 3, Y + 1, "a"); return; }
+    for (let k = 0; k < 3; k++) H(X, X + 3, Y + k, "n");
+    if (face === "wide") { H(X, X + 3, Y - 1, "n"); H(X + 1, X + 2, Y, "k"); H(X + 1, X + 2, Y + 1, "k"); return; }
+    if (face === "o") { H(X + 1, X + 2, Y + 1, "k"); return; }
+    const [px0, py0] = { half: [1, 1], look: [0, 1], away: [2, 0], side: [0, 1], down: [1, 1], glad: [1, 1], smileL: [0, 1], smileR: [2, 1], rain: [1, 0], paper: [0, 1] }[face] || [1, 1];
+    for (let k = 0; k < 2; k++) H(X + px0, X + px0 + 1, Y + py0 + k, "k");
+    if (face === "side") H(X, X + 3, Y, "i");
+    // half shut: the lid down to the middle, the lower half of the eye under it
+    if (face === "half") { H(X, X + 3, Y - 1, "i"); H(X, X + 3, Y, "a"); }
+  };
+  e(5, 4); e(12, 4);
+  const mx = 10 + lean(8), my = y0 + 8;
+  P(5 + lean(7), y0 + 7, "q"); P(16 + lean(7), y0 + 7, "q");
+  if (/smile|glad/.test(face)) { P(mx - 1, my, "d"); P(mx + 2, my, "d"); H(mx, mx + 1, my + 1, "d"); }
+  else if (face === "o") { H(mx, mx + 1, my, "d"); H(mx, mx + 1, my + 1, "d"); }
+  else if (face === "rain") { H(mx - 1, mx + 2, my, "d"); H(mx - 1, mx + 2, my + 1, "d"); H(mx, mx + 1, my + 2, "d"); }
+  else H(mx, mx + 1, my + 1, "d");
   return out(g);
 }
-const DOOR = [doorArt(false), doorArt(true)];
-// the seedling planted by the door: a thin shoot with a few leaves
-const SEEDLING = [["...GG...", "..GGEG..", "...E....", "GG.E.GG.", ".GGEGG..", "...E....", "...E....", "...E....", "...T....", "...T...."]];
-// a small bird: perched, perched with its head down, wings up, wings down
-const BIRD = [
-  [".........", "....rr...", "...rrrk..", "...rrrrry", ".ddrrrr..", "..ddrrr..", "....k.k.."],
-  [".........", ".........", "....rr...", "...rrrk..", "ddrrrrrry", ".ddrrrr..", "....k.k.."],
-  ["..dd.....", "..ddd....", "...drrr..", "...rrrrk.", ".ddrrrrry", "..drrr...", "........."],
-  [".........", "....rr...", "...rrrk..", "..drrrrry", ".dddrrr..", "..dd.....", "..d......"],
-];
+const treeSheet = (o) => FACES.map((f) => tree(f, o));
+// Snow on the crown (an overlay on the tree's outlined grid): a solid cap
+// over the top, with a ragged lower edge and a blue-grey rim.
+const capSheet = (ball, wind) => FACES.map((f) => {
+  const rows = tree(f, { ball, wind }), g = grid(32, 23), [P] = pen(g), top = rows.findIndex((r) => /[^.]/.test(r));
+  for (let x = 0; x < 30; x++) {
+    for (let y = top; y < top + 4 + (x % 3 === 0 ? 1 : 0); y++) if (rows[y][x] !== ".") P(x + 1, y + 1, y >= top + 3 + (x % 3 === 0 ? 1 : 0) ? "D" : "n");
+    const y = rows.findIndex((r) => r[x] !== ".");
+    if (y >= 0 && y < top + 4) P(x + 1, y, "D");
+  }
+  return out(g);
+});
 
-const art = (frames, pal = AB_PAL, o) => ({ frames, pal, ...o });
-const ART = {
-  ...Object.fromEntries(Object.entries(PEOPLE).flatMap(([k, p]) => [
-    [k, art(SHEETS[p[0]], palOf(p))],
-    [`${k}Rain`, art(HOODED[p[0]], rainOf(p))],
-  ])),
-  ...Object.fromEntries(Object.entries(SHEETS).map(([k, f]) => [`${k}Snow`, art(snowTop(f, { on: "H" }), AB_PAL, { ring: false })])),
-  sapling: art(SAPLING), saplingSnow: art(snowTop(SAPLING, { rel: true, maxRow: 5 }), AB_PAL, { ring: false }),
-  blanket: art(BLANKET, AB_PAL, { ring: false }), stake: art(STAKE), tie: art(TIE, AB_PAL, { ring: false }), drops: art(DROPS, AB_PAL, { ring: false }),
-  hole: art(HOLE), heap: art(HEAP), mound: art([MOUND[0], MOUND_SNOW[0]]), spade: art(SPADE), can: art(CAN), pot: art(POT), door: art(DOOR),
-  seedling: art(SEEDLING), bird: art(BIRD),
+// The spade, held upright: grip, wooden shaft, a blade with a step to stand on.
+const SPADE = [".aaaaaaa.", ".a.....a.", ".a.....a.", "..aaaaa..", "...WWa...", "...WWa...", "...WWa...", "...WWa...", "...WWa...", "...WWa...", "...WWa...", "...WWa...", "...WWa...", "...PPP...", "PPPPPPPPP", ".MMMMMMP.", ".MMMMMMP.", ".MMMMMMP.", ".MMMMMMP.", "..MMMMP..", "...MMP..."];
+const earth = (w, h, seed = 0) => Array.from({ length: h }, (_, y) => {
+  const inset = Math.round((w / 2 - 2) * (1 - (y + 1) / h));
+  return Array.from({ length: w }, (_, x) => (x < inset || x >= w - inset ? "." : (x * 7 + y * 5 + seed) % 6 === 0 ? "F" : "E")).join("");
+});
+const holeArt = (n, wet) => {
+  const g = grid(18, 4), [, H] = pen(g), half = [4, 6, 8][n - 1];
+  H(9 - half, 8 + half, 0, "F"); H(10 - half, 7 + half, 1, "E"); H(11 - half, 6 + half, 2, "k");
+  if (n > 1) H(12 - half, 5 + half, 1, "k");
+  if (wet && n > 1) { H(12 - half, 5 + half, 1, "H"); H(9, 9, 1, "n"); H(13 - half, 4 + half, 2, "U"); }
+  return out(g);
 };
+const HEAP = [earth(10, 3), earth(13, 4, 1), earth(14, 6, 2)];
+const grassArt = (w, snow) => {
+  const g = grid(w, 4), [P, H] = pen(g);
+  H(0, w - 1, 2, snow ? "n" : "K"); H(1, w - 2, 3, snow ? "D" : "L");
+  for (let x = 2; x < w - 2; x += 4) { P(x, 1, snow ? "n" : "i"); if (x % 3 === 0) P(x + 1, 0, snow ? "n" : "h"); }
+  return g;
+};
+const LEAF = [["..yyy....", ".yyyyyy..", "ZZZZZZZZZ", "..yyyy..."]];
+const STONE = [[".PPP.", "PMPPP", "PPPPP"]];
+const CLOTH = [["..C......", "CCCcCCCcC", "cCcCcCcCc"]];
+const CAN = [[".....KKK...", "....K...K..", "..KKKKKKK..", "M.KKKKKKK.K", ".MKKjKKKKKK", "..MKKKKKK..", "...KKKKKK.."]];
+const POT_EMPTY = [[".mmmmm.", ".NNNNN.", "..mmm..", "..mmm.."]];
+const POT = [[".h...j.", "hjh.jhh", ".h.i.h.", "...i...", "...i...", ".mmmmm.", ".NNNNN.", "..mmm..", "..mmm.."]];
+const SPROUT = [[".h...j.", "hjh.jhh", ".h.i.h.", "...i...", "..EiE..", ".EEEEE."]];
+const trayArt = (n) => {
+  const g = grid(20, 13), [, H] = pen(g);
+  H(0, 19, 10, "W"); H(0, 19, 11, "W"); H(1, 18, 12, "a");
+  let rows = out(g);
+  for (let i = 0; i < n; i++) rows = stamp(rows, POT[0], 1 + i * Math.min(6, 12 / Math.max(1, n - 1)), 1);
+  return rows;
+};
+const TROWEL = [["..aa....", "..aaMMM.", "....MMMP", ".....MP."]];
+const PAPER = [["nnnnnnn", "nnnnnnn", "nnnnnnn", "nnnnnnn", "nnnnnnn", "nnnnnnn", "nnnnnnn", "nnnnnnn", "zzzzzzz"]];
+const PAPER_OUT = [["..nnnnnnn", ".nnnnnnn.", ".nnnnnnn.", "nnnnnnn..", "nnnnnnn..", "nnnnnnn..", "zzzzzzz.."]];
+// The bird draws its own outline, so that the straw across its beak stays thin.
+const BIRD = (() => {
+  const base = (wing, straw) => {
+    const g = grid(15, 13), [p0, h0] = pen(g), P = (x, y, c) => p0(x + 1, y + 4, c), H = (x0, x1, y, c) => h0(x0 + 1, x1 + 1, y + 4, c);
+    H(3, 6, 2, "I"); H(2, 7, 3, "I"); H(2, 7, 4, "I"); H(3, 6, 5, "I"); H(6, 7, 3, "A"); H(5, 7, 4, "A"); P(5, 5, "A");
+    H(5, 7, 0, "I"); H(5, 8, 1, "I"); P(7, 1, "k"); H(9, 11, 1, "t"); P(0, 2, "f"); H(0, 1, 3, "f");
+    if (wing) { H(2, 4, 1, "f"); H(1, 3, 0, "f"); H(3, 5, 2, "f"); } else { H(3, 5, 4, "f"); H(4, 5, 3, "f"); P(4, 6, "a"); P(6, 6, "a"); }
+    const at = (x, y) => (g[y] && g[y][x]) || ".", ink = [];
+    for (let y = 0; y < g.length; y++) for (let x = 0; x < 15; x++) if (at(x, y) === "." && [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].some((c) => c !== ".")) ink.push([x, y]);
+    for (const [x, y] of ink) g[y][x] = "o";
+    if (straw) for (const [x, y] of [[11, -1], [11, 0], [10, 1], [9, 2], [9, 3]]) P(x, y, "w");
+    return out(g);
+  };
+  return [base(false), base(true), base(false, true), base(true, true)];
+})();
+// A forked branch at the crown's edge, and the straw laid across it.
+const FORK = [["......W.....WW", "......Wa....Wa", ".......Wa..Wa.", "........WWWa..", ".....WWWWaa...", "WWWWWaaaa....."]];
+const STRAW = [["..........", "wwwwwwwwww"]];
+// Twigs the bird perches on, growing out to the right: flat on top, a leaf
+// under the tip.
+const TWIG = [["WWWWWWWWWWWWW", "WWWWWaaaaaaa.", "aaaa.....hh..", "..........ih."]];
+const TWIG_SHORT = [["WWWWWWWWW", "WWWaaaaa.", "aa...hh..", "......ih."]];
+// Where they are: l the twig's left end and feet where the bird stands (px
+// from the hole), h its top above the ground. In a storm both sit close at
+// the stem, inside the crown. FORK_AT: the fork's outer prong.
+const TWIGS = {
+  calm: { a: { l: 12, h: 30, feet: 28 }, b: { l: -38, h: 16, feet: -28, flip: true } },
+  storm: { a: { l: -20, h: 14, feet: -13, flip: true }, b: { l: 2, h: 6, feet: 14 } },
+};
+const FORK_AT = { h: 18, feet: 27 };
+const BREATH = [[".DDD.", "DnnnD", ".DDD."]];
+const NOTE = [["..kk", "..k.", "..k.", "kkk.", "kk.."]];
+const DROP = [[".H.", "HHH", "HUH", ".U."]];
+const TICK = [["y...y", ".y.y.", ".....", "yy.yy"]];
+const STAKE = [["WWa", "WWa", "WWa", "WWa", "WWa", "WWa", "WWa", ".Wa", ".a."]];
+// a short soft loop of cloth, round the stem and the stake
+const BAND = [["Cc...cC", ".CCCCC."]];
+const DOOR = (open) => {
+  const g = grid(18, 28), [P, H] = pen(g);
+  for (let y = 0; y <= 25; y++) { H(1, 16, y, "n"); if (y > 1) H(3, 14, y, open ? "E" : "B"); }
+  if (!open) { for (let y = 5; y <= 10; y++) H(6, 11, y, "H"); P(12, 15, "y"); P(12, 16, "y"); }
+  else for (let y = 2; y <= 25; y++) H(3, 6, y, "B");
+  H(0, 17, 26, "P"); H(0, 17, 27, "z");
+  return out(g);
+};
+const wallArt = (pale) => {
+  const g = grid(46, 24), [P, H] = pen(g), brick = pale ? "z" : "B", joint = pale ? "x" : "C";
+  H(0, 45, 0, "P"); H(0, 45, 1, "z");
+  for (let y = 2; y < 24; y++) { H(0, 45, y, brick); if (y % 4 === 1) H(0, 45, y, joint); else for (let x = (y >> 2) % 2 ? 3 : 8; x < 46; x += 10) P(x, y, joint); }
+  for (let y = 6; y <= 17; y++) H(27, 39, y, "n");
+  for (let y = 7; y <= 16; y++) { H(28, 32, y, pale ? "x" : "H"); H(34, 38, y, pale ? "x" : "H"); }
+  return out(g);
+};
+
+const ART = {};
+for (const who of Object.keys(PEOPLE)) {
+  for (const [k, v] of Object.entries(VARIANTS)) {
+    let made = null;
+    ART[`${who}${k}`] = { get frames() { return made || (made = sheetOf(who, v)); }, pal: AD_PAL };
+    ART[`${who}${k}Snow`] = { get frames() { return snowTop(ART[`${who}${k}`].frames, { rel: true, maxRow: 2 }); }, ring: false, pal: AD_PAL };
+  }
+}
+Object.assign(ART, {
+  lie: { frames: [lying({})], pal: AD_PAL },
+  lieRain: { frames: [lying({ hood: true })], pal: AD_PAL },
+  tree: { frames: treeSheet({}), pal: AD_PAL },
+  treeWind: { frames: treeSheet({ wind: true }), pal: AD_PAL },
+  treeLift: { frames: treeSheet({ lift: true }), pal: AD_PAL },
+  ball: { frames: treeSheet({ ball: true }), pal: AD_PAL },
+  ballWind: { frames: treeSheet({ ball: true, wind: true }), pal: AD_PAL },
+  ballBare: { frames: treeSheet({ ball: "bare" }), pal: AD_PAL },
+  ballBareWind: { frames: treeSheet({ ball: "bare", wind: true }), pal: AD_PAL },
+  cap: { frames: capSheet(false), ring: false, pal: AD_PAL },
+  ballCap: { frames: capSheet(true), ring: false, pal: AD_PAL },
+  capWind: { frames: capSheet(false, true), ring: false, pal: AD_PAL },
+  ballCapWind: { frames: capSheet(true, true), ring: false, pal: AD_PAL },
+  fork: { frames: FORK, ring: false, pal: AD_PAL },
+  potEmpty: { frames: POT_EMPTY, pal: AD_PAL },
+  twig: { frames: TWIG, ring: false, pal: AD_PAL },
+  twigShort: { frames: TWIG_SHORT, ring: false, pal: AD_PAL },
+  spade: { frames: [SPADE], pal: AD_PAL },
+  hole: { frames: [1, 2, 3].map((n) => holeArt(n, false)), ring: false, pal: AD_PAL },
+  holeWet: { frames: [1, 2, 3].map((n) => holeArt(n, true)), ring: false, pal: AD_PAL },
+  heap1: { frames: [HEAP[0]], pal: AD_PAL },
+  heap2: { frames: [HEAP[1]], pal: AD_PAL },
+  heap3: { frames: [HEAP[2]], pal: AD_PAL },
+  leaf: { frames: LEAF, pal: AD_PAL },
+  stone: { frames: STONE, pal: AD_PAL },
+  cloth: { frames: CLOTH, pal: AD_PAL },
+  can: { frames: CAN, pal: AD_PAL },
+  pot: { frames: POT, pal: AD_PAL },
+  sprout: { frames: SPROUT, pal: AD_PAL },
+  tray0: { frames: [trayArt(0)], ring: false, pal: AD_PAL },
+  tray1: { frames: [trayArt(1)], ring: false, pal: AD_PAL },
+  tray2: { frames: [trayArt(2)], ring: false, pal: AD_PAL },
+  tray3: { frames: [trayArt(3)], ring: false, pal: AD_PAL },
+  tray4: { frames: [trayArt(4)], ring: false, pal: AD_PAL },
+  trowel: { frames: TROWEL, pal: AD_PAL },
+  paper: { frames: PAPER, pal: AD_PAL },
+  paperOut: { frames: PAPER_OUT, pal: AD_PAL },
+  bird: { frames: BIRD, ring: false, pal: AD_PAL },
+  straw: { frames: STRAW, ring: false, pal: AD_PAL },
+  breath: { frames: BREATH, ring: false, pal: AD_PAL },
+  note: { frames: NOTE, pal: AD_PAL },
+  drop: { frames: DROP, pal: AD_PAL },
+  tick: { frames: TICK, ring: false, pal: AD_PAL },
+  stake: { frames: STAKE, pal: AD_PAL },
+  band: { frames: BAND, ring: false, pal: AD_PAL },
+  door: { frames: [DOOR(false), DOOR(true)], pal: AD_PAL },
+  wall: { frames: [wallArt(false), wallArt(true)], pal: AD_PAL },
+});
 const sprites = lazyArt(ART);
 
-// ---- the story's choices (pure; the unit tests check them)
-// by time of day (cell: the small hours, dawn, morning, afternoon, dusk, the evening)
-const SCENE_OF = ["alone", "alone", "school", "town", "doorstep", "alone"];
-const sceneOf = (ctx) => SCENE_OF[cell(ctx)];
-function plan(ctx) {
-  const f = ctx.family, scene = sceneOf(ctx);
-  const rain = f === "rain" || f === "storm", snow = f === "snow", wind = windOf(ctx) >= 2;
-  const frost = snow || ctx.band === "freezing";
-  const hot = ctx.band === "hot" && !rain && !frost;
+// ---- the story's choices (pure; unit-tested)
+// The sequences of a window, in turn.
+function sceneOf(ctx) {
+  if (smallHours(ctx) || ctx.phase === "dawn") return ["wait"];
+  if (ctx.phase === "morning") return ["carry", "plant"];
+  if (ctx.phase === "afternoon") return ["read", "seedlings"];
+  return ctx.phase === "dusk" ? ["home"] : ["nest"];
+}
+function plan(ctx, step = 0, seen = {}) {
+  const list = sceneOf(ctx), scene = list[step % list.length], w = windOf(ctx);
+  const rain = ctx.family === "rain" || ctx.family === "storm", storm = ctx.family === "storm";
   return {
-    scene, rain, snow, wind, frost, hot,
-    hoods: rain,
-    // nobody waters in the rain or on hard ground; in the heat the can comes twice
-    water: rain || frost ? 0 : hot ? 2 : 1,
-    strokes: frost ? 3 : 2, // the first digger's, who breaks the ground; the others one each
-    leaves: frost, tie: wind,
-    // the sapling's swing in degrees: unsure while it is planted, most of all
-    // in wind until it is tied, steadier by evening
-    wobble: wind ? 8 : scene === "school" ? 6 : scene === "town" ? 4 : scene === "doorstep" ? 2 : 1.5,
-    lamp: lampsLit(ctx),
+    scene, rain, storm, wind: w >= 2 && !storm ? 1 : storm ? 1 : 0, snow: ctx.family === "snow", freeze: ctx.band === "freezing",
+    fog: ctx.family === "fog", hot: (ctx.band === "hot" || ctx.temperature >= 25) && !rain,
+    planted: !["wait", "carry", "plant"].includes(scene), again: scene === "seedlings" && !!seen.given,
   };
 }
+// How far the places spread (1 at full), and whether all three children come.
+const stageOf = (width) => ({ s: Math.min(1, (width / 2 - 16) / 136), all: width >= 260 });
 
-// how far it swings now: tied to its stake or held in both hands, hardly
-const swingOf = (P, steady) => (steady ? Math.min(P.wobble, 2) : P.wobble);
-
-// ---- the planting: one decoration on a card
-const BOX_W = 112, BOX_H = 66, HX = 40; // HX: the hole's centre in the box
-const widthOf = (scene) => (scene === "doorstep" ? BOX_W + 10 : BOX_W);
-// how far the box keeps from the card's ends: room there for the people
-const insetOf = (scene) => (scene === "doorstep" ? 13 : 18);
-const PLANT_Y = 6; // how far the ball of earth sinks into the hole
-const SPADE_AT = 0, HEAP_AT = HX + 24; // where the spade stands stuck in the earth, left of the hole; where the heap begins
-const REACH = 22, RAISE = 6; // from a bearer's centre to the stem held; how high it is carried
-const TREE_AT = HX + 56, POT_AT = 100; // where the sapling is set down before it is planted, and the potted seedling
-const WAY = 90; // how far either side of the planting people come and go
-const DOOR_SEED = 62; // the seedling's centre in the door's box
-// what stands there as each scene opens
-const START = {
-  school: { spade: 1 }, town: { spade: 1, hole: 3, heap: 3, pot: POT_AT }, doorstep: { door: 1, spade: 1 }, alone: {},
-};
-function drawPlanting(box) {
-  const S = sprites(), D = box.data, P = D.P, h = box.h, at = D.door ? DOOR_SEED : HX;
-  const floor = (sp, x, o = {}, dy = 0) => frameHtml(sp, o.f || 0, x, h - sp.h + dy, o);
-  let html = "";
-  if (D.door) {
-    if (P.lamp) html += steadyGlowHtml(40, 2 + 28, h - S.door.h + 20, { opacity: 0.75 });
-    html += floor(S.door, 2, { f: P.snow ? 1 : 0, attrs: 'data-k="door"' });
+// ---- the yard: a decoration on the card
+const YARD = { id: "ad-yard" };
+const fresh = () => ({ grass: true, snow: false, wet: false, hole: 0, heap: 0, spade: null, tree: null, rot: 0, stake: false, leaves: 0, stone: null, can: null, door: null, sprout: null, straw: 0, holeAt: null, cloth: null, wall: false, pale: false, lean: null, twigs: null, stakeAt: 0, fork: false, emptyPot: null });
+function drawYard(box) {
+  const S = sprites(), d = box.data, c = box.card, mid = Math.round(c.left + c.width / 2 - box.x), base = box.h - 2;
+  const at = (sp, x, o = {}) => frameHtml(sp, o.f || 0, mid + x - sp.w / 2, base - sp.h + (o.dy || 0), o);
+  const gw = Math.round((Math.min(c.width - 12, 290) * Math.max(0, 1)) / 2);
+  let h = "";
+  if (d.wall) h += at(S.wall, d.wall === true ? -34 : d.wall, { f: d.pale ? 1 : 0, dy: 2 });
+  if (d.door != null) h += at(S.door, d.door, { f: d.open ? 1 : 0, dy: 2, attrs: 'data-ad="door"' });
+  if (d.grass) {
+    const rows = grassArt(gw, d.snow), w = gw * 2;
+    h += `<svg data-ad="grass" data-snow="${d.snow ? 1 : 0}" width="${w}" height="8" shape-rendering="crispEdges" style="position:absolute;left:${mid - gw}px;top:${base - 4}px">${rows.map((r, y) => [...r].map((ch, x) => (ch && ch !== "." ? `<rect x="${x * 2}" y="${y * 2}" width="2" height="2" fill="${AD_PAL[ch]}"/>` : "")).join("")).join("")}</svg>`;
   }
-  if (D.hole) html += floor(S.hole, at - S.hole.w / 2, { f: D.hole - 1, attrs: 'data-k="hole"' }, 2);
-  if (D.heap) html += floor(S.heap, HEAP_AT, { f: D.heap - 1, attrs: 'data-k="heap"' });
-  if (D.spade) html += floor(S.spade, D.door ? box.w - S.spade.w : SPADE_AT, { attrs: 'data-k="spade"' });
-  if (D.can) html += floor(S.can, HX + 28, { attrs: 'data-k="can"' });
-  if (D.pot) html += floor(S.pot, D.pot - S.pot.w / 2, { f: D.potEmpty ? 1 : 0, attrs: 'data-k="pot"' });
-  if (D.seed) html += floor(S.seedling, at - S.seedling.w / 2, { foot: true, attrs: 'data-k="seed"' }, -2);
-  if (D.tree) {
-    const T = S.sapling, x = (D.tree === "in" ? HX : D.treeX) - T.w / 2, y = D.tree === "in" ? PLANT_Y : 0;
-    if (D.tie) html += floor(S.stake, HX + 8, { attrs: 'data-k="stake"' });
-    // the clip hides what sinks into the ground
-    html += `<div data-k="clip" style="position:absolute;left:0;top:0;width:${box.w}px;height:${h}px;overflow:hidden">`
-      + `<div data-k="tree" style="position:absolute;left:${Math.round(x)}px;top:${h - T.h + y}px;width:${T.w}px;height:${T.h}px;transform-origin:50% ${T.h - y}px">`
-      + `<div data-k="drop" style="position:absolute;left:0;top:0">`
-      + frameHtml(T, D.face, 0, 0, { attrs: 'data-k="face"' })
-      + (P.snow ? frameHtml(S.saplingSnow, D.face, 0, 0, { attrs: 'data-look="snow"' }) : "")
-      + (P.rain ? frameHtml(S.drops, 0, 0, 4 + 2 * TWIG, { attrs: 'data-look="drops"' }) : "")
-      + "</div></div></div>";
-    if (D.tie) html += frameHtml(S.tie, 0, HX - 2, h - 24, { attrs: 'data-k="tie"' });
+  if (d.hole) h += at((d.wet ? S.holeWet : S.hole), d.holeAt || 0, { f: d.hole - 1, dy: 4, attrs: `data-ad="hole" data-v="${d.hole}" data-wet="${d.wet ? 1 : 0}"` });
+  if (d.heap) h += at(S[`heap${d.heap}`], d.heapAt || 34, { dy: 2, attrs: `data-ad="heap" data-v="${d.heap}"` });
+  if (d.spade != null) h += at(S.spade, d.spade, { dy: 1, attrs: 'data-ad="spade"', style: d.lean ? `transform-origin:50% 100%;transform:rotate(${d.lean}deg);` : "" });
+  if (d.tree) {
+    const t = d.tree, sheet = t.ball === "bare" ? (d.windy ? S.ballBareWind : S.ballBare) : t.ball ? (d.windy ? S.ballWind : S.ball) : d.lift ? S.treeLift : d.windy ? S.treeWind : S.tree, f = FACES.indexOf(t.face);
+    let inner = frameHtml(sheet, f, 0, 0);
+    if (d.cap) inner += frameHtml(t.ball ? (d.windy ? S.ballCapWind : S.ballCap) : d.windy ? S.capWind : S.cap, f, -2, -2, { attrs: 'data-ad="cap"' });
+    h += `<div data-ad="tree" data-face="${t.face}" data-ball="${t.ball ? 1 : 0}" data-lift="${d.lift ? 1 : 0}" data-rot="${d.rot}" style="position:absolute;left:${Math.round(mid + t.x - sheet.w / 2)}px;top:${base - sheet.h + 2}px;width:${sheet.w}px;height:${sheet.h}px;transform-origin:50% 100%;transform:rotate(${d.rot}deg)">${inner}</div>`;
   }
-  if (D.mound) html += floor(S.mound, at - S.mound.w / 2, { f: P.frost ? 1 : 0, attrs: 'data-k="mound"' }, 1);
-  if (D.mound && D.leaves) html += floor(S.blanket, at - S.blanket.w / 2, { attrs: 'data-k="leaves"' }, -1);
-  box.el.innerHTML = html;
-  // the swing, from upright and back, kept in step over a redraw
-  const el = D.swing && box.el.querySelector(`[data-k="${D.door ? "seed" : "tree"}"]`);
-  if (el) {
-    const a = swingOf(P, D.tie || D.held), turn = (d) => ({ transform: `rotate(${d}deg)`, easing: "ease-in-out" });
-    const an = D.run.fx(el, [turn(0), turn(a), turn(0), turn(-a), turn(0)], { duration: P.wind ? 1500 : 2400, iterations: Infinity });
-    if (an) an.currentTime = performance.now() - D.swing;
+  if (d.twigs) for (const [k, t] of Object.entries(TWIGS[d.twigs])) {
+    const sp = d.twigs === "storm" ? S.twigShort : S.twig;
+    h += frameHtml(sp, 0, mid + t.l, base - t.h, { flip: t.flip, attrs: `data-ad="twig-${k}"` });
   }
+  if (d.stake) h += at(S.stake, d.stake === "wait" ? d.stakeAt : -9, { dy: 3, attrs: 'data-ad="stake"' });
+  if (d.stake === "tied") h += at(S.band, -3, { dy: -4, attrs: 'data-ad="band"' });
+  if (d.fork) h += at(S.fork, 14, { dy: -6, attrs: 'data-ad="fork"' });
+  if (d.emptyPot != null) h += at(S.potEmpty, d.emptyPot, { dy: 1, attrs: 'data-ad="emptypot"' });
+  for (let i = 0; i < d.leaves; i++) h += at(S.leaf, [-12, 12, -1][i % 3], { dy: 3, attrs: 'data-ad="leaf"' });
+  if (d.stone != null) h += at(S.stone, d.stone, { dy: 1, attrs: 'data-ad="stone"' });
+  if (d.cloth != null) h += at(S.cloth, d.cloth, { dy: 1, attrs: 'data-ad="cloth"' });
+  if (d.can != null) h += at(S.can, d.can, { dy: 1, attrs: 'data-ad="can"' });
+  if (d.sprout != null) h += at(S.sprout, d.sprout, { dy: 1, attrs: 'data-ad="sprout"' });
+  for (let i = 0; i < d.straw; i++) h += at(S.straw, 20 - i * 2, { dy: -13 + i * 4, attrs: 'data-ad="straw"' });
+  box.el.innerHTML = h;
+  box.data.mid = mid;
 }
-function planting(run, card, P, data) {
-  // the middle of what shows of the card
-  const mid = ((card.l + card.r) / 2 - card.left) / card.width;
-  return run.decorate({
-    id: "planting", zone: "centre-top", at: mid, w: widthOf(P.scene), h: BOX_H, sink: 2, inset: insetOf(P.scene),
-    data: { run, P, tree: null, treeX: TREE_AT, swing: 0, held: 0, face: CALM, hole: 0, heap: 0, spade: 0, mound: 0, leaves: 0, tie: 0, can: 0, pot: 0, potEmpty: 0, door: 0, seed: 0, ...data },
-    pick: onCardEl(card.el), grow: (box) => fadeIn(box, 800), leave: fadeOut,
-    draw: drawPlanting,
-  });
-}
-const set = (dd, o) => { if (!dd || dd.dead) return; Object.assign(dd.data, o); DECOR.redraw(dd); };
-const inDeco = (dd, k) => { const b = firstBox(dd); return b ? b.el.querySelector(`[data-k="${k}"]`) : null; };
-// another face for the tree where it stands (no redraw: its swing goes on)
-function setFace(X, f) {
-  X.dd.data.face = f;
-  const el = inDeco(X.dd, "drop");
-  if (el) { setFrame(el.querySelector('[data-k="face"]'), X.S.sapling, f); setFrame(el.querySelector('[data-look="snow"]'), X.S.saplingSnow, f); }
-}
-// a bit of earth thrown (colour by the ground's state)
-const EARTH = "#8a5a32", WATER = "#6fb0e8";
-function spray(X, x, y, frost) {
-  puff(X.run, x, y, { n: frost ? 6 : 5, spread: 16, colour: frost ? "#c9d2dc" : EARTH, dy: 6, ms: 700 });
-}
-// dead leaves strewn round the stem: brown and olive, falling
-function strew(X, at) {
-  for (const colour of ["#7a5f3c", "#5d6040"]) puff(X.run, X.box.x + at, X.L.y - 20, { n: 5, spread: 30, colour, dy: 24, ms: 800 });
-  set(X.dd, { leaves: 1 });
+function yardOf(run) {
+  const st = run.ad || (run.ad = { turn: 0, el: null });
+  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= 66 && c.width >= 200);
+  let card = cards.find((c) => c.el === st.el);
+  if (!card) {
+    let pool = blankFirst(upperCards(cards, 260, 0.92), { w: 240, up: 60 });
+    if (!pool.length) pool = blankFirst(upperCards(cards, 200, 0.92), { w: 180, up: 60 });
+    card = pool[0] || cards[0];
+    if (!card) return null;
+    st.el = card.el;
+  }
+  if (!st.d || st.d.dead) {
+    st.d = run.decorate({ id: YARD.id, zone: "top", h: 62, inset: 0, sink: 2, data: fresh(), pick: (cs) => cs.filter((c) => c.el === st.el), draw: drawYard, grow: (box) => fadeIn(box, 500), leave: fadeOut });
+  }
+  return { d: st.d, card };
 }
 
-// ---- the people
-// each one's name on screen
-const WHO = { teacher: { name: "teacher" }, reader: { name: "reader" }, neighbour: { name: "neighbour" }, grownup: { name: "grown-up" }, kid: { name: "child" } };
-function actor(X, key, o = {}) {
-  const { C, S, run, look, P } = X, p = PEOPLE[key], k = look.hurry ? LOOKS.HURRY : 1;
-  const a = C.actor(S[P.hoods ? `${key}Rain` : key], (WHO[key] || WHO.kid).name, {
-    speed: (o.speed || 84) * k, cycle: (o.cycle || 480) / k,
-    dress: (el) => {
-      LOOKS.dress(run, el, look, { strips: { snow: S[`${p[0]}Snow`] }, glow: 56, mouth: [4, 24 - HT[p[0]] + 10], brow: [6, 24 - HT[p[0]] + 4] });
-      if (P.hoods) el.dataset.sfHood = "";
-    },
-  });
-  a.rest = F.stand; // how it stands when it stops
+// ---- the scene's helpers
+const put = (X, o) => { if (X.C.halted || X.run.dead) return; Object.assign(X.d.data, o); DECOR.redraw(X.d); };
+const node = (X, k) => boxesOf(X.d).map((b) => b.el.querySelector(`[data-ad="${k}"]`)).find(Boolean);
+const face = (X, f) => put(X, { tree: X.d.data.tree && { ...X.d.data.tree, face: f } });
+const idle = (X, f) => face(X, X.P.rain ? "rain" : f);
+// The tree turns about its foot to deg over ms.
+async function turnTree(X, deg, ms = 500) {
+  const from = X.d.data.rot;
+  put(X, { rot: deg });
+  const el = node(X, "tree");
+  if (el) return X.C.move(el, [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${deg}deg)` }], ms, "ease-in-out");
+  return X.C.wait(ms);
+}
+const variant = (P, dir) => (P.rain ? (P.wind ? (dir > 0 ? "rainF" : "rainB") : "rain") : P.wind ? (dir > 0 ? "windF" : "windB") : P.hot ? "hot" : "");
+// A person: a = an actor; X.pose(a, name, dir) keeps the wind to one side.
+function person(X, who, speed) {
+  const { C, S, run, P, look } = X;
+  const o = PEOPLE[who], h = (heightOf(o) + 2) * 2;
+  const a = C.actor(S[`${who}${variant(P, 1)}`], who, { speed: speed || X.speed, cycle: 520, dress: (el) => {
+    LOOKS.dress(run, el, look, { umbrella: null });
+    if (P.snow) run.wear(el, S[`${who}${variant(P, 1)}Snow`], null, null, "snowcap");
+  } });
+  a.who = who;
+  a.el.style.opacity = "0";
+  if (P.freeze) follow(run, a.el, breather(run, [a.w / 2 - 14, h - (o.L + o.T + 2) * 2], { every: 1500, fx: (r, x, y) => rise(r, r.stage, S.breath, x + a.d * 5, y + 4, { up: 10, ms: 900, dx: a.d * 8, clear: true }) }), 150);
   return a;
 }
-// x on the leg for the box's own x
-const bx = (X, x) => onLeg(X.L, X.box.x + x);
-const pose = (X, a, f, d) => X.C.pose(a, F[f], d);
-const hold = (X, a, f, ms, d = a.d) => $(X.C.hold([[a, F[f], d]], ms, 300));
-// f() ms from now (nothing once the scene is over).
-const after = async (X, ms, f) => { await $(X.C.wait(ms)); return f(); };
-// Walk to x, then stand facing d, still holding what it carries.
-const go = async (X, a, x, d) => { await $(X.C.walk(a, X.L, x)); X.C.pose(a, a.rest, d); };
-// In from the end of the stretch on side d (1 the right), on to x; what it
-// carries stays in its hands on the way down too.
-const enter = async (X, a, d, x, at = d > 0 ? X.L.x1 : X.L.x0) => {
-  await dropIn(X, a, at, -d);
-  await go(X, a, x, -d);
-};
-async function dropIn(X, a, x, d) {
-  const { C, L } = X;
-  if (!a.carry) return $(C.drop(a, L, x, d));
-  C.place(a, x, L.y, d);
-  C.pose(a, a.rest, d);
-  await $(C.move(a.el, [C.at(a, x, -8), C.at(a, x, L.y)], Math.min(1000, 450 + L.y * 0.6), "cubic-bezier(.5,0,1,1)"));
-  C.land(a, L);
-  C.pose(a, a.rest, d);
+// The sheet that keeps the wind blowing screen-right whichever way a looks.
+function face2(X, a, dir) {
+  if (!X.P.wind) return;
+  const name = `${a.who}${variant(X.P, dir)}`;
+  X.C.swap(a, X.S[name]);
+  const snow = a.el.querySelector('[data-look="snowcap"]');
+  if (snow && X.S[`${name}Snow`]) snow.src = X.S[`${name}Snow`].url;
 }
-const goOff = async (X, a, d) => {
-  const { C, L } = X;
-  await $(C.walk(a, L, d > 0 ? L.x1 : L.x0));
-  return $(a.carry ? C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90, a.carry) : C.exit(a, d));
-};
+const pose = (X, a, name, dir = a.d) => { face2(X, a, dir); X.C.pose(a, FI[name], dir); };
+const cycle = (X, a, n0, n1, ms, dir = a.d) => { face2(X, a, dir); X.C.cycle(a, FI[n0], 2, ms, dir); };
+// Where a's hand is in a pose, in its own box (px; near 0, far 1).
+const hand = (a, name, i = 0) => { const [x, y] = HANDS[a.who][FI[name]][i]; return [(x + 1) * 2, (y + 1) * 2]; };
+// Pin a thing with its middle at the hand of pose name (dx, dy px off it).
+function give(X, a, key, look, name, dx = 0, dy = 0, i = 0) {
+  if (X.C.halted || X.run.dead) return null;
+  const sp = X.S[key], [x, y] = hand(a, name, i);
+  return wearFrame(a.el, sp, x + dx - sp.w / 2, y + dy - sp.h / 2, look);
+}
+const unpin = (a, look) => { const w = a.el.querySelector(`[data-look="${look}"]`); if (w) w.remove(); };
+const gripOn = (node, x, y, who) => node.insertAdjacentHTML("beforeend", `<div data-look="grip" style="position:absolute;left:${x - 2}px;top:${y - 2}px;width:5px;height:4px;background:${AD_PAL[PEOPLE[who].skin === "T" ? "T" : "s"]};box-shadow:0 0 0 1px #3a2a2a"></div>`);
+const handsOver = (X, a, name) => { for (const i of [0, 1]) gripOn(a.el.fl, ...hand(a, name, i), a.who); };
+// For a thing that changes places in one frame: taken off or put on with no fade.
+const cut = (a, ...looks) => looks.forEach((k) => a.el.querySelectorAll(`[data-look="${k}"]`).forEach((e) => Element.prototype.remove.call(e)));
+const solid = (node) => { if (node) node.getAnimations().forEach((w) => w.cancel()); return node; };
+// How far a's near hand reaches ahead of its middle, and how high it is (px).
+const reach = (a, name) => hand(a, name)[0] - a.w / 2;
+const above = (a, name) => a.h - 2 - hand(a, name)[1];
 
-// ---- the young tree in somebody's hands
-// Taken up: the picture goes from the card to the bearer, REACH px ahead.
-function carryTree(X, a, lift) {
-  const T = X.S.sapling;
-  a.carry = F.haul0; a.rest = F.hold;
-  a.tree = wearFrame(a.el, T, a.w / 2 + REACH - T.w / 2, a.h - T.h - RAISE, "tree", UNSURE);
-  if (X.P.snow) a.tree.insertAdjacentHTML("beforeend", frameHtml(X.S.saplingSnow, UNSURE));
-  if (lift) { set(X.dd, { tree: null }); X.run.fx(a.tree, [{ transform: `translateY(${RAISE}px)` }, { transform: "translateY(0)" }], { duration: 250, easing: "ease-out" }); }
+// The tree in his arms: its picture, its cap and his hands on it.
+const IN_ARMS = '[data-look="tree"], [data-look="treecap"], [data-look="grip"]';
+function holdTree(X, t, ball, face) {
+  const windy = X.P.wind ? "Wind" : "", f = FACES.indexOf(face);
+  const pin = (key, look) => { const w = solid(give(X, t, key, look, "fwd", 10, -8)); if (w) setFrame(w, X.S[key], f); };
+  pin(`${ball === "bare" ? "ballBare" : "ball"}${windy}`, "tree");
+  if (X.P.snow) pin(`ballCap${windy}`, "treecap");
+  handsOver(X, t, "fwd");
 }
-// Out of its hands onto the card, from the height it was carried at: set
-// down beside the hole ("beside") or let down into it ("in").
-function putTree(X, a, tree, ms) {
-  const { dd, run, S, box, L } = X;
-  a.carry = null; a.rest = F.stand;
-  a.tree.remove();
-  set(dd, { tree, treeX: a.x + a.d * REACH - box.x, face: UNSURE });
-  const el = inDeco(dd, "drop"), from = L.y + 2 - RAISE - (box.y + BOX_H + (tree === "in" ? PLANT_Y : 0));
-  if (el) run.fx(el, [{ transform: `translateY(${from}px)` }, { transform: "translateY(0)" }], { duration: ms, easing: "ease-in-out" });
+// From the carried picture to where the tree stands at tx (px from the hole),
+// standing on the grass: → { x (the carried tree's own place), dx, dy }.
+function toGround(X, t, tx) {
+  const w = t.el.querySelector('[data-look="tree"]'), box = boxesOf(X.d)[0];
+  if (!w || !box) return null;
+  const r = w.getBoundingClientRect(), b = box.el.getBoundingClientRect(), mid = b.left + X.d.data.mid, cx = r.left + r.width / 2;
+  return { x: Math.round(cx - mid), dx: tx == null ? 0 : Math.round(mid + tx - cx), dy: Math.round(b.bottom - 21 - (r.top + r.height / 2)) };
 }
-// Set into the hole: brought over it by a, let down in both hands and held
-// (second: a second pair of hands on the other side).
-async function setIn(X, a, second) {
-  const { C, P, dd } = X, both = (f, ms) => $(C.hold([[a, F[f], -1], ...(second ? [[second, F[f], 1]] : [])], ms, 300));
-  await both("hold", 250);
-  putTree(X, a, "in", 1000);
-  await both("hold", 300);
-  await both("lower", 900);
-  // in wind it pulls at the hands before they let go of it
-  if (P.wind) { set(dd, { held: 1, swing: performance.now() }); await both("hold", 900); }
-  set(dd, { held: 0, swing: performance.now() });
+const shift = (X, t, from, to, ms) => all([...t.el.querySelectorAll(IN_ARMS)].map((e) => X.C.move(e, [{ transform: `translate(${from[0]}px,${from[1]}px)` }, { transform: `translate(${to[0]}px,${to[1]}px)` }], ms, "ease-in-out")));
+// Up into his arms: in one frame the standing tree becomes the carried one at
+// the same place, and rises with his hands.
+async function liftTree(X, t, face) {
+  const tree = X.d.data.tree;
+  if (X.C.halted || X.run.dead || !tree) throw STOP;
+  holdTree(X, t, tree.ball, face);
+  const g = toGround(X, t, tree.x);
+  put(X, { tree: null, cap: false });
+  pose(X, t, "fwd", 1);
+  if (g) await $(shift(X, t, [g.dx, g.dy], [0, 0], 350));
+  return true;
 }
-// Tied to its stake: the hands bring it upright first.
-async function tieUp(X, a) {
-  const el = inDeco(X.dd, "tree");
-  if (el) {
-    const now = getComputedStyle(el).transform;
-    el.getAnimations().forEach((an) => an.cancel());
-    X.run.fx(el, [{ transform: now === "none" ? "rotate(0deg)" : now }, { transform: "rotate(0deg)" }], { duration: 300, fill: "forwards", easing: "ease-in-out" });
-  }
-  await hold(X, a, "hold", 400, -1);
-  set(X.dd, { tie: 1, swing: performance.now() });
+// And down: lowered to the grass, then the standing tree in its place, again
+// in one frame: one tree at every moment.
+async function setTree(X, t, ball, face) {
+  const g = toGround(X, t);
+  if (g) await $(shift(X, t, [0, 0], [0, g.dy], 450));
+  if (X.C.halted || X.run.dead) throw STOP;
+  put(X, { tree: { x: g ? g.x : Math.round(t.x - X.x(0)) + 24, ball, face }, rot: 0, cap: X.P.snow });
+  cut(t, "tree", "treecap", "grip");
+  return true;
 }
-// The heap pushed back round the roots by all the hands there.
-async function fillIn(X, hands) {
-  const { C, dd, P, L, box } = X;
-  for (const heap of [1, 0]) {
-    await $(C.hold(hands.map(([a, d]) => [a, F.pat, d]), 500, 500));
-    spray(X, box.x + HX, L.y - 6, P.frost);
-    set(dd, heap ? { heap, hole: 2 } : { heap: 0, hole: 0, mound: 1 });
-    await $(C.hold(hands.map(([a, d]) => [a, F.stand, d]), 250, 250));
-  }
+// Fade a figure in standing at x, and walk it to x1 (walk frames: a.carry).
+async function enter(X, a, from, to, delay = 0, carry = null) {
+  const { C, L, y } = X, d = to >= from ? 1 : -1;
+  if (delay) await $(C.wait(delay));
+  C.place(a, from, y, d);
+  pose(X, a, carry === "p0" ? "chest" : carry ? "fwd" : "stand", d);
+  await $(C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], 450));
+  a.still = null;
+  a.carry = carry == null ? undefined : FI[carry];
+  face2(X, a, d);
+  if (Math.abs(to - from) > 1) await $(C.walk(a, L, to));
+  pose(X, a, carry === "p0" ? "chest" : "stand", d);
+  return true;
 }
-// One stroke of the spade: raised, driven in, lifted with the earth and
-// thrown towards side out. The hole and the heap are as big as step says.
-async function stroke(X, a, d, at, out, step) {
-  const { P, L } = X, x = X.box.x + at;
-  await hold(X, a, "dig1", 250, d);
-  await hold(X, a, "dig2", P.frost ? 420 : 300, d);
-  if (P.frost) spray(X, x, L.y - 3, true);
-  set(X.dd, step);
-  await hold(X, a, "dig3", 320, out);
-  spray(X, a.x + out * 18, L.y - 14, false);
+async function walk(X, a, x, carry = null, speed = null) {
+  const d = x >= a.x ? 1 : -1, was = a.speed;
+  if (speed) a.speed = speed;
+  face2(X, a, d);
+  a.carry = carry == null ? undefined : FI[carry];
+  a.d = d;
+  await $(X.C.walk(a, X.L, x));
+  a.speed = was;
+  return true;
 }
-async function pour(X, a, d, at) {
-  await hold(X, a, "pour", 400, d);
-  puff(X.run, X.box.x + at - d * 2, X.L.y - 14, { n: 9, spread: 14, colour: WATER, dy: 14, ms: 700 });
-  await hold(X, a, "pour", 800, d);
-  X.C.pose(a, a.rest, d);
+// Walk to the end x of the card and fade out there.
+async function goOff(X, a, x, delay = 0, carry = null) {
+  if (delay) await $(X.C.wait(delay));
+  await walk(X, a, x, carry);
+  if (carry === "p0") pose(X, a, "chest"); // both hands stay on the pot
+  await $(X.C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 400));
+  return true;
 }
+const all = (list) => Promise.all(list.map((p) => p.then((r) => r, (e) => { if (e !== STOP) throw e; return false; }))).then((r) => { if (r.some((v) => v === false)) throw STOP; return true; });
+const thing = (X, key, x, y, name) => { const a = X.C.actor(X.S[key], name || key); X.C.place(a, x, y, 1); return a; };
+// A note or a tick that rises.
+const mark = (X, key, x, y, o) => { if (!X.C.halted && !X.run.dead) rise(X.run, X.run.stage, X.S[key], x, y, { clear: true, ...o }); };
 
 // ---- the scenes
-const SCENES = {
-  // morning: in the schoolyard. The sapling carried in by two, the hole dug
-  // in turns, set in by two pairs of hands, the earth filled back round its
-  // roots, all gather round.
-  school: async (X) => {
-    const { C, P, L, dd } = X, later = (ms, f) => after(X, ms, f);
-    const digL = bx(X, HX - 18), digR = bx(X, HX + 22), handL = bx(X, HX - REACH), next = bx(X, HX - 48), last = bx(X, HX - 72);
-    const treeEnd = bx(X, TREE_AT + REACH), start = L.x1;
-    // short of room on the right the teacher brings the sapling alone and
-    // keeps it in hand; short of room on the left one child less digs
-    const pair = treeEnd - digR >= 48, few = next - last < 18 && pair;
-    const t = actor(X, "teacher", { speed: 72 }), tall = pair ? actor(X, "kid2") : null, small = actor(X, "kid0"), mid = few ? null : actor(X, "kid1");
-    // the sapling comes in between two: the teacher behind it, a child on the
-    // other side, facing it and stepping backwards
-    carryTree(X, t);
-    const bearers = async () => {
-      if (!pair) return enter(X, t, 1, treeEnd);
-      tall.carry = F.haul0; tall.rest = F.hold;
-      await Promise.all([dropIn(X, t, start, -1), dropIn(X, tall, start - 2 * REACH, 1)]);
-      const ms = (Math.abs(start - treeEnd) / t.speed) * 1000, x0 = tall.x;
-      tall.x = treeEnd - 2 * REACH;
-      C.cycle(tall, F.haul0, 2, tall.cycle / 2, 1);
-      await Promise.all([go(X, t, treeEnd, -1), $(C.move(tall.el, [C.at(tall, x0, tall.y), C.at(tall, tall.x, tall.y)], ms))]);
-      pose(X, tall, "hold", 1);
-      putTree(X, t, "beside", 250);
-      tall.carry = null; tall.rest = F.stand;
-      await $(C.wait(300));
-      pose(X, t, "stand", -1);
-      await go(X, tall, digR, -1);
-    };
-    // the first to dig, the smallest, comes from the other side
-    const total = P.strokes + (mid ? 1 : 0) + (tall ? 1 : 0);
+async function wait(X) {
+  const { C, S, P, run, y, x } = X;
+  put(X, { ...fresh(), snow: P.snow, windy: P.wind > 0, wall: true, pale: P.fog, spade: -30, lean: 14, cap: P.snow, tree: { x: 14, ball: true, face: P.rain ? "rain" : "idle" }, sprout: null });
+  await $(C.wait(1500));
+  idle(X, "look");
+  await $(C.wait(2200));
+  idle(X, "away");
+  await $(C.wait(2200));
+  idle(X, "side");
+  await $(C.wait(2000));
+  if (P.fog) { for (let i = 0; i < 3; i++) { mark(X, "note", x(-60 - i * 4), y - 20, { up: 24 }); await $(C.wait(700)); } }
+  const bird = C.actor(S.bird, "bird"), top = y - 40;
+  C.place(bird, x(-84), y, 1);
+  bird.el.style.opacity = "0";
+  await $(C.move(bird.el, [{ opacity: 0 }, { opacity: 1 }], 350));
+  C.pose(bird, 0, 1);
+  await $(C.wait(400));
+  await $(C.jump(bird, x(-66), y, 10, 1, 350));
+  C.pose(bird, 0, 1);
+  await $(C.wait(300));
+  await $(C.jump(bird, x(-19), top, 22, 1, 600));
+  C.pose(bird, 0, 1);
+  idle(X, "look");
+  await $(C.wait(3400));
+  idle(X, "idle");
+  await $(C.wait(1200));
+  C.pose(bird, 1, -1);
+  await $(C.move(bird.el, [{ ...C.at(bird, x(-19), top), opacity: 1 }, { ...C.at(bird, x(-90), top - 4), opacity: 0 }], 900));
+  return true;
+}
+
+async function carry(X) {
+  const { C, P, y, x, s, all3 } = X;
+  put(X, { ...fresh(), snow: P.snow, windy: P.wind > 0, stone: 18 * s });
+  const t = person(X, "teacher"), b = person(X, "boy"), sm = person(X, "small"), bw = all3 ? person(X, "bow") : null;
+  const left = X.card.l + 16, right = X.card.r - 16, speed = X.speed, gap = (px) => (px / speed) * 1000;
+  const teacherAt = x(-102 * s - 24);
+  holdTree(X, t, true, P.rain ? "rain" : "down");
+  // the girls go ahead and clear the way, then the boy with his two fingers, then the teacher
+  const front = [sm, bw].filter(Boolean).reverse();
+  const jobs = [];
+  let wait0 = 0;
+  const offs = { teacher: 0, boy: 54, small: 92, bow: 126 };
+  for (const a of [...front, b, t]) {
+    const off = offs[a.who] * (a.who === "boy" ? 1 : Math.max(0.8, s));
+    const to = teacherAt + off;
+    jobs.push(enter(X, a, left, to, wait0, a === t ? "c0" : a === b ? "t0" : null));
+    wait0 += gap(42 + (a === b ? 12 : 0));
+  }
+  await all(jobs);
+  pose(X, t, "fwd", 1); pose(X, b, "t0", 1);
+  await $(C.wait(1600));
+  // a stone on the way: one girl takes it aside
+  const g = bw || sm;
+  await walk(X, g, x(18 * s) - 10);
+  pose(X, g, "low", 1);
+  await $(C.wait(500));
+  put(X, { stone: null });
+  give(X, g, "stone", "stone", "low", 2, 0);
+  await $(C.wait(600));
+  pose(X, g, "fwd", 1);
+  unpin(g, "stone");
+  give(X, g, "stone", "stone", "fwd", 2, 0);
+  await walk(X, g, x(66 * s), "c0", 30);
+  pose(X, g, "low", 1);
+  unpin(g, "stone");
+  give(X, g, "stone", "stone", "low", 2, 0);
+  await $(C.wait(500));
+  unpin(g, "stone");
+  put(X, { stone: g.x - x(0) + 14 });
+  X.D.st.stone = g.x - x(0) + 14;
+  pose(X, g, "stand", -1);
+  await $(C.wait(700));
+  // on to the planting place: the tree is set down there
+  pose(X, t, "low", 1);
+  await $(setTree(X, t, true, P.rain ? "rain" : "look"));
+  await $(C.wait(900));
+  idle(X, "smileR");
+  await $(C.wait(500));
+  const list = [bw, sm, b, t].filter(Boolean);
+  await all(list.map((a, i) => goOff(X, a, right, i * gap(34))));
+  return true;
+}
+
+async function plant(X) {
+  const { C, S, P, run, y, x, s, all3 } = X;
+  const gap = (px) => (px / X.speed) * 1000, left = X.card.l + 16, right = X.card.r - 16;
+  const spot = -102 * s;
+  put(X, { ...fresh(), snow: P.snow, windy: P.wind > 0, tree: { x: spot, ball: true, face: P.rain ? "rain" : "idle" }, cap: P.snow, stone: X.D.st.stone == null ? null : X.D.st.stone, stake: P.storm ? "wait" : null, stakeAt: -138 * s });
+  // in the snow the boy digs after the smallest, and so stands next to the tree, whose cap he brushes off
+  const swap = P.snow && !P.wind;
+  const names = all3 ? ["bow", ...(swap ? ["small", "boy"] : ["boy", "small"])] : swap ? ["boy", "small"] : ["small", "boy"];
+  const t = person(X, "teacher"), kids = names.map((n) => person(X, n)), [k1, k2, k3] = kids;
+  const PERCH = 11, sx = (d) => x(0) - d * PERCH; // a digger's place: facing d, the spade in the hole
+  const spade = thing(X, "spade", x(-60 * s), y, "spade");
+  spade.el.style.opacity = "0";
+  // the one who digs first brings the spade
+  const first = k3 ? k1 : k2;
+  give(X, first, "spade", "spade", "fwd", 2, -14);
+  handsOver(X, first, "fwd");
+  // in: the children from the right to their queue, the farthest first; the teacher from the left
+  const places = (all3 ? [-22, -50 * s, -76 * s] : [-52 * s, -22]).map(x);
+  const order = places.map((to, i) => [to, i]).sort((p, q) => p[0] - q[0]);
+  await all([
+    ...order.map(([to, i], n) => enter(X, kids[i], right, to, n * gap(46), kids[i] === first ? "c0" : null)),
+    enter(X, t, left, x(-132 * s), 0),
+  ]);
+  const rock = (a, n = 3) => { let p = Promise.resolve(true); for (let i = 0; i < n; i++) p = p.then(async (ok) => { if (!ok || C.halted || run.dead) return false; for (const e of [spade.el.sq, a.el.sq]) { e.style.transformOrigin = "50% 100%"; run.fx(e, [{ transform: "rotate(0deg)" }, { transform: "rotate(9deg)" }, { transform: "rotate(-9deg)" }, { transform: "rotate(0deg)" }], { duration: 560 }); } return C.wait(580); }); return p; };
+  let heap = 0;
+  const dig = async (a, d, first) => {
+    // she stands the spade upright before her, then on it with both feet, and rocks it in
+    if (first) {
+      // she carried it in: to the spot, and down with it
+      await walk(X, a, sx(d) - d * 2, "c0", 40);
+      pose(X, a, "hold", d);
+      unpin(a, "spade");
+      cut(a, "grip");
+    } else {
+      pose(X, a, "hold", d);
+      C.place(a, sx(d) - d * 2, y, d);
+    }
+    C.place(spade, x(0), y - 2, 1);
+    spade.el.style.opacity = "1";
+    await $(C.wait(first ? 900 : 500));
+    await $(C.jump(a, x(0) - d * 14, y - 14, 14, FI.perch, 380));
+    pose(X, a, "perch", d);
+    await $(C.wait(700));
+    if (first && P.freeze) for (let i = 0; i < 2; i++) { mark(X, "tick", x(0), y - 6, { up: 12, ms: 700, dx: 0 }); await $(C.move(spade.el, [C.at(spade, x(0), y - 2), C.at(spade, x(0), y - 6), C.at(spade, x(0), y - 2)], 420)); await $(C.wait(300)); }
+    await $(rock(a));
+    await all([C.move(spade.el, [C.at(spade, x(0), y - 2), C.at(spade, x(0), y + 6)], 500), C.move(a.el, [C.at(a, x(0) - d * 14, y - 14), C.at(a, x(0) - d * 14, y - 6)], 500)]);
+    a.y = y - 6;
+    heap += 1;
+    put(X, { hole: heap, heap, wet: P.rain });
+    C.toss(S.heap1, 0, { x: x(0), y: y - 2 }, { x: x(34), y: y - 2 }, 22, 520);
+    await $(C.wait(700));
+    await $(C.jump(a, sx(d) - d * 2, y, 10, FI.hold, 320));
+    await all([C.move(spade.el, [C.at(spade, x(0), y + 6), C.at(spade, x(0), y - 2)], 300)]);
+    pose(X, a, "hold", d);
+    return true;
+  };
+  if (k3) await dig(k1, 1, true);
+  // she goes round to the far side, both holding it for a moment
+  const right1 = all3 ? 112 * s : 100 * s;
+  const handover = async (from, to, toX) => {
+    await walk(X, from, sx(-1));
+    pose(X, from, "hold", -1);
+    await walk(X, to, sx(1) - 2);
+    pose(X, to, "hold", 1);
+    await $(C.wait(900));
+    await walk(X, from, toX);
+    pose(X, from, "stand", -1);
+    return true;
+  };
+  if (k3) {
+    await handover(k1, k2, x(right1));
+    await dig(k2, 1);
+    await handover(k2, k3, x(80 * s));
+    await dig(k3, 1);
+  } else {
+    // only two of them: the boy first, then on to his place; then the smallest
+    await dig(k2, 1, true);
+    await walk(X, k2, x(86 * s));
+    pose(X, k2, "stand", -1);
+    await walk(X, k1, sx(1) - 2);
+    await dig(k1, 1);
+  }
+  // the spade into the heap
+  const last = k3 || k1;
+  if (k3) {
+    pose(X, k3, "hold", 1);
+    await all([walk(X, k3, x(36) - PERCH + 2, "c0", 40), C.move(spade.el, [C.at(spade, x(0), y - 2), C.at(spade, x(36), y)], 560)]);
+  } else await $(C.move(spade.el, [C.at(spade, x(0), y - 2), C.at(spade, x(36), y)], 500));
+  put(X, { spade: 36, hole: 3, heap: 3, wet: P.rain });
+  spade.el.remove();
+  await $(C.wait(300));
+  const near = all3 ? k3 : k1, far = k2, bow = all3 ? k1 : null, small = swap ? far : near, boy = swap ? near : far;
+  await walk(X, near, x(56 * s));
+  pose(X, near, "stand", -1);
+  await walk(X, far, x(86 * s));
+  pose(X, far, "stand", -1);
+  if (bow) pose(X, bow, "stand", -1);
+  // the tree up in his arms, in its cloth, over to the hole
+  const down = P.rain ? "rain" : "down";
+  await walk(X, t, x(spot) - 24);
+  pose(X, t, "low", 1);
+  await $(C.wait(500));
+  await $(liftTree(X, t, down));
+  await walk(X, t, x(-58), "c0", 34);
+  pose(X, t, "low", 1);
+  await $(setTree(X, t, true, down));
+  await $(C.wait(900));
+  // beside the hole the cloth comes off, by hand: the earth stays under the tree
+  give(X, t, "cloth", "cloth", "low", 8, 0);
+  put(X, { tree: { ...X.d.data.tree, ball: "bare" } });
+  await $(C.wait(1100));
+  pose(X, t, "fwd", 1);
+  unpin(t, "cloth");
+  give(X, t, "cloth", "cloth", "fwd", 4, 0);
+  await $(C.wait(600));
+  pose(X, t, "low", 1);
+  unpin(t, "cloth");
+  put(X, { cloth: -74 });
+  await $(C.wait(700));
+  // and the tree, on its earth, into the hole
+  await $(liftTree(X, t, down));
+  await walk(X, t, x(-24), "c0", 24);
+  pose(X, t, "low", 1);
+  await $(setTree(X, t, "bare", down));
+  await $(C.wait(600));
+  const balled = node(X, "tree");
+  if (balled) await $(C.move(balled, [{ transform: "translateY(0)", clipPath: "inset(-10px -10px 0 -10px)" }, { transform: "translateY(6px)", clipPath: "inset(-10px -10px 6px -10px)" }], 700, "ease-in"));
+  put(X, { tree: { x: 0, ball: false, face: down }, rot: 0 });
+  await $(turnTree(X, 16, 700));
+  await walk(X, t, x(-52 * s - 6));
+  pose(X, t, "stand", 1);
+  // askew: she tilts her head as far as the tree does
+  pose(X, small, "tilt", -1);
+  idle(X, "idle");
+  await $(C.wait(3200));
+  if (P.storm) {
+    // he fetches the stake, pushes it into the ground, and ties the tree to it
+    await walk(X, t, x(X.d.data.stakeAt) + 20, null, 60);
+    pose(X, t, "low", -1);
+    await $(C.wait(400));
+    put(X, { stake: null });
+    give(X, t, "stake", "stake", "low", 0, 0);
+    await $(C.wait(400));
+    pose(X, t, "fwd", 1);
+    unpin(t, "stake");
+    give(X, t, "stake", "stake", "fwd", 2, -2);
+    await walk(X, t, x(-30), "c0", 50);
+    pose(X, t, "low", 1);
+    await $(C.wait(300));
+    unpin(t, "stake");
+    put(X, { stake: "in" });
+    const post = node(X, "stake");
+    if (post) await $(C.move(post, [{ transform: "translateY(-10px)" }, { transform: "translateY(-4px)", offset: 0.35 }, { transform: "translateY(-7px)", offset: 0.55 }, { transform: "translateY(0)" }], 1000));
+    await $(C.wait(300));
+    give(X, t, "band", "band", "low", 6, 0);
+    await $(C.wait(800));
+    unpin(t, "band");
+    put(X, { stake: "tied" });
+    await $(C.wait(900));
+  }
+  // all push the earth back and tread it down
+  const push = [[t, -24, 1], [near, 26, -1], [far, 58 * s, -1], ...(bow ? [[bow, 90 * s, -1]] : [])];
+  await all(push.map(([a, to]) => walk(X, a, x(to), null, 40)));
+  push.forEach(([a, , d]) => { cycle(X, a, "push0", "push1", 700, d); });
+  if (P.wind) { pose(X, small, "hug", -1); C.place(small, x(25), y, -1); }
+  await $(C.wait(1200));
+  put(X, { heap: 2 });
+  await $(C.wait(1000));
+  put(X, { heap: 1, hole: 2 });
+  await $(C.wait(1000));
+  put(X, { heap: 0, hole: 0, spade: 36 }); // the spade stays where it was stuck in
+  if (P.freeze) {
     let n = 0;
-    const turn = async (a, d, strokes) => {
-      set(dd, { spade: 0 }); // in the digger's hands
-      for (let k = 0; k < strokes; k++) { const size = Math.max(1, Math.round((3 * ++n) / total)); await stroke(X, a, d, HX, 1, { hole: size, heap: size }); }
-      pose(X, a, "stand", d);
-    };
-    const digging = async () => {
-      await enter(X, small, -1, digL);
-      await turn(small, 1, P.strokes);
-      if (!mid) return;
-      set(dd, { spade: 1 }); // stuck in the earth for the next one
-      await Promise.all([go(X, small, pair ? last : next, 1), go(X, mid, digL, 1)]);
-      await turn(mid, 1, 1);
-    };
-    await Promise.all([bearers(), later(200, digging), mid && later(900, () => enter(X, mid, -1, next))]);
-    let near = mid || small; // the child at the hole
-    if (pair) {
-      // the spade handed over the hole to the tallest, who then hops across
-      // to where the other hand on the sapling is needed
-      const back = safe(go(X, near, next, 1));
-      await turn(tall, -1, 1);
-      await back;
-      await $(C.jump(tall, handL, L.y, 24));
-      C.land(tall, L);
-      pose(X, tall, "stand", 1);
-      near = tall;
-    }
-    set(dd, { spade: 1 });
-    if (pair) { carryTree(X, t, true); pose(X, t, "hold", -1); await $(C.wait(300)); }
-    await go(X, t, digR, -1);
-    await setIn(X, t, near);
-    await fillIn(X, [[t, -1], [near, 1]]);
-    if (P.tie) await tieUp(X, t);
-    if (P.leaves) { await hold(X, t, "pat", 400, -1); strew(X, HX); await hold(X, t, "pat", 500, -1); }
-    // water, if any: in the heat the can comes twice, once from each side
-    if (P.water) await pour(X, near, 1, HX);
-    if (P.water > 1) { await $(C.wait(250)); await pour(X, t, -1, HX); }
-    // gathered round the new tree
-    setFace(X, GLAD);
-    const kids = [small, mid, tall].filter(Boolean);
-    await Promise.all([go(X, t, bx(X, HX + 32), -1), $(C.hold(kids.map((a) => [a, F.cheer, 1]), 1500, 1500))]);
-    await $(C.hold(kids.map((a) => [a, F.stand, 1]), 900, 900));
-    await Promise.all([[small, -1], [t, 1], [mid, -1], [tall, -1]].filter(([a]) => a).map(([a, d], i) => later(i * 200, () => goOff(X, a, d))));
-  },
-  // afternoon: a small ceremony on public ground. A reader with a sheet of
-  // paper, a neighbour brings the tree and plants it, a child takes a
-  // seedling home; every other turn the child reads a poem to the tree.
-  town: async (X) => {
-    const { P, dd } = X, later = (ms, f) => after(X, ms, f);
-    const r = actor(X, "reader", { speed: 70 }), nb = actor(X, "neighbour", { speed: 74 }), kid = actor(X, "kid1", { speed: 76 });
-    const near = bx(X, HX + 22), kidAt = bx(X, POT_AT + 20);
-    const reading = safe(async () => {
-      await enter(X, r, -1, bx(X, -28));
-      for (let i = 0; i < 7; i++) await hold(X, r, i % 2 ? "read2" : "read", 600, 1);
-      pose(X, r, "stand", 1);
-    });
-    carryTree(X, nb);
-    await later(500, () => enter(X, nb, 1, near));
-    await setIn(X, nb);
-    await fillIn(X, [[nb, -1]]);
-    if (P.tie) await tieUp(X, nb);
-    if (P.leaves) { await hold(X, nb, "pat", 400, -1); strew(X, HX); await hold(X, nb, "pat", 500, -1); }
-    const coming = safe(enter(X, kid, 1, kidAt));
-    for (let w = 0; w < P.water; w++) { if (w) await hold(X, nb, "stand", 500, -1); await pour(X, nb, -1, HX); }
-    setFace(X, CALM);
-    // a seedling in a small pot, taken up and handed to the child
-    await coming;
-    await go(X, nb, kidAt - 32, 1);
-    await hold(X, nb, "pat", 300, 1);
-    set(dd, { pot: 0 });
-    await hold(X, nb, "pot", 800, 1);
-    pose(X, nb, "stand", 1);
-    kid.carry = F.carry0; kid.rest = F.pot;
-    await hold(X, kid, "pot", 900, -1);
-    setFace(X, GLAD);
-    await reading;
-    if (X.seq % 2) {
-      // one small beat: the neighbour steps back, the child goes up to the
-      // tree, puts the pot down and reads it a poem
-      const back = safe(go(X, nb, bx(X, BOX_W + 20), -1));
-      await later(300, () => go(X, kid, bx(X, HX + 28), 1));
-      await hold(X, kid, "pat", 250, 1);
-      set(dd, { pot: HX + 50 });
-      for (let i = 0; i < 4; i++) await hold(X, kid, i % 2 ? "read2" : "read", 500, -1);
-      await hold(X, kid, "pat", 250, 1);
-      set(dd, { pot: 0 });
-      pose(X, kid, "pot", 1);
-      await back;
-    }
-    await Promise.all([goOff(X, kid, 1), later(700, () => goOff(X, r, -1)), later(900, () => goOff(X, nb, 1))]);
-  },
-  // dusk: the seedling planted by a doorstep, under the lamp
-  doorstep: async (X) => {
-    const { C, P, L, dd } = X, later = (ms, f) => after(X, ms, f);
-    // the child last, in front of the grown-up: the seedling is never hidden
-    const g = actor(X, "grownup", { speed: 72 }), kid = actor(X, "kid1", { speed: 70 });
-    const near = bx(X, DOOR_SEED + 22);
-    kid.carry = F.carry0; kid.rest = F.pot;
-    const kidIn = safe(later(900, () => enter(X, kid, 1, bx(X, DOOR_SEED + 56))));
-    await enter(X, g, 1, near);
-    // the grown-up digs a small hole
-    set(dd, { spade: 0 });
-    for (let k = 1; k <= P.strokes; k++) await stroke(X, g, -1, DOOR_SEED, -1, { hole: Math.min(2, k) });
-    set(dd, { spade: 1 });
-    await kidIn;
-    await Promise.all([go(X, g, bx(X, DOOR_SEED + 70), -1), later(200, () => go(X, kid, near, -1))]);
-    // the child sets the seedling in and pats the earth round it
-    await hold(X, kid, "pot", 400, -1);
-    kid.carry = null; kid.rest = F.stand;
-    set(dd, { seed: 1, pot: DOOR_SEED + 37, potEmpty: 1 });
-    const seed = inDeco(dd, "seed");
-    if (seed) X.run.fx(seed, [{ transform: "translate(8px, -10px)" }, { transform: "translate(0px, 0px)" }], { duration: 800, easing: "ease-in-out" });
-    await hold(X, kid, "lower", 900, -1);
-    await hold(X, kid, "pat", 500, -1);
-    set(dd, { hole: 0, mound: 1, held: P.wind ? 1 : 0, swing: performance.now() });
-    spray(X, X.box.x + DOOR_SEED, L.y - 4, P.frost);
-    if (P.leaves) { await hold(X, kid, "pat", 400, -1); strew(X, DOOR_SEED); await hold(X, kid, "pat", 500, -1); }
-    if (P.wind) { await hold(X, kid, "lower", 1000, -1); set(dd, { held: 0, swing: performance.now() }); }
-    for (let w = 0; w < P.water; w++) { if (w) await hold(X, kid, "stand", 500, -1); await pour(X, kid, -1, DOOR_SEED); }
-    await hold(X, kid, "stand", 300, -1);
-    await $(C.hold([[kid, F.cheer, -1], [g, F.stand, -1]], 1200, 1200));
-    await hold(X, kid, "stand", 800, -1);
-    await Promise.all([goOff(X, g, 1), later(300, () => goOff(X, kid, 1))]);
-  },
-};
+    for (const [a, , d] of push.slice(1)) { pose(X, a, "low", d); give(X, a, "leaf", "leaf", "low", 0, 0); await $(C.wait(600)); unpin(a, "leaf"); n += 1; put(X, { leaves: n }); }
+  }
+  push.forEach(([a, , d]) => { if (!(P.wind && a === small)) cycle(X, a, "stamp0", "stamp1", 520, d); });
+  // the teacher turns the stem upright
+  await $(C.wait(1500));
+  pose(X, t, "fwd", 1);
+  await $(turnTree(X, 0, 900));
+  await $(C.wait(700));
+  // they step back, hands open, ready to catch it
+  const back = [[t, -52 * s - 6, 1], [near, P.wind ? 25 : 54 * s, -1], [far, 80 * s + 4, -1], ...(bow ? [[bow, 108 * s + 4, -1]] : [])];
+  await all(back.map(([a, to]) => (P.wind && a === small ? C.wait(10) : walk(X, a, x(to), null, 40))));
+  back.forEach(([a, , d]) => pose(X, a, P.wind && a === small ? "hug" : "open", d));
+  face(X, "o");
+  const give1 = P.storm ? 0.3 : 1;
+  await $(turnTree(X, -13 * give1, 600));
+  await $(turnTree(X, 11 * give1, 700));
+  await $(turnTree(X, -6 * give1, 600));
+  await $(turnTree(X, 0, 500));
+  await $(C.wait(300));
+  idle(X, "smile");
+  await $(C.wait(700));
+  back.forEach(([a, , d]) => { if (!(P.wind && a === small)) cycle(X, a, "clap0", "clap1", 420, d); });
+  await $(C.wait(3000));
+  if (swap) {
+    pose(X, boy, "stand", -1);
+    await walk(X, boy, x(30), null, 40);
+    cycle(X, boy, "brush0", "brush1", 420, -1);
+    await $(C.wait(900));
+    put(X, { cap: false });
+    if (!C.halted) puff(run, x(0), y - 30, { n: 8, spread: 26, colour: "#eef4fa" });
+    await $(C.wait(700));
+    await walk(X, boy, x(54 * s), null, 40);
+    pose(X, boy, "stand", -1);
+  } else if (P.snow) put(X, { cap: false });
+  // off the ends of the card
+  await all([goOff(X, t, left), goOff(X, near, right, gap(60)), goOff(X, far, right, gap(30)), ...(bow ? [goOff(X, bow, right, 0)] : [])]);
+  return true;
+}
+// The yard as it stands from the afternoon on: the tree planted and glad.
+const planted = (X, o = {}) => put(X, { ...fresh(), snow: X.P.snow, windy: X.P.wind > 0, tree: { x: 0, ball: false, face: X.P.rain ? "rain" : "smile" }, cap: X.P.snow, stake: X.P.storm ? "tied" : null, leaves: X.P.freeze ? 3 : 0, ...o });
 
-// Night and dawn: the new tree alone with its mound; a bird tries the top
-// twig, flutters round once and tries again. The bird is drawn inside the
-// tree, so it sways and dips with its twig.
-async function alone(X) {
-  const { run, P, ctx, S, dd } = X, T = S.sapling, B = S.bird;
-  set(dd, { tree: "in", swing: performance.now(), face: ctx.phase === "dawn" ? CALM : ASLEEP, mound: 1, leaves: P.leaves ? 1 : 0, tie: P.tie ? 1 : 0, can: P.hot ? 1 : 0 });
-  if (!(await run.sleep(2500))) return;
-  // the bird's top left in the tree's own px: on the twig, its feet on the
-  // twig's top pixel; the edges of the box either side
-  const twig = [2 * (1 + 8) + 2 - B.w / 2, 2 - 16], left = T.w / 2 - HX, right = left + BOX_W - B.w, high = twig[1] - 4;
-  const bird = (d) => {
-    let el = inDeco(dd, "bird");
-    const drop = !el && inDeco(dd, "drop");
-    if (drop) { el = frameEl(B, 2, 0, 0, { attrs: 'data-k="bird" data-sf-bird="1"' }); drop.appendChild(el); }
-    if (el && d) el.firstChild.style.transform = d < 0 ? "scaleX(-1)" : "";
-    return el;
+async function read(X) {
+  const { C, S, P, y, x, s, all3 } = X;
+  const left = X.card.l + 16, right = X.card.r - 16, gap = (px) => (px / X.speed) * 1000;
+  planted(X);
+  const r = person(X, "reader"), bow = person(X, "bow"), sm = person(X, "small"), bo = all3 ? person(X, "boy") : null;
+  const paper = (key, name, dx, dy) => { unpin(r, "paper"); give(X, r, key, "paper", name, dx, dy); handsOver(X, r, name); };
+  const clear = () => r.el.querySelectorAll('[data-look="grip"]').forEach((e) => e.remove());
+  const sheet = (key, name, dx, dy) => {
+    clear(); paper(key, name, dx, dy);
+    if (!P.wind) return;
+    const [hx, hy] = hand(r, name, 1);
+    r.el.fl.insertAdjacentHTML("beforeend", `<div data-look="grip" style="position:absolute;left:${hx + dx - 2}px;top:${hy + dy - S.paper.h / 2}px;width:5px;height:4px;background:${AD_PAL.s};box-shadow:0 0 0 1px #3a2a2a"></div>`);
   };
-  const at = ([x, y], o) => ({ transform: `translate(${x}px, ${y}px)`, ...(o != null ? { opacity: o } : {}) });
-  // wings beating along the points, facing the way it goes; fade: "in", "out"
-  const fly = async (pts, ms, easing, fade) => {
-    const a = pts[0], z = pts[pts.length - 1], el = bird(z[0] - a[0]);
-    if (!el) return run.sleep(ms);
-    Object.assign(el.style, at(z));
-    const kf = pts.map((p) => at(p, 1));
-    if (fade === "in") kf[0].opacity = 0;
-    if (fade === "out") kf[kf.length - 1].opacity = 0;
-    run.fx(el, kf, { duration: ms, easing, fill: fade === "out" ? "forwards" : "none" });
-    for (let t = 0, i = 0; t < ms; t += 120, i++) {
-      setFrame(el, B, 2 + (i % 2));
-      if (!(await run.sleep(Math.min(120, ms - t)))) return false;
-    }
-    setFrame(el, B, 0);
-    if (fade === "out") el.remove();
-    return true;
-  };
-  const perch = async (frames, ms) => {
-    for (const f of frames) { setFrame(inDeco(dd, "bird"), B, f); if (!(await run.sleep(ms))) return false; }
-    return true;
-  };
-  const dip = (px) => { const t = inDeco(dd, "drop"); if (t) run.fx(t, [0, px, 0, px / 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: 700, easing: "ease-in-out" }); };
-  // first try: in from the right; the twig gives, and it is up again
-  if (!(await fly([[right, high + 4], [(right + twig[0]) / 2, high], twig], 1500, "ease-out", "in"))) return;
-  dip(4);
-  if (!(await perch([0, 1], 350))) return;
-  // once round: out to the right, turned in the air, back
-  const turn = [right - 6, high + 2];
-  if (!(await fly([twig, [(twig[0] + turn[0]) / 2, high], turn], 900, "ease-in"))) return;
-  if (!(await fly([turn, [(twig[0] + turn[0]) / 2, high], twig], 1000, "ease-out"))) return;
-  // the second try holds
-  dip(2);
-  if (ctx.phase === "dawn") setFace(X, GLAD);
-  if (!(await perch([0, 1, 0, 0, 1, 0], 800))) return;
-  if (!(await fly([twig, [(twig[0] + left) / 2, high], [left, high + 4]], 1300, "ease-in", "out"))) return;
-  await run.sleep(1500);
+  sheet("paper", "fwd", 4, -6);
+  const water = P.hot;
+  if (water) give(X, bow, "can", "can", "fwd", 4, -2);
+  const row = P.wind ? [[sm, 25], [bow, 52 * s + 8], ...(bo ? [[bo, 90 * s + 6]] : [])] : [[bow, 40 * s], [sm, 70 * s], ...(bo ? [[bo, 100 * s + 6]] : [])];
+  await all([
+    enter(X, r, left, x(-46 * s - 4), 0, "c0"),
+    ...row.map(([a, to], i) => enter(X, a, right, x(to), i * gap(36), a === bow && water ? "c0" : null)),
+  ]);
+  row.forEach(([a]) => pose(X, a, a === sm && P.wind ? "hug" : "stand", -1));
+  if (water) {
+    pose(X, bow, "low", -1);
+    unpin(bow, "can");
+    put(X, { can: bow.x - x(0) - 14 });
+    pose(X, bow, "stand", -1);
+  }
+  pose(X, r, "fwd", 1);
+  idle(X, "smileL");
+  if (!P.wind) { unpin(r, "paper"); clear(); cycle(X, r, "talk0", "talk1", 900, 1); give(X, r, "paper", "paper", "talk0", 4, -6, 1); }
+  await $(C.wait(2600));
+  // the tree leans over to see the paper too
+  idle(X, "paper");
+  await $(turnTree(X, -13, 1100));
+  await $(C.wait(1800));
+  if (water) {
+    pose(X, r, "fwd", 1);
+    await walk(X, bow, x(30), null, 40);
+    put(X, { can: null });
+    give(X, bow, "can", "can", "low", -6, 0);
+    pose(X, bow, "low", -1);
+    await $(C.wait(300));
+    unpin(bow, "can");
+    pose(X, bow, "raise", -1);
+    give(X, bow, "can", "can", "raise", 0, 2);
+    const w = bow.el.querySelector('[data-look="can"]');
+    if (w) w.style.transform = "rotate(-28deg)";
+    handsOver(X, bow, "raise");
+    for (let i = 0; i < 6; i++) { C.toss(S.drop, 0, { x: x(17), y: y - 22 }, { x: x(4 + (i % 3) * 3), y: y - 12 }, 0, 420).catch(() => {}); if (i === 2) { put(X, { lift: true }); idle(X, "glad"); } await $(C.wait(450)); }
+    unpin(bow, "can");
+    bow.el.querySelectorAll('[data-look="grip"]').forEach((e) => e.remove());
+    pose(X, bow, "low", -1);
+    put(X, { can: bow.x - x(0) - 14 });
+    await $(C.wait(300));
+    await walk(X, bow, x(40 * s), null, 40);
+    pose(X, bow, "stand", -1);
+  }
+  // she notices, and turns the sheet so that it can see
+  pose(X, r, "fwd", 1);
+  unpin(r, "paper");
+  give(X, r, "paper", "paper", "fwd", 4, -6);
+  handsOver(X, r, "fwd");
+  await $(C.wait(1200));
+  clear();
+  unpin(r, "paper");
+  pose(X, r, "show", 1);
+  give(X, r, "paperOut", "paper", "show", 4, 0);
+  handsOver(X, r, "show");
+  idle(X, "paper");
+  await $(C.wait(1600));
+  idle(X, "smileL");
+  await $(C.wait(2600));
+  clear();
+  unpin(r, "paper");
+  pose(X, r, "fwd", 1);
+  give(X, r, "paper", "paper", "fwd", 4, -6);
+  handsOver(X, r, "fwd");
+  await $(turnTree(X, 0, 700));
+  if (water) { await walk(X, bow, x(40 * s), null, 40); put(X, { can: null }); give(X, bow, "can", "can", "fwd", -2, -2); }
+  await all([goOff(X, r, left, 0, "c0"), ...row.slice().reverse().map(([a], i) => goOff(X, a, right, i * gap(34), a === bow && water ? "c0" : null))]);
+  return true;
 }
 
-// No card to stand on: the scene's people along the bottom of the screen,
-// the sapling again between two: the tallest child ahead, stepping backwards.
-const STROLL = { school: ["kid2", "teacher", "kid0"], town: ["reader", "kid1"], doorstep: ["grownup", "kid1"] };
-const STROLL_MS = 12000;
-function stroll(run, X0) {
-  return castPass(run, { side: X0.d, legs: null }, async (C) => {
-    const X = { ...X0, C }, behind = ((2 * REACH) / (C.vw + 48)) * STROLL_MS; // ms for the way between the two
-    await Promise.all(STROLL[X.P.scene].map((k, i) => C.wait(k === "teacher" ? behind : i * 900).then((ok) => {
-      if (!ok) return false;
-      const a = actor(X, k, { speed: 52 });
-      if (k === "kid1") a.carry = F.carry0;
-      if (k === "teacher") carryTree(X, a);
-      const way = C.stroll(a, X0.d, STROLL_MS);
-      if (k === "kid2") C.cycle(a, F.haul0, 2, a.cycle / 2, -X0.d);
-      return way;
-    })));
+async function seedlings(X) {
+  const { C, P, y, x, s, all3, D } = X;
+  const left = X.card.l + 16, right = X.card.r - 16, gap = (px) => (px / X.speed) * 1000;
+  planted(X);
+  // on the tray: held in both hands, or (serving) on the far one alone
+  const tray = (r, n, serving = false) => {
+    const sp = X.S[`tray${n}`], name = serving ? "serve" : "fwd", [hx, hy] = hand(r, name, serving ? 1 : 0), cx = serving ? r.w / 2 : hx - 2;
+    cut(r, "tray");
+    const w = solid(wearFrame(r.el, sp, cx - sp.w / 2, hy - 8 - sp.h / 2, "tray"));
+    for (const i of serving ? [1] : [0, 1]) { const [x1, y1] = hand(r, name, i); gripOn(w, x1 - (cx - sp.w / 2), y1 - (hy - 8 - sp.h / 2), "reader"); }
+  };
+  const pot = (a, name) => {
+    cut(a, "pot", "grip");
+    solid(give(X, a, "pot", "pot", name, 1, name === "offer" ? -8 : -6));
+    handsOver(X, a, name); // her hands round it
+  };
+  if (X.P.again) {
+    const kids = [person(X, "small"), person(X, "boy"), ...(all3 ? [person(X, "bow")] : [])], r = person(X, "reader");
+    kids.forEach((a) => pot(a, "chest"));
+    tray(r, 1);
+    const at = [34, 70 * s + 4, 108 * s + 4];
+    await all([...kids.map((a, i) => enter(X, a, right, x(at[i]), i * gap(36), "p0")), enter(X, r, left, x(-48 * s - 6), 0, "c0")]);
+    pose(X, r, "fwd", 1);
+    // they show each other what they have
+    const [sm, bo, bw] = kids;
+    pose(X, sm, "offer", 1); pot(sm, "offer");
+    pose(X, bo, "offer", -1); pot(bo, "offer");
+    if (bw) { pose(X, bw, "offer", -1); pot(bw, "offer"); }
+    idle(X, "smileR");
+    await $(C.wait(3000));
+    pose(X, sm, "offer", -1); pot(sm, "offer");
+    pose(X, bo, "chest", -1); pot(bo, "chest");
+    await $(C.wait(2500));
+    // one seedling is left on the tray: she keeps it
+    pose(X, r, "fwd", 1);
+    tray(r, 1);
+    await $(C.wait(3000));
+    pose(X, sm, "chest", -1); pot(sm, "chest");
+    if (bw) { pose(X, bw, "chest", -1); pot(bw, "chest"); }
+    await all([goOff(X, r, left, 0, "c0"), ...kids.slice().reverse().map((a, i) => goOff(X, a, right, i * gap(34), "p0"))]);
+    return true;
+  }
+  const r = person(X, "reader"), sm = person(X, "small"), bo = all3 ? person(X, "boy") : null, bw = person(X, all3 ? "bow" : "boy");
+  let n = bo ? 3 : 2;
+  tray(r, n);
+  // APART: from the reader to a child, so that both reach the same pot
+  const APART = 42, half = X.card.width / 2, near = Math.min(82, half - APART - 6), rx = x(near);
+  tray(r, n);
+  await $(enter(X, r, right, rx, 0, "c0"));
+  pose(X, r, "fwd", -1);
+  await $(enter(X, sm, left, rx - APART, 0));
+  pose(X, sm, "stand", 1);
+  // one to each: she holds it out, the child takes hold, then she lets go
+  const hand1 = async (a, d) => {
+    pose(X, r, "serve", d);
+    tray(r, n, true);
+    await $(C.wait(400));
+    n -= 1;
+    tray(r, n, true);
+    const sp = X.S.pot, [hx] = hand(r, "serve"), high = Math.round((above(r, "serve") + above(a, "offer")) / 2);
+    const cx = hx + 4, cy = r.h - 2 - high;
+    const held = solid(wearFrame(r.el, sp, cx - sp.w / 2, cy - sp.h / 2, "pot"));
+    const holds = (who, x1, up) => gripOn(held, x1 - (cx - sp.w / 2), r.h - 2 - up - (cy - sp.h / 2), who);
+    holds("reader", hx, above(r, "serve"));
+    await $(C.move(held, [{ transform: "translateX(-10px)" }, { transform: "translateX(0)" }], 400));
+    pose(X, a, "offer", -d);
+    holds(a.who, r.w / 2 + APART - reach(a, "offer"), above(a, "offer"));
+    await $(C.wait(1000));
+    const mine = held.querySelector('[data-look="grip"]');
+    if (mine) mine.remove(); // hers go: the child has it
+    pose(X, r, "fwd", d);
+    tray(r, n);
+    await $(C.wait(500));
+    // the same pot, now the child's, and drawn in to its chest
+    const ax = a.w / 2 + APART - (cx - r.w / 2), ay = a.h - 2 - high;
+    const took = solid(wearFrame(a.el, sp, ax - sp.w / 2, ay - sp.h / 2, "pot"));
+    if (took) gripOn(took, a.w / 2 + reach(a, "offer") - (ax - sp.w / 2), a.h - 2 - above(a, "offer") - (ay - sp.h / 2), a.who);
+    cut(r, "pot");
+    await $(C.wait(300));
+    pose(X, a, "chest", -d);
+    pot(a, "chest");
+    const now = a.el.querySelector('[data-look="pot"]'), [bx, by] = hand(a, "chest");
+    if (now) await $(all([now, ...a.el.querySelectorAll('[data-look="grip"]')].map((e) => C.move(e, [{ transform: `translate(${Math.round(ax - bx - 1)}px,${Math.round(ay - by + 6)}px)` }, { transform: "translate(0,0)" }], 350))));
+    diaryMark(D, "given");
+    await $(C.wait(300));
+    return true;
+  };
+  await hand1(sm, -1);
+  if (bo) {
+    await $(enter(X, bo, right, rx + APART, 0));
+    pose(X, bo, "stand", -1);
+    await hand1(bo, 1);
+    await $(goOff(X, bo, right, 0, "p0"));
+  }
+  await $(enter(X, bw, right, rx + APART, 0));
+  pose(X, bw, "stand", -1);
+  await hand1(bw, 1);
+  // she walks up to the tree, the pot in her hands
+  await walk(X, sm, x(32), "p0", 30);
+  // hers against her chest, then up to the new tree
+  pose(X, sm, "chest", -1); pot(sm, "chest");
+  await $(C.wait(1600));
+  pose(X, sm, "offer", -1); pot(sm, "offer");
+  idle(X, "smileR");
+  await $(turnTree(X, 10, 900));
+  await $(C.wait(3200));
+  pose(X, sm, "chest", -1); pot(sm, "chest");
+  await $(turnTree(X, 0, 700));
+  await all([goOff(X, bw, right, 0, "p0"), goOff(X, r, right, gap(36), "c0"), goOff(X, sm, right, gap(80), "p0")]);
+  return true;
+}
+
+async function home(X) {
+  const { C, S, P, y, x, run } = X;
+  const half = X.card.width / 2, door = -half + 26, hole = door + 42, sm0 = x(door);
+  // the yard's tree stands on the grass, not past its end
+  const grass = Math.round(Math.min(X.card.width - 12, 290) / 2);
+  planted(X, { tree: { x: Math.min(half - 36, grass - 24), ball: false, face: P.rain ? "rain" : "smileL" }, door, spade: null });
+  put(X, { grass: true });
+  const a = person(X, "small", 40);
+  give(X, a, "pot", "pot", "chest", 2, -6);
+  put(X, { open: true });
+  await $(enter(X, a, sm0 + 4, x(hole) - 14, 600, "p0"));
+  put(X, { open: false });
+  const clear = () => a.el.querySelectorAll('[data-look="grip"]').forEach((e) => e.remove());
+  // kneeling, the pot in one arm, the trowel in the other hand
+  pose(X, a, "dig", 1);
+  unpin(a, "pot");
+  give(X, a, "pot", "pot", "dig", 2, -6, 1);
+  await $(C.wait(700));
+  give(X, a, "trowel", "trowel", "dig", 8, 2);
+  for (let i = 0; i < 4; i++) {
+    cycle(X, a, "dig1", "dig", 500, 1);
+    await $(C.wait(600));
+    if (i === 1) put(X, { hole: 1, holeAt: hole });
+    if (i === 2) put(X, { heapAt: hole + 14, heap: 1 });
+    if (!C.halted) puff(run, x(hole), y - 4, { n: 4, spread: 12, colour: "#6f4a2d" });
+  }
+  unpin(a, "trowel");
+  put(X, { hole: 2 });
+  pose(X, a, "dig", 1);
+  await $(C.wait(300));
+  // both hands take the pot down over the hole, and the seedling goes in
+  pose(X, a, "kneel", 1);
+  unpin(a, "pot");
+  give(X, a, "pot", "pot", "kneel", 8, -10);
+  handsOver(X, a, "kneel");
+  await $(C.wait(1300));
+  unpin(a, "pot");
+  put(X, { sprout: hole, hole: 0, heap: 0 });
+  give(X, a, "potEmpty", "pot", "kneel", 8, -12);
+  clear();
+  handsOver(X, a, "kneel");
+  await $(C.wait(900));
+  clear();
+  unpin(a, "pot");
+  pose(X, a, "dig", 1);
+  give(X, a, "potEmpty", "pot", "dig", 2, -2, 1);
+  await $(C.wait(700));
+  unpin(a, "pot");
+  put(X, { emptyPot: hole - 30 });
+  cycle(X, a, "push0", "push1", 600, 1);
+  await $(C.wait(2600));
+  // round to the far side of it, then flat on her belly, to see it from its own height
+  await walk(X, a, x(hole) + 44, null, 40);
+  pose(X, a, "stand", -1);
+  await $(C.wait(300));
+  const lie = C.actor(S[P.rain ? "lieRain" : "lie"], "lie");
+  C.place(lie, x(hole) + 42, y + 2, -1);
+  C.pose(lie, 0, -1);
+  lie.el.style.opacity = "0";
+  await all([C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 250), C.move(lie.el, [{ opacity: 0 }, { opacity: 1 }], 250)]);
+  idle(X, "smileL");
+  await $(C.wait(6000));
+  pose(X, a, "stand", -1);
+  await all([C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], 250), C.move(lie.el, [{ opacity: 1 }, { opacity: 0 }], 250)]);
+  lie.el.remove();
+  await $(C.wait(600));
+  put(X, { open: true });
+  await walk(X, a, sm0 + 2);
+  await $(C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 500));
+  put(X, { open: false });
+  await $(C.wait(1200));
+  return true;
+}
+
+async function nest(X) {
+  const { C, S, P, y, x, D } = X;
+  const laid = D.st.straw ? 1 : 0; // the straw of an earlier visit stays
+  const set = P.storm ? "storm" : "calm", T = TWIGS[set];
+  planted(X, { tree: { x: 0, ball: false, face: "half" }, door: -X.card.width / 2 + 26, sprout: -X.card.width / 2 + 68, cap: P.snow, twigs: set, fork: true, straw: laid });
+  await $(C.wait(1500));
+  if (P.fog) { for (let i = 0; i < 3; i++) { mark(X, "note", x(70 + i * 4), y - 30, { up: 20 }); await $(C.wait(700)); } }
+  const bird = C.actor(S.bird, "bird"), from = { x: x(96), y: y - 52 };
+  // where the bird stands, facing d: its feet (2 px behind its middle, 2 up)
+  // on the top of a twig. In a storm it ends close at the stem.
+  const on = (spot, d) => ({ x: x(spot.feet + 2 * d), y: y - spot.h + 2 });
+  const A = on(T.a, -1), B = on(T.b, 1), fork = on(FORK_AT, -1), up = P.storm ? on(T.b, 1) : on(T.a, -1), turn = P.storm ? 1 : -1;
+  C.place(bird, from.x, from.y, -1);
+  bird.el.style.opacity = "0";
+  const fly = (p, q, d, ms, f = 2) => { C.cycle(bird, f, 2, 240, d); return C.move(bird.el, [C.at(bird, p.x, p.y), C.at(bird, (p.x + q.x) / 2, Math.min(p.y, q.y) - 16), C.at(bird, q.x, q.y)], ms, "ease-in-out"); };
+  C.move(bird.el, [{ opacity: 0 }, { opacity: 1 }], 500);
+  await $(fly(from, A, -1, 1600));
+  C.pose(bird, 2, -1);
+  face(X, P.rain ? "rain" : "wide");
+  await $(C.wait(1800));
+  await $(fly(A, B, -1, 1000));
+  C.pose(bird, 2, 1);
+  await $(C.wait(1800));
+  // back to the fork, and the straw across it
+  await $(fly(B, { x: fork.x, y: fork.y - 14 }, 1, 900));
+  C.pose(bird, 2, -1);
+  await $(C.wait(500));
+  await $(C.move(bird.el, [C.at(bird, fork.x, fork.y - 14), C.at(bird, fork.x, fork.y)], 500));
+  await $(C.wait(500));
+  put(X, { straw: laid + 1 });
+  diaryMark(D, "straw");
+  C.pose(bird, 0, -1);
+  face(X, "wide");
+  await $(C.wait(400));
+  await $(fly(fork, up, turn, 700, 0));
+  C.pose(bird, 0, turn);
+  await $(C.wait(1800));
+  face(X, "half");
+  await $(C.wait(1800));
+  face(X, "shut");
+  await $(C.wait(2800));
+  C.cycle(bird, 0, 2, 240, 1);
+  await $(C.move(bird.el, [{ ...C.at(bird, up.x, up.y), opacity: 1 }, { ...C.at(bird, x(80), y - 56), opacity: 0 }], 1400));
+  return true;
+}
+const SCENE_PLAY = { wait, carry, plant, read, seedlings, home, nest };
+
+// No card wide enough: along the bottom of the screen.
+async function along(X) {
+  const { C, L, P, y, run } = X, w = innerWidth, morning = X.scene === "carry" || X.scene === "plant";
+  if (X.scene === "wait") return C.wait(4000);
+  const list = morning ? [person(X, "teacher"), person(X, "boy")] : [person(X, "small")];
+  const [a, b] = list;
+  if (morning) { give(X, a, P.wind ? "ballWind" : "ball", "tree", "fwd", 10, -8); const t = a.el.querySelector('[data-look="tree"]'); if (t) setFrame(t, X.S.ball, FACES.indexOf(P.rain ? "rain" : "down")); handsOver(X, a, "fwd"); }
+  else give(X, a, "pot", "pot", "chest", 2, -6);
+  const walks = list.map((m, i) => {
+    const from = -30 + i * 46, to = w + 30 + i * 46;
+    C.place(m, from, y, 1);
+    m.el.style.opacity = "1";
+    m.carry = FI[morning ? (i ? "t0" : "c0") : "p0"];
+    face2(X, m, 1);
+    return C.walk(m, L, to);
   });
+  return (await Promise.all(walks)).every(Boolean);
 }
 
-// ---- one sequence
-async function show(run, ctx) {
-  const S = sprites(), st = run.ab || (run.ab = { seq: 0, last: null });
-  const seq = st.seq++, P = plan(ctx), look = LOOKS.of(ctx), d = seq % 2 ? -1 : 1;
-  if (!(await run.settle(1500))) return;
-  const pass = DECOR.forPass(run.owner), own = ownCard(run);
-  const pick = (w) => pickCard(pass, w, { own, room: 66, spot: { zone: "centre-top", w: widthOf(P.scene), h: BOX_H, sink: 2, inset: insetOf(P.scene) } });
-  // the same card again while it still fits
-  const again = st.last ? pickCard(pass.filter((c) => c.el === st.last), 200, { own, room: 66 }) : null;
-  const card = again || pick(300) || pick(230) || pick(150);
-  const X0 = { run, S, ctx, P, look, d, seq };
-  if (!card) {
-    if (P.scene === "alone") {
-      await flyby(run, { sprite: S.bird, name: "bird", dir: d, ms: 9000, frames: 2, frameFrom: 2 });
-    } else await stroll(run, X0);
-    return run.sleep(1500);
-  }
-  st.last = card.el;
-  // the last planting quite gone first: two on one card push each other aside
-  if (st.gone) { await st.gone; if (run.dead) return; }
-  const dd = planting(run, card, P, START[P.scene]);
-  try {
-    const box = await (async () => { for (let i = 0; i < 10 && !firstBox(dd); i++) if (!(await run.sleep(100))) return null; return firstBox(dd); })();
-    if (!box) return;
-    const X = { ...X0, dd, get box() { return firstBox(dd) || box; } }; // where it stands now
-    if (P.scene === "alone") await alone(X);
-    else {
-      // its stretch of the card: a short way in and out on either side, so
-      // that a wide card does not make a long wait
-      const all = cardLeg(card, 1, 10), L = { ...all, x0: Math.max(all.x0, box.x - WAY), x1: Math.min(all.x1, box.x + box.w + WAY) };
-      await castPass(run, { side: 1, legs: [L], stand: F.stand, jump: F.jump }, (C) => SCENES[P.scene](Object.assign(X, { C, L })));
-    }
-    await run.sleep(600);
-  } finally {
-    if (!dd.dead) st.gone = DECOR.retire(dd);
-  }
+async function arborDay(run, ctx) {
+  const st = run.ad || (run.ad = { turn: 0, el: null });
+  if (!(await run.settle(800))) return;
+  const S = sprites(), D = diaryOf(run, "adDate", { st: {} }), P = plan(ctx, st.turn, D.st);
+  st.turn += 1;
+  const yard = yardOf(run), look = LOOKS.of(ctx);
+  const card = yard && yard.card, y = card ? card.top - (card.cap ? 2 : 0) : 0;
+  const width = card ? card.width : innerWidth;
+  const L = card ? cardLeg({ ...card, l: card.left, r: card.left + card.width }, 1, 0) : edgeLeg(1, 40);
+  const speed = P.scene === "home" ? 40 : Math.max(58, Math.min(110, width / 6));
+  return castPass(run, { legs: card ? [L] : null, speed, cycle: 520 }, async (C) => {
+    const mid = card ? card.left + card.width / 2 : innerWidth / 2, stage = stageOf(width);
+    const X = { run, ctx, P, S, D, C, L, look, speed, scene: P.scene, d: yard && yard.d, card: card && { ...card, l: card.left, r: card.left + card.width }, y: card ? y : L.y, x: (v) => mid + v, s: stage.s, all3: stage.all };
+    if (!card) return along(X);
+    if (!(await C.wait(150))) return false;
+    await SCENE_PLAY[P.scene](X);
+    await $(C.wait(900));
+    return true;
+  });
 }
 
 defineSeason({
   id: "arbor-day-us",
   name: "Arbor Day",
   since: "0.3.4",
+  version: 2,
   aka: ["National Arbor Day"],
   cultures: ["usa"],
   date: DATE.nthWeekday(4, 5, -1),
   region: "nationwide",
   parts: { lead: { days: 0 }, after: { days: 0 } },
-  play: show,
+  snowCaps: true,
+  play: arborDay,
   art: ART,
   selftest: {
     part: "day",
-    weather: { condition: "snowy", phase: "morning" },
-    caps: true,
-    actor: { name: "the teacher", select: '[data-sf-actor="teacher"]' },
-    decor: { name: "the planting", id: "planting", min: 1 },
+    weather: { condition: "sunny", phase: "morning" },
+    actor: { name: "the teacher carrying the sapling", select: '[data-sf-actor="teacher"]' },
+    decor: { name: "the schoolyard", id: "ad-yard", min: 1 },
   },
-  internals: { ART, sprites, PEOPLE, HT, SHEETS, POSES, F, SAPLING, SCENE_OF, sceneOf, plan, swingOf, BOX_W, BOX_H, HX },
+  internals: { TWIGS, ART, AD_PAL, PEOPLE, FRAMES, HANDS, FACES, sceneOf, planOf: plan, stageOf, figure, sprites },
 });

@@ -1,19 +1,13 @@
-Small hours: the blank card and the carnation, the child comes to look | mothers-day-us:day,clear-night,night,rising,12
-Dawn: the child draws the heart, the carnation in a glass | mothers-day-us:day,sunny,dawn,14
-Morning: the card and the carnation given (from about 27 s the next time: the child pins it on) | mothers-day-us:day,sunny,morning,18
-Afternoon, mild and sunny: the table in the garden, the bunch arrives | mothers-day-us:day,sunny,afternoon,21
-Dusk: the card on the shelf, the mother and child look | mothers-day-us:day,partlycloudy,dusk,16
-Evening: the lamp lit over the shelf | mothers-day-us:day,clear-night,night,13
-Dawn, wind: the glass stands on the open card, which flutters | mothers-day-us:day,windy,dawn,13
-Morning, wind: the card flutters in the hands | mothers-day-us:day,windy,morning,15
-Morning, rain: umbrellas beside the faces | mothers-day-us:day,rainy,morning,13
-Morning, snow | mothers-day-us:day,snowy,morning,freezing,-6
-Morning, hot | mothers-day-us:day,sunny,morning,hot,33
-Morning, fog | mothers-day-us:day,fog,morning,12
-Afternoon, rain: indoors, the flowers arrive under a raincoat | mothers-day-us:day,rainy,afternoon,14
-Afternoon, snow: indoors, the flowers under a raincoat | mothers-day-us:day,snowy,afternoon,freezing,-6
-Afternoon, wind: indoors | mothers-day-us:day,windy,afternoon,17
-Afternoon, cloudy: indoors, the window shows clouds | mothers-day-us:day,cloudy,afternoon,17
-Dusk, storm: the window shows the rain | mothers-day-us:day,lightning-rainy,dusk,14
-Evening, rain: a dark wet window | mothers-day-us:day,rainy,night,12
-Evening, wind: a night window, the glass on the open card | mothers-day-us:day,windy-variant,night,12
+Morning, give, beat 1: a card held out, a long stem behind a small back | mothers-day-us:day,sunny,morning,rising:1,18,2027-05-09
+Morning, give, beat 3: a tight hug, a squashed pink carnation on a blouse | mothers-day-us:day,sunny,morning,rising:1,19,2027-05-09
+Dawn, tray, beat 2: a tray between a tall and a small child, a sliding cup | mothers-day-us:day,sunny,dawn,rising:1,18,2027-05-09
+Afternoon, first sequence, meal, beat 1: the mother pressed back on her chair by the shoulders | mothers-day-us:day,sunny,afternoon,rising:0,18,2027-05-09
+Afternoon, second sequence, bunch: a bunch behind the mother's back, a boy with both hands on his mouth | mothers-day-us:day,sunny,afternoon,rising:0,19,2027-05-09
+Small hours, heart: a boy lying over his paper, a sister with a pink flower | mothers-day-us:day,clear-night,night,rising:1,18,2027-05-09
+Dusk, shelf: a card with a crooked red heart, a flower in a vase, the mother looking | mothers-day-us:day,partlycloudy,dusk,rising:0,18,2027-05-09
+Afternoon, second sequence, rain: a wet hood, drops on the pane, no umbrella | mothers-day-us:day,rainy,afternoon,rising:0,18,2027-05-09
+Afternoon, second sequence, snow, -3 degrees: snow on the grandmother's hat, frost at the pane | mothers-day-us:day,snowy,afternoon,rising:0,freezing,-3,2027-05-09
+Afternoon, first sequence, strong wind: a lashing branch in the window | mothers-day-us:day,windy,afternoon,rising:0,18,2027-05-09
+Afternoon, first sequence, 28 degrees: an open window, short sleeves | mothers-day-us:day,sunny,afternoon,rising:0,28,2027-05-09
+Morning, 390 px with no wide card: two children with card and carnation along the bottom | mothers-day-us:day,sunny,morning,rising:1,17,2027-05-09
+Every link: every flower pink or red, no letters | mothers-day-us:day,cloudy,afternoon,rising:0,18,2027-05-09

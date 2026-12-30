@@ -7,6 +7,44 @@
   out, at dusk one is lit from the next, and in the evening the marchers cross
   the cards with pipes and drums, the castle behind them where there is room.
   On 30 December the house is quiet.
+- Eighteen shows of the United States are drawn anew, closer to how each day is
+  kept:
+  - **Mummers Parade**: the band struts in matching feathers, a boy learns the
+    strut, and one costume fills the road.
+  - **New Year's pork and sauerkraut**: the pig ploughs its furrow forward, the
+    hen works backward, and the longest shred is looked for at the table.
+  - **Epiphany in Tarpon Springs**: the dove flies from a young woman's hands,
+    and the finder holds the cross up while the others swim to him.
+  - **Slaviq**: the star spins without stopping from house to house, and a
+    child carries it on the last evening.
+  - **Pączki Day**: the line round the block never gets shorter, and the jam
+    comes out at the wrong end.
+  - **Eid al-Fitr**: the new clothes hang ready overnight, and the children
+    find something in a closed hand.
+  - **St. Urho's Day**: one great shout blows a row of grasshoppers off the
+    vine.
+  - **Patriots' Day**: the rider trots from door to door, and out of each leans
+    somebody in a nightcap.
+  - **Arbor Day**: the sapling is carried, planted in turns and held until it
+    stands, and a bird moves in.
+  - **Boys' Day**: the carp are tied on one by one, the pole goes up, and the
+    rice cakes are unwrapped from their leaves.
+  - **Mother's Day**: breakfast is made in secret, and the hug squashes the
+    carnation.
+  - **Memorial Day**: the flag is raised and lowered by hand at its hours, and
+    everybody stands still for a minute.
+  - **Juneteenth**: the cloth is spread, every neighbour brings a dish, and the
+    lamps are lit for the dance.
+  - **Pioneer Day**: the whole family leans into the handcart, on the trail and
+    in the parade.
+  - **Mid-Autumn Festival**: lanterns are made by day and carried after dark,
+    and there is a wedge of mooncake in every hand.
+  - **Diwali**: the lamps are lit one from another, and a neighbour comes with a
+    candle and leaves with a box of sweets.
+  - **St. Lucia Day**: the crown is set on by the mother, the procession comes
+    out of the dark, and everybody gets a bun.
+  - **Kwanzaa**: each day has a scene for its word, and one more candle burns
+    every evening.
 
 ## 0.3.5
 

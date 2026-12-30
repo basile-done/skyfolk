@@ -1,15 +1,14 @@
-Small hours: the three players try the march without tall feather pieces, rack of two, one watcher | mummers-us:day,clear-night,night,rising,2
-Dawn: the band sets off with the feather pieces, one spare on the rack | mummers-us:day,sunny,dawn,rising,4
-Morning: banjo, saxophone and accordion march and stop to play, two watchers wave | mummers-us:day,sunny,morning,6
-Morning, phone: the band one after another | mummers-us:day,sunny,morning,6
-Afternoon: the band, then the comic under the tiered umbrella; the huge costume far off | mummers-us:day,partlycloudy,afternoon,8
-Dusk: the last band passes, warm glow | mummers-us:day,sunny,dusk,3
-Evening: the last band by lamplight | mummers-us:day,clear-night,night,rising:0,1
-Rain, afternoon: under the awning with the comic | mummers-us:day,rainy,afternoon,6
-Rain, small hours: under the awning with the rack | mummers-us:day,pouring,night,rising,4
-Storm, morning: under the awning | mummers-us:day,lightning-rainy,morning,6
-Windy afternoon: no tall feather pieces, a low umbrella of two canopies | mummers-us:day,windy,afternoon,6
-Snow, morning: snow on caps, feathers and watchers | mummers-us:day,snowy,morning,-4
-Freezing afternoon: breath and stamping | mummers-us:day,sunny,afternoon,freezing,-9
-Hot afternoon: dark glasses for the watchers | mummers-us:day,sunny,afternoon,hot,34
-Fog, morning: steady glows | mummers-us:day,fog,morning,3
+Morning, band beat 1: three players in blue with tall feather fans, banjo, saxophone, accordion, high knees | mummers-us:day,sunny,morning,rising:1,3,2027-01-01
+Morning, band beat 2: they face us side by side, the fans swaying one way | mummers-us:day,partlycloudy,morning,rising:1,3,2027-01-01
+Afternoon, first sequence, comic beat 2: a tiered umbrella, a boy with one knee up like the comic | mummers-us:day,sunny,afternoon,rising:0,3,2027-01-01
+Afternoon, second sequence, fancy: a costume wider than a boy's stretched arms, a bare face in it | mummers-us:day,partlycloudy,afternoon,rising:0,3,2027-01-01
+Dawn, fans beat 2: feathers against the door's lintel | mummers-us:day,sunny,dawn,rising:1,3,2027-01-01
+Small hours, ready: a feather that springs up again | mummers-us:day,clear-night,night,rising:1,3,2027-01-01
+Night, party: a dance at the lit clubhouse, a boy with a hat over his eyes | mummers-us:day,clear-night,night,rising:0,3,2027-01-01
+Morning, rain: under the awning, one hand held out, no rain umbrella | mummers-us:day,rainy,morning,rising:1,3,2027-01-01
+Afternoon, storm: close to the wall, the awning's edge flapping, nobody plays | mummers-us:day,lightning-rainy,afternoon,rising:0,3,2027-01-01
+Afternoon, first sequence, strong wind: the umbrella held low with both hands | mummers-us:day,windy,afternoon,rising:0,3,2027-01-01
+Morning, strong wind: no feather fans | mummers-us:day,windy,morning,rising:1,3,2027-01-01
+Morning, snow, -3 degrees: snow on feathers, breath, prints | mummers-us:day,snowy,morning,rising:1,freezing,-3,2027-01-01
+Afternoon, first sequence, 27 degrees: short sleeves on the onlookers | mummers-us:day,sunny,afternoon,rising:0,27,2027-01-01
+Morning, 390 px with no wide card: players along the bottom | mummers-us:day,cloudy,morning,rising:1,3,2027-01-01

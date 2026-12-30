@@ -1,6 +1,6 @@
-// Kwanzaa on the mock dashboard: the table and its candles; the lighting in
-// order; the small hours; the feast; the gifts; the narrow view; rain; no
-// cards; one row of cards.
+// Kwanzaa on the mock dashboard, a test for each review link. The room is one
+// canvas that says what it shows; a recorder keeps its states. Scrolling,
+// dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -8,151 +8,105 @@ import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "kwanzaa-us";
-const ON = { ...only(ID), shows: { cultures: ["usa"], holidays: { [ID]: true } } };
-const cfg = (day, wx) => ({ ...ON, seasonal_preview: `${ID}:day:${day}`, preview: { date: "2026-06-01", temperature: 6, ...wx } });
-const EVE = { condition: "clear-night", phase: "night", rising: false };
+const DATES = ["2027-12-26", "2027-12-27", "2027-12-28", "2027-12-29", "2027-12-30", "2027-12-31", "2028-01-01"];
+const view = (day, phase, wx = {}, o = {}) => ({
+  mode: "window", viewport: PHONE, timeout: 240000,
+  cfg: { ...only(ID), seasonal_preview: `${ID}:day:${day}`, preview: { date: DATES[day], temperature: 6, condition: "sunny", phase, rising: phase === "morning", ...wx } }, ...o,
+});
 const install = (p) => p.evaluate(() => {
-  const box = () => [...document.querySelectorAll('[data-sf-decor="table"], [data-sf-actor="table"]')].pop();
-  window.__box = box;
-  window.__flames = () => (box() ? [...box().querySelectorAll("[data-flame]")].map((e) => +e.dataset.flame) : null);
-  window.__count = (sel) => (box() ? box().querySelectorAll(sel).length : -1);
-  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((a) => +getComputedStyle(a).opacity > 0.9);
-  // figures standing still beside the table: none over it or over another
-  window.__overlaps = () => {
-    const t = box().getBoundingClientRect(), out = [];
-    const rs = ["mother", "father", "grandmother", "girl", "boy"].flatMap((n) => __seen(n)).map((a) => a.getBoundingClientRect());
-    rs.forEach((r, i) => {
-      if (Math.min(r.right - 2, t.right) - Math.max(r.left + 2, t.left) > 1 && Math.abs(r.bottom - t.bottom) < 12) out.push("table");
-      rs.slice(i + 1).forEach((q) => { if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 4 && Math.abs(r.bottom - q.bottom) < 12) out.push("figure"); });
-    });
-    return out;
-  };
+  window.__rec = [];
+  setInterval(() => {
+    for (const c of document.querySelectorAll("#skyfolk-decor canvas[data-kw], #skyfolk-show canvas[data-kw]")) __rec.push({ ...c.dataset, umbrella: !!document.querySelector('[data-look="umbrella"]') });
+  }, 60);
+});
+// waits until a state satisfies `fn`, keeps the states so far, then waits for the next scene to start
+const seen = async (p, fn, timeout = 70000) => {
+  await install(p);
+  await until(p, fn, null, timeout);
+  const rec = await p.evaluate(() => __rec.slice());
+  await until(p, (first) => __rec.some((s) => +s.play > first), +rec.at(-1).play, 100000);
+  return rec;
+};
+const all = (r) => { assert.ok(r.every((s) => !s.umbrella)); return r; };
+
+describe("Kwanzaa: the evening", { concurrency: 4 }, () => {
+  h.test("26 December: the cup tipped over the bowl, then the girl on her grandfather's knee lights the black candle", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.beat === "4")));
+    assert.ok(r.some((s) => s.beat === "2" && s.cup === "tipped" && s.pour === "1"));
+    assert.ok(r.some((s) => s.beat === "3" && s.child === "gi" && s.match === "1" && s.gf === "sit"));
+    assert.equal(r.at(-1).flames, "3");
+    assert.ok(r.every((s) => +s.lit <= 1));
+  }, view(0, "dusk"));
+  h.test("28 December: three flames, black, red and green next to it", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.beat === "4")));
+    assert.equal(r.at(-1).flames, "234");
+  }, view(2, "dusk"));
+  h.test("1 January: seven flames", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.beat === "4")));
+    assert.equal(r.at(-1).flames, "0123456");
+    assert.deepEqual([r.at(-1).book, r.at(-1).toy, r.at(-1).parcels], ["shut", "1", "0"]);
+  }, view(6, "dusk"));
+  h.test("rain on the 26th: drops on the pane, no umbrella", async (p) => {
+    const r = all(await seen(p, () => __rec.length > 20));
+    assert.ok(r[0].wx.includes("rain"));
+  }, view(0, "dusk", { condition: "rainy" }));
+  h.test("27 December, snow at -5: frost, two flames, the boy lights", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.beat === "4")));
+    assert.ok(r[0].wx.includes("snow") && r[0].wx.includes("freezing"));
+    assert.equal(r.at(-1).flames, "23");
+    assert.ok(r.some((s) => s.child === "bo"));
+  }, view(1, "dusk", { condition: "snowy", temperature: -5 }));
 });
 
-describe("Kwanzaa", () => {
-  h.test("the third evening: the black candle, then the red beside it, then the green beside it, with one taper; three flames stay", async (p) => {
-    await install(p);
-    await until(p, () => __flames() && __flames().length === 1, null, 30000);
-    assert.deepEqual(await p.evaluate(() => __flames()), [3]);
-    // one taper, lit throughout, from the first candle to the last
-    await p.evaluate(() => {
-      window.__taper = __box().querySelector("[data-taper]");
-      window.__tapers = new Set();
-      const watch = () => { __box().querySelectorAll("[data-taper]").forEach((t) => __tapers.add(t)); if (!__taper.isConnected || +getComputedStyle(__taper).opacity < 0.99) window.__out = true; if (!window.__stop) requestAnimationFrame(watch); };
-      watch();
-    });
-    await until(p, () => __flames().length === 3, null, 20000);
-    assert.equal(await p.evaluate(() => { window.__stop = true; return !window.__out && __tapers.size === 1; }), true);
-    assert.deepEqual(await p.evaluate(() => __flames()), [3, 2, 4]);
-    assert.equal(await p.evaluate(() => __count("[data-candle]")), 7);
-    assert.ok(await p.evaluate(() => __seen("mother").length === 1));
-    assert.deepEqual(await p.evaluate(() => __overlaps()), []);
-  }, { mode: "window", cfg: cfg(2, EVE), timeout: 90000 });
+describe("Kwanzaa: the days", { concurrency: 4 }, () => {
+  h.test("26 December, morning: the mat unrolled, two ears side by side", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.mat === "65" && s.corn === "38,29 48,29")));
+    assert.ok(r.some((s) => +s.mat > 0 && +s.mat < 65));
+    assert.ok(r.every((s) => s.lit === "0"));
+  }, view(0, "morning"));
+  h.test("27 December: the braid stands up, and one on her mother's head", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.strand === "1")));
+    assert.ok(r.some((s) => s.braid === "0") && r.at(-1).braid === "1");
+  }, view(1, "morning"));
+  h.test("28 December: the chair is tied and the grandfather sits", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.chair === "tied" && s.gf === "sit")));
+    assert.ok(r.some((s) => s.chair === "loose"));
+  }, view(2, "morning"));
+  h.test("29 December: two heaps of coins pushed into one", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.coins.split(",").length === 10 && s.coins.split(",").every((x) => +x >= 43 && +x <= 49))));
+    assert.ok(r.some((s) => { const x = s.coins.split(",").map(Number); return x.length === 10 && x.slice(0, 5).every((v) => v < 42) && x.slice(5).every((v) => v > 50); }));
+  }, view(3, "morning"));
+  h.test("30 December: a tie far too long, too short, right; then a bow", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.bow === "1")));
+    for (const len of ["19", "1", "5"]) assert.ok(r.some((s) => s.tie === len), len);
+  }, view(4, "morning"));
+  h.test("31 December, morning: an ear on the drum's skin", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.ear === "1" && s.drum === "1")));
+    assert.ok(r.every((s) => s.lit === "0"));
+  }, view(5, "morning"));
+  h.test("1 January, morning: a book read to a small drum", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.book === "open" && s.toy === "1")));
+    assert.ok(r.some((s) => s.parcels === "2"));
+  }, view(6, "morning"));
+});
 
-  h.test("the small hours: a grown-up, no child, nothing lit", async (p) => {
-    await install(p);
-    await until(p, () => __seen("mother").length === 1, null, 30000);
-    assert.equal(await p.evaluate(() => __flames().length), 0);
-    assert.equal(await p.evaluate(() => __seen("girl").length + __seen("boy").length), 0);
-  }, { mode: "window", cfg: cfg(3, { ...EVE, rising: true }), timeout: 90000 });
-
-  h.test("31 December, the evening: six flames, then the drum is played and a poem read", async (p) => {
-    await install(p);
-    await until(p, () => __flames() && __flames().length === 6, null, 40000);
-    await until(p, () => !!document.querySelector('[data-extra="drum"]'), null, 10000);
-    await until(p, () => !!document.querySelector('[data-sf-actor="mother"] [data-look="paper"]'), null, 30000);
-  }, { mode: "window", cfg: cfg(5, EVE), timeout: 120000 });
-
-  h.test("31 December, a phone: the father's hand is on the drum in every drum beat, walking in either way", async (p) => {
-    await install(p);
-    // by how much the father's box overlaps the drum's while he is at it: his
-    // hand out (reach or the drumming frame), his hands empty, the drum there
-    await p.evaluate(() => {
-      window.__beat = () => {
-        const a = __seen("father")[0], d = document.querySelector('[data-extra="drum"]');
-        const img = a && a.querySelector("img");
-        if (!img || !d || __flames().length !== 6) return null;
-        const f = Math.round(-new DOMMatrixReadOnly(img.style.transform).m41 / a.offsetWidth);
-        if (f !== 6 && f !== 9) return null;
-        const r = a.getBoundingClientRect(), q = d.getBoundingClientRect();
-        return Math.min(r.right, q.right) - Math.max(r.left, q.left);
-      };
-    });
-    // the first sequence and the next: the sides the family comes from differ
-    for (const pass of [1, 2]) {
-      const { over } = await (await until(p, () => { const over = __beat(); return over === null ? null : { over }; }, null, 90000)).jsonValue();
-      assert.ok(over >= 4, `sequence ${pass}: overlap ${over}`);
-      if (pass === 1) await until(p, () => __seen("father").length === 0, null, 60000);
-    }
-  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(5, EVE), timeout: 240000 });
-
-  h.test("31 December, a phone: the sheet with the poem fades into the mother's hands", async (p) => {
-    await p.evaluate(() => {
-      new MutationObserver((_, o) => {
-        const el = document.querySelector('[data-look="paper"]');
-        if (!el) return;
-        o.disconnect();
-        requestAnimationFrame(() => { window.__first = +getComputedStyle(el).opacity; window.__paper = el; });
-      }).observe(document.documentElement, { childList: true, subtree: true });
-    });
-    await until(p, () => window.__first !== undefined, null, 90000);
-    assert.ok((await p.evaluate(() => window.__first)) < 0.5);
-    await until(p, () => +getComputedStyle(__paper).opacity === 1, null, 4000);
-  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(5, EVE), timeout: 150000 });
-
-  h.test("1 January, the morning: both parcels leave the table and the children hold toys", async (p) => {
-    await install(p);
-    await until(p, () => __count("[data-parcel]") === 2, null, 30000);
-    await until(p, () => __count("[data-parcel]") === 0, null, 40000);
-    await until(p, () => document.querySelectorAll('#skyfolk-show [data-look="toy"]').length >= 1, null, 20000);
-  }, { mode: "window", cfg: cfg(6, { condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
-
-  h.test("a phone: the table and the family apart", async (p) => {
-    await install(p);
-    await until(p, () => __flames() && __flames().length === 2, null, 40000);
-    assert.ok(await p.evaluate(() => __seen("mother").length === 1));
-    assert.deepEqual(await p.evaluate(() => __overlaps()), []);
-  }, { mode: "window", viewport: { width: 390, height: 800 }, cfg: cfg(1, EVE), timeout: 90000 });
-
-  h.test("rain: the family comes under umbrellas and puts them away at the table", async (p) => {
-    await install(p);
-    await until(p, () => !!document.querySelector('[data-sf-actor="mother"] [data-look="umbrella"]'), null, 30000);
-    await until(p, () => { const u = document.querySelector('[data-sf-actor="mother"] [data-look="umbrella"]'); return u && u.style.visibility === "hidden"; }, null, 30000);
-  }, { mode: "window", cfg: cfg(2, { condition: "rainy", phase: "dusk", rising: false }), timeout: 90000 });
-
-  h.test("no cards: the same table along the bottom, lit, with the family apart beside it, kept into the next sequence", async (p) => {
-    await install(p);
-    await until(p, () => __flames() && __flames().length === 2 && __seen("mother").length === 1, null, 40000);
-    assert.equal(await p.evaluate(() => !!document.querySelector('[data-sf-actor="table"]')), true);
-    assert.deepEqual(await p.evaluate(() => __overlaps()), []);
-    // the table stays for the window: through the end of the sequence and
-    // into the next it is the same, fully shown, its flames burning
-    await p.evaluate(() => {
-      const t = document.querySelector('[data-sf-actor="table"]');
-      window.__dim = 1;
-      const watch = () => { window.__dim = Math.min(__dim, t.isConnected ? +getComputedStyle(t).opacity : 0); requestAnimationFrame(watch); };
-      window.__table = t;
-      watch();
-    });
-    await until(p, () => __seen("mother").length === 0, null, 40000);
-    await until(p, () => __seen("mother").length === 1, null, 20000);
-    assert.equal(await p.evaluate(() => document.querySelector('[data-sf-actor="table"]') === __table), true);
-    assert.equal(await p.evaluate(() => __dim), 1);
-    assert.ok((await p.evaluate(() => __flames().length)) >= 1);
-  }, { mode: "window", cfg: cfg(1, EVE), query: { tiles: "0", stack: "0" }, timeout: 120000 });
-
-  h.test("one row of cards under the strip: one table only, along the bottom, its flames lit there with the family beside it", async (p) => {
-    await install(p);
-    await p.evaluate(() => {
-      window.__most = 0;
-      const watch = () => { window.__most = Math.max(__most, document.querySelectorAll('[data-sf-decor="table"], [data-sf-actor="table"]').length); requestAnimationFrame(watch); };
-      watch();
-    });
-    await until(p, () => __flames() && __flames().length === 3 && __seen("mother").length === 1, null, 60000);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="table"]').length), 0);
-    assert.equal(await p.evaluate(() => !!__box().closest('[data-sf-actor="table"]')), true);
-    assert.deepEqual(await p.evaluate(() => __flames()), [3, 2, 4]);
-    assert.equal(await p.evaluate(() => __most), 1);
-    assert.deepEqual(await p.evaluate(() => __overlaps()), []);
-  }, { mode: "window", cfg: cfg(2, EVE), query: { sections: "4", tiles: "1", cols: "1", stack: "0" }, timeout: 120000 });
+describe("Kwanzaa: the feast and the narrow dashboard", { concurrency: 3 }, () => {
+  h.test("31 December, night: drum, six candles, then the poem with its sheet", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.beat === "2.5")));
+    assert.ok(r.some((s) => s.beat === "1" && s.note === "1" && s.drum === "1" && s.people.split(",").length === 7));
+    assert.ok(r.some((s) => s.beat === "2" && s.sheet === "1" && s.people.includes("gf")));
+    assert.ok(r.every((s) => s.lit === "6" && s.flames === "012345"));
+  }, view(5, "night", { condition: "clear-night" }));
+  h.test("27 degrees: the window open", async (p) => {
+    const r = all(await seen(p, () => __rec.length > 20));
+    assert.ok(r[0].wx.includes("hot"));
+  }, view(5, "night", { condition: "clear-night", temperature: 27 }));
+  h.test("no wide card: the two children carry fruit and corn along the bottom", async (p) => {
+    const r = all(await seen(p, () => __rec.length > 20));
+    assert.deepEqual([...new Set(r.map((s) => `${s.kw} ${s.who} ${s.carry}`))].sort(), ["walk bo fruit", "walk gi corn"]);
+  }, view(1, "morning", {}, { query: { cols: "4", stack: "0" } }));
+  h.test("cards of 230 px: the table, the grandfather and the girl", async (p) => {
+    const r = all(await seen(p, () => __rec.some((s) => s.beat === "3")));
+    assert.ok(r.every((s) => s.mode === "mid" && s.people.split(",").every((k) => k === "gf" || k === "gi")));
+  }, view(0, "dusk", {}, { viewport: { width: 500, height: 800 }, query: { cols: "2", stack: "0" } }));
 });
