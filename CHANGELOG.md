@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.5
 
 - **1 Mai** (Romania, nationwide; 1 May): a new show, the first grill of the
   year out on the grass, with mici, a blanket and a folding table, a ball game
@@ -135,8 +135,7 @@
   - **Festa dos Rapazes**: the lads mask by a lit window, leap, play a sketch
     in the square, go from door to door behind the piper and end at a shared
     supper.
-- The twenty-two French shows of this release are drawn anew, closer to how the
-  day is kept:
+- Twenty-two French shows are drawn anew, closer to how the day is kept:
   - **Épiphanie**: the baker hands over the cake, the youngest calls the slices
     from under the table, and one slice is kept apart for whoever may come.
   - **Carnaval de Guyane**: the Touloulou chooses her partner with a gloved
@@ -209,6 +208,15 @@
   [wiki](https://github.com/basile-done/skyfolk/wiki/Settings).
 - **Festa da Coca**: the grapes the crowd throws up stay over the crowd and
   no longer drift over a card's text beside it.
+- Smaller faults are corrected in **Bele poklade**, **Dragobete**, **Easter**
+  and **Halloween** (United Kingdom), **Junii Brașovului**, **Kwanzaa**,
+  **Luilak**, **As Maias**, **Os Maios**, **Mladenci**, **Osmi mart**,
+  **Pączki Day**, **Rusalii** and **Sâmbra oilor**: figures no longer share a
+  spot or change places at once, and things and lights fade instead of
+  appearing in one step.
+- Manual install: two new files, the show and the about file of 1 Mai
+  (`skyfolk-show-unu-mai-ro.js` and `skyfolk-about-unu-mai-ro.js`). Copy every
+  `.js` file of the release, as always.
 
 ## 0.3.4
 

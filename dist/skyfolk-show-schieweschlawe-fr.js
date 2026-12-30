@@ -1,6 +1,6 @@
-// Skyfolk 0.3.4, show file "schieweschlawe-fr": built from src/seasons/schieweschlawe-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.5, show file "schieweschlawe-fr": built from src/seasons/schieweschlawe-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.4";
+export const version = "0.3.5";
 export const id = "schieweschlawe-fr";
 export const helpers = ["church","diary","props"];
 export default function (K) {
