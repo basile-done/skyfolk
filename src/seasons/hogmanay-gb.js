@@ -311,7 +311,7 @@ function plan(ctx, st = {}) {
   if (isLead(ctx)) {
     // 29 December; where no night comes, the procession walks in the last light
     const last = c >= 3 && ctx.phase === ctx.lastPhase;
-    scene = toDay(ctx) < 2 || c < 3 ? "wait" : c === 5 || last ? "march" : c === 4 ? "light" : "collect";
+    scene = toDay(ctx) < 2 || c < 3 ? "home" : c === 5 || last ? "march" : c === 4 ? "light" : "collect";
   } else if (day === 0) scene = c < 2 ? "wait" : c === 2 ? (st.swept ? "wait" : "sweep") : c === 3 ? (st.ashes ? "wait" : "ashes") : c === 4 ? (st.lit ? "wait" : "fire") : "ring";
   else if (day === 1) scene = c < 4 ? "foot" : "pie";
   return { scene };
@@ -585,6 +585,8 @@ const SCENES = {
       await hostWalk(C, V, HOST);
     }
   },
+  // 29 Dec until noon and 30 Dec: a quiet house.
+  home: (...a) => SCENES.wait(...a),
   // 31 Dec morning: the broom from beside the door, and the floor swept from
   // the door side; each heap is marked as it goes, so a halt keeps it gone.
   async sweep(C, V, g, ctx, D) {
@@ -796,9 +798,9 @@ function marchLook(ctx) {
   return { wet, windy: w >= 2, lit: w >= 2 ? "Wind" : "Lit", glow: f === "fog" ? 62 : 46, speed: LOOKS.of(ctx).hurry ? 105 : 74 };
 }
 // Who walks, n of them: Vikings first, then pipes and drum, then the crowd.
-// A short line has one piper and no drummer, so that a crowd still follows.
+// A short line has one piper, the shortest no drummer, so that a crowd still follows.
 const lineUp = (n) => {
-  const first = n < 9 ? ["jarl", "viking", "piper"] : ["jarl", "viking", "piper", "piper", "drummer"];
+  const first = n < 7 ? ["jarl", "viking", "piper"] : n < 9 ? ["jarl", "viking", "piper", "drummer"] : ["jarl", "viking", "piper", "piper", "drummer"];
   return Array.from({ length: n }, (_, i) => first[i] || BEARERS[(i - first.length) % BEARERS.length]);
 };
 // How far marcher i is behind the first (px): more behind a piper, whose
@@ -884,13 +886,14 @@ const MARCH = {
   async collect(C, ctx, legs, d) {
     const S = marchSprites(), L = legs[0], mid = (L.x0 + L.x1) / 2, box = C.actor(S.crate, "crate");
     box.el.style.opacity = "0";
+    box.el.style.zIndex = "1"; // who walks by passes behind it
     const st = marcherActor(C, ctx, "steward", "");
     await Promise.all([fadeInAt(C, box, mid + d * 26, L.y, d, 0), fadeInAt(C, st, mid + d * 48, L.y, -d)]);
     const take = async (n, i) => {
       await $(C.wait(i * 3600));
       const a = marcherActor(C, ctx, n, "");
       await fadeInAt(C, a, L.c ? L.x0 : L.x0 + d * 40, L.y, d);
-      await $(C.walk(a, L.c ? L : null, mid));
+      await $(C.walk(a, L.c ? L : null, mid - d * 10));
       C.pose(st, HIGH, -d);
       C.pose(a, HIGH, d);
       await $(C.wait(TIMES.hand / 2));
@@ -909,14 +912,14 @@ const MARCH = {
   // another, and all go off with them.
   async light(C, ctx, legs, d) {
     const L = legs[0], lit = marchLook(ctx).lit, w = Math.abs(L.x1 - L.x0), g = L.c ? L : null;
-    const n = Math.max(3, Math.min(6, Math.floor((w - 70) / 48))), mid = (L.x0 + L.x1) / 2, at = (i) => mid + d * (((n - 1) / 2 - i) * 48 - 10);
+    const n = Math.max(2, Math.min(6, Math.floor((w - 90) / 58) + 1)), mid = (L.x0 + L.x1) / 2, at = (i) => mid + d * (((n - 1) / 2 - i) * 58 - 12);
     const row = Array.from({ length: n }, (_, i) => marcherActor(C, ctx, BEARERS[i % 4], "Cold"));
     await Promise.all(row.map((a, i) => fadeInAt(C, a, at(i), L.y, d)));
     const st = marcherActor(C, ctx, "steward", lit);
-    await fadeInAt(C, st, at(0) + d * 26, L.y, -d);
+    await fadeInAt(C, st, at(0) + d * 30, L.y, -d);
     // along the row, stopping before each, torch to torch
     for (let i = 0; i < n; i++) {
-      await $(C.walk(st, g, at(i) + d * 26));
+      await $(C.walk(st, g, at(i) + d * 30));
       C.pose(st, FR.stand, -d);
       await $(C.wait(TIMES.touch));
       torchTo(C, ctx, row[i], lit);

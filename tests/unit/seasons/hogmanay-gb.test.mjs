@@ -60,13 +60,13 @@ describe("the two days before", () => {
   const lead = (toDay, k, extra) => ({ ...ctx(0, k), part: "lead", dayIndex: 2 - toDay, daysToDay: toDay, ...extra });
   const of = (toDay, extra) => CELLS.map((c, k) => I.plan(lead(toDay, k, extra)).scene);
   test("29 December: a quiet house, torches handed out, lit at dusk, the procession in the evening; 30 December: the quiet house", () => {
-    assert.deepEqual(of(2), ["wait", "wait", "wait", "collect", "light", "march"]);
-    assert.deepEqual(of(1), Array(6).fill("wait"));
+    assert.deepEqual(of(2), ["home", "home", "home", "collect", "light", "march"]);
+    assert.deepEqual(of(1), Array(6).fill("home"));
   });
   test("where no night comes the procession walks in the last light", () => {
     assert.equal(of(2, { lastPhase: "dusk" })[4], "march");
     assert.equal(of(2, { lastPhase: "afternoon" })[3], "march");
-    assert.deepEqual(of(1, { lastPhase: "dusk" }), Array(6).fill("wait"));
+    assert.deepEqual(of(1, { lastPhase: "dusk" }), Array(6).fill("home"));
   });
   test("the fire burns and the dust gathers day by day until it is swept on the 31st", () => {
     const at = (toDay) => I.standOf(lead(toDay, 2));
@@ -78,6 +78,7 @@ describe("the two days before", () => {
   });
   test("Vikings lead, then pipers and a drummer, then the crowd, nobody closer than the one before", () => {
     assert.deepEqual(I.lineUp(10).slice(0, 7), ["jarl", "viking", "piper", "piper", "drummer", "bearerA", "bearerB"]);
+    assert.deepEqual(I.lineUp(8).slice(0, 5), ["jarl", "viking", "piper", "drummer", "bearerA"]);
     assert.deepEqual(I.lineUp(5), ["jarl", "viking", "piper", "bearerA", "bearerB"]);
     for (let i = 1; i < 12; i++) assert.ok(I.behind(I.lineUp(12), i) - I.behind(I.lineUp(12), i - 1) >= 28, `${i}`);
   });
@@ -98,6 +99,16 @@ describe("the two days before", () => {
     const end = S.legs[1];
     assert.deepEqual([end.c.l, end.x0, end.x1], [188, 14, 354]);
     assert.equal(S.legs[0].x0 > S.legs[0].x1, true);
+  });
+  test("the castle keeps its card while there is room, and a street of 280 px is the shortest with one", () => {
+    const card = (l, top, width) => ({ el: `${l},${top}`, l, r: l + width, left: l, width, top, room: 90 });
+    const cards = [card(0, 200, 400), card(500, 500, 400)], last = (keep) => { const S = I.streets(cards, false, 1, (l) => l, keep); return S.legs[S.legs.length - 1].c.el; };
+    assert.deepEqual([last(null), last("500,500"), last("gone")], ["0,200", "500,500", "0,200"]);
+    for (const [w, castle] of [[279, false], [280, true]]) {
+      const S = I.streets([card(0, 200, w)], false, 1);
+      assert.equal(S.castle, castle, `${w}`);
+      if (castle) assert.ok(w - 28 - 124 >= I.behind(I.lineUp(S.n), S.n - 1), `${S.n}`);
+    }
   });
   test("in wind all streets go to the right, so that every flame streams back", () => {
     const card = (l, top) => ({ el: `${l},${top}`, l, r: l + 400, left: l, width: 400, top, room: 90 });

@@ -52,6 +52,9 @@ describe("Hogmanay", () => {
       return Math.abs(a.bottom - b.bottom) < 8 && Math.min(Math.abs(b.left - a.right), Math.abs(a.left - b.right)) < 30;
     }, null, 60000);
     await until(p, () => __actors("jarl").length === 1 && __part("torchglow").length === 0, null, 30000);
+    // another time of day: the castle goes, the house comes
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-29", condition: "sunny", temperature: 5, phase: "morning" }));
+    await until(p, () => __part("castle").length === 0 && __part("shell").length === 1, null, 30000);
   }, { mode: "window", cfg: before("2026-12-29", { condition: "clear-night", phase: "night", rising: false }), timeout: 180000 });
 
   h.test("29 December, evening, no cards: the procession walks along the bottom edge", async (p) => {
@@ -59,6 +62,12 @@ describe("Hogmanay", () => {
     await until(p, () => __actors("jarl").length === 1 && __actors("bearerA").length >= 1, null, 30000);
     assert.ok(await p.evaluate(() => Math.abs(__rect(__actors("jarl")[0]).bottom - innerHeight) <= 6 && __part("castle").length === 0));
   }, { mode: "window", cfg: before("2026-12-29", { condition: "clear-night", phase: "night", rising: false }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
+
+  h.test("29 December, evening, rain, phone width: hoods and no umbrellas, and the procession ends at the castle", async (p) => {
+    await install(p);
+    await until(p, () => __part("castle").length === 1 && __actors("jarl").length === 1 && __actors("drummer").length === 1 && __part("torchglow").length >= 4, null, 40000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-look="umbrella"]').length), 0);
+  }, { mode: "window", viewport: { width: 390, height: 800 }, cfg: before("2026-12-29", { condition: "rainy", phase: "night", rising: false }), query: { cols: "1" }, timeout: 90000 });
 
   h.test("30 December: the quiet house, its fire lit, the dust still there", async (p) => {
     await install(p);
