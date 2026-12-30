@@ -235,8 +235,8 @@ node tools/wiki-guides.mjs <clone of the wiki>   # writes the guides and _Sideba
 ```
 
 It writes only those files and leaves the holiday pages alone. A new guide also
-needs a line in `docs/guide/_Sidebar.md`. Run the privacy check on the clone,
-then commit and push it. Publish after the change is merged; publish a page the
+needs a line in `docs/guide/_Sidebar.md`. Run the text check and the
+privacy check on the clone, then commit and push it. Publish after the change is merged; publish a page the
 README newly links to before.
 
 ## Privacy check
@@ -284,6 +284,10 @@ not on a remote-tracking branch of the remote being pushed to. It checks:
   or any other extension blocks. A truncated image, data after its end, or a
   symbolic link where an image belongs blocks too. The README animations, `docs/images/*.webp`, are judged the
   same way (see [README screenshots](#readme-screenshots)) and also need approval.
+
+- the texts people read: a new or changed text of the "what's on today" card
+  or of the wiki blocks until it was checked for copied material (next
+  section).
 
 <!-- /builder -->
 
@@ -374,6 +378,46 @@ nothing. Without arguments it then shows the last commit's author and message,
 so you can check which address it carries.
 
 <!-- /builder -->
+
+### Text check
+
+<!-- builder: privacy -->
+
+**No public text holds copied material.** The privacy check stops every new or
+changed text of the "what's on today" card (`src/about/`) and of the wiki
+(`docs/guide/`, `tools/wiki/`, and the pages of a wiki clone) until somebody
+has read it beside its sources and recorded that:
+
+```sh
+node tools/text-check.mjs                      # the texts, compared with the pages they cite
+node tools/text-check.mjs --ok "<what they were read against>"
+```
+
+1. The first command prints each new text and compares it with the addresses
+   its file cites. Eight words or more in a row that a source also has are
+   shown as SHARED.
+2. Read each text beside its sources. The comparison finds copied words only:
+   a close translation, a paraphrase that follows the source sentence by
+   sentence, a text copied from a page that is not cited and a source marked
+   NOT COMPARED are for the reader. Open those pages in a browser; the saved
+   text of one can be compared with `--source <url>=<file>`.
+3. Rewrite what is too close, and run the first command again.
+4. Record the rest with `--ok`. A text that still shares a passage is recorded
+   only when `--keep <id>` names it: for an official name, a title or a date
+   that has no other wording, with the reason in the note.
+
+<!-- /builder -->
+
+It needs Node.js. For the wiki, run both commands with the clone's folder
+(`node tools/text-check.mjs <clone of the wiki>`), before the commit there.
+A text counts as new when its words are neither on `origin/main` nor in the
+published wiki, so fetch both first; layout, punctuation and capitals do not
+count, nor do texts of fewer than six words and the list of sources. A card
+text that is on `main` needs no second check when it reaches the wiki.
+
+The records stay in the clone (`.git/skyfolk-text-checks`, shared by its
+worktrees) and are never pushed, so the clone that pushes is the one that
+checks. A check that cannot run blocks the push.
 
 Put your own words (names, host names, places, device names) in a file called
 `.privacy-local` in the repository root, one extended regular expression per

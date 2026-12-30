@@ -402,7 +402,9 @@ From [SEASONS.md, "The about file"](SEASONS.md#the-about-file):
    naming them is settled for that show (Nicolinas may say "Saint
    Nicholas"); contested points are stated neutrally or left out.
 5. **Plain text everywhere:** no markup, no line breaks, straight facts in
-   your own words, nothing quoted from a source.
+   your own words, nothing quoted from a source and no close translation
+   of one. The privacy check stops the text until it was read beside its
+   sources (`tools/README.md`, "Text check").
 6. **Check** it: `node --test tests/unit/about.test.mjs` holds the file to
    these rules and to your code. For every part, day and phase your date
    rule can produce (in an even and an odd year), `days` must give the
@@ -694,6 +696,10 @@ not on a remote-tracking branch of the remote being pushed to. It checks:
   symbolic link where an image belongs blocks too. The README animations, `docs/images/*.webp`, are judged the
   same way (see [README screenshots](../tools/README.md#readme-screenshots)) and also need approval.
 
+- the texts people read: a new or changed text of the "what's on today" card
+  or of the wiki blocks until it was checked for copied material (next
+  section).
+
 - A commit message trailer that carries an e-mail address other than a noreply address blocks the push, by design.
 
 **A show builder never pushes with `SF_PRIVACY_NO_LOCAL`** (20 December
@@ -720,6 +726,31 @@ name, an e-mail address, a path on somebody's machine or a secret, and files
 that should not be in the repository. The section "MUST BE EMPTY" has to print
 nothing. Without arguments it then shows the last commit's author and message,
 so you can check which address it carries.
+
+From [tools/README.md, "Text check"](../tools/README.md#text-check):
+
+**No public text holds copied material.** The privacy check stops every new or
+changed text of the "what's on today" card (`src/about/`) and of the wiki
+(`docs/guide/`, `tools/wiki/`, and the pages of a wiki clone) until somebody
+has read it beside its sources and recorded that:
+
+```sh
+node tools/text-check.mjs                      # the texts, compared with the pages they cite
+node tools/text-check.mjs --ok "<what they were read against>"
+```
+
+1. The first command prints each new text and compares it with the addresses
+   its file cites. Eight words or more in a row that a source also has are
+   shown as SHARED.
+2. Read each text beside its sources. The comparison finds copied words only:
+   a close translation, a paraphrase that follows the source sentence by
+   sentence, a text copied from a page that is not cited and a source marked
+   NOT COMPARED are for the reader. Open those pages in a browser; the saved
+   text of one can be compared with `--source <url>=<file>`.
+3. Rewrite what is too close, and run the first command again.
+4. Record the rest with `--ok`. A text that still shares a passage is recorded
+   only when `--keep <id>` names it: for an official name, a title or a date
+   that has no other wording, with the reason in the note.
 
 ## Where to look things up
 

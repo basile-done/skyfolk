@@ -562,7 +562,9 @@ How to write it:
    naming them is settled for that show (Nicolinas may say "Saint
    Nicholas"); contested points are stated neutrally or left out.
 5. **Plain text everywhere:** no markup, no line breaks, straight facts in
-   your own words, nothing quoted from a source.
+   your own words, nothing quoted from a source and no close translation
+   of one. The privacy check stops the text until it was read beside its
+   sources (`tools/README.md`, "Text check").
 6. **Check** it: `node --test tests/unit/about.test.mjs` holds the file to
    these rules and to your code. For every part, day and phase your date
    rule can produce (in an even and an odd year), `days` must give the
