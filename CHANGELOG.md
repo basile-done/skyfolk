@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Hogmanay** (Scotland) starts two days earlier, on 29 December, with
+  Edinburgh's Torchlight Procession: in the afternoon the torches are handed
+  out, at dusk one is lit from the next, and in the evening the marchers cross
+  the cards with pipes and drums, the castle behind them where there is room.
+  On 30 December the house is quiet.
+
 ## 0.3.5
 
 - **1 Mai** (Romania, nationwide; 1 May): a new show, the first grill of the
