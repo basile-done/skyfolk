@@ -1,6 +1,6 @@
-// Skyfolk 0.3.4, show file "mi-careme-fr": built from src/seasons/mi-careme-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.5, show file "mi-careme-fr": built from src/seasons/mi-careme-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.4";
+export const version = "0.3.5";
 export const id = "mi-careme-fr";
 export const helpers = ["diary","route","wind"];
 export default function (K) {

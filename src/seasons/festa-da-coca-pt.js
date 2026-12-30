@@ -416,9 +416,19 @@ async function flutterDown(X, co, L) {
   setFrame(el, sp, 1);
   return el;
 }
+// Bunch i, w wide, thrown up from the crowd's box (bw wide): where its middle
+// starts and how far it drifts (r: 0 to 1), never out over the box's sides:
+// only the box's own width was looked at for text (#224).
+function grapePath(i, w, bw, r) {
+  const lo = w / 2, hi = Math.max(lo, bw - w / 2), x = Math.min(hi, lo + ((i * 9) % 44));
+  return { x, dx: Math.min(hi, Math.max(lo, x + (r - 0.5) * 14)) - x };
+}
 function grapesUp(X, n) {
   const b = firstBox(X.st.crowd), sp = X.S.grapes;
-  for (let i = 0; b && i < n; i++) rise(X.run, b.el, sp, 6 + ((i * 9) % 44), b.h - 10, { up: 22, delay: i * 300, cls: "fc-grapes" });
+  for (let i = 0; b && i < n; i++) {
+    const { x, dx } = grapePath(i, sp.w, b.w, Math.random());
+    rise(X.run, b.el, sp, x, b.h - 10, { up: 22, dx, delay: i * 300, cls: "fc-grapes" });
+  }
 }
 
 // ---- the fight: one leg across the arena; the real sky decides
@@ -737,6 +747,7 @@ defineSeason({
   id: "festa-da-coca-pt",
   name: "Festa da Coca",
   since: "0.2.8",
+  version: 2,
   cultures: ["portugal"],
   date: DATE.westernEaster(60),
   region: "Alto Minho",
@@ -751,5 +762,5 @@ defineSeason({
     actor: { name: "the Coca", select: '[data-sf-actor="coca"]' },
     decor: { name: "the grass of the Souto", id: "souto", min: 1 },
   },
-  internals: { ART, sprites, COCA, COCA_BARE, KNIGHT, OX, OX_DRESSED, CART, MAN, CROWD, CAPE, CO, KN, OXF, EARS, sceneOf, winnerOf, lampsOn, plan, ring, FIGHT_W, crowdOn, poleLampsOn },
+  internals: { ART, sprites, COCA, COCA_BARE, KNIGHT, OX, OX_DRESSED, CART, MAN, CROWD, CAPE, CO, KN, OXF, EARS, sceneOf, winnerOf, lampsOn, plan, ring, FIGHT_W, grapePath, crowdOn, poleLampsOn },
 });
