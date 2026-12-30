@@ -52,7 +52,8 @@ function run(files, timeout) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const r = spawnSync(process.execPath, ["--test", ...quietArgs(), ...files], { cwd: dir, env, encoding: "utf8", timeout });
-  fs.rmSync(dir, { recursive: true, force: true });
+  // Windows holds the folder until a stopped run's own test process is gone too
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   return { code: r.status, out: r.stdout + r.stderr };
 }
 
