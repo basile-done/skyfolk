@@ -339,7 +339,7 @@ ones when you save.
 | `halloween-gb` | Halloween (Scotland): a turnip lantern carved, dookin' for apples in a basin, guisers who sing or juggle at a door before they are given sweets | 31 Oct |
 | `stir-up-sunday-gb` | Stir-up Sunday: the family stirs the Christmas pudding in turns and makes a wish, then it steams and is set on a shelf until Christmas | The last Sunday before Advent |
 | `christmas-gb` | Christmas: a stocking hung by the fireplace and filled by Father Christmas, crackers and paper crowns at dinner, the pudding carried in with its blue flame, a walk on Boxing Day | 24–26 Dec (days 24–26 Dec) |
-| `hogmanay-gb` | Hogmanay (Scotland): the house swept and a new fire laid before the bells, hands joined in a ring at midnight, a dark-haired first-footer with coal, shortbread and black bun | 31 Dec – 2 Jan |
+| `hogmanay-gb` | Hogmanay (Scotland): Edinburgh's torchlight procession on 29 December, the house swept and a new fire laid before the bells, hands joined in a ring at midnight, a dark-haired first-footer with coal, shortbread and black bun | 29 Dec – 2 Jan (days 31 Dec – 2 Jan) |
 
 </details>
 

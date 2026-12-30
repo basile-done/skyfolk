@@ -1,3 +1,10 @@
+29 Dec, afternoon: a steward hands out torches | hogmanay-gb:lead:0,cloudy,afternoon,cool,6
+29 Dec, dusk: the torches are lit one after another | hogmanay-gb:lead:0,partlycloudy,dusk,cold,4
+29 Dec, evening: the procession winds up to the castle | hogmanay-gb:lead:0,clear-night,night,rising:0,cold,3
+29 Dec, evening, rain: hoods up, the torches burn | hogmanay-gb:lead:0,rainy,night,rising:0,cool,6
+29 Dec, evening, storm: they hurry, the flames stream back | hogmanay-gb:lead:0,lightning-rainy,night,rising:0,cool,6
+29 Dec, evening, snow: snow on the marchers and the castle | hogmanay-gb:lead:0,snowy,night,rising:0,freezing,-3
+30 Dec, morning: the quiet house, the dust gathering | hogmanay-gb:lead:1,sunny,morning,cool,5
 31 Dec, small hours: the host at home, dust and old ash | hogmanay-gb:day:0,clear-night,night,rising:1,cold,3
 31 Dec, dawn: the host stands the broom by the door | hogmanay-gb:day:0,sunny,dawn,cold,2
 31 Dec, morning: sweeping the floor | hogmanay-gb:day:0,sunny,morning,cool,6
