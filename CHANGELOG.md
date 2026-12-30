@@ -207,6 +207,8 @@
 - The README is much shorter. Troubleshooting, all settings, YAML dashboards,
   the manual install and the list of shows are now in the
   [wiki](https://github.com/basile-done/skyfolk/wiki/Settings).
+- **Festa da Coca**: the grapes the crowd throws up stay over the crowd and
+  no longer drift over a card's text beside it.
 
 ## 0.3.4
 

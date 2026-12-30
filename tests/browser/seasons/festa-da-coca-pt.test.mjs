@@ -26,7 +26,7 @@ const install = (p) => p.evaluate(() => {
   window.__frame = (img) => { const m = new DOMMatrixReadOnly(getComputedStyle(img).transform); return Math.round(-m.m41 / img.parentElement.offsetWidth); };
   window.__crowd = () => { const b = T.decor("crowd")[0], i = b && b.querySelector("img"); return i ? __frame(i) : null; };
   // a log of what happens, sampled every 100 ms
-  window.__log = { tongue: false, bare: false, grapes: false, knightGone: null, cocaAfter: false, umbrella: false, crowd: new Set(), seen: [], frames: { knight: new Set(), coca: new Set() }, both: null, end: null, tx: [] };
+  window.__log = { tongue: false, bare: false, grapes: false, strayed: null, knightGone: null, cocaAfter: false, umbrella: false, crowd: new Set(), seen: [], frames: { knight: new Set(), coca: new Set() }, both: null, end: null, tx: [] };
   setInterval(() => {
     const L = __log, k = __seen("knight"), c = __seen("coca"), t = __tongue();
     if (t) { L.tongue = true; const r = __rect(t); L.tx.push(r.left + r.width / 2); }
@@ -34,7 +34,11 @@ const install = (p) => p.evaluate(() => {
     if (k.length && c.length && L.both == null) L.both = performance.now();
     if (L.both != null && L.end == null && !document.querySelector("#skyfolk-show [data-sf-actor]")) L.end = performance.now();
     if (c.some((a) => __sheet(a) === __url("cocaBare"))) L.bare = L.bare || (k.length ? "knight" : "after");
-    if (document.querySelector("#skyfolk-decor .fc-grapes")) L.grapes = true;
+    for (const g of document.querySelectorAll("#skyfolk-decor .fc-grapes")) {
+      L.grapes = true;
+      const q = __rect(g), b = __rect(T.decor("crowd")[0]);
+      if (q.left < b.left - 0.5 || q.right > b.right + 0.5) L.strayed = `${q.left}–${q.right} off ${b.left}–${b.right}`;
+    }
     if (k.some((a) => a.querySelector('[data-look="umbrella"]'))) L.umbrella = true;
     const f = __crowd(); if (f != null) L.crowd.add(f);
     if (k.length && c.length && !L.seen.includes("both")) L.seen.push("both");
@@ -62,6 +66,8 @@ describe("Festa da Coca", () => {
     await until(p, () => T.decor("souto").length === 1, null, 15000);
     await sameCard(p);
     await until(p, () => __log.tongue && __log.bare && __log.grapes, null, 40000);
+    await until(p, () => !document.querySelector("#skyfolk-decor .fc-grapes"), null, 10000);
+    assert.equal((await log(p)).strayed, null, "the grapes stay over the crowd's own width (#224)");
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 90000 });
 
   h.test("rain: the horse will not go near; no tongue, no bare sheet while the knight is there; the Coca holds the field; no umbrella for the knight; the crowd under umbrellas", async (p) => {

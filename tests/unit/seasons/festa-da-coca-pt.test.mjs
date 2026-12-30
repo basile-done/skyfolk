@@ -99,6 +99,13 @@ describe("the fight's ring", () => {
       assert.equal(g.c, L.c);
     }
   });
+  test("the grapes stay over the crowd's own width, however they drift (#224)", () => {
+    for (let i = 0; i < 4; i++) for (const r of [0, 0.25, 0.5, 0.75, 1]) {
+      const { x, dx } = I.grapePath(i, 14, 60, r);
+      for (const at of [x, x + dx]) assert.ok(at - 7 >= 0 && at + 7 <= 60, `bunch ${i}, r ${r}: ${at}`);
+    }
+  });
+
   test("the crowd for the morning and the fight; the pole lamps for the fight only", () => {
     for (const c of all) {
       const s = I.sceneOf(c);
