@@ -1,24 +1,16 @@
-8 June, rain: face up, drops on the open hand, the umbrella goes up | saint-medard-fr:day,rainy,morning,cool,12
-8 June, sunny: face up, a dry hand, the umbrella stays shut by the door | saint-medard-fr:day,sunny,morning,mild,18
-8 June, cloudy afternoon: grey but dry | saint-medard-fr:day,cloudy,afternoon,cool,14
-8 June, storm: from the doorway, the umbrella up there | saint-medard-fr:day,lightning-rainy,afternoon,mild,17
-8 June, fog: the hand held out twice, a shrug | saint-medard-fr:day,fog,morning,cool,9
-8 June, hot sun: a fan, then the umbrella as a sunshade | saint-medard-fr:day,sunny,afternoon,hot,33
-8 June, snow: flakes on the open hand, snow on the roof and the umbrella | saint-medard-fr:day,snowy,morning,freezing,-1
-8 June, evening in rain: lamp at the window, a glow | saint-medard-fr:day,rainy,night,rising:0,cool,11
-8 June, small hours, clear: the same look under the night sky | saint-medard-fr:day,clear-night,night,rising,cool,10
-8 June, dawn, frost: breath, one wobble | saint-medard-fr:day,sunny,dawn,freezing,-4
-9 June, morning: the folded umbrella carried out and stood by the door; next pass: a look, a few steps, a hand on it | saint-medard-fr:after,partlycloudy,morning,mild,17
-10 June, cold rain: the umbrella opened, then stood by the door | saint-medard-fr:after:1,rainy,dusk,cold,6
-11 June, sunny: the same look, then the umbrella carried indoors; next pass: it stays there | saint-medard-fr:after:2,sunny,morning,mild,19
-11 June, rain: the umbrella goes up and stays by the door | saint-medard-fr:after:2,rainy,morning,cool,12
-11 June, cloudy: a shrug, the umbrella stays | saint-medard-fr:after:2,cloudy,afternoon,cool,14
-11 June, storm: at the doorway, the umbrella stays out | saint-medard-fr:after:2,lightning-rainy,dusk,mild,16
-11 June, windy: fine, the umbrella goes in | saint-medard-fr:after:2,windy,afternoon,mild,18
-The real date (8 June 2027, a Tuesday) | saint-medard-fr,2027-06-08,rainy,morning
-8 June, hot night: a fan, no sunshade | saint-medard-fr:day,clear-night,night,rising:0,hot,31
-8 June, hot and cloudy: a fan, no sunshade | saint-medard-fr:day,cloudy,afternoon,hot,33
-9 June, hot: the umbrella stood by the door first, then a fan | saint-medard-fr:after,sunny,afternoon,hot,33
-9 June, rain: the umbrella opened, then stood by the door; next pass: taken from there and opened again | saint-medard-fr:after,rainy,morning,cool,12
-11 June, snow: flakes on the hand, a shrug, the umbrella up, then left by the door | saint-medard-fr:after:2,snowy,morning,cold,1
-11 June, fog: a shrug, the umbrella stays | saint-medard-fr:after:2,fog,morning,cool,9
+8 June, morning, sun: the man looks up, a flat palm, the closed umbrella under the other arm | saint-medard-fr:day,sunny,morning,rising:1,18,2027-06-08
+8 June, morning, sun, later: a small dance step, then the umbrella stood by the door | saint-medard-fr:day,sunny,morning,rising:1,19,2027-06-08
+8 June, morning, rain: the big umbrella open over him, four fingers up | saint-medard-fr:day,rainy,morning,rising:1,14,2027-06-08
+8 June, afternoon, rain, second sequence: two under one umbrella | saint-medard-fr:day,rainy,afternoon,rising:0,16,2027-06-08
+9 June, morning, sun: the first chalk stroke, drawn by hand | saint-medard-fr:after:0,sunny,morning,rising:1,18,2027-06-09
+10 June, afternoon, rain: two strokes, the brown coat | saint-medard-fr:after:1,rainy,afternoon,rising:0,15,2027-06-10
+11 June, morning, sun: the strokes wiped off, a long handshake, the umbrella carried in | saint-medard-fr:after:2,sunny,morning,rising:1,18,2027-06-11
+11 June, morning, rain: drops on two palms, crossed strokes, both under the umbrella | saint-medard-fr:after:2,rainy,morning,rising:1,14,2027-06-11
+8 June, small hours: a snail on the wall, a dim window | saint-medard-fr:day,clear-night,night,rising:1,14,2027-06-08
+11 June, dusk, sun: no strokes on the slate, no umbrella by the door | saint-medard-fr:after:2,sunny,dusk,rising:0,17,2027-06-11
+8 June, afternoon, storm: he stands on the step, only the arm held out | saint-medard-fr:day,lightning-rainy,afternoon,rising:0,17,2027-06-08
+8 June, morning, snow, -2 degrees: a flake on the palm, breath | saint-medard-fr:day,snowy,morning,rising:1,freezing,-2,2027-06-08
+8 June, afternoon, 31 degrees, second sequence: the umbrella as a sunshade over both | saint-medard-fr:day,sunny,afternoon,rising:0,31,2027-06-08
+8 June, morning, fog: the palm held out twice | saint-medard-fr:day,fog,morning,rising:1,12,2027-06-08
+8 June, morning, 390 px with no wide card: he walks along the bottom and holds out his palm | saint-medard-fr:day,sunny,morning,rising:1,17,2027-06-08
+No bishop's hat, no staff, no eagle | saint-medard-fr:day,cloudy,morning,rising:1,16,2027-06-08

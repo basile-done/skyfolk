@@ -1,11 +1,15 @@
-Before dawn: the baker sets a galette in the gap on the shop's shelf | epiphanie-fr:day,clear-night,night,rising,cold,1
-Dawn: a grown-up stops at the shop door and leaves with a paper bag | epiphanie-fr:day,partlycloudy,dawn,cool,4
-Morning, sun: the cake in its paper, the crown folded on top; the child reaches up | epiphanie-fr:day,sunny,morning,cold,3
-Afternoon, sun: cut in four, a slice aside, the child under the table calls the other three, the bean held up, the crown | epiphanie-fr:day,sunny,afternoon,cool,7
-Dusk: the crown stays on, the extra slice and crumbs on the table | epiphanie-fr:day,cloudy,dusk,cool,5
-Night: the same by lamplight, stars in the window | epiphanie-fr:day,clear-night,night,cold,1
-Rain, dawn: a wet paper bag carried home under an umbrella | epiphanie-fr:day,rainy,dawn,cool,6
-Snow, afternoon: snow on the sill of the window | epiphanie-fr:day,snowy,afternoon,freezing,-3
-Fog, morning: a misty pane behind the cake | epiphanie-fr:day,fog,morning,cold,2
-Frost, dawn: frost on the shop window, breath, a slip where the card is wide; no text covered | epiphanie-fr:day,sunny,dawn,freezing,-6
-Heat, afternoon: the window bright, sweat at the table | epiphanie-fr:day,sunny,afternoon,hot,31
+Afternoon, share, beat 3: the child under the table points up, a slice in the air above | epiphanie-fr:day,sunny,afternoon,rising:0,6,2027-01-03
+Afternoon, share, beat 4: a slice alone on a blue-rimmed plate, set apart | epiphanie-fr:day,cloudy,afternoon,rising:0,6,2027-01-03
+Afternoon, share, beat 7: the child crowned, everybody claps | epiphanie-fr:day,partlycloudy,afternoon,rising:0,7,2027-01-03
+Afternoon, second sequence: the grandmother holds up the bean between two fingers | epiphanie-fr:day,sunny,afternoon,rising:0,8,2027-01-03
+Small hours, bake: two flat cakes and a ring with candied fruit behind a lit pane | epiphanie-fr:day,clear-night,night,rising:1,4,2027-01-03
+Dawn, fetch: a flat white parcel from both hands into both hands | epiphanie-fr:day,sunny,dawn,rising:1,4,2027-01-03
+Morning, wait: a chin on the table's edge, a finger near the cake, no crown worn | epiphanie-fr:day,sunny,morning,rising:1,6,2027-01-03
+Dusk, reign: the crowned child on the chair, the family bowing | epiphanie-fr:day,partlycloudy,dusk,rising:0,4,2027-01-03
+Night, clear: the crowned child asleep, a shawl laid round the shoulders | epiphanie-fr:day,clear-night,night,rising:0,2,2027-01-03
+Dawn, rain: a hood, the parcel sheltered, no umbrella | epiphanie-fr:day,rainy,dawn,rising:1,5,2027-01-03
+Afternoon, snow, -3 degrees: flakes and a white sill in the window, frost flowers | epiphanie-fr:day,snowy,afternoon,rising:0,freezing,-3,2027-01-03
+Dawn, freezing: breath from both mouths | epiphanie-fr:day,sunny,dawn,rising:1,freezing,-4,2027-01-03
+Morning, 27 degrees: the window open, short sleeves | epiphanie-fr:day,sunny,morning,rising:1,27,2027-01-03
+Afternoon, 390 px with no wide card: the child with the crown walks beside a grown-up with a parcel | epiphanie-fr:day,sunny,afternoon,rising:0,6,2027-01-03
+Every link: no king figure, no glass, no bottle | epiphanie-fr:day,sunny,afternoon,rising:0,9,2027-01-03

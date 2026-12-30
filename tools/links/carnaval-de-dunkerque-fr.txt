@@ -1,21 +1,17 @@
-lead morning: a fur coat goes on, last year's hat gets one more feather, flower and soft toy | carnaval-de-dunkerque-fr:lead,sunny,morning
-lead before dawn: last year's hat waits on its stand | carnaval-de-dunkerque-fr:lead,clear-night,night,rising
-day morning: revellers gather and link arms, gull calls | carnaval-de-dunkerque-fr:day,sunny,morning
-day afternoon: the rows behind shove the front ones, then herrings into raised hands | carnaval-de-dunkerque-fr:day,sunny,afternoon
-day afternoon in rain: umbrellas held high | carnaval-de-dunkerque-fr:day,rainy,afternoon
-day afternoon in wind: hats held, feathers fly | carnaval-de-dunkerque-fr:day,windy,afternoon
-day afternoon in snow: white brims, the rows go on | carnaval-de-dunkerque-fr:day,snowy,afternoon
-day dusk: the rigodon round the bandstand, then the whole crowd kneels hand in hand | carnaval-de-dunkerque-fr:day,sunny,dusk
-day dusk in frost: steam over the crowd | carnaval-de-dunkerque-fr:day,sunny,dusk,freezing,-6
-day dusk in rain: the rigodon under umbrellas | carnaval-de-dunkerque-fr:day,rainy,dusk
-day evening: the ball, hats going in | carnaval-de-dunkerque-fr:day,clear-night,night
-day dawn: a door with a propped umbrella, a gull | carnaval-de-dunkerque-fr:day,sunny,dawn
-day hot: the band as on any day, only those who walk alone sweat | carnaval-de-dunkerque-fr:day,sunny,afternoon,hot,33
-day fog: the evening ball in fog | carnaval-de-dunkerque-fr:day,fog,night
-day storm: the band hurries | carnaval-de-dunkerque-fr:day,lightning-rainy,afternoon
-day morning in rain: more umbrellas over the three | carnaval-de-dunkerque-fr:day,rainy,morning
-day morning in wind: hats held, feathers fly | carnaval-de-dunkerque-fr:day,windy,morning
-lead in rain: dressing, the umbrella last | carnaval-de-dunkerque-fr:lead,rainy,afternoon
-lead in snow: dressing, snow on the hat | carnaval-de-dunkerque-fr:lead,snowy,afternoon
-day small hours: the door under its lamp, a gull | carnaval-de-dunkerque-fr:day,clear-night,night,rising
-day dawn in fog: the lamp over the door is lit | carnaval-de-dunkerque-fr:day,fog,dawn
+Sunday, band: the push, the front row leaning back, two long umbrellas high | carnaval-de-dunkerque-fr:day:0,sunny,afternoon,rising:0,7,2027-02-07
+Sunday, band: the drum major with his staff ahead of drum, fife and horn | carnaval-de-dunkerque-fr:day:0,cloudy,afternoon,rising:0,7,2027-02-07
+Sunday, second sequence, herrings: a wrapped herring in the air, sleeved hands on the balcony | carnaval-de-dunkerque-fr:day:0,partlycloudy,afternoon,rising:0,7,2027-02-07
+Monday, second sequence: band again, no balcony | carnaval-de-dunkerque-fr:day:1,sunny,afternoon,rising:0,7,2027-02-08
+Sunday, dusk: the ring round the bandstand | carnaval-de-dunkerque-fr:day:0,partlycloudy,dusk,rising:0,5,2027-02-07
+Sunday, dusk: all kneeling, joined hands raised | carnaval-de-dunkerque-fr:day:0,cloudy,dusk,rising:0,5,2027-02-07
+Sunday, night: a hat handed in at the hatch, couples dancing | carnaval-de-dunkerque-fr:day:0,clear-night,night,rising:0,3,2027-02-07
+Sunday, morning: two calling like gulls, then three arm in arm | carnaval-de-dunkerque-fr:day:0,sunny,morning,rising:1,5,2027-02-07
+Sunday, small hours: the propped umbrella, a hat on its handle, a gull | carnaval-de-dunkerque-fr:day:0,clear-night,night,rising:1,3,2027-02-07
+Saturday, morning: a fur coat, a wig, one more feather | carnaval-de-dunkerque-fr:lead,sunny,morning,rising:1,5,2027-02-06
+Saturday, small hours: the hat under the lamp, a cat | carnaval-de-dunkerque-fr:lead,clear-night,night,rising:1,3,2027-02-06
+Sunday, afternoon, rain: clear capes, long umbrellas only | carnaval-de-dunkerque-fr:day:0,rainy,afternoon,rising:0,6,2027-02-07
+Sunday, afternoon, storm, second sequence: band, umbrellas closed | carnaval-de-dunkerque-fr:day:0,lightning-rainy,afternoon,rising:0,7,2027-02-07
+Sunday, afternoon, strong wind: feathers streaming, hands on hats | carnaval-de-dunkerque-fr:day:0,windy,afternoon,rising:0,7,2027-02-07
+Sunday, dusk, -5 degrees: breath and steam over the ring | carnaval-de-dunkerque-fr:day:0,sunny,dusk,rising:0,freezing,-5,2027-02-07
+Sunday, afternoon, 390 px with no wide card: drum major, drum and a row of three along the bottom | carnaval-de-dunkerque-fr:day:0,sunny,afternoon,rising:0,8,2027-02-07
+Every link: plain faces, no glass, no weapon | carnaval-de-dunkerque-fr:day:0,sunny,afternoon,rising:0,9,2027-02-07

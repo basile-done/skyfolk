@@ -1,47 +1,28 @@
 {
   "id": "saint-martin-fr",
-  "summary": "La Saint-Martin is the children's lantern walk of Dunkirk and French Flanders, held around 10 November; each town sets its own evening. Legend says the children of the coast found Saint Martin's lost donkey in the dunes, and that he thanked them by turning its droppings into sweet buns. Children carve lanterns from beets, walk the streets with them after dark and are given the buns, called folards or voolaeren.",
+  "summary": "La Saint-Martin is the children's lantern walk of Dunkirk and French Flanders, held on the evening of 10 November or close to it: each town chooses its own evening. Legend says the children of the coast found Saint Martin's lost donkey in the dunes, and that he thanked them by turning its droppings into sweet buns. Children carve lanterns from beets, walk with them after dark and are given the buns, called folards or voolaeren.",
   "days": [
-    {
-      "match": { "part": "lead" },
-      "title": "The day before: carving the beet",
-      "phases": { "small": "beets", "dawn": "carving", "morning": "carving", "afternoon": "carving", "dusk": "windowsill", "night": "windowsill" },
-      "weather": {
-        "rain": "Outside, the child at the window puts up a hood.",
-        "storm": "The child at the window puts up a hood and hurries; the carving indoors keeps its pace.",
-        "exceptional": "In exceptional weather the child at the window puts up a hood and hurries; the carving indoors keeps its pace.",
-        "snow": "Snow settles on the cat and on the child at the window, never on the child carving indoors.",
-        "fog": "The lantern on the windowsill glows as a wider, softer disc.",
-        "freezing": "The breath of the child at the window shows in small clouds, and the child slips once on the ice on the way there.",
-        "hot": "The child sweats a little."
-      }
-    },
-    {
-      "match": { "part": "day" },
-      "title": "10 November: the lantern walk",
-      "phases": { "small": "sill", "dawn": "row", "morning": "row", "afternoon": "row", "dusk": "walk", "night": "walk" }
-    }
+    { "match": { "part": "lead" }, "title": "9 November: the beets", "phases": { "small": "beets", "dawn": "beets", "morning": "carve", "afternoon": "carve", "dusk": "sill", "night": "sill" } },
+    { "match": { "part": "day" }, "title": "10 November: the lantern walk", "phases": { "small": "sill", "dawn": "show", "morning": "show", "afternoon": "show", "dusk": ["search", "buns"], "night": ["search", "buns"] }, "weather": { "storm": "In a storm there is no dune: the buns are handed out at once, by the neighbour's lit and open door, and everybody wears a yellow hooded coat." } }
   ],
   "scenes": {
-    "beets": "Before dawn a few whole beets wait on a card, leaves and all, and a cat comes and sits down beside them. This quiet scene is the show's own. The beets are fodder beets, which children hollow out and carve into lanterns for the Saint-Martin walk.",
-    "carving": "A child stands at a table and hollows out a beet, cuts a star into it and puts the lid back, a stage further from dawn to afternoon. Lanterns for the walk are carved from fodder beets, and towns give prizes for the best. Carving on the day before, and the table, are the show's own.",
-    "windowsill": "One finished beet lantern glows on a windowsill, and a child comes to look at it. The lantern's light is a steady glow. This evening before the walk is the show's own.",
-    "sill": "In the small hours, before the evening's walk, one lantern stands on a windowsill, softly lit with a steady glow, and a cat comes to sit by the window. This is the show's own quiet scene.",
-    "row": "By daylight the carved beet lanterns stand in a row, each cut with a different shape, and two children come to look (one where there is little room). Towns in French Flanders give prizes for the best lanterns; one town's programme also puts them on show, in the days before its walk. The row on this day is the show's own, and no judging is drawn.",
-    "walk": "Children come in a line, holding up lanterns carved from beets, a hand cupped round them in wind. They search, and a plain grey donkey comes out from behind a dune. A neighbour hands each a sweet bun, and a child leads the donkey home. It recalls the legend of Saint Martin, who lost his donkey in the dunes; the buns, folards or voolaeren, recall his thanks. The donkey's look, its rope, the neighbour and the round bun are the show's own; one source describes three joined balls."
+    "beets": "Four fat fodder beets wait in a row on the table, and a cat sits down at the end, tucks in its paws and looks like a fifth. This little scene is the show's own.",
+    "carve": "A girl and her grandfather hollow out a beet, cut a star into it and look at each other through it. Children carve their lanterns from fodder beets and towns give prizes for the best; carving on the day before, and what is cut, are the show's own.",
+    "sill": "One finished lantern glows on the windowsill. The smallest boy comes in his night shirt, looks at it nose to nose, makes the same face and goes back to bed. This quiet scene is the show's own.",
+    "show": "Four unlit beet lanterns stand in a row and a very serious grandfather judges each one and shakes every hand. One town's leaflet tells of a contest and a show of the lanterns at its town hall; the old man is the show's own.",
+    "search": "Children walk out with glowing beet lanterns, search at the foot of a dune and find the lost donkey, which follows them down on its rope. They act out the legend of the walk; the dune scene itself is the show's own.",
+    "buns": "At the end of the walk a neighbour gives every child a bun, folard or voolaeren, and the donkey helps itself. In the legend the saint made these buns from the donkey's droppings to thank the children; one source says they are three balls of brioche joined together."
   },
   "weather": {
-    "rain": "The children put up their hoods; the evening walk goes on.",
-    "storm": "Hoods go up and everyone hurries; on the evening walk the children skip the search and the donkey shows itself at once.",
-    "exceptional": "In exceptional weather hoods go up and everyone hurries; on the evening walk the donkey shows itself without a search.",
-    "snow": "Snow lies on heads, and on the dune of the evening walk.",
-    "fog": "The lit lanterns glow as wide soft discs, and on the evening walk the children search twice before the donkey shows.",
-    "freezing": "The children's breath shows in small clouds, and when it is dry one of them slips on the ice.",
-    "hot": "The children sweat a little."
+    "rain": "Everybody outdoors wears a yellow hooded coat; drops sit on the lanterns, which glow on. There are no umbrellas, for the hands are busy.",
+    "snow": "Snow lies on the dune, on the caps and between the donkey's ears.",
+    "fog": "The lanterns are soft wide discs, and the donkey's ears first show as a shadow.",
+    "freezing": "Thick scarves reach up to the chins, breath shows, also the donkey's, and the buns steam.",
+    "hot": "Coats are open and sleeves rolled up, and the donkey flicks its ears."
   },
   "sources": [
-    { "publisher": "Wikipédia", "title": "Saint-Martin (fête)", "url": "https://fr.wikipedia.org/wiki/Saint-Martin_(f%C3%AAte)" },
     { "publisher": "Ville de Coudekerque-Branche", "title": "Fête de la Saint Martin (2025 leaflet)", "url": "https://www.ville-coudekerque-branche.fr/wp-content/uploads/2025/09/depliant_st_martin_2025.pdf" },
+    { "publisher": "Wikipedia (French)", "title": "Saint-Martin (fête)", "url": "https://fr.wikipedia.org/wiki/Saint-Martin_(f%C3%AAte)" },
     { "publisher": "Mama Lisa's World", "title": "St. Martin's Day in Northern France", "url": "https://www.mamalisa.com/blog/st-martins-day-in-northern-france-its-all-about-the-lanterns-beets-and-a-donkey/" }
   ]
 }

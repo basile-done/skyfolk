@@ -1,49 +1,39 @@
 {
   "id": "epiphanie-fr",
-  "summary": "In France Epiphany is kept on the Sunday after 1 January, and families share the kings' cake on that Sunday or on 6 January. In most of the country it is a galette of puff pastry with almond cream; in Provence and the south it is a ring of orange-blossom brioche with candied fruit. A charm, the fève, is hidden inside, and whoever finds it is king or queen for the day. The feast recalls the visit of the three kings.",
+  "summary": "At Epiphany families share the kings' cake: a puff-pastry galette with almond cream in most of France, a ring of orange-blossom brioche with candied fruit in the south. A charm, the fève, is hidden in it. The youngest goes under the table and calls who gets each slice; whoever finds the fève is king or queen for the day and wears a gold paper crown.",
   "days": [
     {
       "match": {
         "part": "day"
       },
-      "title": "Epiphany, the Sunday after 1 January",
+      "title": "The first Sunday after 1 January: Épiphanie",
       "phases": {
-        "small": "baking",
-        "dawn": "bakery",
-        "morning": "waiting",
-        "afternoon": "sharing",
-        "dusk": "evening",
-        "night": "evening"
+        "small": "bake",
+        "dawn": "fetch",
+        "morning": "wait",
+        "afternoon": "share",
+        "dusk": "reign",
+        "night": "clear"
       }
     }
   ],
   "scenes": {
-    "baking": "Before dawn a baker carries a galette to the shop window and sets it in the place left for it among the cakes and paper crowns. Bakeries in France sell the cakes for Epiphany. The baker and this early hour are the show's own.",
-    "bakery": "A grown-up stops at the door of the lit shop and walks on with a paper bag. In the window stand flat galettes, paper crowns and one ring of brioche with candied fruit, the cake of Provence and the south. The walk home at dawn is the show's own.",
-    "waiting": "The cake waits on the table in its paper with a gold paper crown folded on top, and a child reaches up to look. In most of France it is a galette, a flat round of puff pastry filled with almond cream, with a small charm hidden inside. The morning wait is the show's own.",
-    "sharing": "The cake is cut into one slice more than there are people, and the extra one is set aside on its own plate: the share of the poor, according to one source meant for the first poor person to call. The youngest goes under the table and calls who gets each slice, so that nobody can pick the one with the charm. Whoever finds the fève, a bean or a small figure, is king or queen for the day, wears a gold paper crown and may crown someone else instead.",
-    "evening": "The crown stays on through the evening, the extra slice still waits on its plate and crumbs are left on the table. The sources name no time of day for the cake, so this quiet end of the day is the show's own."
+    "bake": "In a lit baker's window a golden galette des rois and a southern brioche ring stand on the shelf; the baker sets a second galette between them and lays a folded paper crown beside it. The shop and the hour are the show's own.",
+    "fetch": "The father comes to the shop door and the baker hands him the cake in white paper. The errand is the show's own.",
+    "wait": "The cake stands whole on the table. A child rests a chin on the table's edge and a finger creeps towards it, until the grandmother shakes her head. A scene of the show's own.",
+    "share": "One slice more than there are people is cut: the spare one, la part du pauvre, is set apart. The youngest sits under the table and calls who gets each slice. Somebody bites on the fève, here a dried bean, and the child is crowned with gold paper. The family and the hour are the show's own.",
+    "reign": "The crowned child stands on the chair and the family bow. The hour is the show's own.",
+    "clear": "By lamplight the crowned child has fallen asleep; the crumbs are shaken from the cloth and a shawl is laid round the shoulders. A scene of the show's own."
   },
   "weather": {
-    "clear": "Where the cake stands on its table, the window behind it shows the sun, which glints on the paper crown, or the stars at night. When it freezes, frost lies on the panes.",
-    "partly": "Where the cake stands on its table, a cloud shows in the window behind it.",
-    "rain": "Rain spots the window panes, walkers carry umbrellas and the paper bag from the baker is spotted with rain.",
-    "storm": "Rain streaks the windows, walkers hurry under umbrellas and the paper bag gets wet.",
-    "snow": "Snow falls past the window and lies on the sill and on the shop's awning.",
-    "fog": "The window and the shop glass are misted with fog.",
-    "freezing": "Frost gathers in the corners of the windows, and walkers outside show their breath and may slip."
+    "rain": "Drops run down the window; the father wears a rain coat with the hood up and bends over the parcel.",
+    "storm": "As in rain, the bare tree bends hard and he hurries. In a strong wind the bare branches lean and his scarf blows to one side.",
+    "snow": "Flakes fall past the window and lie on the sill; there is snow on his cap and on the shop's ledge.",
+    "freezing": "Frost flowers grow in the corners of the window and breath shows at the shop door.",
+    "fog": "The window is pale grey and the shop's window has a soft wide glow.",
+    "hot": "The window stands open, everyone is in short sleeves and the grandmother fans herself with a napkin."
   },
   "sources": [
-    {
-      "publisher": "Wikipédia (fr)",
-      "title": "Galette des rois",
-      "url": "https://fr.wikipedia.org/wiki/Galette_des_rois"
-    },
-    {
-      "publisher": "iCalendrier",
-      "title": "Date et origine de l'Épiphanie",
-      "url": "https://icalendrier.fr/religion/fetes-catholiques/epiphanie/"
-    },
     {
       "publisher": "Provence Tourisme (MyProvence)",
       "title": "Le gâteau des rois",
@@ -53,6 +43,11 @@
       "publisher": "Diocèse de Paris",
       "title": "Épiphanie",
       "url": "https://dioceseparis.fr/epiphanie-2762"
+    },
+    {
+      "publisher": "Wikipédia (French)",
+      "title": "Galette des rois",
+      "url": "https://fr.wikipedia.org/wiki/Galette_des_rois"
     }
   ]
 }

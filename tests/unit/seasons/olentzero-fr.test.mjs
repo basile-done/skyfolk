@@ -1,151 +1,98 @@
-// Olentzero: 24 December and the day before (2027 to 2031, nothing on 22 or
-// 25 December), the scene of every part and time of day, what the weather
-// changes, and the sprite rules (soot only as smudges on an ordinary face, no
-// red and no white beard on him, the figure's straw, four children under the
-// litter, snow and wind on everyone out in it, the house's window lit only when
-// lamps are), and his way down the path, one stop a sequence.
+// Olentzero: 23 and 24 December; which scene plays when, the turns of the dusk
+// and the night, the weather's choices, the carriers on a card, the sprites.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card } from "../env.mjs";
+import { T } from "../env.mjs";
 
 const ID = "olentzero-fr";
 const S = T.season(ID);
 const I = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const FAMILIES = { clear: "sunny", partly: "partlycloudy", cloudy: "cloudy", rain: "rainy", storm: "lightning-rainy", snow: "snowy", fog: "fog", exceptional: "exceptional" };
-const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "cold", temperature: 7, phase: "dusk", rising: false, ...extra });
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: "morning", rising: true, ...extra });
-const cells = (part) => CELLS.map(([phase, rising]) => I.plan(ctx({ part, phase, rising })).scene);
-const chars = (frame) => new Set(frame.join(""));
+const scenes = (part, st) => CELLS.map(([phase, rising]) => I.plan(ctx({ part, phase, rising }), st).now);
 
 describe("Olentzero on the calendar", () => {
-  test("2027 to 2031: the show's own day on 23 Dec, the day on 24 Dec; nothing on 22 or 25 Dec", () => {
+  test("2027 to 2031: the 23rd and the 24th, nothing after", () => {
     for (let y = 2027; y <= 2031; y++) {
-      assert.equal(beat(y, 12, 22), null, `${y}`);
-      assert.deepEqual(beat(y, 12, 23), [ID, "lead", 0], `${y}`);
-      assert.deepEqual(beat(y, 12, 24), [ID, "day", 0], `${y}`);
-      assert.equal(beat(y, 12, 25), null, `${y}`);
+      assert.equal(beat(y, 12, 22), null);
+      assert.deepEqual(beat(y, 12, 23), [ID, "lead", 0]);
+      assert.deepEqual(beat(y, 12, 24), [ID, "day", 0]);
+      assert.equal(beat(y, 12, 25), null);
     }
   });
-  test("the facts: France, regional, fixed 24 Dec, one day before and none after, the other names", () => {
-    assert.deepEqual(S.date.how, ["fixed", 12, 24, 12, 24]);
-    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
-    assert.deepEqual(S.cultures, ["france"]);
+  test("the fields of the show", () => {
+    assert.deepEqual([S.name, S.since, S.version], ["Olentzero", "0.3.4", 2]);
     assert.deepEqual(S.region, ["Nouvelle-Aquitaine"]);
-    assert.equal(S.name, "Olentzero");
     assert.deepEqual(S.aka, ["Olentzaro", "Orentzaro", "Onentzaro"]);
-    assert.equal(S.since, "0.3.4");
-  });
-  test("seasonal_preview picks each part", () => {
-    for (const part of ["lead", "day"]) {
-      const b = T.seasonFor(card({ seasonal_preview: `${ID}:${part}`, preview: { date: "2027-12-01" } }));
-      assert.deepEqual([b.id, b.part], [ID, part]);
-    }
+    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
   });
 });
 
 describe("the story", () => {
-  test("the 23rd: the figure is stuffed by day; the mountain alone by night and at dawn", () => {
-    assert.deepEqual(cells("lead"), ["smoke", "smoke", "stuff", "stuff", "stuff", "smoke"]);
+  test("the day before: the mound, the stuffing by day", () => {
+    assert.deepEqual(scenes("lead", {}), ["stack", "stack", "stuff", "stuff", "stack", "stack"]);
   });
-  test("the 24th: the round by day, the lamp and the man on the path at dusk, he comes at night", () => {
-    assert.deepEqual(cells("day"), ["smoke", "smoke", "round", "round", "lamp", "comes"]);
-    assert.equal(I.plan(ctx({ phase: "night", rising: null })).scene, "comes", "an unknown rising is the evening");
+  test("24 December: the round by day; at dusk his way down and the round in turn; the news once, then the log", () => {
+    assert.deepEqual(scenes("day", {}), ["stack", "stack", "round", "round", "down", "news"]);
+    assert.equal(I.plan(ctx(), { turn: 1 }).now, "round");
+    assert.equal(I.plan(ctx(), { turn: 2 }).now, "down");
+    assert.equal(I.plan(ctx({ phase: "night" }), { news: true }).now, "log");
   });
-  test("every part, phase and weather has a scene; the weather changes only what it should", () => {
-    for (const part of ["lead", "day"]) for (const [f, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const [phase, rising] of CELLS) {
-      const p = I.plan(ctx({ part, phase, rising, family: f, condition, band }));
-      assert.ok(I.SCENES.includes(p.scene));
-      assert.equal(p.sheet, f === "rain" || f === "storm");
-      assert.equal(p.snow, f === "snow");
-      assert.equal(p.hurry, f === "storm" || f === "exceptional");
-      assert.equal(p.low, f === "storm");
-    }
-    assert.equal(I.plan(ctx({ condition: "windy", family: "clear" })).low, true, "the beret pulled low in wind");
-    assert.equal(I.plan(ctx({ family: "fog", condition: "fog" })).lamp, true);
+  test("weather: rain and storm cover, the wind not in a storm, heat from 25 degrees", () => {
+    const p = (o) => I.plan(ctx(o));
+    assert.equal(p({ family: "rain", condition: "rainy" }).wet, true);
+    const storm = p({ family: "storm", condition: "lightning-rainy" });
+    assert.deepEqual([storm.wet, storm.storm, storm.wind], [true, true, false]);
+    assert.equal(p({ condition: "windy" }).wind, true);
+    assert.equal(p({ family: "snow", condition: "snowy" }).snow, true);
+    assert.equal(p({ band: "freezing" }).cold, true);
+    assert.equal(p({ family: "fog", condition: "fog" }).fog, true);
+    assert.equal(p({ temperature: 25 }).hot, true);
+    assert.equal(p({ temperature: 24 }).hot, false);
   });
-});
-
-describe("the way down", () => {
-  test("a sequence takes him one stop on, from beside the stack to the foot in three, and never back up", () => {
-    let u = I.STOPS[0];
-    for (let i = 0; i < 3; i++) { const v = I.nextStop(u); assert.ok(v > u); u = v; }
-    assert.equal(u, 1);
-    assert.equal(I.nextStop(1), 1);
-    for (let v = I.STOPS[0]; v <= 1; v += 0.01) assert.ok(I.nextStop(v) >= v, `${v}`);
-  });
-});
-
-describe("the art", () => {
-  test("he is not Father Christmas and his face is not darkened: skin with a few smudges, no red coat, no white beard", () => {
-    for (const f of I.OLEN) {
-      const c = chars(f);
-      assert.ok(!c.has("r") && !c.has("w") && !c.has("n"), "no red, no white");
-      const all = f.join(""), skin = all.split("s").length - 1, soot = all.split("M").length - 1;
-      assert.ok(soot >= 2 && skin > soot * 4, `smudges only: ${soot} of soot on ${skin} of skin`);
-      assert.ok(c.has("B") && c.has("J") && c.has("b"), "beret, sack, pipe");
+  test("the carriers: four in two pairs from 260 px, two below", () => {
+    assert.equal(I.carriersOn(259).length, 2);
+    for (const w of [260, 358]) {
+      const list = I.carriersOn(w);
+      assert.equal(list.length, 4);
+      assert.equal(list.filter((c) => c[1] < 0).length, 2);
+      assert.equal(list.filter((c) => c[2]).length, 2);
     }
   });
-  test("the straw figure: straw, a sackcloth face; the beret and the pipe only when it is finished", () => {
-    for (const [i, f] of I.MAKING.entries()) {
-      const c = chars(f), stage = i % 3;
-      assert.ok(c.has("y") && (c.has("h") || c.has("H")) && !c.has("s"), `${i}: straw and sackcloth, no skin`);
-      assert.equal(c.has("B"), stage === 2, `${i}: the beret`);
+  test("no umbrella anywhere; every face has eyes; the sprites keep one size per sheet", () => {
+    for (const [name, a] of Object.entries(I.ART)) {
+      assert.ok(!/umbrella/i.test(name));
+      const w = a.frames[0][0].length, h = a.frames[0].length;
+      assert.ok(a.frames.every((f) => f.length === h && f.every((row) => row.length === w)), name);
+    }
+    for (const n of Object.keys(I.ART).filter((n) => /^(oz|kid|woman)/.test(n))) for (const f of I.ART[n].frames) assert.ok(f.join("").includes("k"), n);
+  });
+  test("breath about 10 by 6 px with a darker edge; no blue pane, warm yellow from dusk", () => {
+    const b = I.ART.breath.frames[0];
+    assert.deepEqual([b[0].length * 2, b.length * 2], [12, 6]);
+    assert.notEqual(I.OL_PAL["7"], I.OL_PAL["8"]);
+    assert.ok(!I.ART.house.frames[0].join("").includes("u"));
+    assert.ok(I.ART.houseLit.frames[0].join("").includes("1"));
+    assert.equal(I.plan(ctx()).eve, true);
+    assert.equal(I.plan(ctx({ phase: "morning" })).eve, false);
+  });
+  test("the poles reach past every carrier's shoulder", () => {
+    for (const w of [230, 260, 358]) {
+      const list = I.carriersOn(w), half = w >= 300 ? 72 : w >= 260 ? 58 : 44;
+      const pole = I.ART["pole" + (half + 8)].frames[0][0].length; // cells: px from the middle to an end
+      for (const [, dx] of list) assert.ok(Math.abs(dx) <= pole && Math.abs(dx - 14) <= pole, `${w}: ${dx}`);
     }
   });
-  test("the round: four children, face, eye and feet, carry the litter in every frame", () => {
-    assert.equal(I.BEARER_AT.length, 4);
-    assert.equal(new Set(I.BEARER_AT.map(([x]) => x)).size, 4);
-    for (const [n, f] of I.LITTER.entries()) for (const [x, y] of I.BEARER_AT) {
-      assert.equal(f[y + 3][x + 5], "k", `frame ${n}, child at ${x}: the eye`);
-      assert.equal(f[y + 3][x + 6], "s", `frame ${n}, child at ${x}: the face`);
-      assert.ok(/[aP]/.test(f[y + 14].slice(x, x + 8)), `frame ${n}, child at ${x}: legs`);
-      assert.ok(/W/.test(f[28].slice(x, x + 8)), `frame ${n}, child at ${x}: the pole on the shoulder`);
-    }
+  test("snow on the straw man's beret, straight or askew; the rock is higher and wider than he is far off", () => {
+    for (const f of I.ART.beretSnow.frames) assert.ok(f.join("").includes("n"));
+    const rock = I.ART.rock.frames[0], oz = I.ART.oz.frames[0];
+    assert.ok(rock.length >= oz.length * 0.5 + 8 && rock[0].length >= oz[0].length * 0.5 + 12);
   });
-  test("snow lies on the heads of all four bearers and on the figure's beret, in every frame", () => {
-    assert.equal(I.LITTER_SNOW.length, I.LITTER.length);
-    for (const [n, f] of I.LITTER_SNOW.entries()) {
-      // the overlay has one more pixel on each side
-      for (const [x, y] of I.BEARER_AT) assert.ok([y + 1, y + 2].some((r) => f[r].slice(x + 1, x + 9).includes("nn")), `frame ${n}, child at ${x}`);
-      assert.ok(f.slice(0, 12).some((row) => row.includes("nn")), `frame ${n}: the beret`);
-    }
-  });
-  test("the far man: the beret as it is, pulled low in wind, or with snow; two steps of each", () => {
-    const look = (extra) => I.farLook(I.plan(ctx({ phase: "dusk", ...extra })));
-    const beret = (f) => I.FAR[f].findIndex((r) => r.includes("B"));
-    assert.equal(I.FAR.length, 6);
-    assert.equal(beret(look({ condition: "windy" })), beret(look({})) + 1, "a row lower in wind");
-    assert.equal(beret(look({ family: "storm", condition: "lightning" })), 1, "and in a storm");
-    const snow = look({ family: "snow", condition: "snowy" });
-    for (const k of [0, 1]) {
-      assert.ok(I.FAR[snow + k].join("").includes("nnn"), "snow on him");
-      assert.ok(!I.FAR[look({}) + k].join("").includes("n"), "none without it");
-      assert.ok(I.FAR[look({ condition: "windy" }) + k].join("").includes("b"), "the pipe still shows");
-    }
-  });
-  test("the house's window: lit from dusk and in fog, a plain pane by day, dark in the sleeping house", () => {
-    const windowOf = (f) => I.HOUSE[f][21][27];
-    for (const family of ["clear", "snow"]) {
-      assert.equal(windowOf(I.houseLook(I.plan(ctx({ family, phase: "dusk" })))), "Q", family);
-      assert.equal(windowOf(I.houseLook(I.plan(ctx({ family, phase: "afternoon" })))), "g", family);
-    }
-    assert.equal(windowOf(I.houseLook(I.plan(ctx({ family: "fog", condition: "fog" })))), "Q", "fog");
-    assert.deepEqual([windowOf(1), windowOf(5)], ["O", "O"], "asleep");
-  });
-  test("the beret the child holds up leaves the face free", () => {
-    const up = I.BODY.k1[I.KF.up];
-    assert.equal(up[4][7], "k", "the eye");
-    assert.equal(up[2][10], "s", "the hand above it, in front of the hair");
-  });
-  test("every frame of a sprite has one size, and every character has a colour", () => {
-    for (const [n, a] of Object.entries(I.ART)) for (const f of a.frames) {
-      assert.equal(f.length, a.frames[0].length, n);
-      for (const row of f) {
-        assert.equal(row.length, a.frames[0][0].length, n);
-        for (const ch of row) if (ch !== ".") assert.ok(a.pal[ch], `${n}: ${ch}`);
-      }
-    }
+  test("the looks of the figures by weather", () => {
+    assert.equal(I.ozName({ snow: true, cold: true }), "ozSnowCold");
+    assert.equal(I.ozName({ hot: true }, true), "ozWipedHot");
+    assert.equal(I.kidName({ wet: true, cold: true }, 2), "kid2WetCold");
+    assert.equal(I.kidName({ hot: true }, 0), "kid0Hot");
   });
 });

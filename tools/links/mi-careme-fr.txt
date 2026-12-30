@@ -1,12 +1,14 @@
-Afternoon: drummers in front, shaker and conch, the group in red and black, onlookers clapping; from the second pass on another order | mi-careme-fr:day,sunny,afternoon,mild,26
-Afternoon, partly cloudy: the group further along its way | mi-careme-fr:day,partlycloudy,afternoon,25
-Dusk: the group passes on once, onlookers wave and leave, the last drum comes alone and fades; then the lamp and someone walking home | mi-careme-fr:day,clear-night,dusk,24
-Afternoon, rain: umbrellas held in a hand, nobody claps with one, drums without | mi-careme-fr:day,rainy,afternoon,22
-Dusk, rain: the lamp and the umbrellas | mi-careme-fr:day,rainy,dusk,21
-Afternoon, storm: a hurried walk | mi-careme-fr:day,lightning-rainy,afternoon,20
-Afternoon, windy: the conch's notes carried further | mi-careme-fr:day,windy,afternoon,24
-Afternoon, fog: a glow on everyone | mi-careme-fr:day,fog,afternoon,18
-Afternoon, snow: snow on heads, footprints | mi-careme-fr:day,snowy,afternoon,freezing,-3
-Afternoon, hot: a drop of sweat off the brow, bare faces | mi-careme-fr:day,sunny,afternoon,hot,34
-Afternoon, freezing and clear: breath, everyone steady on their feet | mi-careme-fr:day,sunny,afternoon,freezing,-6
-Dusk, fog: lamp and glow | mi-careme-fr:day,fog,dusk,16
+Afternoon, street: three drummers ahead of a group all in red and black, in step | mi-careme-fr:day,sunny,afternoon,rising:0,24,2027-03-04
+Afternoon, street, the stop: everybody still, one drummer striking | mi-careme-fr:day,partlycloudy,afternoon,rising:0,24,2027-03-04
+Afternoon, street: a grandmother on a chair beats time | mi-careme-fr:day,cloudy,afternoon,rising:0,24,2027-03-04
+Afternoon, second sequence, join: a red scarf held out to a girl | mi-careme-fr:day,sunny,afternoon,rising:0,23,2027-03-04
+Afternoon, join: the girl among the group with the scarf on | mi-careme-fr:day,sunny,afternoon,rising:0,22,2027-03-04
+Dusk, first sequence, last: one drummer alone, palms flat on the skin | mi-careme-fr:day,partlycloudy,dusk,rising:0,24,2027-03-04
+Dusk, second sequence, quiet: an empty street, a strip of red paper, the grandmother with the chair | mi-careme-fr:day,sunny,dusk,rising:0,24,2027-03-04
+Afternoon, rain: clear capes, drops springing from the skins, no umbrella | mi-careme-fr:day,rainy,afternoon,rising:0,24,2027-03-04
+Afternoon, strong wind: skirts to one side | mi-careme-fr:day,windy,afternoon,rising:0,24,2027-03-04
+Afternoon, snow, -3 degrees: snow on heads, breath | mi-careme-fr:day,snowy,afternoon,rising:0,freezing,-3,2027-03-04
+Afternoon, fog: red out of the grey | mi-careme-fr:day,fog,afternoon,rising:0,20,2027-03-04
+Afternoon, 31 degrees: a straw fan, rolled sleeves | mi-careme-fr:day,sunny,afternoon,rising:0,31,2027-03-04
+Afternoon, 390 px with no wide card: the group along the bottom | mi-careme-fr:day,sunny,afternoon,rising:0,25,2027-03-04
+Every link: no mask, no paint, no headdress; no colour but red and black on the group | mi-careme-fr:day,clear-night,afternoon,rising:0,24,2027-03-04

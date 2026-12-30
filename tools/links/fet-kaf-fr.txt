@@ -1,17 +1,15 @@
-Night: the kabar, people standing and sitting round a lit floor, in it the barrel drum on its side, the flat rattle held in both hands, the singer and dancers; a soft glow | fet-kaf-fr:day,clear-night,night,rising:0,24
-Dusk: the kabar, everyone answering the singer, clapping in front of the chest | fet-kaf-fr:day,sunny,dusk,27,warm
-Morning: the parade, drummers first, then the flat rattles and people | fet-kaf-fr:day,sunny,morning,27,warm
-Afternoon: food stalls with dishes, a cook behind, people tasting | fet-kaf-fr:day,partlycloudy,afternoon,28,warm
-Dawn: one person walks, pauses, walks on | fet-kaf-fr:day,sunny,dawn,rising,23
-Small hours: one quiet walker with a glow | fet-kaf-fr:day,clear-night,night,rising,21
-Night, rain: umbrellas at the back of the ring, musicians and dancers bare-headed | fet-kaf-fr:day,rainy,night,rising:0,22
-Dusk, storm: umbrellas, slower steps | fet-kaf-fr:day,lightning-rainy,dusk,22
-Night, snow and frost: snow on heads and drum, breath | fet-kaf-fr:day,snowy,night,rising:0,freezing,-3
-Night, hot: hand fans in the ring | fet-kaf-fr:day,clear-night,night,rising:0,hot,33
-Dusk, fog: a soft glow around the ring | fet-kaf-fr:day,fog,dusk,14
-Dusk, windy: the kabar in the wind, skirts and long hair blowing to one side | fet-kaf-fr:day,windy,dusk,24
-Morning, rain: walkers with free hands under umbrellas, players bare-headed | fet-kaf-fr:day,rainy,morning,22
-Morning, snow: snow on heads, caps on the cards | fet-kaf-fr:day,snowy,morning,freezing,-2
-Afternoon, rain: the stalls, tasters under umbrellas | fet-kaf-fr:day,rainy,afternoon,23
-Afternoon, windy: the awnings' edges blow | fet-kaf-fr:day,windy,afternoon,24
-Morning, exceptional: the parade hurries without stopping | fet-kaf-fr:day,exceptional,morning,20
+Night, kabar beat 1: a singer with one arm open inside a ring under warm bulbs | fet-kaf-fr:day,clear-night,night,rising:0,24,2027-12-20
+Night, kabar beat 2: the whole ring clapping, notes above all | fet-kaf-fr:day,partlycloudy,night,rising:0,24,2027-12-20
+Night, second sequence: the grandfather's three steps | fet-kaf-fr:day,cloudy,night,rising:0,24,2027-12-20
+Dusk, first sequence, gather: bulbs coming on, a chair carried in | fet-kaf-fr:day,partlycloudy,dusk,rising:0,24,2027-12-20
+Afternoon, moringue: a leg in a wide arc, a partner dipping under it | fet-kaf-fr:day,sunny,afternoon,rising:0,24,2027-12-20
+Afternoon, second sequence, taste: a spoon, round eyes, big pots | fet-kaf-fr:day,partlycloudy,afternoon,rising:0,24,2027-12-20
+Morning, parade: a drum on a strap, a grandfather with a hand on his heart | fet-kaf-fr:day,sunny,morning,rising:1,24,2027-12-20
+Small hours, hush: a woman alone, a hand on a covered drum | fet-kaf-fr:day,clear-night,night,rising:1,23,2027-12-20
+Night, rain: a canvas roof, no umbrella | fet-kaf-fr:day,rainy,night,rising:0,22,2027-12-20
+Afternoon, storm: taste under canvas, no moringue | fet-kaf-fr:day,lightning-rainy,afternoon,rising:0,22,2027-12-20
+Night, strong wind: dresses and bulbs to one side | fet-kaf-fr:day,windy,night,rising:0,22,2027-12-20
+Night, snow, minus 2 degrees: shawls, breath with the answer | fet-kaf-fr:day,snowy,night,rising:0,freezing,-2,2027-12-20
+Night, fog: soft discs | fet-kaf-fr:day,fog,night,rising:0,18,2027-12-20
+Night, 28 degrees: hand fans, a jug of water | fet-kaf-fr:day,clear-night,night,rising:0,28,2027-12-20
+Night, no wide card: two players and a girl along the bottom | fet-kaf-fr:day,clear-night,night,rising:0,20,2027-12-20

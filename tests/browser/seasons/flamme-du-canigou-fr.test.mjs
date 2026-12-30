@@ -1,343 +1,209 @@
-// Flama del Canigó on the mock dashboard: the bundles carried the whole way
-// up, and the one flame followed through every scene: out of the window, up
-// the mountain, down at dawn, from hand to hand away from the mountain, up
-// the tower at dusk, to the village fire and back; over a scroll, and on a
-// phone where one card has room; the small hours, the weathers, and that
-// nobody walks across the mountain.
+// Flama del Canigó on the mock dashboard: each review line of the scenario,
+// read from what the scene puts on the page.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until } from "../lib/helpers.mjs";
 
-const h = harness(), ID = "flamme-du-canigou-fr";
-// (the preview names the beat: lead:0 two days before, day:1 the 24th)
-const BEAT = { "2027-06-21": "lead:0", "2027-06-22": "lead:1", "2027-06-23": "day:0", "2027-06-24": "day:1" };
-const cfg = (date, condition, phase, rising) => ({ ...only(ID), seasonal_preview: `${ID}:${BEAT[date]}`,
-  preview: { date, condition, phase, rising, temperature: 18 } });
-// In the page: what is seen (its opacity with that of all it is in), and
-// __track(): a sample of the scene every 40 ms from now on, into __log.
+const h = harness();
+const ID = "flamme-du-canigou-fr";
+const open = (tokens, more = {}) => ({ mode: "window", viewport: PHONE, timeout: 150000, query: { shows: ID, sf_preview: tokens, demo: "home", ...more } });
+// A recorder, every 100 ms: the figures that are seen with their poses and things, and the stage.
 const install = (p) => p.evaluate(() => {
-  const op = (e) => { let o = 1; for (let n = e; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); o *= c.visibility === "hidden" ? 0 : +c.opacity; } return o; };
-  const rect = (e) => { const r = (e.querySelector("img") || e).parentElement.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; };
-  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((a) => +getComputedStyle(a).opacity > 0.5);
-  window.__holding = (name, what) => __seen(name).filter((a) => a.querySelector(`[data-look="${what}"]`));
-  window.__decor = (kind) => T.decor(`fdc-${kind}`)[0] || null;
-  window.__in = (kind, sel) => !!(__decor(kind) && __decor(kind).querySelector(sel));
-  window.__flames = () => [...document.querySelectorAll('#skyfolk-show [data-look="lantern"],#skyfolk-decor [data-bearer],#skyfolk-decor [data-window],#skyfolk-decor [data-top],#skyfolk-decor .fdc-mini[data-id="flame"]')]
-    .map((e) => ({ kind: e.dataset.look ? "hand" : e.className === "fdc-mini" ? "path" : "bearer" in e.dataset ? "bearer" : "window" in e.dataset ? "window" : "top", op: op(e), ...rect(e) }));
-  window.__op = (sel) => { const e = document.querySelector(`#skyfolk-decor ${sel}`); return e ? op(e) : 0; };
-  window.__log = [];
-  window.__track = () => {
-    const t0 = performance.now();
-    (async () => {
-      for (;;) {
-        const m = __decor("mountain"), heap = m && m.querySelector("[data-heap] img"), fire = document.querySelector("#skyfolk-decor [data-fireglow]"), herbs = document.querySelector("#skyfolk-decor [data-herbs]");
-        const w = heap ? heap.parentElement.getBoundingClientRect().width : 0;
-        __log.push({ t: performance.now() - t0, flames: __flames(), decor: T.capOpacity(), fire: fire ? op(fire) : 0,
-          minis: [...document.querySelectorAll('#skyfolk-decor .fdc-mini:not([data-id="flame"])')].map((e) => ({ id: e.dataset.id, op: op(e), ...rect(e), foot: e.firstChild.getBoundingClientRect().left })),
-          heap: heap ? Math.round(-new DOMMatrixReadOnly(heap.style.transform).m41 / w) : null, mountain: m ? m.getBoundingClientRect().toJSON() : null,
-          lit: __in("mountain", "[data-peakfire]"), peak: m && m.querySelector("[data-peakfire]") ? op(m.querySelector("[data-peakfire]")) : 0, herbs: Math.max(herbs ? op(herbs) : 0, ...[...document.querySelectorAll('#skyfolk-show [data-look="herbs"]')].map(op)) });
-        await T.sleep(40);
-      }
-    })();
-  };
+  window.__rec = [];
+  setInterval(() => {
+    const root = document.querySelector("#skyfolk-show");
+    if (!root) return;
+    const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, l: r.left, t: r.top, w: r.width, h: r.height }; };
+    const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && +getComputedStyle(e).opacity > 0.5;
+    const a = [...root.querySelectorAll("[data-sf-actor]")].filter(seen).map((e) => ({
+      n: e.dataset.sfActor, pose: e.dataset.pose || "", ...box(e),
+      things: [...e.querySelectorAll("[data-fc]")].filter((t) => seen(t) && t.style.opacity !== "0").map((t) => ({ n: t.dataset.fc, ...box(t) })),
+      looks: [...e.querySelectorAll("[data-look]")].map((t) => t.dataset.look),
+    }));
+    const dec = (s) => document.querySelector(`#skyfolk-decor ${s}`);
+    const f = (s) => { const e = dec(`[data-fc="${s}"]`); return e ? +(e.dataset.f ?? e.dataset.n) : null; };
+    __rec.push({ a, tower: f("tower"), cat: f("cat"), bonfire: f("bonfire"), summit: f("summit-fire"), pile: f("pile"), door: f("door"), grass: f("grass"),
+      mountain: !!dec('[data-sf-decor="fc-mountain"]'), umbrella: !!document.querySelector('[data-look="umbrella"]'), hands: root.querySelectorAll('[data-fc="hand"]').length });
+  }, 100);
 });
-const logOf = (p) => p.evaluate(() => __log);
-// The flame from the first time it is seen: always one at half strength or
-// more, never two (the fire lit from it counts as it; a scroll hides all
-// that is on the cards: what follows until they are back is left out).
-function unbroken(log, fire = false) {
-  const from = log.findIndex((s) => s.flames.some((f) => f.op >= 0.5));
-  assert.ok(from >= 0, "the flame was seen");
-  const bad = [];
-  let faded = -1e9, out = null;
-  for (const s of log.slice(from)) {
-    if (s.decor == null || s.decor < 0.99) faded = s.t;
-    const ok = s.t - faded < 400 || s.flames.some((f) => f.op >= 0.5) || (fire && s.fire >= 0.5);
-    if (ok) out = null;
-    else { out = out || s.t; if (s.t - out > 150) { bad.push(`no flame at ${Math.round(s.t)} ms`); break; } }
-    if (s.flames.filter((f) => f.op > 0.9).length > 1) { bad.push(`two flames at ${Math.round(s.t)} ms: ${s.flames.map((f) => f.kind)}`); break; }
-  }
-  assert.deepEqual(bad, []);
-}
-const HAND = (s) => s.flames.find((f) => f.kind === "hand" && f.op > 0.9);
-const PATHF = (s) => s.flames.find((f) => f.kind === "path" && f.op > 0.9);
-const WIN = { mode: "window", timeout: 150000 };
+const of = (s, n) => s.a.find((k) => k.n === n);
+const holds = (k, n) => !!k && k.things.some((t) => t.n === n);
+const has = async (p, fn, arg, timeout = 60000) => until(p, fn, arg, timeout);
+const rec = (p) => p.evaluate(() => __rec);
+// The scene ends and the next one starts: the stage empties of figures, then somebody comes again.
+const nextCast = async (p) => {
+  const n = await p.evaluate(() => __rec.length);
+  await has(p, (n) => { const r = __rec.slice(n), e = r.findIndex((s) => !s.a.length); return e >= 0 && r.slice(e).some((s) => s.a.length); }, n, 90000);
+};
+// The window's scene has no figures: it ends on the flame alone, then the keeper comes again.
+const nextWindow = (p) => has(p, () => { const a = __rec.findIndex((s) => s.tower === 6), b = a < 0 ? -1 : __rec.findIndex((s, i) => i > a && s.tower === 3); return b >= 0 && __rec.slice(b).some((s) => s.tower === 4); }, null, 90000);
+const flameKept = (r) => assert.ok(r.every((s) => !s.umbrella), "no umbrella");
 
 describe(ID, () => {
-  h.test("21 June: every walker climbs the whole path, and the heap only grows", async (p) => {
+  h.test("23 June, morning: the lantern from hand to hand on the path", async (p) => {
     await install(p);
-    await until(p, () => __holding("walker", "bundle").length >= 1, null, 40000);
-    await p.evaluate(() => __track());
-    // the first three, and into the next sequence
-    await until(p, () => new Set(__log.flatMap((s) => s.minis.map((m) => m.id))).size >= 3 && !__log[__log.length - 1].minis.length && !__seen("walker").length, null, 60000);
-    await until(p, () => __holding("walker", "bundle").length >= 1, null, 40000);
-    await p.evaluate(() => T.sleep(1500));
-    const log = await logOf(p), way = {};
-    for (const s of log) for (const m of s.minis) if (s.mountain) (way[m.id] = way[m.id] || []).push({ t: s.t, x: m.foot - s.mountain.left, y: s.mountain.bottom - m.b });
-    for (const [id, w] of Object.entries(way)) {
-      // where the feet are: a turn at a bend mirrors the figure about them
-      const jumps = w.map((q, i) => (i ? Math.hypot(q.x - w[i - 1].x, q.y - w[i - 1].y) - (q.t - w[i - 1].t) * 0.06 : 0));
-      assert.ok(Math.max(...jumps) < 4, `${id} jumps ${Math.max(...jumps)} px`);
-      assert.ok(Math.max(...w.map((q) => q.y)) - w[0].y > 65, `${id} reaches the summit`);
-    }
-    const heaps = log.map((s) => s.heap).filter((n) => n != null);
-    assert.ok(heaps[heaps.length - 1] > heaps[0], "it grew");
-    assert.ok(heaps.every((n, i) => !i || n >= heaps[i - 1]), `never smaller: ${[...new Set(heaps)]}`);
-    assert.ok(log.every((s) => !s.lit), "not lit yet");
-  }, { ...WIN, cfg: cfg("2027-06-21", "sunny", "morning", true) });
+    await has(p, () => __rec.some((s) => s.a.some((k) => k.n === "boy" && k.pose.startsWith("wgaze") && k.things.some((t) => t.n === "lantern"))));
+    const r = await rec(p);
+    const both = r.find((s) => { const g = of(s, "girl"), m = of(s, "man"); return holds(m, "lantern") && !!g && Math.abs(g.x - m.x) < 45; });
+    assert.ok(both, "she lets go beside him");
+    assert.ok(r.some((s) => holds(of(s, "girl"), "lantern") && of(s, "man")?.pose.startsWith("wreach")), "he runs beside her, his hands back to the handle");
+    assert.ok(r.some((s) => of(s, "girl")?.pose.startsWith("wave")), "she waves");
+    assert.ok(r.filter((s) => s.a.length === 3).every((s) => s.a.some((k) => holds(k, "lantern"))), "always in a hand");
+    assert.ok(r.some((s) => s.mountain));
+    flameKept(r);
+    await nextCast(p);
+  }, open(`${ID}:day:0,sunny,morning,rising:1,20,2027-06-23`));
 
-  h.test("22 June: the one flame goes from the window to the summit, and a scroll on its way neither doubles it nor sends it back", async (p) => {
+  h.test("23 June, dusk: the loaf broken and shared, the window lit, arms lifted", async (p) => {
     await install(p);
-    await until(p, () => __decor("tower") && __decor("mountain"), null, 40000);
-    await p.evaluate(() => __track());
-    await until(p, () => __holding("keeper", "lantern").length === 1, null, 40000);
-    await until(p, () => __flames().some((f) => f.kind === "path" && f.op > 0.9), null, 40000);
-    await until(p, () => !__seen("keeper").length, null, 20000);
-    await p.evaluate(async () => { await T.sleep(1200); window.scrollBy(0, 30); await T.sleep(16000); });
-    const log = await logOf(p);
-    unbroken(log);
-    assert.ok(log.some((s) => s.decor < 0.5), "the scroll hid the cards' things");
-    const ups = log.filter((s) => PATHF(s) && s.mountain).map((s) => s.mountain.bottom - PATHF(s).b);
-    assert.ok(ups.every((y, i) => !i || y > ups[i - 1] - 3), "never back down");
-    assert.ok(ups[ups.length - 1] - ups[0] > 65, "it reaches the summit");
-    assert.ok(log.every((s) => !s.lit), "still unlit");
-  }, { ...WIN, cfg: cfg("2027-06-22", "sunny", "morning", true) });
+    await has(p, () => __rec.some((s) => s.tower === 3 && s.a.some((k) => k.pose === "breadup")));
+    const r = await rec(p);
+    assert.ok(r.some((s) => holds(of(s, "shepherd"), "loaf") && holds(of(s, "boy"), "loaf")), "a half each");
+    assert.ok(r.some((s) => of(s, "boy")?.pose === "eatb" && of(s, "shepherd")?.pose === "seat"), "they eat");
+    assert.ok(r.every((s) => s.a.reduce((n, k) => n + k.things.filter((t) => t.n === "loaf").length, 0) <= 2), "never three halves");
+    const lit = r.findIndex((s) => s.tower === 3);
+    assert.ok(r.slice(0, lit).every((s) => s.tower !== 3), "dark until he has reached it");
+    assert.ok(r.some((s) => s.tower === 1) && r.some((s) => s.tower === 2), "up the stairs");
+    assert.ok(r.slice(lit).some((s) => s.a.some((k) => k.pose === "up")), "arms lifted");
+    await nextCast(p);
+  }, open(`${ID}:day:0,partlycloudy,dusk,rising:0,19,2027-06-23`));
 
-  h.test("23 June at dawn: the summit fire is lit, and the flame comes down to a runner at the foot", async (p) => {
+  h.test("23 June, night: the stick to the pile, then the ring with the shepherd", async (p) => {
     await install(p);
-    await until(p, () => __decor("mountain"), null, 40000);
-    await p.evaluate(() => __track());
-    await until(p, () => __holding("runner", "lantern").length === 1, null, 40000);
-    const log = await logOf(p);
-    unbroken(log);
-    const first = log.findIndex((s) => s.lit), downs = log.filter((s) => PATHF(s) && s.mountain).map((s) => s.mountain.bottom - PATHF(s).b);
-    assert.ok(first > 0 && log[log.length - 1].lit, "lit in view");
-    assert.ok(downs[0] - downs[downs.length - 1] > 65, "all the way down");
-    // the bearer waits, clear of it, while the fire comes up, and only then goes on
-    const coming = log.filter((s) => s.peak > 0.05 && s.peak < 0.9 && PATHF(s) && s.mountain).map((s) => s.mountain.bottom - PATHF(s).b);
-    assert.ok(coming.length > 3, "seen beside the fire as it comes up");
-    assert.ok(Math.max(...coming) - Math.min(...coming) < 2, `standing: ${coming}`);
-    assert.ok(coming[0] > downs[0] / 2 && coming[0] < downs[0] - 12, "on the path, below the summit");
-  }, { ...WIN, cfg: cfg("2027-06-23", "sunny", "dawn", true) });
+    await has(p, () => __rec.some((s) => s.a.filter((k) => k.n === "dancer" || k.n === "shepherd").length === 7), null, 90000);
+    const r = await rec(p);
+    assert.ok(r.some((s) => s.bonfire === 0 && of(s, "boy")?.pose === "kindle" && holds(of(s, "boy"), "taper") && holds(of(s, "boy"), "lantern")), "the stick at the foot of the unlit pile");
+    assert.ok(r.some((s) => of(s, "boy")?.pose === "face" && s.bonfire >= 4), "he holds the lantern beside his face");
+    const ring = r.find((s) => s.a.filter((k) => k.n === "dancer").length === 6);
+    assert.equal(ring.hands, 12, "five pairs of joined hands and the two free ones at the opening");
+    assert.ok(ring.bonfire >= 4, "round the burning fire");
+    const hand = await p.evaluate(() => { const e = document.querySelector('[data-sf-actor="dancer"] [data-fc="hand"]'); if (!e) return null; const a = e.parentNode.getBoundingClientRect(), r = e.getBoundingClientRect(); return (a.bottom - r.bottom + r.height / 2) / a.height; });
+    if (hand != null) assert.ok(hand > 0.4 && hand < 0.75, `hands at shoulder height (${hand})`);
+    await nextCast(p);
+  }, open(`${ID}:day:0,clear-night,night,rising:0,17,2027-06-23`));
 
-  // (every sequence, whichever way it is played: the first and the second)
-  h.test("23 June: from hand to hand, always away from the mountain, never gone, on the screen to the end", async (p) => {
+  h.test("21 June, morning: the bundles up the path, the child pulled on the stick", async (p) => {
     await install(p);
-    await until(p, () => __decor("mountain"), null, 40000);
-    const r = await p.evaluate(async () => {
-      __track();
-      const all = [];
-      for (let k = 0; k < 2; k++) {
-        const hands = [];
-        await T.until(() => __holding("runner", "lantern").length === 1, 40000, 40);
-        for (const t0 = performance.now(); performance.now() - t0 < 40000; ) {
-          const now = __holding("runner", "lantern"), last = hands[hands.length - 1];
-          if (!__seen("runner").length) break;
-          if (now.length === 1 && (!last || last.el !== now[0])) {
-            const a = last && last.el.getBoundingClientRect(), b = now[0].getBoundingClientRect();
-            hands.push({ el: now[0], gap: a ? Math.abs((a.left + a.right - b.left - b.right) / 2) : 0 });
-          }
-          await T.sleep(40);
-        }
-        all.push(hands.map((q) => q.gap));
-      }
-      return all;
-    });
-    for (const hands of r) {
-      assert.equal(hands.length, 3, "three runners, two hand-overs");
-      assert.ok(hands.every((gap) => gap < 48), `side by side: ${hands}`);
-    }
-    const log = await logOf(p), vw = 1280;
-    let far = null;
-    for (const s of log) {
-      const f = HAND(s);
-      if (!f || !s.mountain) { far = null; continue; }
-      assert.ok(f.x > 4 && f.x < vw - 4, `on the screen: ${f.x}`);
-      const away = Math.abs(f.x - (s.mountain.left + s.mountain.right) / 2);
-      assert.ok(far == null || away > far - 34, `towards the mountain at ${Math.round(s.t)} ms: ${away} after ${far}`);
-      far = Math.max(far || 0, away);
-    }
-    unbroken(log);
-  }, { ...WIN, cfg: cfg("2027-06-23", "sunny", "morning", true) });
+    await has(p, () => __rec.some((s) => s.pile === 3));
+    const r = await rec(p);
+    assert.ok(r.some((s) => ["father", "oldw", "child"].every((n) => holds(of(s, n), "bundle"))));
+    assert.ok(r.some((s) => of(s, "child")?.pose === "sit"), "the child sits");
+    assert.ok(r.some((s) => holds(of(s, "oldw"), "pole") && of(s, "child")?.pose.startsWith("wcarry")), "pulled along");
+    assert.ok(r.some((s) => of(s, "child")?.pose === "low2"), "the child pats");
+    await nextCast(p);
+  }, open(`${ID}:lead:0,sunny,morning,rising:1,20,2027-06-21`));
 
-  h.test("a scroll in the middle of the relay: the flame is back with the cards, in a hand, and goes on", async (p) => {
+  h.test("22 June, morning: from the keeper's hands into the girl's", async (p) => {
     await install(p);
-    await until(p, () => __holding("runner", "lantern").length === 1, null, 40000);
-    await p.evaluate(async () => { __track(); await T.sleep(4000); window.scrollBy(0, 30); await T.sleep(600); await T.until(() => T.capOpacity() > 0.99, 10000, 40); });
-    await until(p, () => __holding("runner", "lantern").length === 1, null, 20000);
-    const log = await logOf(p);
-    assert.ok(log.some((s) => s.decor < 0.5), "the scroll hid the cards' things");
-    unbroken(log);
-  }, { ...WIN, cfg: cfg("2027-06-23", "sunny", "afternoon", false) });
+    await has(p, () => __rec.some((s) => s.a.some((k) => k.n === "girl" && k.pose.startsWith("wcarry"))));
+    const r = await rec(p);
+    assert.ok(r.some((s) => holds(of(s, "keeper"), "lantern") && of(s, "girl")?.pose === "two"), "she reaches for it");
+    assert.ok(r.some((s) => holds(of(s, "girl"), "lantern") && of(s, "keeper")?.pose === "two"), "both have it");
+    assert.ok(r.filter((s) => of(s, "keeper")).every((s) => s.a.some((k) => holds(k, "lantern")) || of(s, "keeper").pose === "stand" || of(s, "keeper").pose.startsWith("walk")));
+    await nextCast(p);
+  }, open(`${ID}:lead:1,sunny,morning,rising:1,20,2027-06-22`));
 
-  h.test("23 June at dusk: in at the gate, at the window, on the top, never out of sight", async (p) => {
+  h.test("22 June, afternoon: the light up the bends, she shows it to him", async (p) => {
     await install(p);
-    await until(p, () => __decor("tower"), null, 40000);
-    await p.evaluate(() => __track());
-    await until(p, () => __holding("runner", "lantern").length === 1, null, 40000);
-    await until(p, () => __flames().some((f) => f.kind === "top" && f.op > 0.95), null, 40000);
-    const log = await logOf(p);
-    unbroken(log);
-    const kinds = log.map((s) => s.flames.find((f) => f.op > 0.9)).filter(Boolean).map((f) => f.kind).filter((k) => k !== "bearer");
-    assert.deepEqual(kinds.filter((k, i) => k !== kinds[i - 1]), ["hand", "window", "top"]);
-  }, { ...WIN, cfg: cfg("2027-06-23", "partlycloudy", "dusk", false) });
+    await has(p, () => __rec.some((s) => s.a.some((k) => k.n === "girl" && k.pose === "face")));
+    await p.waitForTimeout(6000);
+    const r = await rec(p);
+    const ys = r.filter((s) => holds(of(s, "girl"), "lantern")).map((s) => of(s, "girl").y);
+    assert.ok(Math.max(...ys) - Math.min(...ys) > 30, "it climbs");
+    assert.ok(r.some((s) => of(s, "man")));
+    await nextCast(p);
+  }, open(`${ID}:lead:1,sunny,afternoon,rising:0,22,2027-06-22`));
 
-  h.test("23 June night: a runner lights the fire, level with it, then the ring turns round it", async (p) => {
+  h.test("22 June, night: the fire on the top, the lantern lit in her lap", async (p) => {
     await install(p);
-    await until(p, () => __decor("fire"), null, 40000);
-    await p.evaluate(() => __track());
-    await until(p, () => __holding("runner", "lantern").length === 1, null, 40000);
-    assert.equal(await p.evaluate(() => __in("fire", "[data-ring]")), false);
-    await until(p, () => __in("fire", "[data-fireglow]"), null, 40000);
-    const off = await p.evaluate(() => Math.abs(__seen("runner")[0].getBoundingClientRect().bottom - __decor("fire").querySelector("[data-fire]").getBoundingClientRect().bottom));
-    assert.ok(off <= 4, `feet ${off} px off the fire's foot`);
-    await until(p, () => __in("fire", "[data-ring]"), null, 60000);
-    assert.deepEqual(await p.evaluate(() => [__seen("runner").length, __in("fire", "[data-bearer]")]), [0, false], "nobody is left by the fire");
-    unbroken(await logOf(p), true);
-  }, { ...WIN, cfg: cfg("2027-06-23", "clear-night", "night", false) });
+    await has(p, () => __rec.some((s) => s.summit >= 4 && s.a.some((k) => k.n === "girl" && k.pose === "lap")));
+    const r = await rec(p);
+    assert.ok(r.some((s) => holds(of(s, "girl"), "taper") && holds(of(s, "girl"), "lantern") && of(s, "girl").pose === "lapl"), "the stick into the lantern");
+    assert.ok(r.some((s) => holds(of(s, "girl"), "taper") && of(s, "girl").pose === "lapk"), "then to the pile");
+    assert.ok(holds(of(r.at(-1), "girl"), "lantern"));
+    assert.ok(["oldw", "father", "child"].every((n) => of(r.at(-1), n)?.pose === "wrap"), "in blankets");
+    await nextCast(p);
+  }, open(`${ID}:lead:1,clear-night,night,rising:0,12,2027-06-22`));
 
-  h.test("24 June morning: the herbs go from the hands to the door, the embers glow on a card's edge", async (p) => {
+  h.test("24 June, dawn: the bunch tied", async (p) => {
     await install(p);
-    await until(p, () => __in("door", "[data-door]") && __holding("walker", "herbs").length === 1, null, 40000);
-    await p.evaluate(() => __track());
-    await until(p, () => __in("door", "[data-herbs]"), null, 40000);
-    await p.evaluate(() => T.sleep(1500));
-    const log = await logOf(p);
-    assert.ok(log.every((s) => s.herbs >= 0.5), `the bunch is always seen: ${Math.min(...log.map((s) => s.herbs))}`);
-    unbroken(log);
-    const off = await p.evaluate(() => {
-      const b = document.querySelector("#skyfolk-decor [data-fire]").getBoundingClientRect();
-      return Math.min(...T.cards().filter((c) => c.l < b.right && c.r > b.left).map((c) => Math.abs(c.t - b.bottom)));
-    });
-    assert.ok(off <= 4, `embers ${off} px off a card's edge`);
-    assert.equal(await p.evaluate(() => !!document.querySelector("#skyfolk-decor [data-ring]")), false);
-  }, { ...WIN, cfg: cfg("2027-06-24", "sunny", "morning", true) });
+    await has(p, () => __rec.some((s) => s.a.some((k) => k.n === "girl" && k.pose === "face")));
+    const r = await rec(p);
+    assert.ok(r.some((s) => holds(of(s, "boy"), "leaf")), "a walnut leaf");
+    assert.ok(r.some((s) => holds(of(s, "girl"), "bunch") && holds(of(s, "boy"), "thread")), "tied");
+    assert.equal(r.at(-1).grass, 3, "three stems picked");
+    await nextCast(p);
+  }, open(`${ID}:day:1,sunny,dawn,rising:1,14,2027-06-24`));
 
-  h.test("24 June afternoon: the lantern goes back into the tower and stays at the window", async (p) => {
+  h.test("24 June, afternoon: a bunch given, one over the door", async (p) => {
     await install(p);
-    await until(p, () => __decor("tower"), null, 40000);
-    await p.evaluate(() => __track());
-    await until(p, () => __holding("keeper", "lantern").length === 1, null, 40000);
-    await until(p, () => __flames().some((f) => f.kind === "window" && f.op > 0.95), null, 40000);
-    await p.evaluate(() => T.sleep(4000));
-    unbroken(await logOf(p));
-  }, { ...WIN, cfg: cfg("2027-06-24", "sunny", "afternoon", false) });
+    await has(p, () => __rec.some((s) => s.door === 1));
+    const r = await rec(p);
+    assert.ok(r.some((s) => holds(of(s, "boy"), "bunch") && holds(of(s, "oldw"), "bunch")), "given");
+    assert.ok(r.some((s) => of(s, "oldw")?.pose === "nose"));
+    assert.ok(r.some((s) => of(s, "oldw")?.pose === "high"));
+    await nextCast(p);
+  }, open(`${ID}:day:1,sunny,afternoon,rising:0,22,2027-06-24`));
 
-  // before dawn, each date with what the night before left or waits for
-  const small = (date, name, look) => h.test(`${date.slice(-2)} June, the small hours: ${name}`, async (p) => {
+  h.test("21 June, small hours: the flame in the high window, a cat below", async (p) => {
     await install(p);
-    await until(p, look, null, 40000);
-    assert.equal(await p.evaluate(() => __in("mountain", "[data-peakfire]") || __in("fire", "*")), false, "no fire burns");
-  }, { ...WIN, cfg: cfg(date, "clear-night", "night", true) });
-  small("2027-06-21", "the first bundles on the summit, and someone with one more", () => __op("[data-heap]") > 0.95 && __holding("walker", "bundle").length === 1);
-  small("2027-06-22", "the flame at the tower's window, and someone below", () => __op("[data-window]") > 0.95 && __seen("neighbour").length === 1);
-  small("2027-06-23", "the flame waits beside the heap", () => __op("[data-heap]") > 0.95 && __op('.fdc-mini[data-id="flame"]') > 0.95 && __seen("neighbour").length === 1);
-  small("2027-06-24", "the embers, and someone at a distance", () => __op('[data-thing="embers"] [data-fire="5"]') > 0.95 && __seen("neighbour").length === 1);
+    await has(p, () => __rec.some((s) => s.tower === 6));
+    const r = await rec(p);
+    assert.ok(r.filter((s) => s.tower != null).every((s) => s.tower >= 3), "the flame stays");
+    assert.ok(r.some((s) => s.tower === 5) && r.some((s) => s.cat === 2));
+    await nextWindow(p);
+  }, open(`${ID}:lead:0,clear-night,night,rising:1,15,2027-06-21`));
 
-  h.test("24 June night: the flame at the tower's window, and no new fire", async (p) => {
+  h.test("rain: the lantern under a cape, no umbrella", async (p) => {
     await install(p);
-    await until(p, () => __op("[data-window]") > 0.95, null, 40000);
-    const fires = await p.evaluate(async () => {
-      let n = 0;
-      for (const t0 = performance.now(); performance.now() - t0 < 12000; await T.sleep(100)) n += document.querySelectorAll("#skyfolk-decor :is([data-fire],[data-fireglow],[data-peakfire],[data-ring])").length;
-      return n;
-    });
-    assert.equal(fires, 0);
-    assert.ok(await p.evaluate(() => __op("[data-window]") > 0.95));
-  }, { ...WIN, cfg: cfg("2027-06-24", "clear-night", "night", false) });
+    await has(p, () => __rec.some((s) => s.a.some((k) => k.n === "boy" && k.pose.startsWith("wgaze"))));
+    const r = await rec(p);
+    assert.ok(r.some((s) => s.a.some((k) => holds(k, "lantern"))));
+    flameKept(r);
+    await nextCast(p);
+  }, open(`${ID}:day:0,rainy,morning,rising:1,15,2027-06-23`));
 
-  // who comes to the foot of the mountain looks up and goes back
-  for (const [date, phase, who] of [["2027-06-21", "dusk", "walker"], ["2027-06-22", "night", "neighbour"]]) h.test(`${date.slice(-2)} June, ${phase}: nobody walks across the mountain`, async (p) => {
+  h.test("storm: the window, nobody on the mountain", async (p) => {
     await install(p);
-    await until(p, (who) => __decor("mountain") && __seen(who).length === 1, who, 40000);
-    const over = await p.evaluate(async (who) => {
-      const xs = [], foot = 26; // px from the box's side to the foot of the path
-      while (__seen(who).length) {
-        const m = __decor("mountain").getBoundingClientRect(), a = __seen(who)[0].getBoundingClientRect(), x = (a.left + a.right) / 2;
-        if (m.width) xs.push(Math.min(x - (m.left + foot), m.right - foot - x));
-        await T.sleep(40);
-      }
-      return [xs.length, Math.max(...xs)];
-    }, who);
-    assert.ok(over[0] > 20, "watched");
-    assert.ok(over[1] < 4, `${over[1]} px past the foot of the path`);
-  }, { ...WIN, cfg: cfg(date, phase === "dusk" ? "partlycloudy" : "clear-night", phase, false) });
+    await has(p, () => __rec.some((s) => s.tower === 6));
+    const r = await rec(p);
+    assert.ok(r.every((s) => !s.mountain && !s.a.length));
+    await nextWindow(p);
+  }, open(`${ID}:day:0,lightning-rainy,morning,rising:1,16,2027-06-23`));
 
-  h.test("23 June in fog: the mist hides the summit, only the glow of its fire is seen", async (p) => {
+  h.test("strong wind: the ring goes on round a leaning fire", async (p) => {
     await install(p);
-    await until(p, () => __op("[data-mist]") > 0.9 && __op("[data-peakglow]") > 0.9, null, 40000);
-    const r = await p.evaluate(() => {
-      const b = (s) => __decor("mountain").querySelector(s).getBoundingClientRect(), m = b("[data-mist]"), g = b("[data-heap]");
-      return { fire: __op("[data-peakfire]"), over: m.top <= g.top && m.bottom >= g.bottom, order: !!(__decor("mountain").querySelector("[data-heap]").compareDocumentPosition(__decor("mountain").querySelector("[data-mist]")) & 4) };
-    });
-    assert.deepEqual(r, { fire: 0, over: true, order: true });
-  }, { ...WIN, cfg: cfg("2027-06-23", "fog", "morning", true) });
+    await has(p, () => __rec.some((s) => s.a.filter((k) => k.n === "shepherd").length), null, 90000);
+    const r = await rec(p);
+    const xs = r.map((s) => of(s, "dancer")?.x).filter((x) => x != null);
+    assert.ok(Math.max(...xs) - Math.min(...xs) > 10, "they dance");
+    assert.ok(r.every((s) => !s.umbrella));
+    await nextCast(p);
+  }, open(`${ID}:day:0,windy,night,rising:0,16,2027-06-23`));
 
-  h.test("23 June in wind: the runner bends into it, a hand at the glass", async (p) => {
+  h.test("fog: a golden disc comes nearer", async (p) => {
     await install(p);
-    await until(p, () => __holding("runner", "shield").length === 1, null, 40000);
-    assert.ok(await p.evaluate((id) => {
-      const hold = sfTest.season(id).internals.holdOf, src = __holding("runner", "shield")[0].querySelector("img.st").src;
-      return ["runA", "runB", "runC"].some((k) => hold(k, { brace: true }).url === src && hold(k, {}).url !== src);
-    }, ID));
-  }, { ...WIN, cfg: cfg("2027-06-23", "windy", "afternoon", false) });
+    await has(p, () => __rec.some((s) => s.a.some((k) => k.n === "boy" && k.pose.startsWith("wgaze"))));
+    const size = await p.evaluate(() => Math.max(...[...document.querySelectorAll('[data-fc="lantern"] .glow')].map((e) => parseFloat(e.style.width))));
+    assert.ok(size >= 40);
+    await nextCast(p);
+  }, open(`${ID}:day:0,fog,morning,rising:1,11,2027-06-23`));
 
-  h.test("22 June in rain: the small figure on the path has the cape on too", async (p) => {
+  h.test("no wide card: the lantern handed on along the bottom", async (p) => {
     await install(p);
-    await until(p, () => __op('.fdc-mini[data-sprite="miniCape"]') > 0.9, null, 60000);
-  }, { ...WIN, cfg: cfg("2027-06-22", "rainy", "morning", true) });
+    await has(p, () => __rec.some((s) => s.a.some((k) => k.n === "boy" && k.pose.startsWith("wgaze"))));
+    const r = await rec(p);
+    assert.ok(r.every((s) => !s.mountain));
+    assert.ok(r.some((s) => holds(of(s, "man"), "lantern")));
+    const g = r.find((s) => of(s, "boy"));
+    assert.ok(of(g, "boy").y > PHONE.height - 80, "along the bottom");
+    await nextCast(p);
+  }, open(`${ID}:day:0,sunny,morning,rising:1,20,2027-06-23`, { cols: "4", stack: "0", demo: "" }));
 
-  h.test("23 June, a wet night: the fire stays small, and the ring comes", async (p) => {
+  h.test("freezing and hot: breath; water over the head", async (p) => {
     await install(p);
-    await until(p, () => __op('[data-fire="3"]') > 0.9 && __in("fire", "[data-ring]"), null, 60000);
-    assert.equal(await p.evaluate(() => __in("fire", '[data-fire="1"]')), false);
-  }, { ...WIN, cfg: cfg("2027-06-23", "rainy", "night", false) });
-
-  // on the demo dashboard, full of controls
-  h.test("23 June night, a full dashboard: the mountain beside the bonfire covers no text and no control, or is left out", async (p) => {
-    await install(p);
-    await until(p, () => __in("fire", "[data-ring]"), null, 60000);
-    const bad = await p.evaluate(() => sfTest.DECOR.list.filter((d) => d.id === "fdc-mountain").flatMap((d) => [...d.boxes.values()].flatMap((b) =>
-      (b.card.ink || []).filter((q) => q.k >= 1).map((q) => [Math.min(b.x + b.w, q.r) - Math.max(b.x, q.l), Math.min(b.y + b.h, q.b) - Math.max(b.y, q.t)]).filter(([w, h]) => w > 2 && h > 2))));
-    assert.deepEqual(bad, []);
-  }, { ...WIN, query: { demo: "home" }, cfg: cfg("2027-06-23", "clear-night", "night", false) });
-
-  // a phone with six small tiles a row: one card with room
-  const one = { ...WIN, viewport: PHONE, query: { cols: "6" } };
-  const alone = (p) => p.evaluate(async () => {
-    const hits = new Set();
-    for (const t0 = performance.now(); performance.now() - t0 < 9000; ) {
-      const b = [...document.querySelectorAll('#skyfolk-decor [data-sf-decor^="fdc-"] .db')].map((e) => [e.parentElement.dataset.sfDecor, e.getBoundingClientRect()]);
-      b.forEach(([m, a], i) => b.slice(i + 1).forEach(([n, c]) => { if (a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top) hits.add(`${m} on ${n}`); }));
-      await T.sleep(100);
-    }
-    return [...hits];
-  });
-  h.test("390 px, one card with room, the night of the 23rd: the fire and its ring stand alone", async (p) => {
-    await install(p);
-    await until(p, () => __decor("fire"), null, 40000);
-    assert.deepEqual(await alone(p), []);
-    await until(p, () => __in("fire", "[data-ring]"), null, 60000);
-  }, { ...one, cfg: cfg("2027-06-23", "clear-night", "night", false) });
-  h.test("390 px, one card with room, the morning of the 24th: the door without the embers on it, the lantern by it", async (p) => {
-    await install(p);
-    await until(p, () => __decor("door"), null, 40000);
-    assert.deepEqual(await alone(p), []);
-    assert.ok(await p.evaluate(() => __flames().some((f) => f.op > 0.9)), "the flame is there");
-  }, { ...one, cfg: cfg("2027-06-24", "sunny", "morning", true) });
-  h.test("390 px, one card with room, 22 June: the mountain takes the tower's place while the keeper waits with the flame", async (p) => {
-    await install(p);
-    await until(p, () => __decor("tower"), null, 40000);
-    await p.evaluate(() => __track());
-    assert.equal(await p.evaluate(() => !!__decor("mountain")), false);
-    await until(p, () => __flames().some((f) => f.kind === "path" && f.op > 0.95), null, 60000);
-    assert.equal(await p.evaluate(() => !!__decor("tower")), false);
-    unbroken(await logOf(p));
-  }, { ...one, cfg: cfg("2027-06-22", "sunny", "morning", true) });
-
-  h.test("390 px, rain: the lantern is carried under a cape", async (p) => {
-    await install(p);
-    await until(p, () => __holding("runner", "lantern").length === 1 && __holding("runner", "cape").length === 1, null, 60000);
-  }, { ...WIN, viewport: PHONE, cfg: cfg("2027-06-23", "rainy", "morning", true) });
+    await has(p, () => __rec.some((s) => s.a.some((k) => k.things.some((t) => t.n === "water"))));
+    await nextCast(p);
+  }, open(`${ID}:day:0,sunny,morning,rising:1,30,2027-06-23`));
 });

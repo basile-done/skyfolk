@@ -1,21 +1,18 @@
-5 Dec, morning: the baker sets gingerbread in the window | saint-nicolas-fr:lead,sunny,morning,cool,10
-5 Dec, dusk: the child carries out shoes, milk, oats and carrot | saint-nicolas-fr:lead,cloudy,dusk,cool,10
-5 Dec, rainy dusk: the shoes set just inside, an umbrella | saint-nicolas-fr:lead,rainy,dusk,cool,10
-5 Dec, mild night: the donkey eats the carrot, the bishop behind, no ice, no prints | saint-nicolas-fr:lead,clear-night,night,rising:0,cool,12
-5 Dec, rainy night: shoes just inside, the donkey shakes itself | saint-nicolas-fr:lead,rainy,night,rising:0,cool,10
-6 Dec, snowy small hours: hoof prints behind the donkey to the door, a cap on the carrot | saint-nicolas-fr:day,snowy,night,rising,freezing,-5
-6 Dec, frosty small hours: ice on the milk, rime, breath | saint-nicolas-fr:day,clear-night,night,rising,freezing,-6
-6 Dec, windy small hours: a hand on the mitre, the lamp swings | saint-nicolas-fr:day,windy,night,rising,cool,10
-6 Dec, dawn: gingerbread bishop and orange where the carrot was | saint-nicolas-fr:day,cloudy,dawn,rising,cool,10
-6 Dec, snowy dawn: the night's hoof prints still there | saint-nicolas-fr:day,snowy,dawn,rising,freezing,-3
-6 Dec, morning: the find, then the brioche men | saint-nicolas-fr:day,sunny,morning,cool,10
-6 Dec, afternoon: St Nicholas gives a gingerbread and goes on his way | saint-nicolas-fr:day,sunny,afternoon,cool,10
-6 Dec, windy afternoon: a hand on the mitre | saint-nicolas-fr:day,windy,afternoon,cool,10
-6 Dec, snowy afternoon: the visit in snow | saint-nicolas-fr:day,snowy,afternoon,freezing,-4
-6 Dec, hot afternoon: the child in sunglasses | saint-nicolas-fr:day,sunny,afternoon,hot,31
-6 Dec, stormy afternoon: everyone walks faster, no umbrella for the bishop | saint-nicolas-fr:day,lightning-rainy,afternoon,cool,10
-6 Dec, dusk: shoes on the rack, peel, hoof prints | saint-nicolas-fr:day,cloudy,dusk,cool,10
-6 Dec, rainy dusk: the rack clear of the door, an umbrella | saint-nicolas-fr:day,rainy,dusk,cool,10
-6 Dec, foggy night: the lamp lit | saint-nicolas-fr:day,fog,night,rising:0,cool,8
-5 Dec, snowy morning: snow on the baker's awning | saint-nicolas-fr:lead,snowy,morning,freezing,-3
-5 Dec, foggy morning: the baker's window lit | saint-nicolas-fr:lead,fog,morning,cool,6
+5 December, night, second sequence: a donkey with a carrot, a bishop behind it | saint-nicolas-fr:lead,clear-night,night,rising:0,1,2027-12-05
+5 December, night, visit: gingerbread set into a shoe by a gloved hand | saint-nicolas-fr:lead,clear-night,night,rising:0,1,2027-12-05
+5 December, dusk: two pairs of shoes in line, a carrot, a bowl carried slowly | saint-nicolas-fr:lead,partlycloudy,dusk,rising:0,3,2027-12-05
+5 December, dusk: a milk moustache | saint-nicolas-fr:lead,partlycloudy,dusk,rising:0,3,2027-12-05
+6 December, morning, first sequence: a gingerbread as big as a face, an orange | saint-nicolas-fr:day,sunny,morning,rising:1,3,2027-12-06
+6 December, morning, second sequence: brioche men on a low tray | saint-nicolas-fr:day,sunny,morning,rising:1,3,2027-12-06
+6 December, afternoon: a verse, a bowed mitre | saint-nicolas-fr:day,sunny,afternoon,rising:0,4,2027-12-06
+6 December, afternoon: a flat palm, a carrot stump, a donkey | saint-nicolas-fr:day,sunny,afternoon,rising:0,4,2027-12-06
+5 December, small hours: a tiny light on a dark hill | saint-nicolas-fr:lead,clear-night,night,rising:1,2,2027-12-05
+5 December, morning: noses at the pane, icing smiles | saint-nicolas-fr:lead,sunny,morning,rising:1,4,2027-12-05
+5 December, night, first sequence: two faces in a small window | saint-nicolas-fr:lead,clear-night,night,rising:0,1,2027-12-05
+6 December, night: orange peel, hoof prints, a mouse | saint-nicolas-fr:day,clear-night,night,rising:0,1,2027-12-06
+6 December, small hours, rain: the shoes in the porch, a hood, no umbrella | saint-nicolas-fr:day,rainy,night,rising:1,5,2027-12-06
+6 December, small hours, strong wind: a hand at the mitre, the cape to one side | saint-nicolas-fr:day,windy,night,rising:1,5,2027-12-06
+6 December, small hours, snow, -4 degrees: prints, a white cap on the carrot, breath | saint-nicolas-fr:day,snowy,night,rising:1,freezing,-4,2027-12-06
+6 December, small hours, fog: ears, then a mitre out of the grey | saint-nicolas-fr:day,fog,night,rising:1,2,2027-12-06
+5 December, night, narrow screen with no wide card: donkey and saint along the bottom | saint-nicolas-fr:lead,clear-night,night,rising:0,1,2027-12-05
+6 December, storm: no companion with sticks, no red pointed hat, no large cross | saint-nicolas-fr:day,lightning-rainy,night,rising:1,6,2027-12-06

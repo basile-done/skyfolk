@@ -1,17 +1,15 @@
-Small hours: one person waits on a card beside a silent drum | vingt-deux-me-fr:day,clear-night,night,rising,23
-Dawn: the conch, then rows of drummers astride their drums | vingt-deux-me-fr:day,sunny,dawn,mild,23
-Morning: people walk one behind another up a low hill road | vingt-deux-me-fr:day,sunny,morning,warm,26
-Afternoon: singer, chorus, two dancers before the drum, dominoes on another card | vingt-deux-me-fr:day,partlycloudy,afternoon,warm,28
-Dusk: a line of torches, each flame held still | vingt-deux-me-fr:day,sunny,dusk,warm,26
-Night: the torches go on | vingt-deux-me-fr:day,clear-night,night,rising:0,mild,24
-Dawn, rain: the drummers play on, drops off the skins | vingt-deux-me-fr:day,rainy,dawn,mild,22
-Morning, rain: the marchers under umbrellas | vingt-deux-me-fr:day,rainy,morning,mild,23
-Afternoon, rain: umbrellas over the singers, no dominoes | vingt-deux-me-fr:day,rainy,afternoon,mild,24
-Dusk, wind: the torch flames lean | vingt-deux-me-fr:day,windy,dusk,mild,23
-Night, storm: low flames, the line hurries | vingt-deux-me-fr:day,lightning-rainy,night,rising:0,mild,23
-Night, fog: wider light round the flames | vingt-deux-me-fr:day,fog,night,rising:0,cool,18
-Dawn, snow: snow on heads and drums | vingt-deux-me-fr:day,snowy,dawn,freezing,-4
-Morning, snow: a snowy road | vingt-deux-me-fr:day,snowy,morning,cold,0
-Afternoon, heat: they sweat | vingt-deux-me-fr:day,sunny,afternoon,hot,34
-Afternoon, snow: snow on every head, no dominoes | vingt-deux-me-fr:day,snowy,afternoon,freezing,-4
-Small hours, rain: the one waiting holds an umbrella | vingt-deux-me-fr:day,rainy,night,rising,20
+Morning, drums, beat 3: five drummers in a row, all hands coming down | vingt-deux-me-fr:day,sunny,morning,rising:1,24,2027-05-22
+Morning, drums, beat 4: hands flat, the old man's hand on the boy's shoulder | vingt-deux-me-fr:day,clear,morning,rising:1,24,2027-05-22
+Dawn, conch: a shell held in two hands, sound marks; the old man lifts his head | vingt-deux-me-fr:day,sunny,dawn,rising:1,24,2027-05-22
+Morning, second sequence, march: pairs on a hill road, an old woman on a young man's arm | vingt-deux-me-fr:day,partlycloudy,morning,rising:1,24,2027-05-22
+Afternoon, dance, beat 1: a singer with an open arm, three answering | vingt-deux-me-fr:day,sunny,afternoon,rising:0,24,2027-05-22
+Afternoon, dance, beat 3: two dancers bow to the drum | vingt-deux-me-fr:day,partlycloudy,afternoon,rising:0,24,2027-05-22
+Dusk, torches: small steady flames lifted together | vingt-deux-me-fr:day,sunny,dusk,rising:0,24,2027-05-22
+Small hours, wait: an old man, his drum, empty stools, stars | vingt-deux-me-fr:day,clear-night,night,rising:1,24,2027-05-22
+Afternoon, rain: hoods, no umbrella | vingt-deux-me-fr:day,rainy,afternoon,rising:0,24,2027-05-22
+Dusk, storm: closed lanterns, no open flame | vingt-deux-me-fr:day,lightning-rainy,dusk,rising:0,24,2027-05-22
+Dusk, strong wind: flames leaning, sheltering hands | vingt-deux-me-fr:day,windy,dusk,rising:0,24,2027-05-22
+Morning, snow, -2 degrees: snow on shoulders and stools, breath | vingt-deux-me-fr:day,snowy,morning,rising:1,freezing,-2,2027-05-22
+Dusk, fog: soft discs of light | vingt-deux-me-fr:day,fog,dusk,rising:0,20,2027-05-22
+Dusk, 390 px with no wide card: walkers with torches along the bottom | vingt-deux-me-fr:day,partlycloudy,dusk,rising:0,24,2027-05-22
+Every link: calm faces, no chain, no flag, no portrait | vingt-deux-me-fr:day,cloudy,dusk,rising:0,24,2027-05-22

@@ -1,21 +1,16 @@
-24 Dec, morning: the litter at a door, the bigger child knocks, the song | olentzero-fr:day:0,sunny,morning,cool,6
-24 Dec, afternoon: the round, something into the basket | olentzero-fr:day:0,cloudy,afternoon,cool,7
-24 Dec, dusk: the hand lamp on the litter, the man starts down the path | olentzero-fr:day:0,partlycloudy,dusk,cold,4
-24 Dec, night: he walks between the sleeping houses | olentzero-fr:day:0,clear-night,night,rising:0,cold,2
-24 Dec, dawn: the mountain and one thread of smoke | olentzero-fr:day:0,sunny,dawn,cold,1
-23 Dec, morning: two children stuff the figure and set the beret on it | olentzero-fr:lead:0,sunny,morning,cool,6
-23 Dec, afternoon: the figure made | olentzero-fr:lead:0,cloudy,afternoon,cool,7
-23 Dec, night: the mountain's smoke and a cat | olentzero-fr:lead:0,clear-night,night,rising:0,cold,1
-Rain: a sheet over the figure, umbrellas at the door | olentzero-fr:day:0,rainy,afternoon,cool,7
-Snow: snow on the roof, the berets and the heads at the door | olentzero-fr:day:0,snowy,morning,freezing,-3
-Snow at dusk: he comes down through it | olentzero-fr:day:0,snowy,dusk,freezing,-2
-Wind at night: he comes with the beret pulled low | olentzero-fr:day:0,windy,night,rising:0,cool,6
-Storm: the sheet, a hurry | olentzero-fr:day:0,lightning-rainy,dusk,cool,9
-Fog: the lamp on the litter by day | olentzero-fr:day:0,fog,morning,cold,3
-Freezing clear night: breath shows | olentzero-fr:day:0,clear-night,night,rising:0,freezing,-7
-Heat: a midsummer 24 December | olentzero-fr:day:0,sunny,afternoon,hot,33
-24 Dec, small hours: the mountain, its smoke and a cat | olentzero-fr:day:0,clear-night,night,rising:1,cold,0
-Rain at night: he comes all the same | olentzero-fr:day:0,rainy,night,rising:0,cool,6
-23 Dec in rain: the sheet over the figure, umbrellas for the two children | olentzero-fr:lead:0,rainy,morning,cool,7
-23 Dec in snow: snow on the mountain and the children's heads | olentzero-fr:lead:0,snowy,afternoon,freezing,-2
-23 Dec, dusk in fog: a soft light with the children | olentzero-fr:lead:0,fog,dusk,cold,3
+24 December, dusk, down, beat 2: a stout man with a huge beret and a sack on a mountain path | olentzero-fr:day,partlycloudy,dusk,rising:0,5,2027-12-24
+24 December, dusk, down, beat 3 (about 17 s): two hands show longer | olentzero-fr:day,sunny,dusk,rising:0,5,2027-12-24
+24 December, morning, round, beat 1: a straw man on a laurel-decked litter on four shoulders | olentzero-fr:day,sunny,morning,rising:1,6,2027-12-24
+24 December, morning, round, beat 4 (about 20 s): an old woman straightens the straw man's beret | olentzero-fr:day,partlycloudy,morning,rising:1,6,2027-12-24
+23 December, morning, stuff: straw into a coat, a button in the air | olentzero-fr:lead,sunny,morning,rising:1,6,2027-12-23
+23 December, small hours, stack: a man with a bowl by a smoking mound, a robin on the beret | olentzero-fr:lead,clear-night,night,rising:1,3,2027-12-23
+24 December, night, first sequence, news: a bow at a window, arms spread wide | olentzero-fr:day,clear-night,night,rising:0,3,2027-12-24
+24 December, night, second sequence (from about 35 s), log: big feet at a glowing log, a stool too small | olentzero-fr:day,clear-night,night,rising:0,4,2027-12-24
+24 December, dusk, second sequence (from about 35 s), round: the litter with its small lamp lit | olentzero-fr:day,partlycloudy,dusk,rising:0,4,2027-12-24
+24 December, morning, rain: hoods, oilcloth, no umbrella | olentzero-fr:day,rainy,morning,rising:1,7,2027-12-24
+24 December, morning, storm: singing under the eaves | olentzero-fr:day,lightning-rainy,morning,rising:1,8,2027-12-24
+24 December, dusk, strong wind: a hand on the beret | olentzero-fr:day,windy,dusk,rising:0,7,2027-12-24
+24 December, dusk, snow, -4 degrees: a beret like a white cake, large prints, breath | olentzero-fr:day,snowy,dusk,rising:0,freezing,-4,2027-12-24
+24 December, dusk, fog: a big round shadow | olentzero-fr:day,fog,dusk,rising:0,4,2027-12-24
+24 December, dusk, 27 degrees: rolled sleeves, the coat over the sack | olentzero-fr:day,sunny,dusk,rising:0,27,2027-12-24
+24 December, dusk, narrow screen (390 px, cols 4): he walks along the bottom with his sack | olentzero-fr:day,cloudy,dusk,rising:0,5,2027-12-24

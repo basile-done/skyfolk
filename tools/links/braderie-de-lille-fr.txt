@@ -1,17 +1,19 @@
-Friday morning: chalk marks on the pavement, boxes carried out | braderie-de-lille-fr:lead,sunny,morning,17
-Friday evening: the first stalls by lamplight | braderie-de-lille-fr:lead,clear-night,night,rising:0,15
-Friday small hours: only her pocket lamp | braderie-de-lille-fr:lead,clear-night,night,rising,12
-Saturday dawn: first at the stall with a pocket lamp | braderie-de-lille-fr:day,sunny,dawn,13
-Saturday morning: a shrug, a smile and off with a floor lamp | braderie-de-lille-fr:day,sunny,morning,18
-Saturday afternoon: pot of mussels, cone of chips, the first shells | braderie-de-lille-fr:day,sunny,afternoon,21
-Saturday evening: the stalls open by lamplight | braderie-de-lille-fr:day,clear-night,night,rising:0,16
-Sunday morning: a chair and a birdcage more | braderie-de-lille-fr:day:1,sunny,morning,18
-Sunday afternoon: the shell heap taller than the diners | braderie-de-lille-fr:day:1,sunny,afternoon,22
-Sunday dusk: the stall packed up and carried off, the heap stays | braderie-de-lille-fr:day:1,sunny,dusk,19
-Sunday evening: home past the heap, loaded | braderie-de-lille-fr:day:1,clear-night,night,rising:0,16
-Sunday, rain: a plastic roof over the stall, a lampshade for a hat | braderie-de-lille-fr:day:1,rainy,afternoon,16
-Sunday, wind: pages flutter, the cloth flaps | braderie-de-lille-fr:day:1,windy,morning,17
-Sunday, heat: a parasol up, the chips wait | braderie-de-lille-fr:day:1,sunny,afternoon,hot,32
-Sunday, snow: snow on the heap, the roof and heads | braderie-de-lille-fr:day:1,snowy,afternoon,freezing,-3
-Saturday, fog: lamps lit by day | braderie-de-lille-fr:day,fog,morning,11
-Saturday, storm: a roof over the stall, and hurry | braderie-de-lille-fr:day,lightning-rainy,afternoon,14
+Sunday, afternoon, heap, beat 2: a black heap higher than the seated diners, a bucket tipped on top | braderie-de-lille-fr:day:1,sunny,afternoon,rising:0,21,2027-09-05
+Sunday, afternoon, heap, beat 4: the boy on his chair with the last shell | braderie-de-lille-fr:day:1,sunny,afternoon,rising:0,21,2027-09-05
+Saturday, morning, bargain, beat 2: five fingers against two | braderie-de-lille-fr:day:0,sunny,morning,rising:1,18,2027-09-04
+Saturday, morning, bargain, beat 4: a floor lamp under an arm, a friend ducking | braderie-de-lille-fr:day:0,sunny,morning,rising:1,18,2027-09-04
+Saturday, afternoon, mussels: a black pot, a cone of chips, an ankle-high heap | braderie-de-lille-fr:day:0,sunny,afternoon,rising:0,21,2027-09-04
+Saturday, night, lamps: small lamps, a sleeper with three fingers up | braderie-de-lille-fr:day:0,clear-night,night,rising:0,14,2027-09-04
+Sunday, morning, cage: a face through a birdcage, a lampshade as a hat | braderie-de-lille-fr:day:1,sunny,morning,rising:1,18,2027-09-05
+Friday, morning, chalk: chalk corners, a man on a box, a pigeon | braderie-de-lille-fr:lead,sunny,morning,rising:1,18,2027-09-03
+Friday, dusk, early: a pocket lamp in a box held high | braderie-de-lille-fr:lead,partlycloudy,dusk,rising:0,17,2027-09-03
+Sunday, dusk, pack: folded table, a teapot into a coat | braderie-de-lille-fr:day:1,partlycloudy,dusk,rising:0,17,2027-09-05
+Sunday, night, homeward: two with lamp, cage and chair, a pigeon on the heap | braderie-de-lille-fr:day:1,clear-night,night,rising:0,14,2027-09-05
+Friday, small hours, pavement: a pigeon on an empty pavement | braderie-de-lille-fr:lead,clear-night,night,rising:1,13,2027-09-03
+Saturday, morning, rain: hoods, a clear sheet, a lampshade as rain hat, no umbrella | braderie-de-lille-fr:day:0,rainy,morning,rising:1,14,2027-09-04
+Saturday, morning, strong wind: turning pages | braderie-de-lille-fr:day:0,windy,morning,rising:1,16,2027-09-04
+Sunday, afternoon, snow, -3 degrees: white on the black heap | braderie-de-lille-fr:day:1,snowy,afternoon,rising:0,freezing,-3,2027-09-05
+Saturday, night, fog: soft discs of lamplight | braderie-de-lille-fr:day:0,fog,night,rising:0,10,2027-09-04
+Saturday, afternoon, 31 degrees: the coat over her arm | braderie-de-lille-fr:day:0,sunny,afternoon,rising:0,31,2027-09-04
+Saturday, morning, 390 px with no wide card: she walks along the bottom with her finds (add &cols=4&stack=0) | braderie-de-lille-fr:day:0,sunny,morning,rising:1,18,2027-09-04
+Saturday, morning, every link: no letter, no number, no brand, no glass | braderie-de-lille-fr:day:0,sunny,morning,rising:1,18,2027-09-04

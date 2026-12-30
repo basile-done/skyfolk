@@ -1,20 +1,19 @@
-17 December, morning: the wheat at its first step, the child at the crib with the first santon | noel-provencal-fr:lead:0,sunny,morning,mild,10
-18 December: the second step, two santons | noel-provencal-fr:lead:1,sunny,morning,cool,8
-19 December: the third step, three santons | noel-provencal-fr:lead:2,cloudy,morning,cool,8
-20 December, windy: the fourth step, four santons; the cypress bent | noel-provencal-fr:lead:3,windy,afternoon,cool,9
-21 December, rain on the pane: the fifth step, five santons | noel-provencal-fr:lead:4,rainy,afternoon,cool,7
-22 December, fog: the sixth step, six santons | noel-provencal-fr:lead:5,fog,morning,cold,3
-23 December: the wheat thick and green, seven santons | noel-provencal-fr:lead:6,sunny,afternoon,cool,9
-23 December, small hours, snow: the grandmother looks in | noel-provencal-fr:lead:6,snowy,night,rising,freezing,-2
-24 December, morning: the angel hung, the cloths taken from the cupboard | noel-provencal-fr:day:0,sunny,morning,cool,8
-24 December, dusk: the three cloths spread, the wheat and candles set on them | noel-provencal-fr:day:0,cloudy,dusk,cool,7
-24 December, evening: the thirteen desserts, the manger empty | noel-provencal-fr:day:0,clear-night,night,cold,4
-24 December, evening, mistral: cloaks and ribbons on the shepherds' walk | noel-provencal-fr:day:0,windy,night,cold,3
-24 December, evening, rain: umbrellas for the shepherd and over the lamb | noel-provencal-fr:day:0,rainy,night,cool,6
-24 December, evening, snow | noel-provencal-fr:day:0,snowy,night,freezing,-3
-25 December, small hours: the figure in the manger, the table | noel-provencal-fr:day:1,clear-night,night,rising,cold,1
-25 December by day: the wheat among the dishes | noel-provencal-fr:day:1,sunny,afternoon,cool,9
-26 December: eight dishes | noel-provencal-fr:after:0,sunny,morning,cool,6
-27 December, hot: four dishes | noel-provencal-fr:after:1,sunny,afternoon,hot,31
-27 December, dusk: candles lit, four dishes | noel-provencal-fr:after:1,partlycloudy,dusk,cool,7
-24 December, evening, storm: the shepherds hurry, cloaks and ribbons blown back | noel-provencal-fr:day:0,lightning-rainy,night,cool,6
+24 December, night, first sequence: a white table with many small dishes, green wheat, three candles, a child out of fingers | noel-provencal-fr:day:0,clear-night,night,rising:0,5,2027-12-24
+24 December, dusk, beat 1: a cloth coming down, a girl's face at the hem | noel-provencal-fr:day:0,partlycloudy,dusk,rising:0,7,2027-12-24
+24 December, dusk, beat 4: three cloths, three saucers with red ribbons, three candles | noel-provencal-fr:day:0,clear-night,dusk,rising:0,7,2027-12-24
+24 December, night, second sequence: pipe and long drum, two in cloaks, a white lamb in a small cart | noel-provencal-fr:day:0,clear-night,night,rising:0,4,2027-12-24
+17 December, morning, first sequence: wheat a finger high, a child measuring | noel-provencal-fr:lead:0,sunny,morning,rising:1,9,2027-12-17
+23 December, morning, first sequence: wheat over a hand high | noel-provencal-fr:lead:6,sunny,morning,rising:1,8,2027-12-23
+19 December, afternoon, first sequence: a clay fishwife set in the moss, a boy in her pose | noel-provencal-fr:lead:2,sunny,afternoon,rising:0,9,2027-12-19
+23 December, afternoon, first sequence: Mary and Joseph beside an empty manger | noel-provencal-fr:lead:6,sunny,afternoon,rising:0,9,2027-12-23
+24 December, morning: cloths up to a boy's nose | noel-provencal-fr:day:0,sunny,morning,rising:1,8,2027-12-24
+25 December, small hours: a small lamp, an infant of clay laid in the manger | noel-provencal-fr:day:1,clear-night,night,rising:1,4,2027-12-25
+25 December, afternoon: two cloths, a dish handed on | noel-provencal-fr:day:1,sunny,afternoon,rising:0,9,2027-12-25
+26 December, morning: four hands over the last nougat | noel-provencal-fr:after:0,sunny,morning,rising:1,7,2027-12-26
+20 December, night: a mouse among clay sheep | noel-provencal-fr:lead:3,clear-night,night,rising:0,5,2027-12-20
+24 December, night, rain, second sequence: a cloth over the lamb, no umbrella | noel-provencal-fr:day:0,rainy,night,rising:0,6,2027-12-24
+24 December, night, storm: the table, no shepherds, half-closed shutters | noel-provencal-fr:day:0,lightning-rainy,night,rising:0,7,2027-12-24
+24 December, night, strong wind, second sequence: cloaks and ribbons to one side | noel-provencal-fr:day:0,windy,night,rising:0,6,2027-12-24
+24 December, night, snow, -3 degrees, second sequence: prints, breath, a sheepskin | noel-provencal-fr:day:0,snowy,night,rising:0,freezing,-3,2027-12-24
+24 December, night, at 390 px: the room and the shepherds | noel-provencal-fr:day:0,clear-night,night,rising:0,5,2027-12-24
+26 December, morning, hot: open window, rolled sleeves, the crib's figures still | noel-provencal-fr:after:0,sunny,morning,rising:1,28,2027-12-26

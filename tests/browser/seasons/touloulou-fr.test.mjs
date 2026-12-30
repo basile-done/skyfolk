@@ -1,108 +1,172 @@
-// touloulou-fr on the mock dashboard: the ball (her hand held out, the dance,
-// she walks on), also without cards; the cake, also without cards; the dress;
-// the parade, Jé farin; red and black; Vaval carried off; the weather's look
-// indoors and out; the real date.
+// Carnaval de Guyane on the mock dashboard: one test for each review link
+// (what the picture shows, read from the actors' marks), and the stops.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "touloulou-fr";
-const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
-const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: { condition, phase, ...o } });
-const seen = (p, sel, timeout = 40000) => until(p, (s) => [...document.querySelectorAll(s)].some((a) => +getComputedStyle(a).opacity > 0.5), sel, timeout);
-const gone = (p, sel, timeout = 40000) => until(p, (s) => !document.querySelector(s), sel, timeout);
-const centre = (p, name) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.left + r.width / 2; }, actor(name));
-// the body's frame now
-const frame = (p, name, f) => until(p, ([s, k]) => { const i = document.querySelector(`${s} img.st`); return !!i && Math.round(-new DOMMatrix(getComputedStyle(i).transform).m41 / parseFloat(i.closest("[data-sf-actor]").style.width)) === k; }, [actor(name), f], 30000);
+const view = (day, date, wx = {}, more = {}) => ({
+  mode: "window", viewport: PHONE, timeout: 150000,
+  cfg: { ...only(ID), seasonal_preview: `${ID}:${day}`, preview: { date, condition: "partlycloudy", phase: "night", rising: false, temperature: 24, ...wx } },
+  ...more,
+});
+// What is on the stage now, the glimpses kept in window.__seen.
+const install = (p) => p.evaluate(() => {
+  window.__rec = [];
+  setInterval(() => {
+    const root = document.querySelector("#skyfolk-show");
+    if (!root) return;
+    const list = [...root.querySelectorAll("[data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.6).map((a) => {
+      const img = a.querySelector("img.st"), r = a.getBoundingClientRect();
+      return { n: a.dataset.sfActor, x: r.left + r.width / 2, h: r.height, f: img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / a.offsetWidth) : -1, ...a.dataset, looks: [...a.querySelectorAll("[data-look]")].map((e) => e.dataset.look), fixed: "sfFixed" in a.dataset, worn: new Set([...a.querySelectorAll("img.st")].map((i) => getComputedStyle(i).transform)).size < 2 };
+    });
+    __rec.push({ list, puffs: root.children.length, umbrella: !!root.querySelector('[data-look="umbrella"]') });
+  }, 100);
+});
+const all = (s, n) => s.list.filter((a) => a.n === n);
+// Waits for a moment where `ok(state)` holds; → that state.
+const moment = async (p, ok, ms = 60000) => {
+  await install(p);
+  await until(p, `(() => { const all = ${all}; return __rec.some((s) => (${ok})(s, all)); })()`, null, ms);
+  return p.evaluate(`(() => { const all = ${all}; return __rec.find((s) => (${ok})(s, all)); })()`);
+};
+// The scene ends, the stage empties, and the next one starts.
+const again = async (p) => {
+  await until(p, () => !document.querySelector("#skyfolk-show [data-sf-actor]"), null, 100000);
+  await until(p, () => !!document.querySelector("#skyfolk-show [data-sf-actor]"), null, 60000);
+};
+const sat = "2027-02-06", sun = "2027-02-07";
+const NIGHT = () => view("lead:1", sat);
 
-describe("touloulou-fr", () => {
-  h.test("Saturday night: the stage, she holds out her hand, he takes it, they dance apart from each other and she walks on", async (p) => {
-    await until(p, () => T.decor("tl-stage").length === 1, null, 15000);
-    await seen(p, actor("touloulou"));
-    await seen(p, actor("man"));
-    await frame(p, "touloulou", 4);
-    await frame(p, "man", 4);
-    await frame(p, "touloulou", 5);
-    const gap = Math.abs(await centre(p, "touloulou") - await centre(p, "man"));
-    assert.ok(gap >= 30, `side by side, ${gap}`);
-    await gone(p, actor("touloulou"));
-  }, { mode: "window", cfg: cfg("lead:1", "clear-night", "night", { rising: false }), timeout: 120000 });
-
-  h.test("Saturday night without cards: the ball along the bottom edge, her hand held out to him", async (p) => {
-    await seen(p, actor("touloulou"));
-    await seen(p, actor("man"));
-    await frame(p, "touloulou", 4);
-    const r = await p.evaluate((ss) => ss.map((s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.right, b.bottom]; }).concat([[innerWidth, innerHeight]]), [actor("touloulou"), actor("man")]);
-    const [[hl, hr, hb], [ml, mr, mb], [vw, vh]] = r;
-    for (const [l, rr, b] of [[hl, hr, hb], [ml, mr, mb]]) assert.ok(l >= 0 && rr <= vw && Math.abs(b - vh) <= 4, `on the bottom edge: ${JSON.stringify(r)}`);
-    assert.ok(Math.abs((hl + hr) / 2 - (ml + mr) / 2) >= 30, `side by side: ${JSON.stringify(r)}`);
-  }, { mode: "window", cfg: cfg("lead:1", "clear-night", "night", { rising: false }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
-
-  h.test("Friday morning without cards: the cake table stands whole on the bottom edge, the host faces it and the slice is cut", async (p) => {
-    await seen(p, actor("table"));
-    await seen(p, actor("host"));
-    const r = await p.evaluate(([t, hs]) => {
-      const a = document.querySelector(t).getBoundingClientRect(), h = document.querySelector(hs), b = h.getBoundingClientRect();
-      return { l: a.left, r: a.right, t: a.top, b: a.bottom, vw: innerWidth, vh: innerHeight, hl: b.left, left: /scaleX\(-1\)/.test(h.querySelector(".fl").style.transform) };
-    }, [actor("table"), actor("host")]);
-    assert.ok(r.l >= 0 && r.r <= r.vw && r.t >= 0 && Math.abs(r.b - r.vh) <= 4, `whole, on the bottom edge: ${JSON.stringify(r)}`);
-    assert.ok(r.hl >= r.r - 6 && r.left, `the host beside it, facing it: ${JSON.stringify(r)}`);
-    await frame(p, "table", 1);
-  }, { mode: "window", cfg: cfg("lead", "sunny", "morning", { rising: true }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
-
-  h.test("Friday morning: the cake, a slice cut and handed from the host to the guest", async (p) => {
-    await seen(p, actor("guest"));
-    await until(p, (s) => !!document.querySelector(`${s} [data-look="slice"]`), actor("host"), 30000);
-    await until(p, (s) => !!document.querySelector(`${s} [data-look="slice"]`), actor("guest"), 30000);
-    await until(p, () => T.decor("tl-stage").some((b) => /translateX\(-\d/.test(b.querySelector('[data-prop="table"] img').style.transform)), null, 15000);
-  }, { mode: "window", cfg: cfg("lead", "sunny", "morning", { rising: true }), timeout: 90000 });
-
-  h.test("Saturday morning: the seamstress, the ribbon on the dress", async (p) => {
-    await seen(p, actor("seam"));
-    await until(p, () => T.decor("tl-stage").some((b) => /translateX\(-\d/.test(b.querySelector('[data-prop="dress"] img').style.transform)), null, 40000);
-  }, { mode: "window", cfg: cfg("lead:1", "sunny", "morning", { rising: true }), timeout: 90000 });
-
-  h.test("Sunday afternoon: Touloulous parade behind the cart, then Jé farin with two children at a distance", async (p) => {
-    await seen(p, actor("float"));
-    await seen(p, actor("touloulou"));
-    await seen(p, actor("jefarin"), 90000);
-    await seen(p, actor("child"));
-    const x = await p.evaluate((ss) => ss.map((s) => [...document.querySelectorAll(s)].map((a) => { const r = a.getBoundingClientRect(); return [r.left, r.right]; })), [actor("jefarin"), actor("child")]);
-    const [[je], kids] = x;
-    for (const [l, r] of kids) assert.ok(l - je[1] >= 12 || je[0] - r >= 12, `12 px apart: ${JSON.stringify(x)}`);
-  }, { mode: "window", cfg: cfg("day", "sunny", "afternoon"), timeout: 200000 });
-
-  h.test("Mardi gras: Touloulous in red and black over the cards", async (p) => {
-    const red = await p.evaluate(() => sfTest.season("touloulou-fr").internals.sprites().lady_red.url);
-    await until(p, ([s, u]) => [...document.querySelectorAll(s)].some((a) => a.querySelector("img.st").src === u && +getComputedStyle(a).opacity > 0.5), [actor("touloulou"), red], 40000);
-  }, { mode: "window", cfg: cfg("day:2", "sunny", "morning", { rising: true }), timeout: 90000 });
-
-  h.test("Ash Wednesday: King Vaval carried over the cards and off", async (p) => {
-    const bw = await p.evaluate(() => sfTest.season("touloulou-fr").internals.sprites().vaval.url);
-    await until(p, ([s, u]) => [...document.querySelectorAll(s)].some((a) => a.querySelector("img.st").src === u && +getComputedStyle(a).opacity > 0.5), [actor("vaval"), bw], 40000);
-    await gone(p, actor("vaval"), 90000);
-  }, { mode: "window", cfg: cfg("day:3", "sunny", "morning", { rising: true }), timeout: 150000 });
-
-  h.test("rain on Sunday afternoon: the walkers under umbrellas", async (p) => {
-    await seen(p, actor("touloulou"));
-    await until(p, (s) => !!document.querySelector(`${s} [data-look="umbrella"]`), actor("touloulou"), 20000);
-  }, { mode: "window", cfg: cfg("day", "rainy", "afternoon"), timeout: 90000 });
-
-  h.test("rain on Saturday night: nobody at the ball under an umbrella, from her arrival to the dance", async (p) => {
-    await seen(p, actor("touloulou"));
-    // every poll until she turns in the dance (frame 5) also looks for an umbrella
-    await until(p, (s) => {
-      if (document.querySelector('#skyfolk-show [data-look="umbrella"], [data-res-umbrella]')) window.__umbrella = true;
-      const i = document.querySelector(`${s} img.st`);
-      return !!i && Math.round(-new DOMMatrix(getComputedStyle(i).transform).m41 / parseFloat(i.closest("[data-sf-actor]").style.width)) === 5;
-    }, actor("touloulou"), 40000);
-    assert.equal(await p.evaluate(() => !!window.__umbrella), false);
-  }, { mode: "window", cfg: cfg("lead:1", "rainy", "night", { rising: false }), timeout: 90000 });
-
-  h.test("on its real date: Dimanche gras 2027 is 7 February", async (p) => {
-    await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part]; }), [ID, "day"]);
-  }, { mode: "window", cfg: { ...only(ID), shows: { cultures: ["france"], holidays: { [ID]: true } }, preview: { date: "2027-02-07", condition: "sunny", phase: "morning" } }, timeout: 60000 });
+describe("Carnaval de Guyane", () => {
+  h.test("1: a gloved hand held out to a man", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").some((a) => a.beat === "offer") && all(s, "man").length);
+    const her = all(s, "touloulou")[0];
+    assert.ok(all(s, "man").some((m) => Math.abs(m.x - her.x) < 40));
+    assert.equal(her.f, 5);
+    await again(p);
+  }, NIGHT());
+  h.test("2: two couples dancing, the lamps, the band", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").filter((a) => a.f === 8 || a.f === 9).length === 2 && all(s, "man").length === 2);
+    for (const n of ["lamps", "drummer", "horn", "floor"]) assert.equal(all(s, n).length, 1, n);
+    await until(p, () => __rec.some((s) => s.list.filter((a) => a.n === "man" && a.wonder && a.f >= 16).length === 2), null, 30000);
+    assert.deepEqual(all(s, "touloulou").map((a) => a.tone).sort(), ["plum", "turq"]);
+    await again(p);
+  }, NIGHT());
+  h.test("3: a finger at the veil, then he looks after her", async (p) => {
+    await moment(p, (s, all) => all(s, "touloulou").some((a) => a.beat === "finger" && a.f === 7), 90000);
+    await until(p, () => __rec.some((s) => s.list.some((a) => a.n === "man" && a.beat === "after")), null, 60000);
+    assert.ok(await p.evaluate(() => __rec.some((s) => s.list.some((a) => a.n === "touloulou" && a.turn && a.hand))), "they turn, hand in hand");
+    await again(p);
+  }, NIGHT());
+  h.test("4: something small held up", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "friend").some((a) => a.charm === "up" && a.f === 10));
+    assert.equal(all(s, "friend").length, 3);
+    assert.equal(all(s, "table").length, 1);
+    await again(p);
+  }, view("lead:0", "2027-02-05", { phase: "morning", rising: true }));
+  h.test("5: a Touloulou at the lit doorway", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").some((a) => a.f === 10) && all(s, "door").length);
+    assert.ok(Math.abs(all(s, "touloulou")[0].x - all(s, "door")[0].x) < 20);
+    assert.equal(all(s, "man").length, 1);
+    await again(p);
+  }, view("lead:0", "2027-02-05", { phase: "dusk" }));
+  h.test("6: a gloved hand from behind the curtain, the hem half pinned", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "hand").some((a) => a.out === "1"));
+    assert.equal(all(s, "stand")[0].hem, "half");
+    assert.equal(all(s, "curtain").length, 1);
+    assert.equal(all(s, "seamstress").length, 1);
+    await again(p);
+  }, view("lead:1", sat, { phase: "morning", rising: true }));
+  h.test("the hem is pinned all round in the afternoon", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "stand").length);
+    assert.equal(all(s, "stand")[0].hem, "all");
+    await again(p);
+  }, view("lead:1", sat, { phase: "afternoon" }));
+  h.test("7: shoes in the hand", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").length);
+    assert.equal(all(s, "touloulou")[0].walk, "shoes");
+    await again(p);
+  }, view("lead:1", sat, { phase: "dawn", rising: true }));
+  h.test("8: a Touloulou curtsies to two children, who curtsy back", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").some((a) => a.curtsy === "deep"), 90000);
+    assert.equal(all(s, "child").length, 2);
+    const her = all(s, "touloulou").find((a) => a.curtsy);
+    for (const k of all(s, "child")) assert.ok(k.x - her.x > 20, "the children stand clear of her");
+    assert.equal(all(s, "drummer").length, 1, "the band waits for her");
+    await until(p, () => __rec.some((s) => s.list.filter((a) => a.n === "child" && a.curtsy).length === 2), null, 30000);
+    await again(p);
+  }, view("day:0", sun, { phase: "afternoon", condition: "sunny" }));
+  h.test("9: a tall bride, a short groom, rice; the man who catches turns red", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "child").some((a) => a.rice) && all(s, "bride").length);
+    assert.ok(all(s, "bride")[0].h > all(s, "groom")[0].h);
+    await until(p, () => __rec.some((s) => s.list.some((a) => a.n === "catcher" && a.red)), null, 60000);
+    await again(p);
+  }, view("day:1", "2027-02-08", { phase: "afternoon", condition: "sunny" }));
+  h.test("10: three in red and black, fans open", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").filter((a) => a.fan === "open").length === 3);
+    assert.ok(all(s, "touloulou").every((a) => a.tone === "red"));
+    await again(p);
+  }, view("day:2", "2027-02-09", { phase: "morning", rising: true }));
+  h.test("11: at Tuesday's ball the dresses are red and black", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").length === 2);
+    assert.ok(all(s, "touloulou").every((a) => a.tone === "red"));
+    await again(p);
+  }, view("day:2", "2027-02-09"));
+  h.test("12: King Vaval's paper crown set straight", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "vaval").some((a) => a.crown === "straight") && all(s, "touloulou").some((a) => a.crown), 90000);
+    assert.equal(all(s, "vaval").length, 1);
+    assert.equal(all(s, "touloulou").length, 3);
+    assert.ok(all(s, "touloulou").every((a) => a.tone === "mourn"));
+    await again(p);
+  }, view("day:3", "2027-02-10", { phase: "morning", rising: true }));
+  h.test("13: the drummer and the horn player under a lamp", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "horn").length && all(s, "drummer").length);
+    assert.equal(all(s, "door")[0].lamp, "lit");
+    await again(p);
+  }, view("day:1", "2027-02-08", { rising: true }));
+  h.test("14: rain: clear capes, no umbrella", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").length >= 2);
+    assert.ok(all(s, "touloulou").every((a) => a.looks.includes("cape") && a.walk === "lift"));
+    assert.ok(!s.umbrella);
+    await until(p, () => __rec.some((s) => s.list.some((a) => a.n === "touloulou" && a.hop)), null, 60000);
+    await again(p);
+  }, view("day:0", sun, { phase: "afternoon", condition: "rainy" }));
+  h.test("15: strong wind: skirts and veils to one side", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").length >= 2);
+    assert.ok(all(s, "touloulou").every((a) => a.wind === "1"));
+    await again(p);
+  }, view("day:0", sun, { phase: "afternoon", condition: "windy" }));
+  h.test("16: snow: snow on hoods, breath", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").length >= 2);
+    assert.ok(all(s, "touloulou").every((a) => a.looks.includes("snow") && a.looks.includes("shawl")));
+    await until(p, () => document.querySelector("#skyfolk-show").children.length > document.querySelectorAll("#skyfolk-show [data-sf-actor]").length, null, 20000);
+    await until(p, () => __rec.some((s) => s.list.some((a) => a.curtsy === "deep" && a.f === 23)), null, 90000);
+    assert.ok(await p.evaluate(() => __rec.every((s) => s.list.every((a) => a.worn))), "snow and shawl take the body's frame");
+    await again(p);
+  }, view("day:0", sun, { phase: "afternoon", condition: "snowy", temperature: -2 }));
+  h.test("17: no wide card: one couple dances along the bottom", async (p) => {
+    const s = await moment(p, (s, all) => all(s, "touloulou").some((a) => a.f === 8 || a.f === 9));
+    assert.equal(all(s, "touloulou").length, 1);
+    assert.equal(all(s, "man").length, 1);
+    assert.ok(s.list.every((a) => a.fixed));
+    assert.equal(all(s, "drummer").length, 0);
+    await again(p);
+  }, view("lead:1", sat, {}, { query: { cols: 4, stack: "0" } }));
+  h.test("the farewell is wheeled off to the end without an error", async (p) => {
+    const stopped = [];
+    p.on("console", (m) => { if (/stopped with an error/.test(m.text())) stopped.push(m.text()); });
+    await moment(p, (s, all) => all(s, "drummer").some((a) => a.turn === "1"), 100000);
+    await p.waitForTimeout(8000);
+    assert.deepEqual(stopped, []);
+    await again(p);
+  }, view("day:3", "2027-02-10", { phase: "morning", rising: true }));
+  h.test("a scroll halfway through a parade stops it without an error", async (p) => {
+    await moment(p, (s, all) => all(s, "touloulou").length);
+    await p.mouse.wheel(0, 300);
+    await until(p, () => !document.querySelector("#skyfolk-show [data-sf-actor]"), null, 20000);
+    await p.waitForTimeout(3000);
+  }, view("day:0", sun, { phase: "afternoon", condition: "sunny" }));
 });

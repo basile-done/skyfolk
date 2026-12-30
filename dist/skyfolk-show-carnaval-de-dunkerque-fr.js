@@ -5,1035 +5,1171 @@ export const id = "carnaval-de-dunkerque-fr";
 export const helpers = ["diary"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, STOP, blankCost, bob, breath, cast, castPass, cell, defineSeason, diaryMark, diaryOf, evening, fadeIn, fadeOut, firstBox, fr, frameEl, frameHtml, grid, hl, imgHtml, lampsLit, lazyArt, line, onCardEl, out, pickCard, px, rise, setFrame, snowTop, steadyGlowHtml, westernEaster, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorAt, arcFrames, breath, castPass, defineSeason, diaryMark, diaryOf, fr, frameEl, grid, lampsLit, lazyArt, line, mirror, out, padTo, paint, pen, pickCard, pinOn, puff, px, rise, setFrame, shown, stamp, steadyGlowHtml, sweat, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
-// carnaval-de-dunkerque-fr: Carnaval de Dunkerque (Western Easter −49 to −47, a lead day of dressing up; rows arm in arm behind a drum major, herrings from the town hall, the rigodon, the ball)
+// carnaval-de-dunkerque-fr: Carnaval de Dunkerque, the Sunday to Shrove Tuesday (a drum major, drums and fifes, rows of costumed people arm in arm who push and hold, herrings from a balcony, the round at the bandstand, the balls)
 //
-// Dunkirk's walking carnival, the three days before Ash Wednesday.
-//   lead   (the show's own) an open trunk of old clothes: a fur coat goes
-//          on, last year's hat gets one more feather, flower and soft toy,
-//          then the umbrella goes up. Before dawn: the hat waits on its stand.
-//   days   morning: revellers gather and link arms (every other time two of
-//          them call like gulls). Afternoon: the band (drum major, drum,
-//          fife, horn, then rows arm in arm: the ones behind shove, the
-//          front ones stand fast), then wrapped smoked herrings from a
-//          town-hall balcony. Dusk: the rigodon round a bandstand, then hand
-//          in hand, kneeling, arms up.
-//          Evening: the ball, hats going in at the door. Small hours and
-//          dawn (own), the first day's too: a door with an umbrella propped
-//          against it, a gull.
-// Weather: rain puts more umbrellas up; wind: hats held, feathers fly; snow
-// settles on hats; cold: steam over the rigodon. Plain faces, no drink, no
-// weapon, no real people.
+// Plain faces only, no drink, no weapon (the drum major's staff is his only
+// thing), no statue and no face on the balcony. The bande, its push (chahut),
+// the herrings, the round, the kneeling and the ball are recorded; the
+// trunk, the hat on its stand, the door, the colours of the uniforms and the
+// weather are the show's own. The long umbrellas (berguenaere) are part of the
+// costume and are drawn here with the hand on them; there are no others.
 
 // ---- art
-const KD_PAL = {
+const DK_PAL = {
   ...PAL,
-  p: "#e8559a", t: "#27b3a4", O: "#f28a24", m: "#8a4fc0", L: "#8cc63f", G: "#e3b23c",
-  h: "#c9c2b4", q: "#8d8678", F: "#ffd98a", c: "#27365e", R: "#b5533c",
+  p: "#f08ab0", P: "#8a4fb5", O: "#f08a30", G: "#9aa0aa", H: "#5b6070", N: "#2c3a66", F: "#8a6242", f: "#b8936b",
+  Y: "#e2b136", T: "#2fa39a", D: "#cfc6b4", E: "#a59b88", W: "#8b5a2b", Q: "#cc4450", L: "#f6d98a", C: "#bfe0f2", M: "#5f779c",
 };
-// a copy of rows with a one-pixel dark outline round them (2 wider and taller)
-const kdRing = (rows) => {
-  const H = rows.length, W = rows[0].length, at = (x, y) => (rows[y] && rows[y][x]) || ".";
-  return Array.from({ length: H + 2 }, (_, j) => Array.from({ length: W + 2 }, (_, i) => {
-    const x = i - 1, y = j - 1, ch = at(x, y);
-    return ch !== "." ? ch : [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].some((c) => c !== "." && c !== "o") ? "o" : ".";
-  }).join(""));
+const RW = 22, RH = 31; // a reveller's grid, facing right; the feet on row 30
+// Frames of a reveller's sheet.
+const FR = { walk: 0, link: 4, st: 8, back: 9, push: 10, up: 11, one: 12, fish: 13, kneel: 14, raise: 15, free: 16, call: 17, laugh: 18, point: 19, hath: 20, danceA: 21, danceB: 22, stoop: 23, pin: 24, back2: 25, push2: 26, fan: 27, hug: 29, lead: 30, tail: 34, catch: 38, show: 39, reach: 40, give: 41, pinF: 42, pinP: 45 };
+// Where the pinning hand goes, step by step, from the body to the spot on the held hat (a feather, then a flower).
+const PINS = [[[16, 15], [18, 13], [20, 11]], [[16, 16], [19, 15], [21, 14]]];
+// Who they are: two grand ladies, a woman in a tail coat, a man in a flowered dress, a woman in patchwork, a young man with a boa.
+const CAST = {
+  grande: { coat: "F", trim: "f", skirt: "P", legs: "s", shoe: "r", wig: "y", beads: "n", lips: true, fur: true, hat: "grande" },
+  dame: { coat: "G", trim: "D", skirt: "r", legs: "s", shoe: "k", wig: "O", beads: "p", lips: true, fur: true, hat: "dame" },
+  frac: { coat: "k", trim: "n", legs: "H", shoe: "k", wig: "W", long: true, lips: true, tails: true, hat: "frac" },
+  fleurs: { coat: "y", trim: "y", skirt: "y", legs: "s", shoe: "a", hair: "b", flowers: ["r", "u", "n"], hat: "fleurs" },
+  patch: { coat: "T", trim: "T", skirt: "u", legs: "s", shoe: "a", hair: "l", patch: ["r", "y", "P", "e"], hat: "patch" },
+  boa: { coat: "w", trim: "w", legs: "u", shoe: "k", hair: "a", boa: "p", hat: "boa" },
 };
-const kdPut = (g, x, y, rows) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") px(g, x + i, y + j, ch); }));
-
-// Who is in the crowd: hat (H brim and crown), feathers (f), flowers (fl), a
-// soft toy, coat (C), its trim (A), trousers (T); wig and skirt: a man
-// dressed as a woman; fur: a fur coat.
-const KD_WHO = [
-  { H: "r", f: ["e", "t"], fl: ["y", "p"], toy: "bear", C: "y", A: "r", T: "u" },
-  { H: "u", f: ["p", "O"], fl: ["n", "r"], C: "p", A: "m", wig: "y", skirt: "m" },
-  { H: "m", f: ["t", "u"], fl: ["r", "y"], toy: "duck", C: "t", A: "O", T: "R" },
-  { H: "p", f: ["L", "e"], fl: ["y", "n"], toy: "bunny", C: "l", A: "a", T: "v", fur: true, cheek: "p" },
-  { H: "e", f: ["y", "O"], fl: ["p", "r"], toy: "bunny", C: "m", A: "y", T: "l" },
-  { H: "O", f: ["m", "u"], fl: ["n", "t"], C: "r", A: "y", wig: "O", skirt: "t" },
-  { H: "m", f: ["r", "y"], fl: ["L", "n"], toy: "duck", C: "u", A: "y", T: "q", cheek: "r" },
-  { H: "y", f: ["u", "t"], fl: ["r", "p"], toy: "bear", C: "e", A: "p", T: "v" },
-];
-// The soft toys that sit on a hat, 7 × 5: ears or a beak, and two eyes; in
-// toy colours only, never a skin's or a brown (a unit test holds it).
-const KD_TOYS = {
-  bear: ["pp...pp", "ppppppp", ".pkpkp.", ".ppnpp.", "..ppp.."],
-  bunny: [".n...n.", ".p...p.", ".nnnnn.", ".nknkn.", "..npn.."],
-  duck: ["..yyy..", ".ykyky.", "..OOO..", ".yyyyy.", "..yyy.."],
+const KINDS = ["grande", "dame", "frac", "fleurs", "patch", "boa"];
+// Six hats of six outlines (13 × 9, the brim on the last row): a bear between tall feathers, a long-eared rabbit among
+// flowers, a tall hat with a duck, a straw hat of flowers with a long plume, a frog, a spray of plumes and a little bird.
+const HATS = {
+  grande: ["....FF.FF....", "ee..FFFFF..pp", "eee.FkFkF.ppp", ".ee.FfffF.pp.", "..ee.FkF.pp..", "...euFFFup...", ".rr.aaaaa.yy.", "raaaaaaaaaaay", "WWWWWWWWWWWWW"],
+  dame: ["TT.nn...nn...", "TT.np...pn...", ".TTnn...nn...", "..T.nnnnn....", ".pp.nknkn.yy.", "pyppnnQnnyyny", ".pprrnnnrryy.", "..aaaaaaaaa..", ".aaaaaaaaaaa."],
+  frac: [".nn..yyy.....", "nnn.yykyOO...", ".nnyyyyyy....", "..nnyyyyy.pp.", ".rr.kkkkkpyyp", "ryyrpkkknnpp.", ".rrpyypnyynr.", "..kppkkknnkk.", "kkkkkkkkkkkkk"],
+  fleurs: ["TT...........", ".TT......pp..", "..TT....pkpp.", "...TT...ppp..", ".rr..pp...nn.", "ryyrpyypnnyyn", ".rr...pp..nn.", "lllllllllllll", ".bbbbbbbbbbb."],
+  patch: ["..ee.....ee..", "n.ekeeeeeke..", "nneeeeeeeee..", ".nerrrrrrre..", ".nneeeeeee.pp", ".pp..OOOO.pyy", "pyypOyOOOp.pp", ".ppnnOyOyyuu.", "yyyyyyyyyyyyy"],
+  boa: ["..P..P..P..rr", ".PP.PP.PP.rr.", ".PPePPPePPr..", "..eePPPee.OO.", "...eePee.OOkO", ".pp.eee..OOOO", "pyypaaaaaOO..", ".ppaaaaaaaa..", ".WWWWWWWWWWW."],
 };
-// The loaded hat on rows 0–8 of a 13-wide figure, centre x 6. load: 0
-// as last year left it (short feathers, one flower), 1 full plumes, 2 the
-// other flowers too, 3 the soft toy too.
-function kdHat(g, w, load = 3) {
-  hl(g, 2, 10, 8, w.H);
-  hl(g, 3, 9, 7, w.A); hl(g, 4, 8, 6, w.H); hl(g, 4, 8, 5, w.H);
-  const plume = [[4, 6], [3, 6], [3, 5], [2, 5], [2, 4], [3, 4], [1, 3], [2, 3], [1, 2], [2, 2], [1, 1]];
-  plume.slice(0, load >= 1 ? 11 : 7).forEach(([x, y]) => { px(g, x, y, w.f[0]); px(g, 12 - x, y, w.f[1]); });
-  [[3, 7, w.fl[0]], [9, 7, w.fl[1]]].slice(0, load >= 2 ? 2 : 1).forEach(([x, y, c]) => { [[0, -1], [-1, 0], [1, 0], [0, 1]].forEach(([a, b]) => px(g, x + a, y + b, c)); px(g, x, y, c === "n" ? "y" : "n"); });
-  if (load >= 2) {
-    // without a toy: one big flower on the crown
-    if (!w.toy) { hl(g, 5, 7, 1, w.fl[1]); hl(g, 4, 8, 2, w.fl[1]); hl(g, 4, 8, 3, w.fl[1]); hl(g, 5, 7, 4, w.fl[1]); hl(g, 5, 7, 2, "y"); hl(g, 5, 7, 3, "y"); px(g, 6, 5, "e"); }
-  }
-  if (load >= 3 && w.toy) kdPut(g, 3, 1, KD_TOYS[w.toy]);
+// The hat at (x, y): its map from (x - 1, y - 2). o: wind, wet, snow, extra (one more feather, then one more flower).
+function hatOn(g, who, x, y, o = {}) {
+  const [P] = pen(g), top = new Map();
+  const put = (i, j, ch) => {
+    const lean = o.wind && j < 8 ? -Math.floor((8 - j) / 3) : 0, hang = o.wet && j < 7 && Math.abs(i - 6) >= 4 ? 1 : 0;
+    const gx = x - 1 + i + lean, gy = y - 2 + j + hang;
+    P(gx, gy, ch);
+    if (!top.has(gx) || top.get(gx) > gy) top.set(gx, gy);
+  };
+  HATS[who].forEach((r, j) => [...r].forEach((ch, i) => ch !== "." && put(i, j, ch)));
+  // what is pinned on: the white feather and the pink flower, the very pictures her hand brings
+  const pinOn = (map, x0, y0) => map.forEach((r, j) => [...r].forEach((ch, i) => ch !== "." && put(x0 + i, y0 + j, ch)));
+  if (o.extra) pinOn(FEATHER[1], 9, 0);
+  if (o.extra === true || o.extra > 1) pinOn(PETAL[0], 8, 4);
+  if (o.snow) top.forEach((gy, gx) => P(gx, gy, "n"));
 }
-// One figure from the front, 13 × 20: hat 0–8, face 9–11, coat 12–16, legs
-// 17–19. arms: down, swing, up, hat (a hand on the hat), front, one (one arm
-// high, its fist where an umbrella's handle goes), none; legs: stand, a, b,
-// brace (planted wide), push, push2 (digging in towards the right), tuck,
-// kneel (on one knee, the other foot in front). tall: that many more rows of
-// coat (somebody standing behind a row, seen over it).
-const KD_ARMS = {
-  down: [[3, 13], [3, 14], [3, 15], [9, 13], [9, 14], [9, 15]],
-  swing: [[3, 13], [2, 14], [2, 15], [9, 13], [9, 14], [9, 15]],
-  swing2: [[3, 13], [3, 14], [3, 15], [9, 13], [10, 14], [10, 15]],
-  up: [[3, 12], [2, 11], [1, 10], [0, 9], [0, 8], [0, 7], [0, 6], [0, 5], [0, 4], [0, 3], [0, 2], [9, 12], [10, 11], [11, 10], [12, 9], [12, 8], [12, 7], [12, 6], [12, 5], [12, 4], [12, 3], [12, 2]],
-  hat: [[3, 13], [3, 14], [3, 15], [9, 12], [10, 12], [11, 11], [11, 10], [11, 9]],
-  front: [[3, 13], [3, 14], [4, 14], [9, 13], [9, 14], [8, 14]],
-  one: [[3, 13], [3, 14], [3, 15], [9, 12], [10, 12], [10, 11], [11, 11], [11, 10], [11, 9], [11, 8]],
-  none: [],
-};
-const KD_FISTS = { down: [[3, 16], [9, 16]], swing: [[2, 16], [9, 16]], swing2: [[3, 16], [10, 16]], up: [[0, 1], [12, 1], [0, 0], [12, 0]], hat: [[3, 16], [10, 8], [11, 8]], front: [[5, 14], [7, 14]], one: [[3, 16], [10, 7], [11, 7], [12, 7], [10, 8], [11, 8], [12, 8]], none: [] };
-function kdFig(w, o = {}) {
-  const { arms = "down", legs = "stand", load = 3, mouth = false, tall = 0 } = o, g = grid(13, 20), kneel = legs === "kneel", T = w.T;
-  kdHat(g, w, load);
-  for (let y = 9; y <= 11; y++) hl(g, 4, 8, y, "s");
-  px(g, 5, 10, "k"); px(g, 7, 10, "k");
-  if (w.cheek) px(g, 4, 11, w.cheek);
-  if (mouth) { px(g, 6, 11, "d"); px(g, 5, 11, "d"); }
-  if (w.wig) { for (let y = 9; y <= 13; y++) { px(g, 3, y, w.wig); px(g, 9, y, w.wig); } px(g, 2, 12, w.wig); px(g, 10, 12, w.wig); }
-  for (let y = 12; y <= 16; y++) hl(g, 4, 8, y, w.fur && (y % 2) ? "b" : w.C);
-  hl(g, 4, 8, 12, w.A); px(g, 6, 14, w.A); px(g, 6, 16, w.A);
-  // a leg pixel: trousers, or a skirt's fishnet stocking
-  const leg = (list) => list.forEach(([x, y]) => px(g, x, y, w.skirt ? ((x + y) % 2 ? "s" : "k") : T)), boot = (x0, x1, y = 19) => hl(g, x0, x1, y, "k");
-  if (w.skirt && !kneel) { hl(g, 4, 8, 15, w.skirt); hl(g, 3, 9, 16, w.skirt); hl(g, 3, 9, 17, w.skirt); }
-  const two = (a, b) => { leg([[4, 17], [5, 17], [4, 18], [5, 18], [7, 17], [8, 17], [7, 18], [8, 18]].filter(([, y]) => !w.skirt || y > 17)); boot(3, 5, 19 - a); boot(7, 9, 19 - b); };
-  if (legs === "stand") two(0, 0);
-  else if (legs === "a") two(0, 1);
-  else if (legs === "b") two(1, 0);
-  else if (legs === "tuck") two(1, 1);
-  else if (legs === "brace") { leg([[4, 17], [3, 17], [3, 18], [2, 18], [8, 17], [9, 17], [9, 18], [10, 18]]); boot(0, 2); boot(10, 12); }
-  else if (legs === "push") { leg([[4, 17], [3, 17], [3, 18], [2, 18], [8, 17], [7, 17], [8, 18], [9, 18]]); boot(0, 2); boot(8, 10); }
-  else if (legs === "push2") { leg([[5, 17], [4, 17], [4, 18], [5, 18], [8, 17], [9, 17], [9, 18], [10, 18]]); boot(3, 5); boot(10, 11, 18); }
-  let rows = g;
-  if (kneel) {
-    // three rows lower; the near thigh out in front, its shin down to a boot,
-    // the other knee on the ground with the lower leg behind it
-    rows = grid(13, 20);
-    for (let y = 0; y < 17; y++) for (let x = 0; x < 13; x++) if (g[y][x] !== ".") px(rows, x, y + 3, g[y][x]);
-    hl(rows, 0, 12, 18, "."); hl(rows, 0, 12, 19, ".");
-    const c = w.skirt || T, sh = (x, y) => px(rows, x, y, w.skirt ? ((x + y) % 2 ? "s" : "k") : T);
-    hl(rows, 4, 5, 17, w.C); hl(rows, 6, 11, 17, c);
-    [[10, 18], [11, 18]].forEach(([x, y]) => sh(x, y));
-    hl(rows, 10, 12, 19, "k");
-    hl(rows, 4, 6, 18, c); hl(rows, 3, 6, 19, w.skirt ? "s" : T); hl(rows, 1, 2, 19, "k");
+const HAT_W = 15, HAT_H = 9;
+const hatFrame = (who, o = {}) => { const g = grid(HAT_W, HAT_H); hatOn(g, CAST[who].hat, 2, 2, o); return out(g); };
+// A golden-brown smoked herring in its clear shiny wrap (10 × 5), head to the right: the forked tail sticks out, the
+// wrap is twisted shut behind it and before the head.
+const FISH = ["a...nCCC..", "Wa.CWWWWCn", ".WGYYYYkYG", "Wa.CYYYYCn", "a...CCCn.."];
+// One reveller. o: hat (default true), wig, beads, fur (each default true where the figure has them), arm (the coat over
+// the arm, hot), cape (rain), wind, wet, snow.
+function reveller(who, f, o = {}) {
+  const C = CAST[who], g = grid(RW, RH), [P, H, V] = pen(g);
+  const hop = f === FR.back2 ? 1 : f === FR.push2 ? -2 : 0; // the hats jog in the push
+  if (f === FR.back2) f = FR.back;
+  if (f === FR.push2) f = FR.push;
+  const kneel = f === FR.kneel || f === FR.raise, lean = f === FR.back ? -1 : f === FR.stoop ? 1 : 0;
+  const dy = kneel ? 5 : f === FR.push ? 2 : f === FR.stoop ? 3 : f === FR.laugh ? 1 : f === FR.danceB ? -1 : 0;
+  const sx = (y) => (f === FR.push ? (y < 14 ? 4 : y < 17 ? 3 : y < 19 ? 2 : 1) : f === FR.hug ? (y < 14 ? 2 : y < 19 ? 1 : 0) : !lean ? 0 : lean * (y < 14 ? 3 : y < 19 ? 1 : 0));
+  const U = (x, y, ch) => P(x + sx(y), y + dy, ch), UH = (a, b, y, ch) => H(a + sx(y), b + sx(y), y + dy, ch);
+  const fur = C.fur && o.fur !== false && !o.arm, wig = C.wig && o.wig !== false;
+  const coat = C.fur && !fur ? (o.shirt || "n") : C.coat;
+  // legs
+  const walking = f < 8 || (f >= FR.lead && f < FR.tail + 4), beat = f >= FR.lead ? (f - FR.lead) % 4 : f % 4;
+  const step = walking ? [-2, -1, 0, 1][beat] : f === FR.danceA ? 2 : f === FR.danceB ? -2 : 0;
+  const leg = (x0, x1, y0) => { line(g, x0, y0, x1, RH - 2, C.legs); line(g, x0 + 1, y0, x1 + 1, RH - 2, C.legs); H(x1, x1 + 2, RH - 1, C.shoe); };
+  if (kneel) { // one knee down, the other foot planted
+    H(6, 11, RH - 3, C.legs); H(5, 8, RH - 2, C.legs); H(4, 6, RH - 1, C.shoe); H(11, 15, RH - 4, C.legs); V(14, RH - 4, RH - 2, C.legs); V(15, RH - 4, RH - 2, C.legs); H(14, 16, RH - 1, C.shoe);
+  } else if (f === FR.back) { leg(9, 12, 22); leg(11, 16, 22); } // heels dug in ahead
+  else if (f === FR.push) { line(g, 9, 23, 11, 26, C.legs); leg(11, 6, 26); line(g, 12, 23, 15, 26, C.legs); leg(15, 12, 26); } // knees bent
+  else { leg(8, 8 - Math.abs(step) * (beat % 2 ? 0 : 1), 22 + Math.min(0, dy)); leg(12, 12 + (walking ? step : f === FR.danceA ? 3 : 0), 22 + Math.min(0, dy)); }
+  // skirt / coat tails
+  if (C.skirt) for (let y = 20; y <= (kneel ? 24 : 25); y++) { const w = Math.min(5, 3 + (y - 20 >> 1)); H(10 - w + (beat % 2 && walking ? 1 : 0), 11 + w, y + (kneel ? 1 : f === FR.push ? 1 : 0), C.skirt); }
+  if (C.tails) { for (let y = 20; y <= 26; y++) { UH(6, 7, y - (kneel ? 2 : 0), "k"); if (y < 24) UH(14, 14, y, "k"); } }
+  // torso
+  for (let y = 14; y <= 21; y++) UH(7, 14, y, coat);
+  if (C.skirt && !C.fur) for (let y = 20; y <= 21; y++) UH(7, 14, y, C.skirt);
+  if (fur) { for (let y = 14; y <= 23; y++) { U(6, y, C.coat); U(7, y, C.coat); U(14, y, C.coat); U(15, y, C.coat); if (y % 2) { U(7, y, C.trim); U(14, y, C.trim); } } UH(7, 14, 14, C.trim); for (let y = 15; y <= 21; y++) UH(10, 11, y, C.skirt); }
+  if (C.tails) { UH(10, 11, 14, "n"); UH(10, 11, 15, "n"); U(10, 16, "n"); U(10, 15, "r"); U(11, 15, "r"); UH(7, 14, 21, "k"); }
+  if (C.flowers) for (let y = 15; y <= 25; y += 2) for (let x = 7; x <= 14; x += 3) { const xx = x + ((y >> 1) % 2); U(xx, y, C.flowers[(x + y) % 3]); U(xx + 1, y, C.flowers[(x + y) % 3]); }
+  if (C.patch) for (let y = 14; y <= 24; y++) for (let x = 7; x <= 14; x++) { const q = ((x - 7) >> 2) + ((y - 14) >> 2) * 2; if (y < 22 || x % 2) U(x, y, C.patch[q % 4]); }
+  if (C.beads && o.beads !== false) { U(8, 14, C.beads); U(9, 16, C.beads); U(10, 17, C.beads); U(11, 17, C.beads); U(12, 16, C.beads); U(13, 14, C.beads); U(9, 15, C.beads); U(12, 15, C.beads); }
+  // head (bent when kneeling, thrown back with the laugh)
+  const hd = kneel ? 1 : 0, hx = f === FR.stoop ? 1 : 0;
+  for (let y = 8; y <= 13; y++) UH(y === 8 || y === 13 ? 9 + hx : 8 + hx, y === 8 || y === 13 ? 13 + hx : 14 + hx, y + hd, "s");
+  if (wig) { for (let y = 8; y <= 15; y++) { U(7, y + hd, C.wig); if (y < 14) U(8, y + hd, C.wig); if (y < 13) U(15, y + hd, C.wig); if (y > 9) U(6, y + hd, C.wig); } UH(8, 14, 8 + hd, C.wig); UH(9, 13, 7 + hd, C.wig); }
+  if (C.long) for (let y = 13; y <= 18; y++) { U(6, y, C.wig); U(7, y, C.wig); U(15, y, C.wig); if (y < 17) U(8, y, C.wig); }
+  if (!wig) { const h = C.hair || "a"; UH(8 + hx, 14 + hx, 8 + hd, h); for (let y = 9; y <= 11; y++) U(8 + hx, y + hd, h); if (C.lips) { for (let y = 9; y <= 14; y++) U(7, y + hd, h); } }
+  if (kneel) { U(11, 11 + hd, "a"); U(13, 11 + hd, "a"); } else { U(11 + hx, 10, "k"); U(13 + hx, 10, "k"); }
+  if (C.lips) { U(11, 12 + hd, "Q"); U(12, 12 + hd, "Q"); U(13, 11 + hd, "p"); }
+  if (f === FR.laugh) { U(12 + hx, 12 + hd, "d"); U(11, 12 + hd, "d"); }
+  if (C.boa) { for (let x = 7; x <= 15; x++) { U(x, 15 - (x % 2), C.boa); U(x, 14 + (x % 2) * 2, x % 3 ? C.boa : "Q"); } V(8, 15 + dy, 22 + dy, C.boa); V(14, 15 + dy, 20 + dy, C.boa); if (o.wind) line(g, 8, 14 + dy, 1, 12 + dy, C.boa); }
+  // arms
+  const arm = (x0, y0, x1, y1) => { line(g, x0 + sx(y0), y0 + dy, x1 + sx(y1), y1 + dy, C.fur && !fur ? coat : C.coat); line(g, x0 + sx(y0), y0 + 1 + dy, x1 + sx(y1), y1 + 1 + dy, C.fur && !fur ? coat : C.coat); P(x1 + sx(y1), y1 + dy, "s"); P(x1 + sx(y1), y1 + 1 + dy, "s"); };
+  const L = () => arm(7, 15, 6, 20), R = () => arm(14, 15, 15, 20);
+  const linked = (f >= 4 && f <= 7) || f === FR.st || f === FR.back || f === FR.kneel;
+  if (f < 4 || f === FR.free || f === FR.laugh) { L(); R(); }
+  if (f >= FR.lead && f < FR.lead + 4) { arm(7, 15, 0, 15); R(); } // the ring's first: the leading arm free
+  if (f >= FR.tail && f < FR.tail + 4) { L(); arm(14, 15, 21, 15); } // and its last
+  if (f === FR.push) { // one arm along the row behind (the other is drawn over the one in front)
+    line(g, 7 + sx(15), 15 + dy, 0, 16, C.fur && !fur ? coat : C.coat); line(g, 7 + sx(15), 16 + dy, 0, 17, C.fur && !fur ? coat : C.coat); P(0, 16, "s"); P(0, 17, "s");
   }
-  for (const [x, y] of KD_ARMS[arms]) px(rows, x, y + (kneel ? 3 : 0), w.fur ? "b" : w.C);
-  for (const [x, y] of KD_FISTS[arms]) px(rows, x, y + (kneel ? 3 : 0), "s");
-  if (tall) rows = [...rows.slice(0, 16), ...Array.from({ length: tall }, () => (kneel ? [...`....${w.C.repeat(5)}....`] : [...rows[15]])), ...rows.slice(16)];
-  return out(rows);
-}
-// The walker's sheet: 0–3 walk, 4 jump, 5 slip, 6 stand, 7 a hand on the
-// hat, 8 calling, 9 arms up. how: "wind" a hand on the hat walking, "pole"
-// an umbrella's handle in one fist in every frame.
-function kdWalker(w, how) {
-  const F = (arms, legs, more) => kdFig(w, { arms: how === "pole" ? "one" : arms, legs, ...more }), hat = how === "wind";
-  const W = hat ? ["hat", "hat", "hat", "hat"] : ["swing", "down", "swing2", "down"];
-  return [F(W[0], "a"), F(W[1], "stand"), F(W[2], "b"), F(W[3], "stand"), F("up", "tuck"), F("up", "brace"),
-    F(hat ? "hat" : "down", "stand"), F("hat", "stand"), F("down", "stand", { mouth: true }), F("up", "stand")];
-}
-// The drum major, 13 × 22: a tall hat with a plume, an old-army coat, white
-// trousers and boots; no weapon: a bare hand beats time.
-// hold: the other hand on the hat (a wind).
-function kdMajor(arms, legs, hold) {
-  const g = grid(13, 22);
-  hl(g, 6, 7, 0, "r"); hl(g, 5, 7, 1, "r");
-  for (let y = 2; y <= 6; y++) hl(g, 4, 8, y, "k");
-  hl(g, 4, 8, 5, "G"); hl(g, 3, 9, 7, "k");
-  for (let y = 8; y <= 10; y++) hl(g, 4, 8, y, "s");
-  px(g, 5, 9, "k"); px(g, 7, 9, "k");
-  hl(g, 5, 7, 11, "r");
-  for (let y = 12; y <= 16; y++) hl(g, 4, 8, y, "u");
-  hl(g, 2, 4, 11, "G"); hl(g, 8, 10, 11, "G");
-  [12, 14, 16].forEach((y) => { px(g, 5, y, "G"); px(g, 7, y, "G"); });
-  hl(g, 4, 8, 17, "n");
-  const A = { down: [[3, 12], [3, 13], [3, 14], [9, 12], [9, 13], [9, 14]], beat: [[3, 12], [3, 13], [3, 14], [10, 11], [11, 10], [11, 9], [11, 8]], high: [[2, 11], [1, 10], [1, 9], [1, 8], [10, 11], [11, 10], [11, 9], [11, 8]] }[arms];
-  A.forEach(([x, y]) => px(g, x, y, "u"));
-  ({ down: [[3, 15], [9, 15]], beat: [[3, 15], [11, 7]], high: [[1, 7], [11, 7]] })[arms].forEach(([x, y]) => px(g, x, y, "s"));
-  if (hold) {
-    [[3, 12], [3, 13], [3, 14], [3, 15], [2, 11], [1, 10], [1, 9], [1, 8], [1, 7]].forEach(([x, y]) => px(g, x, y, "."));
-    [[2, 11], [1, 11], [1, 10], [1, 9], [1, 8]].forEach(([x, y]) => px(g, x, y, "u"));
-    [[1, 7], [2, 7], [1, 6], [2, 6], [3, 6]].forEach(([x, y]) => px(g, x, y, "s"));
+  if (f === FR.catch) { arm(7, 15, 3, 19); arm(14, 15, 19, 19); } // elbows out, the fish to go across the chest
+  if (f === FR.show) { L(); arm(14, 15, 21, 10); }
+  if (f === FR.reach) { L(); arm(14, 15, 20, 8); }
+  if (f === FR.give) { L(); arm(14, 15, 21, 10); }
+  if (linked) { const at = f === FR.kneel ? 17 : f >= 4 && f <= 7 ? 15 : 16; arm(7, 15, 0, at); arm(14, 15, 21, at); }
+  if (f === FR.up) { arm(7, 15, 4, 7); arm(14, 15, 18, 7); }
+  if (f === FR.raise) { arm(7, 14, 1, 7); arm(14, 14, 20, 7); }
+  if (f === FR.one) { L(); arm(14, 15, 18, 6); }
+  if (f === FR.fish) { L(); }
+  if (f === FR.point) { L(); arm(14, 15, 21, 13); }
+  if (f === FR.pin) { arm(14, 15, 21, 16); arm(7, 14, 17, 11); }
+  if (f >= FR.pinF) { const t = f - FR.pinF, [x, y] = PINS[t < 3 ? 0 : 1][t % 3]; arm(7, 16, 21, 16); arm(14, 15, x, y); } // one hand holds the brim, the other brings it
+  if (f === FR.hath) { L(); arm(14, 15, 17, 7); }
+  if (f === FR.danceA) { arm(7, 15, 3, 9); arm(14, 15, 19, 17); }
+  if (f === FR.danceB) { arm(7, 15, 2, 17); arm(14, 15, 18, 9); }
+  if (f === FR.stoop) { arm(7, 16, 12, 22); arm(14, 16, 18, 22); }
+  if (o.wind && o.hold && (f < 8 || f === FR.st || f === FR.free)) { arm(14, 15, 17, 7); }
+  if (o.arm && C.fur) { // the fur coat folded over the arm, its hem uneven
+    [[13, 24], [14, 26], [15, 23], [16, 26], [17, 24], [18, 22]].forEach(([x, y1]) => { for (let y = 18; y <= y1; y++) U(x, y, x === 15 ? (C.coat === "F" ? "a" : "H") : C.coat); U(x, y1, C.trim); });
+    UH(13, 18, 17, C.trim); UH(13, 18, 18, C.trim);
   }
-  const L = { stand: [[5, 0], [7, 0]], a: [[4, 0], [8, 1]], b: [[5, 1], [7, 0]] }[legs] || [[3, 0], [9, 0]];
-  L.forEach(([x, up]) => { for (let y = 18; y <= 21 - up; y++) px(g, x, y, y >= 20 - up ? "k" : "n"); });
+  // the hat
+  if (o.hat !== false) hatOn(g, C.hat, 6 + sx(6) + hx, 2 + dy + hd + hop, o);
+  // a clear cape over the costume: its edges and a few glints
+  if (o.cape) { for (let y = 14; y <= 24; y++) { const w = 4 + ((y - 14) >> 2); U(10 - w, y + (kneel ? -2 : 0), "C"); U(11 + w, y + (kneel ? -2 : 0), "C"); U(9 - w, y + (kneel ? -2 : 0), "g"); U(12 + w, y + (kneel ? -2 : 0), "g"); if (y % 3 === 0) { U(10 - w + 2, y, "g"); U(11 + w - 3, y + 1, "g"); } } UH(5, 16, kneel ? 23 : 25, "C"); UH(8, 13, 14, "C"); }
+  const hand = (x, y) => { H(x, x + 2, y, "s"); H(x, x + 2, y + 1, "s"); };
+  if (f === FR.call) { // both hands cupped before the open mouth, elbows out
+    const c = C.fur && !fur ? coat : C.coat;
+    for (const t of [0, 1]) { line(g, 14, 16 + t, 18, 19 + t, c); line(g, 18, 19 + t, 16, 14 + t, c); line(g, 8, 17 + t, 13, 20 + t, c); line(g, 13, 20 + t, 14, 15 + t, c); }
+    H(12, 13, 11, "d"); H(12, 13, 12, "d"); H(12, 13, 13, "d");
+    hand(14, 9); H(17, 18, 10, "s"); hand(14, 14); H(17, 18, 14, "s");
+  }
+  if (f === FR.fan || f === FR.fan + 1) { // a paper fan held in the hand, waved
+    const t = f - FR.fan;
+    arm(14, 16, 17, 17);
+    V(17, 14, 16, "W");
+    [[9, "n.n.n.n"], [10, "nrnrnrn"], [11, "rnrnrnr"], [12, ".nrnrn."], [13, "..nrn.."]].forEach(([y, r]) => [...r].forEach((ch, i) => ch !== "." && P(14 + i + (t && y < 12 ? 1 : 0) - (!t && y < 11 ? 1 : 0), y, ch)));
+    P(17, 16, "s"); P(18, 16, "s"); P(17, 17, "s");
+  }
+  const fish = (x, y) => FISH.forEach((r, j) => [...r].forEach((ch, i) => ch !== "." && P(x + i, y + j, ch)));
+  if (f === FR.catch) { fish(6, 16); for (let y = 18; y <= 20; y++) { H(3, 6, y, "s"); H(16, 19, y, "s"); } }
+  if (f === FR.fish) { fish(7, 17); arm(14, 15, 15, 20); }
   return out(g);
 }
-const kdMajors = (hold) => [["beat", "a"], ["down", "stand"], ["high", "b"], ["down", "stand"], ["high", "x"], ["high", "x"], ["beat", "stand"], ["high", "stand"]].map(([a, l]) => kdMajor(a, l, hold));
-// The musicians: a reveller with a drum (plain slanting cords), a fife at the
-// mouth, a brass horn.
-const KD_INSTR = {
-  drum: (g) => { hl(g, 3, 9, 13, "n"); for (let y = 14; y <= 16; y++) for (let x = 3; x <= 9; x++) px(g, x, y, (x + y) % 3 ? "r" : "y"); hl(g, 3, 9, 17, "n"); px(g, 2, 12, "l"); px(g, 3, 12, "l"); px(g, 10, 12, "l"); px(g, 9, 12, "l"); px(g, 1, 12, "s"); px(g, 11, 12, "s"); },
-  fife: (g) => { hl(g, 6, 12, 11, "a"); px(g, 12, 11, "G"); px(g, 6, 11, "G"); px(g, 8, 12, "s"); px(g, 10, 12, "s"); },
-  horn: (g) => { hl(g, 6, 10, 11, "G"); for (let y = 9; y <= 13; y++) px(g, 11, y, "G"); for (let y = 8; y <= 14; y++) px(g, 12, y, "G"); hl(g, 7, 9, 13, "G"); px(g, 7, 12, "G"); px(g, 9, 12, "G"); px(g, 8, 12, "s"); },
-};
-function kdPlayer(w, kind) {
-  return ["a", "stand", "b", "stand", "tuck", "brace", "stand"].map((legs) => {
-    const g = kdFig(w, { arms: kind === "drum" ? "none" : "front", legs }).map((r) => [...r]);
-    KD_INSTR[kind](g);
+const revellerFrames = (who, o) => Array.from({ length: 48 }, (_, f) => reveller(who, f, o));
+// Two embracing (35 × 31): a in the left one's place, b in the right's facing him, each with an arm round the other's back.
+function hugPair(a, b, o = {}) {
+  const left = padTo(reveller(a, FR.hug, o), 35), g = stamp(left, mirror(reveller(b, FR.hug, o)), 13, 0).map((r) => [...r]), [, H] = pen(g);
+  const reach = (who, x0, y0, x1, y1) => {
+    const c = o.arm && CAST[who].fur ? "n" : CAST[who].coat;
+    line(g, x0, y0, x1, y1, c); line(g, x0, y0 + 1, x1, y1 + 1, c); line(g, x0, y0 + 2, x1, y1 + 2, "k");
+    for (let y = y1 - 1; y <= y1 + 2; y++) H(x1 - 1, x1 + 1, y, "s");
+  };
+  reach(a, 10, 15, 25, 17);
+  reach(b, 24, 19, 9, 21);
+  return out(g);
+}
+
+// The drum major (20 × 40, feet on row 39): frames 0-3 walk with the staff moving, 4 stand, 5 the staff raised.
+function major(f, o = {}) {
+  const g = grid(22, 40), [P, H, V] = pen(g), s = f < 4 ? [0, 1, 0, -1][f] : 0;
+  const leg = (x, dx) => { line(g, x, 31, x + dx, 37, "w"); line(g, x + 1, 31, x + 1 + dx, 37, "w"); H(x + dx, x + 2 + dx, 38, "k"); H(x + dx, x + 3 + dx, 39, "k"); };
+  leg(7, f < 4 ? -s * 2 : 0); leg(11, f < 4 ? s * 2 : 0);
+  for (let y = 21; y <= 30; y++) H(6, 13, y, "N");
+  for (let i = 0; i < 8; i++) { P(6 + i, 22 + i, "n"); P(13 - i, 22 + i, "n"); }
+  H(6, 13, 30, "n"); H(6, 13, 21, "r"); P(5, 21, "Y"); P(14, 21, "Y");
+  for (let y = 15; y <= 20; y++) H(7, 13, y, "s");
+  H(7, 13, 14, "a"); V(7, 15, 17, "a"); P(10, 17, "k"); P(12, 17, "k"); H(10, 12, 19, "a");
+  for (let y = 6; y <= 13; y++) H(7, 13, y, "k");
+  H(6, 14, 14, "k"); H(7, 13, 12, "Y"); V(10, 2, 6, "r"); V(11, 3, 5, "r");
+  if (o.snow) { H(7, 13, 6, "n"); H(5, 6, 21, "n"); }
+  // near arm and the staff with its knob
+  if (f === 5) { line(g, 13, 23, 17, 14, "N"); line(g, 14, 23, 18, 14, "N"); P(17, 13, "s"); P(18, 13, "s"); V(18, 2, 24, "W"); H(17, 19, 0, "Y"); H(17, 19, 1, "Y"); }
+  else { const x = 17 + s, top = 9 + Math.abs(s) * 2; line(g, 13, 23, x - 1, 25, "N"); line(g, 13, 24, x - 1, 26, "N"); V(x, top, top + 24, "W"); P(x, 25, "s"); P(x - 1, 25, "s"); H(x - 1, x + 1, top - 1, "Y"); H(x - 1, x + 1, top - 2, "Y"); }
+  line(g, 6, 22, 5, 28, "N"); P(5, 29, "s");
+  return out(g);
+}
+const majorFrames = (o) => Array.from({ length: 6 }, (_, f) => major(f, o));
+// The musicians in yellow oilskins (20 × 28, feet on row 27): frames 0-3 walk and play, 4 stand and play, 5 stand silent.
+function player(kind, f, o = {}) {
+  const g = grid(20, 28), [P, H, V] = pen(g), s = f < 4 ? [0, 1, 0, -1][f] : 0, silent = f === 5;
+  const leg = (x, dx) => { line(g, x, 22, x + dx, 26, "H"); line(g, x + 1, 22, x + 1 + dx, 26, "H"); H(x + dx, x + 2 + dx, 27, "k"); };
+  leg(6, -s * 2); leg(10, s * 2);
+  for (let y = 12; y <= 22; y++) H(5, 13, y, "y");
+  V(9, 13, 22, "Y"); P(10, 14, "Y"); P(10, 17, "Y"); P(10, 20, "Y");
+  for (let y = 5; y <= 11; y++) H(6, 12, y, "s");
+  P(9, 7, "k"); P(11, 7, "k"); V(6, 5, 8, "a");
+  H(6, 12, 2, "y"); H(5, 13, 3, "y"); H(5, 14, 4, "Y"); H(5, 6, 5, "y"); V(5, 5, 8, "y");
+  if (o.snow) { H(6, 12, 2, "n"); P(5, 12, "n"); }
+  const arm = (x0, y0, x1, y1) => { line(g, x0, y0, x1, y1, "Y"); line(g, x0, y0 + 1, x1, y1 + 1, "y"); P(x1, y1, "s"); P(x1 + 1, y1, "s"); };
+  if (kind === "drum") {
+    for (let y = 18; y <= 23; y++) H(9, 17, y, y === 18 || y === 23 ? "d" : "n");
+    for (let x = 10; x < 17; x += 3) line(g, x, 19, x + 1, 22, "r");
+    H(9, 17, 17, "D");
+    const up = f % 2 === 0 && !silent;
+    arm(6, 14, 9, up ? 13 : 15); arm(12, 14, 14, up ? 16 : 13);
+    if (!silent) { line(g, 10, up ? 12 : 14, 13, up ? 16 : 17, "W"); line(g, 15, up ? 15 : 12, 12, up ? 17 : 16, "W"); } else { H(10, 12, 16, "W"); H(14, 16, 16, "W"); }
+  } else if (kind === "fife") {
+    if (silent) { V(14, 15, 22, "D"); arm(12, 14, 14, 17); arm(6, 14, 7, 19); }
+    else { H(10, 18, 9, "D"); P(12, 9, "k"); P(14, 9, "k"); arm(6, 14, 11, 10); arm(12, 14, 14, 10); }
+  } else {
+    if (silent) { for (let y = 16; y <= 20; y++) H(13, 15, y, "Y"); H(12, 16, 21, "y"); arm(12, 14, 13, 17); arm(6, 14, 7, 19); }
+    else { H(11, 15, 9, "Y"); H(11, 15, 10, "Y"); V(16, 7, 12, "y"); V(17, 6, 13, "Y"); H(12, 14, 12, "Y"); V(12, 10, 12, "Y"); arm(6, 14, 11, 11); arm(12, 14, 14, 11); }
+  }
+  return out(g);
+}
+const playerFrames = (kind, o) => Array.from({ length: 6 }, (_, f) => player(kind, f, o));
+// The long umbrella (21 × 46), the pole in column 10, the hand on it at row 40; 1: closed, carried upright.
+function umbrellaFrame(who, closed, o = {}) {
+  const g = grid(21, 46), [P, H, V] = pen(g), cols = who % 2 ? ["r", "y", "u", "e", "P"] : ["P", "O", "T", "p", "y"];
+  V(10, 3, 45, "a");
+  if (closed) {
+    for (let y = 4; y <= 26; y++) { const w = y < 8 ? 1 : y < 22 ? 2 : 1; for (let x = 10 - w; x <= 10 + w; x++) P(x, y, cols[(x + 20) % 5]); }
+    P(10, 2, "Y");
+  } else {
+    [[9, 11], [7, 13], [4, 16], [2, 18], [1, 19], [0, 20], [0, 20], [0, 20]].forEach(([a, b], i) => { for (let x = a; x <= b; x++) P(x, i + 2, cols[Math.floor((x * 5) / 21)]); });
+    for (let x = 0; x <= 20; x += 4) P(x, 10, cols[Math.floor((x * 5) / 21)]);
+    P(10, 0, "Y"); P(10, 1, "Y");
+  }
+  if (o.snow) { if (closed) P(10, 3, "n"); else { H(9, 11, 2, "n"); H(7, 13, 3, "n"); H(4, 6, 4, "n"); H(14, 16, 4, "n"); } }
+  if (!o.bare) { H(9, 11, 40, "s"); H(9, 11, 41, "s"); P(10, 40, "a"); }
+  return out(g);
+}
+const umbrellaFrames = (o) => [umbrellaFrame(0, false, o), umbrellaFrame(1, false, o), umbrellaFrame(0, true, o), umbrellaFrame(1, true, o)];
+// The closed umbrella propped against a wall, ferrule down and the crook of its handle up (no hand on it).
+function propped(snow) {
+  const g = grid(21, 46), [P, H, V] = pen(g);
+  V(10, 3, 45, "a"); H(11, 13, 2, "a"); P(13, 3, "a"); P(13, 4, "a");
+  for (let y = 16; y <= 40; y++) { const w = y < 20 ? 1 : y < 36 ? 2 : 1; for (let x = 10 - w; x <= 10 + w; x++) P(x, y, ["P", "O", "T", "p", "y"][(x + 20) % 5]); }
+  if (snow) P(10, 15, "n");
+  return out(g);
+}
+const HERRING = [FISH];
+const NOTE = [[".kk", ".k.", ".k.", "kk.", "kk."]];
+// A gull's call: three curved strokes leaving the mouth.
+const CALL = [["......N...", "...N...N..", "....N...N.", ".N..N...N.", ".N..N...N.", ".N..N...N.", "....N...N.", "...N...N..", "......N..."]];
+const DROP = [["v.", "uv", "u."]];
+const PUFF = [[".MMM..", "MCnnMM", "MCnnnM", ".MMMM."]];
+// The trunk (18 × 14): 0 closed, 1 open with old clothes over the rim, 2 the fur coat gone, 3 the wig too.
+function trunkFrame(v) {
+  const g = grid(20, 16), [P, H, V] = pen(g);
+  for (let y = 8; y <= 15; y++) H(2, 17, y, y === 8 || y === 15 ? "a" : "W");
+  V(5, 8, 15, "a"); V(14, 8, 15, "a"); P(9, 11, "Y"); P(10, 11, "Y");
+  if (!v) { H(3, 16, 5, "a"); H(2, 17, 6, "W"); H(2, 17, 7, "W"); V(5, 5, 7, "a"); V(14, 5, 7, "a"); return out(g); }
+  for (let y = 0; y <= 5; y++) H(3, 16, y, y === 0 || y === 5 ? "a" : "b");
+  V(5, 0, 7, "a"); V(14, 0, 7, "a");
+  H(3, 16, 7, "k");
+  H(3, 7, 6, "r"); V(3, 7, 12, "r"); V(4, 7, 11, "r"); H(8, 10, 6, "T"); V(17, 7, 10, "P"); V(18, 8, 11, "P"); H(14, 16, 6, "P");
+  if (v < 2) { H(9, 14, 5, "F"); H(8, 15, 6, "F"); V(12, 7, 11, "F"); V(13, 7, 12, "f"); }
+  if (v < 3) { H(6, 9, 4, "y"); H(6, 7, 5, "y"); }
+  return out(g);
+}
+const TRUNK = [0, 1, 2, 3].map(trunkFrame);
+// The fur coat and the wig held in the hands, the beads.
+const COAT = [["..ffff..", ".FFFFFF.", "FFFffFFF", "FF.ff.FF", "FF.FF.FF", "F..FF..F", "...FF...", "..FFFF.."]];
+const WIG = [["..yyy..", ".yyyyy.", "yy...yy", "yy...yy", "y.....y"]];
+const BEADS = [["n...n", "n...n", ".n.n.", "..n.."]];
+// Last year's hat on its wooden stand: 0 as it was, 1 with one more feather and flower; the loose feather is its own picture.
+const standFrame = (extra, o) => { const g = grid(17, 22), [P, H, V] = pen(g); hatOn(g, CAST.grande.hat, 3, 2, { ...o, extra }); V(8, 9, 20, "W"); H(5, 11, 20, "a"); H(4, 12, 21, "a"); return out(g); };
+// The loose feather (red), the one pinned on (white), and one hanging from a brim.
+const FEATHER = [["..rr", ".rr.", ".r..", "rr..", "r..."], ["..nn", ".nn.", ".n..", "nn..", "n..."], [".r..", "rrr.", "rrr.", ".rr.", ".r.."]];
+const PETAL = [[".pp.", "pyyp", "pyyp", ".pp."]];
+// The red feather hanging from the hat on its stand (5 × 9).
+const DANGLE = [["a....", ".a...", ".rn..", "rrnr.", ".rnr.", ".rnrr", "..nrr", "..rnr", "...r."]];
+// A lamp on a post (8 × 34).
+const LAMP = [(() => { const g = grid(9, 34), [P, H, V] = pen(g); H(2, 6, 0, "k"); H(1, 7, 1, "k"); for (let y = 2; y <= 6; y++) { H(2, 6, y, "L"); P(2, y, "k"); P(6, y, "k"); } H(2, 6, 7, "k"); V(4, 8, 32, "H"); H(2, 6, 33, "H"); return out(g); })()];
+// A cat (14 × 9), facing right: 0, 1 walking, 2 sniffing (nose up).
+const CAT = [
+  ["..........k.k.", "..........kkk.", "k.........kekk", "k.........kkk.", ".k..kkkkkkkk..", "..kkkkkkkkkk..", "...kkkkkkkkk..", "...k.k...k.k..", "...k.k...k.k.."],
+  ["..........k.k.", "..........kkk.", ".k........kekk", "k.........kkk.", "k...kkkkkkkk..", ".kkkkkkkkkkk..", "...kkkkkkkkk..", "....kk....kk..", "...k...k.k...k"],
+  ["..........k.kk", "..........kkkk", "k.........kkek", "k........kkkk.", ".k..kkkkkkk...", "..kkkkkkkkk...", "...kkkkkkkk...", "...k.k...k.k..", "...k.k...k.k.."],
+];
+// Up on its hind legs, the nose to what hangs above (the last frame); the others stand on the same floor.
+const CAT_UP = ["..........k.k.", "..........kkk.", "..........kekk", "..........kkk.", ".........kkk..", "........kkkk.k", ".......kkkkkk.", "......kkkkk...", ".....kkkkk....", ".....kkkk.....", "....kkkk......", ".k..kkkk......", "k...kk.kk.....", ".kkkk..kk....."];
+const CATS = [...CAT.map((f) => [...Array(5).fill(".".repeat(14)), ...f]), CAT_UP];
+// A gull (16 × 12), facing right: 0, 1 flying, 2 standing, 3 head tilted, 4 stepping.
+const GULL = (() => {
+  const make = (f) => {
+    const g = grid(16, 12), [P, H, V] = pen(g);
+    H(3, 10, 6, "n"); H(3, 11, 7, "n"); H(4, 10, 8, "n"); H(1, 4, 7, "G"); P(0, 7, "k");
+    const hx = f === 3 ? 1 : 0;
+    H(10, 12, 3 + hx, "n"); H(10, 13, 4 + hx, "n"); H(10, 12, 5, "n"); P(12, 3 + hx * 2, "k"); H(13 + hx, 15, 4 + hx * 2, "O");
+    if (f === 0) { line(g, 6, 6, 3, 1, "G"); line(g, 8, 6, 5, 1, "G"); } else if (f === 1) { line(g, 6, 8, 3, 11, "G"); line(g, 8, 8, 5, 11, "G"); } else { H(4, 9, 6, "G"); H(3, 8, 7, "G"); V(6, 9, 11, "O"); V(f === 4 ? 10 : 8, 9, 11, "O"); H(6, 7, 11, "O"); H(f === 4 ? 10 : 8, f === 4 ? 11 : 9, 11, "O"); }
     return out(g);
-  });
-}
-
-// A carnival umbrella on a long handle: the canopy 13 × 5 in bright gores.
-const KD_GORES = [["r", "y", "u"], ["p", "t", "y"], ["m", "O", "L"], ["y", "r", "t"], ["u", "L", "p"]];
-const kdCanopy = (k) => {
-  const c = KD_GORES[k % KD_GORES.length];
-  return ["....XXXXX....", "..XXXXXXXXX..", ".XXXXXXXXXXX.", "XXXXXXXXXXXXX", "X..X..X..X..X"]
-    .map((r, y) => [...r].map((ch, x) => (ch === "X" ? c[Math.floor((x + (y > 2 ? 0 : 1)) / 2) % 3] : ".")).join(""));
-};
-const kdBrolly = (k) => { const g = grid(13, 24); for (let y = 2; y < 24; y++) px(g, 6, y, "a"); kdPut(g, 0, 0, kdCanopy(k)); return out(g); };
-
-// A rank: people side by side on a grid W × H, their feet on the last row but
-// one (the outline's), held to each other. who: numbers in KD_WHO; o:
-//   step   art px from one to the next (12)
-//   x0     the first one's centre column
-//   lift   rows above the ground line (a rank behind another), their coats
-//          that much longer less two, so nobody ever hangs in the air
-//   legs   a kdFig leg pose, or (i) → one
-//   hold   what the arms do between two neighbours: "link" (elbows hooked),
-//          "hands" (hands clasped between them; "low": those of people
-//          kneeling, clear of their legs), "high" (clasped hands
-//          above the hats), "hat" (nobody held: both hands on the hat),
-//          "reach" (nobody held: everyone's arms up)
-//   ends   [left, right] the outer arms: "side", "hat", "high" or "pole"
-//   poles  { i: side } an umbrella in person i's fist on that side (-1, 1)
-//   k      the first umbrella's colours; bob: rows the umbrellas stand lower
-// → rows with one outline round the whole rank
-const KD_ARM = {
-  link: [[3, 13], [4, 14], [5, 14], [6, 14]],
-  hands: [[3, 13], [4, 14], [5, 15], [6, 15]],
-  low: [[3, 12], [4, 12], [5, 12], [6, 12]],
-  high: [[3, 12], [4, 11], [5, 10], [6, 9], [6, 8], [6, 7], [6, 6], [6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0]],
-  side: [[3, 13], [3, 14], [3, 15]],
-  hat: [[3, 12], [4, 12], [5, 11], [5, 10], [5, 9]],
-  pole: [[3, 12], [4, 12], [4, 11], [5, 11], [5, 10], [5, 9], [5, 8]],
-};
-const KD_FIST = { side: [[3, 16]], hat: [[4, 7], [5, 7], [4, 8], [5, 8]], pole: [[4, 7], [5, 7], [6, 7], [4, 8], [5, 8], [6, 8]], high: [[5, -1], [6, -1], [5, -2], [6, -2]] };
-function kdRank(W, H, who, o = {}) {
-  const { step = 12, x0 = 7, lift = 0, legs = "stand", hold = "link", ends = ["side", "side"], poles = {}, k = 0, bob = 0, load = 3 } = o, g = grid(W, H);
-  const top = H - 21 - lift, sleeve = (w) => (w.fur ? "b" : w.C), kind = {}, cx = (i) => x0 + i * step;
-  who.forEach((n, i) => {
-    const l = typeof legs === "function" ? legs(i) : legs, low = l === "kneel" ? 3 : 0;
-    kdPut(g, cx(i) - 6, top, kdFig(KD_WHO[n], { arms: "none", legs: l, load, tall: lift ? lift - 2 : 0 }));
-    for (const dir of [-1, 1]) {
-      const j = i + dir, out1 = j < 0 || j >= who.length;
-      const a = poles[i] === dir ? "pole" : hold === "high" && poles[j] === -dir ? "side" // clear of the neighbour's handle
-        : low && hold === "hands" && !out1 ? "low" : hold === "reach" ? "high" : out1 ? ends[dir < 0 ? 0 : 1] : hold;
-      kind[`${i}${dir}`] = [a, low];
-    }
-  });
-  who.forEach((n, i) => [-1, 1].forEach((dir) => {
-    const [a, low] = kind[`${i}${dir}`], c = sleeve(KD_WHO[n]), y = top + low, x = (dx) => cx(i) + dir * dx;
-    if (a === "pole") {
-      const cap = (k + i + (dir > 0 ? 1 : 0)) % KD_GORES.length;
-      for (let yy = 4 + bob; yy <= y + 6; yy++) px(g, x(5), yy, "a");
-      kdPut(g, x(5) - 6, 1 + bob, kdCanopy(cap));
-    }
-    KD_ARM[a].forEach(([dx, dy]) => { px(g, x(dx), y + dy, c); if (["link", "hands", "low"].includes(a)) px(g, x(dx), y + dy + 1, c); });
-    (KD_FIST[a] || []).forEach(([dx, dy]) => px(g, x(dx), y + dy, "s"));
-  }));
-  // where two meet: a hand on the other's arm, or two hands clasped
-  for (let i = 0; i + 1 < who.length; i++) {
-    const [a, low] = kind[`${i}1`], b = kind[`${i + 1}-1`][0], x = cx(i) + step / 2, y = top + low;
-    if (a !== b) continue;
-    if (a === "link") { px(g, x, y + 14, "s"); px(g, x, y + 15, "s"); }
-    if (a === "hands") for (const dy of [15, 16]) hl(g, x - 1, x + 1, y + dy, "s");
-    if (a === "low") for (const dy of [12, 13]) hl(g, x - 1, x + 1, y + dy, "s");
-    if (a === "high" && hold === "high") for (const dy of [-2, -1]) hl(g, x - 1, x + 1, y + dy, "s");
-  }
-  const at = (x, y) => (g[y] && g[y][x]) || ".";
-  return g.map((r, y) => r.map((ch, x) => (ch === "." && [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].some((c) => c !== ".") ? "o" : ch)).join(""));
-}
-// Rows leaning: every row pushed sideways, the more the higher (n px at the
-// height of a head, half as much again above the hats; the feet stay where
-// they are; n > 0 to the right).
-const kdLean = (rows, n) => rows.map((r, y) => {
-  const d = Math.round((n * Math.min(27, rows.length - 1 - y)) / 18), a = Math.abs(d), p = ".".repeat(a);
-  return d > 0 ? p + r.slice(0, r.length - a) : d < 0 ? r.slice(a) + p : r;
-});
-const kdOver = (back, front) => back.map((r, y) => [...r].map((ch, x) => (front[y][x] === "." ? ch : front[y][x])).join(""));
-
-// The band is two groups two ranks deep, arm in arm: the front rows
-// ("hold"), who brace, and the rows behind ("push"), who shove them. n: how
-// many in the front rank of a group; one fewer stands behind, seen over the
-// gaps. o: wet (more umbrellas), wind
-// (the rows seen over the front ones hold their hats, both hands; the front
-// ones, whose arms are linked, with the outer hands). → rows, KD_TALL high,
-// painted without a ring (the ranks carry their own).
-const KD_TALL = 41, KD_PAD = 10;
-const KD_CAST = { hold: [[3, 1, 0, 7], [4, 2, 6]], push: [[6, 5, 2, 4], [0, 7, 3]] };
-const kdWide = (n) => (n - 1) * 12 + 13 + 2 * KD_PAD;
-function kdBlock(role, n, pose, o = {}) {
-  const W = kdWide(n), [front, back] = KD_CAST[role], beh = back.slice(0, n - 1), walk = pose === "walk" || pose === "walk2", odd = pose === "walk2";
-  // who holds an umbrella behind: one, or two in the rain
-  const poles = o.wet ? (n > 2 ? { 0: -1, [n - 2]: 1 } : { 0: 1 }) : { [role === "hold" ? n - 2 : 0]: role === "hold" ? 1 : -1 };
-  const legs = walk ? (i) => ((i + (odd ? 1 : 0)) % 2 ? "a" : "b") : pose === "brace" || pose === "hit" ? "brace" : pose === "push" ? "push" : pose === "push2" ? "push2" : "stand";
-  const B = kdRank(W, KD_TALL, beh, { x0: KD_PAD + 12, lift: 13, poles, k: role === "hold" ? 1 : 3, bob: odd || pose === "push2" ? 1 : 0, load: 2, ...(o.wind ? { hold: "hat", ends: ["hat", "hat"] } : {}) });
-  const F = kdRank(W, KD_TALL, front.slice(0, n), { x0: KD_PAD + 6, legs, ends: o.wind ? ["hat", "hat"] : ["side", "side"] });
-  const lean = { brace: -2, hit: -6, push: 6, push2: 5 }[pose] || 0;
-  return kdLean(kdOver(B, F), lean);
-}
-// A group's sheet: 0–1 walking, 2–3 the push (holding: braced, then taking
-// the weight; pushing: digging in), 4 jump, 5 slip, 6 standing.
-const kdMarch = (role, n, o) => ["walk", "walk2", ...(role === "hold" ? ["brace", "hit"] : ["push", "push2"]), "stand", "stand", "stand"].map((p) => kdBlock(role, n, p, o));
-// The last song, the whole crowd before and beside the bandstand, everyone
-// hand in hand: a front rank of n (8, or 6 on a narrow card) and behind it, at
-// both sides so that the musicians stay in sight, more of them, their faces
-// over the gaps. 0 standing, 1 kneeling, 2 kneeling, arms high, 3 standing,
-// arms high. wet: two umbrellas over the crowd.
-const KD_SONG = {
-  8: { W: 111, front: [6, 2, 5, 0, 3, 1, 4, 7], left: [4, 1, 7], right: [6, 5, 2] },
-  6: { W: 87, front: [2, 5, 0, 3, 1, 6], left: [4, 7], right: [0, 5] },
-};
-const kdSong = (n, wet) => [["stand", "hands"], ["kneel", "hands"], ["kneel", "high"], ["stand", "high"]].map(([legs, hold]) => {
-  const { W, front, left, right } = KD_SONG[n], c = (W - 1) / 2, m = left.length - 1, o = { legs, hold, ends: hold === "high" ? ["high", "high"] : ["side", "side"] };
-  return [kdRank(W, KD_TALL, left, { ...o, x0: c - 24 - m * 12, lift: 15, poles: wet ? { 0: 1 } : {}, k: 1 }),
-    kdRank(W, KD_TALL, right, { ...o, x0: c + 24, lift: 15, poles: wet ? { [m]: -1 } : {}, k: 2 }),
-    kdRank(W, KD_TALL, front, { ...o, x0: c - (n - 1) * 6 })].reduce(kdOver);
-});
-// The crowd under the balcony, arms up: two frames (the umbrella bobs). In
-// the rain umbrellas stand at both ends (of two people, one keeps both hands
-// free).
-const KD_CATCH = [6, 1, 7, 3, 0], KD_REACH = 14, KD_GRIP = 21; // the px of a held herring's top on this sheet: on the fingertips, clear of the hat
-const kdReach = (n, wet) => [0, 1].map((bob) => kdRank((n - 1) * KD_REACH + 25, KD_TALL, KD_CATCH.slice(0, n), { step: KD_REACH, x0: 12, hold: "reach", poles: wet && n > 2 ? { 0: -1, [n - 1]: 1 } : { [n - 1]: 1 }, k: 1, bob: 2 + bob }));
-// The three of the morning, arm in arm at last: the same three, the same
-// umbrella (in the rain one at each end; in a wind the outer hand without one
-// is on the hat). 0–1 stepping together, 6 standing.
-const KD_THREE = [2, 4, 1];
-const kdRow = (wet, wind) => ["a", "b", "stand", "stand", "stand", "stand", "stand"].map((l, f) => kdRank(49, KD_TALL, KD_THREE, { x0: 12, legs: l === "stand" ? l : (i) => ((i + f) % 2 ? "a" : "b"), poles: wet ? { 0: -1, 2: 1 } : { 2: 1 }, ends: wind ? ["hat", "hat"] : ["side", "side"], k: 3, bob: 2 }));
-
-// A gull, 12 × 10: 0 stand, 1 step, 2 calling (head back), 3 pecking.
-const KD_GULL = [
-  ["............", ".....nnn....", ".....nkn yy.", ".....nnnn...", "..hhhnnnn...", "qhhhhhnnn...", ".qqhhnnnn...", "...nnnnn....", ".....O.O....", "....OO.OO..."],
-  ["............", ".....nnn....", ".....nknyy..", ".....nnnn...", "..hhhnnnn...", "qhhhhhnnn...", ".qqhhnnnn...", "...nnnnn....", "....O...O...", "...OO...OO.."],
-  [".......yy...", "......yy....", ".....nny....", ".....nkn....", "..hhhnnnn...", "qhhhhhnnn...", ".qqhhnnnn...", "...nnnnn....", ".....O.O....", "....OO.OO..."],
-  ["............", "............", "............", "..hhhnnnn...", ".hhhhhnnnn..", "qhhhhhnnnnn.", ".qqhhnnnnkn.", "...nnnnn.nnn", ".....O.O..y.", "....OO.OO.y."],
-].map((f) => f.map((r) => r.replace(/ /g, ".")));
-// A whole smoked herring in its clear wrapping (the pale film round it, a
-// glint on it), a gull's call, a note.
-const KD_HERRING = ["a...GGGG...", "aaGGGGGGkG.", ".aGnnyyyGGG", "aaGyyyyyyG.", "a...gggg..."];
-const KD_CALL = ["....n..", ".....n.", "n....n.", ".n....n", ".n....n", ".n....n", "n....n.", ".....n.", "....n.."];
-const KD_NOTE = ["..kkkkkkk", "..kkkkkkk", "..k.....k", "..k.....k", "..k.....k", ".kk....kk", "kkk...kkk", "kk....kk."];
-const KD_STEAM = ["...nnn...", ".nnnnnnn.", "nnnnnnnnn", ".nnnnnnn.", "..nnn...."];
-// Out of the trunk, in this order: an old fur coat, then a feather, a flower
-// and a soft toy for the hat.
-const KD_BITS = [
-  ["..aaaaa..", ".blblblb.", "bbblblbbb", "ll.blb.ll", "bb.lbl.bb", "...blb...", "...lbl...", "..blblb..", "..lblbl.."],
-  ["......uu.", ".....tut.", "....tut..", "....tut..", "...tut...", "...tu....", "..tt.....", "..a......", ".a......."],
-  [".........", "...ppp...", "..ppppp..", "..ppyyp..", "..ppyyp..", "...ppp...", "....e....", "...ee....", "....e...."],
-  [".........", ".........", ".pp...pp.", ".ppppppp.", "..pkpkp..", "..ppnpp..", "...ppp...", ".........", "........."],
-];
-// The trunk of old clothes: 0 open, clothes spilling; 1 shut.
-function kdTrunk(open) {
-  const g = grid(26, 16);
-  if (open) {
-    for (let y = 0; y <= 4; y++) hl(g, 3, 21, y, y === 0 || y === 4 ? "a" : "b");
-    hl(g, 3, 8, 5, "l"); hl(g, 4, 9, 6, "b"); hl(g, 9, 15, 5, "p"); hl(g, 10, 14, 6, "p"); px(g, 8, 5, "p");
-    hl(g, 15, 21, 6, "u"); hl(g, 17, 20, 5, "u"); hl(g, 2, 7, 7, "l");
-    for (let y = 7; y <= 14; y++) px(g, 23, y, "u");
-    px(g, 22, 7, "u"); px(g, 24, 13, "u"); px(g, 24, 14, "u");
-  }
-  for (let y = 8; y <= 14; y++) hl(g, 2, 21, y, "b");
-  hl(g, 2, 21, 8, "a"); hl(g, 2, 21, 14, "a");
-  [6, 17].forEach((x) => { for (let y = 8; y <= 14; y++) px(g, x, y, "a"); });
-  hl(g, 11, 12, 10, "G");
-  hl(g, 3, 4, 15, "k"); hl(g, 19, 20, 15, "k");
-  if (!open) { hl(g, 3, 20, 6, "b"); hl(g, 2, 21, 7, "b"); hl(g, 3, 20, 5, "a"); }
-  return out(g);
-}
-// The one who dresses, and the hat stand holding that hat as last year left it.
-const KD_DRESS = { ...KD_WHO[4], H: "e", f: ["u", "O"], fl: ["y", "r"], toy: "bear", A: "a", T: "v" };
-const KD_STAND = (() => {
-  const g = grid(13, 22);
-  kdHat(g, KD_DRESS, 0);
-  for (let y = 9; y <= 20; y++) px(g, 6, y, "a");
-  hl(g, 3, 9, 21, "a"); px(g, 4, 20, "a"); px(g, 8, 20, "a");
-  return [out(g)];
-})();
-// A town hall, 34 × 38: a stepped gable, a doorway with its curtains and a
-// balcony between two tall windows, and the door between windows below; the
-// people behind the balustrade are only sleeves and hands.
-function kdHall() {
-  const g = grid(34, 38), box = (x0, x1, y0, y1, c) => { for (let y = y0; y <= y1; y++) hl(g, x0, x1, y, c); };
-  box(14, 19, 0, 1, "R"); box(10, 23, 2, 3, "R"); box(6, 27, 4, 5, "R");
-  box(1, 32, 6, 37, "h");
-  hl(g, 0, 33, 6, "q");
-  for (let y = 9; y <= 35; y += 3) for (let x = 1 + ((y >> 1) % 4); x < 33; x += 6) px(g, x, y, "q");
-  box(11, 22, 9, 20, "k"); box(11, 12, 9, 20, "d"); box(21, 22, 9, 20, "d"); hl(g, 10, 23, 8, "q");
-  // a tall window on each side of it, with a cross-bar
-  [3, 27].forEach((x) => { box(x - 1, x + 4, 10, 20, "n"); box(x, x + 3, 11, 19, "c"); hl(g, x, x + 3, 14, "n"); });
-  hl(g, 7, 26, 16, "a");
-  for (let x = 8; x <= 25; x += 3) for (let y = 17; y <= 20; y++) px(g, x, y, "a");
-  hl(g, 0, 33, 21, "q"); hl(g, 6, 27, 22, "q");
-  // the ground floor: the door between two double windows
-  [2, 23].forEach((x) => { box(x, x + 8, 25, 33, "n"); box(x + 1, x + 3, 26, 32, "c"); box(x + 5, x + 7, 26, 32, "c"); hl(g, x, x + 8, 28, "n"); });
-  box(13, 20, 25, 25, "q"); box(12, 21, 26, 37, "q"); box(13, 20, 27, 37, "a"); px(g, 19, 32, "G");
-  [[1, 11], [22, 32]].forEach(([x0, x1]) => box(x0, x1, 36, 37, "q"));
-  ["r", "y", "u", "e", "p", "t"].forEach((c, i) => { const x = 3 + i * 5; hl(g, x, x + 2, 7, c); px(g, x + 1, 8, c); });
-  return out(g);
-}
-// The arms over the balustrade (on the hall's grid), a wrapped herring in
-// each: frame 3 l + r, the left and the right arm each 0 holding one up, 1
-// just thrown (an open, empty hand flung out), 2 down behind the rail.
-const KD_ARMS_AT = [11, 22];
-function kdHands(f) {
-  const g = grid(34, 38), arm = (x, dir, c, how) => {
-    if (how > 1) return;
-    const top = how ? 8 : 11, end = x + dir * (how ? 6 : 4);
-    for (let y = 16; y >= top; y--) { const xx = Math.round(x + ((end - x) * (16 - y)) / (16 - top)); px(g, xx, y, c); px(g, xx + dir, y, c); }
-    hl(g, end - 1, end + 1, top - 1, "s"); hl(g, end - 1, end + 1, top - 2, "s");
-    if (!how) kdPut(g, end - 5, top - 7, KD_HERRING);
-    else { [-1, 1].forEach((k) => px(g, end + k, top - 3, "s")); px(g, end - dir * 2, top - 1, "s"); }
   };
-  arm(KD_ARMS_AT[0], -1, "y", Math.floor(f / 3)); arm(KD_ARMS_AT[1], 1, "t", f % 3);
-  return out(g);
-}
-const KD_HALL = [kdHall()], KD_HANDS = Array.from({ length: 9 }, (_, f) => kdHands(f));
-// The bandstand, 42 × 34, its floor 17 px of art above the ground, with
-// three musicians on it (two frames).
-function kdKiosk(f) {
-  const g = grid(42, 34);
-  px(g, 20, 0, "G"); px(g, 21, 0, "G");
-  hl(g, 17, 24, 1, "e"); hl(g, 12, 29, 2, "e"); hl(g, 8, 33, 3, "e"); hl(g, 4, 37, 4, "e"); hl(g, 1, 40, 5, "e");
-  for (let x = 1; x <= 40; x += 3) px(g, x, 6, "G");
-  [3, 14, 27, 38].forEach((x) => { for (let y = 6; y <= 17; y++) px(g, x, y, "n"); });
-  [[9, "r", "drum"], [20, "y", "horn"], [32, "p", "fife"]].forEach(([x, c, kind], i) => {
-    const dy = (f + i) % 2;
-    hl(g, x - 3, x + 3, 7 + dy, c); hl(g, x - 1, x + 1, 6 + dy, c); px(g, x + 2, 6 + dy, "t"); px(g, x + 3, 5 + dy, "t");
-    for (let y = 8; y <= 10; y++) hl(g, x - 2, x + 2, y + dy, "s");
-    px(g, x - 1, 9 + dy, "k"); px(g, x + 1, 9 + dy, "k");
-    for (let y = 11; y <= 16; y++) hl(g, x - 2, x + 2, y, i === 1 ? "u" : i ? "m" : "t");
-    if (kind === "drum") { hl(g, x - 3, x + 3, 13, "n"); hl(g, x - 3, x + 3, 14, "r"); hl(g, x - 3, x + 3, 15, "n"); }
-    if (kind === "horn") { hl(g, x, x + 4, 11 + dy, "G"); for (let y = 9; y <= 13; y++) px(g, x + 5, y + dy, "G"); }
-    if (kind === "fife") { hl(g, x, x + 5, 11 + dy, "a"); px(g, x + 5, 11 + dy, "G"); }
-  });
-  // a little lantern hangs beside each of them
-  [15, 26].forEach((x) => { px(g, x, 7, "a"); for (let y = 8; y <= 10; y++) px(g, x, y, "F"); });
-  hl(g, 1, 40, 17, "q"); hl(g, 2, 39, 18, "h");
-  for (let y = 19; y <= 31; y++) hl(g, 4, 37, y, "h");
-  for (let x = 6; x <= 36; x += 5) for (let y = 20; y <= 30; y++) px(g, x, y, "q");
-  hl(g, 2, 39, 32, "q"); hl(g, 1, 40, 33, "q");
-  return out(g);
-}
-const KD_KIOSK = [kdKiosk(0), kdKiosk(1)];
-// The ball hall, 40 × 33: three tall warm windows with hats bobbing inside
-// and an open door (two frames).
-function kdBall(f) {
-  const g = grid(40, 33);
-  hl(g, 16, 23, 0, "R"); hl(g, 10, 29, 1, "R"); hl(g, 5, 34, 2, "R"); hl(g, 1, 38, 3, "R"); hl(g, 1, 38, 4, "R");
-  for (let y = 5; y <= 32; y++) hl(g, 2, 37, y, "h");
-  hl(g, 2, 37, 32, "q");
-  [4, 16, 28].forEach((x0, i) => {
-    hl(g, x0 + 1, x0 + 6, 7, "F");
-    for (let y = 8; y <= (i === 1 ? 15 : 24); y++) hl(g, x0, x0 + 7, y, "F");
-    const base = i === 1 ? 15 : 24, d = (f + i) % 2;
-    const c = [["r", "t", "u"], ["u", "p", "e"], ["m", "e", "r"]][i];
-    const y = base - d;
-    // a wide brim, a crown, a flower, two thick plumes and a third between
-    hl(g, x0, x0 + 7, y, c[0]); for (let k = 1; k <= 3; k++) hl(g, x0 + 1, x0 + 6, y - k, c[0]); hl(g, x0 + 1, x0 + 6, y - 1, "k");
-    [[1, 4], [2, 4], [0, 5], [1, 5], [0, 6], [1, 6], [1, 7], [2, 7]].forEach(([a, b]) => px(g, x0 + a, y - b, c[1]));
-    [[5, 4], [6, 4], [6, 5], [7, 5], [6, 6], [7, 6], [5, 7], [6, 7]].forEach(([a, b]) => px(g, x0 + a, y - b, c[2]));
-    [[3, 4], [4, 4], [3, 5], [4, 5]].forEach(([a, b]) => px(g, x0 + a, y - b, "p"));
-    [[2, 2], [1, 3], [3, 3], [2, 4]].forEach(([a, b]) => px(g, x0 + a, y - b, "n")); px(g, x0 + 2, y - 3, "y");
-    hl(g, x0, x0 + 7, base + 1, "q");
-  });
-  for (let y = 19; y <= 32; y++) hl(g, 15, 24, y, "F");
-  hl(g, 14, 25, 18, "a"); for (let y = 19; y <= 32; y++) { px(g, 14, y, "a"); px(g, 25, y, "a"); }
-  return out(g);
-}
-const KD_BALL = [kdBall(0), kdBall(1)];
-// A house door with an umbrella propped against it, 30 × 32.
-const KD_DOOR = (() => {
-  const g = grid(30, 32);
-  for (let y = 2; y <= 30; y++) hl(g, 2, 21, y, "R");
-  for (let y = 4; y <= 30; y += 3) for (let x = 3 + ((y % 2) * 2); x < 22; x += 5) px(g, x, y, "d");
-  hl(g, 1, 22, 1, "q"); hl(g, 1, 22, 2, "q");
-  for (let y = 6; y <= 30; y++) hl(g, 6, 17, y, "u");
-  hl(g, 6, 17, 5, "n"); for (let y = 6; y <= 30; y++) { px(g, 5, y, "n"); px(g, 18, y, "n"); }
-  [8, 19].forEach((y) => { hl(g, 8, 15, y, "c"); hl(g, 8, 15, y + 8, "c"); });
-  px(g, 15, 18, "G");
-  hl(g, 3, 20, 31, "h");
-  // the umbrella, open, propped against the door: its handle leans to the
-  // step and ends in a crook
-  for (let k = 0; k <= 17; k++) { const x = 20 + Math.round(k * 0.3); px(g, x, 13 + k, "a"); px(g, x + 1, 13 + k, "a"); }
-  px(g, 27, 30, "a"); px(g, 27, 29, "a");
-  kdPut(g, 14, 8, kdRing(kdCanopy(0)).slice(1));
-  px(g, 20, 7, "k"); px(g, 20, 8, "k");
-  return [out(g)];
+  return [0, 1, 2, 3, 4].map(make);
 })();
-
-// The sheets: one reveller per person, calm, windy (w) and with an umbrella's
-// handle in one fist (u), each with its snow.
-// The one dressing, a sheet like a walker's: 0–5 in plain old clothes with
-// last year's hat, then standing: 6 so, 7 in the fur coat, 8 with full plumes,
-// 9 one more flower, 10 the soft toy, 11 one fist up for the umbrella.
-const KD_DRESSER = (() => {
-  const w = KD_DRESS, plain = { ...w, C: "n", A: "g" }, fur = { ...w, C: "l", fur: true };
-  const F = (arms, legs, load, who = plain) => kdFig(who, { arms, legs, load });
-  return [F("swing", "a", 0), F("down", "stand", 0), F("swing2", "b", 0), F("down", "stand", 0), F("up", "tuck", 0), F("up", "brace", 0),
-    F("down", "stand", 0), ...[0, 1, 2, 3].map((l) => F("down", "stand", l, fur)), F("one", "stand", 3, fur)];
-})();
-const KD_FLAT = { ring: false }; // drawn with its outlines already
-// Snow on the hats: the top edges, and two rows on every brim, over the face
-// (a face is the row "sksks"; hands on a hat stay bare). grown: the overlay's
-// grid is one px larger all round, as snowTop's is.
-const kdBrims = (snow, frames, grown) => snow.map((r, n) => {
-  const g = r.map((t) => [...t]), f = frames[n], d = grown ? 1 : 0;
-  f.forEach((row, y) => [...row.matchAll(/sksks/g)].forEach((m) => [2, 3].forEach((up) => {
-    for (let x = m.index - 2; x <= m.index + 6; x++) { const ch = f[y - up] && f[y - up][x]; if (ch && !".os".includes(ch) && (up === 2 || x < m.index || x > m.index + 4)) g[y - up + d][x + d] = "n"; }
-  })));
-  return g.map((l) => l.join(""));
-});
-const KD_SNOW = {
-  rev: (f) => kdBrims(snowTop(f, { maxRow: 2, rel: true }), f, true),
-  // on a sheet painted without a ring: the overlay on the very same grid
-  crowd: (f) => kdBrims(snowTop(f.map((r) => r.map((s) => s.replace(/o/g, "."))), { maxRow: 24 }).map((r) => r.slice(1, -1).map((s) => s.slice(1, -1))), f),
+// A house door with its lamp (26 × 38).
+const DOORWAY = [(() => {
+  const g = grid(26, 38), [P, H, V] = pen(g);
+  for (let y = 4; y <= 37; y++) H(0, 25, y, y % 5 === 0 ? "d" : "r");
+  H(0, 25, 3, "H");
+  for (let y = 11; y <= 37; y++) H(5, 18, y, "N");
+  H(5, 18, 10, "D"); V(4, 10, 37, "D"); V(19, 10, 37, "D"); P(16, 25, "Y"); H(8, 10, 15, "u"); H(13, 15, 15, "u"); H(8, 10, 16, "u"); H(13, 15, 16, "u");
+  H(21, 24, 12, "k"); for (let y = 13; y <= 16; y++) H(21, 24, y, "L"); H(21, 24, 17, "k");
+  return out(g);
+})()];
+// The balcony: a plain wall with a tall window above the floor (rows 0 to 25; the floor's top at row 26) and a shuttered
+// one below, and the stone balcony's railing and floor (the front).
+const wallFrame = (rows) => {
+  const g = grid(44, rows), [P, H, V] = pen(g);
+  for (let y = 0; y < rows; y++) H(1, 42, y, y === 0 ? "E" : "D");
+  for (let y = 4; y <= 25; y++) H(12, 31, y, "N");
+  V(21, 4, 25, "E"); V(22, 4, 25, "E"); H(12, 31, 12, "E"); H(11, 32, 3, "E"); V(11, 3, 25, "E"); V(32, 3, 25, "E"); H(13, 19, 5, "u"); V(14, 5, 18, "u");
+  for (let y = 38; y <= rows - 8; y++) H(16, 27, y, y % 3 ? "W" : "a");
+  H(15, 28, 37, "E"); H(15, 28, rows - 7, "E");
+  return out(g);
 };
-const ART = (() => {
-  const a = {}, add = (name, frames, o = {}) => { a[name] = { frames, pal: KD_PAL, ...o }; };
-  const snowy = (name, frames) => { add(name, frames); add(`${name}Snow`, KD_SNOW.rev(frames), KD_FLAT); };
-  const crowd = (name, frames) => { add(name, frames, KD_FLAT); add(`${name}Snow`, KD_SNOW.crowd(frames), KD_FLAT); };
-  KD_WHO.forEach((w, i) => { snowy(`rev${i}`, kdWalker(w)); snowy(`rev${i}w`, kdWalker(w, "wind")); snowy(`rev${i}u`, kdWalker(w, "pole")); });
-  snowy("major", kdMajors(false)); snowy("majorw", kdMajors(true));
-  [["drum", 2], ["fife", 4], ["horn", 6]].forEach(([k, i]) => snowy(k, kdPlayer(KD_WHO[i], k)));
-  for (const n of [4, 3, 2]) for (const role of ["hold", "push"]) for (const how of ["", "wet", "wind"]) crowd(`${role}${n}${how}`, kdMarch(role, n, { [how || "dry"]: true }));
-  for (const n of [8, 6]) { crowd(`song${n}`, kdSong(n)); crowd(`song${n}wet`, kdSong(n, true)); }
-  for (const n of [5, 4, 3, 2]) { crowd(`reach${n}`, kdReach(n)); crowd(`reach${n}wet`, kdReach(n, true)); }
-  crowd("row", kdRow(false)); crowd("rowwet", kdRow(true)); crowd("roww", kdRow(false, true));
-  snowy("dresser", KD_DRESSER);
-  add("gull", KD_GULL);
-  add("herring", [KD_HERRING]);
-  add("call", [KD_CALL]);
-  add("note", [KD_NOTE]);
-  add("steam", [KD_STEAM], { ring: false, scale: 3 });
-  add("bits", KD_BITS);
-  KD_GORES.forEach((_, i) => add(`brolly${i}`, [kdBrolly(i)]));
-  add("trunk", [kdTrunk(true), kdTrunk(false)]);
-  add("stand", KD_STAND);
-  add("hall", KD_HALL);
-  add("hands", KD_HANDS);
-  add("kiosk", KD_KIOSK);
-  add("ball", KD_BALL);
-  add("door", KD_DOOR);
-  return a;
-})();
+const WALL = [wallFrame(80)];
+const rail = (snow) => [(() => {
+  const g = grid(50, 16), [P, H, V] = pen(g);
+  H(0, 49, 0, snow ? "n" : "E"); H(0, 49, 1, "E");
+  for (let x = 1; x < 49; x += 4) { V(x, 2, 10, "D"); V(x + 1, 2, 10, "E"); }
+  H(0, 49, 11, "D"); H(0, 49, 12, "D"); H(0, 49, 13, "E"); H(5, 8, 14, "E"); H(41, 44, 14, "E"); P(6, 15, "E"); P(43, 15, "E");
+  return out(g);
+})()];
+// A pair of sleeved hands over the railing (17 × 14): 0 holding a herring, 1 thrown out toward those below, 2 empty.
+const HANDS = [0, 1, 2].map((f) => {
+  const g = grid(17, 14), [, H] = pen(g);
+  for (const [x0, x1] of f === 1 ? [[4, 0], [13, 8]] : [[3, 3], [13, 13]]) {
+    const y1 = f === 1 ? 4 : 8;
+    for (const t of [-1, 0, 1]) line(g, x0 + t, 13, x1 + t, y1 + 1, "H");
+    H(x1 - 1, x1 + 1, y1, "n"); for (let y = y1 - 3; y < y1; y++) H(x1 - 1, x1 + 1, y, "s");
+  }
+  return f ? out(g) : stamp(out(g), FISH, 4, 1);
+});
+// The bandstand (58 × 50): a round platform with a railing and a pointed roof on thin posts; the floor's top is row 42.
+const bandstand = (snow) => [(() => {
+  const g = grid(62, 56), [P, H, V] = pen(g);
+  for (let y = 2; y <= 12; y++) { const w = (y - 2) * 3; H(30 - w, 31 + w, y, y % 3 ? "T" : "e"); if (snow && y < 9) { P(30 - w, y, "n"); P(31 + w, y, "n"); P(29 - w + 2, y, "n"); P(29 + w, y, "n"); } }
+  P(30, 0, "Y"); P(31, 0, "Y"); P(30, 1, "Y"); P(31, 1, "Y"); H(0, 61, 13, snow ? "n" : "D");
+  for (const x of [3, 19, 42, 58]) V(x, 14, 47, "H");
+  H(2, 59, 38, "D");
+  for (let x = 4; x <= 58; x += 5) V(x, 39, 47, "H");
+  H(1, 60, 48, "D"); H(1, 60, 49, "W"); for (let y = 50; y <= 55; y++) H(3, 58, y, y % 3 ? "W" : "a");
+  return out(g);
+})()];
+// The house of the ball (108 × 60): a tall door with warm light, lamps on a string, a hatch with two shelves of hats on a
+// pale wall: three on the upper one, the lower one's two places (left and right of the woman) for those handed in.
+const ballHouse = (snow) => [(() => {
+  const g = grid(108, 60), [P, H, V] = pen(g);
+  for (let y = 3; y <= 59; y++) H(0, 107, y, "H");
+  H(0, 107, 2, snow ? "n" : "k"); if (snow) H(0, 107, 1, "n");
+  for (let y = 12; y <= 59; y++) H(3, 59, y, y > 55 ? "l" : "L");
+  V(2, 11, 59, "D"); V(60, 11, 59, "D"); H(2, 60, 11, "D");
+  for (let y = 11; y <= 47; y++) H(63, 103, y, "D");
+  H(62, 104, 10, "W"); V(62, 10, 47, "W"); V(104, 10, 47, "W"); H(61, 105, 46, "W"); H(61, 105, 47, "W");
+  H(63, 103, 22, "W"); H(63, 76, 36, "W"); H(90, 103, 36, "W");
+  ["dame", "boa", "fleurs"].forEach((who, i) => hatOn(g, who, 65 + i * 13, 15, {}));
+  for (let x = 1; x <= 107; x += 8) { P(x, 6, "k"); P(x + 4, 7, "k"); P(x, 7, "y"); P(x, 8, "y"); H(x + 1, x + 3, 6, "k"); H(x + 5, x + 7, 6, "k"); }
+  return out(g);
+})()];
+// The woman at the hatch (28 × 18, down to the counter): 0 waiting, 1 hands out to the right, 2 before her, 3 up to the
+// shelf on the right, 4 to the one on the left.
+const HATCH = [0, 1, 2, 3, 4].map((f) => {
+  const g = grid(28, 18), [P, H, V] = pen(g);
+  H(11, 16, 1, "a"); H(10, 17, 2, "a"); for (let y = 3; y <= 8; y++) H(11, 16, y, "s"); V(10, 3, 7, "a"); V(17, 3, 7, "a"); P(12, 5, "k"); P(15, 5, "k"); H(13, 14, 7, "Q");
+  for (let y = 9; y <= 17; y++) H(10, 17, y, "v"); H(12, 15, 9, "n");
+  const arm = (x0, x1, y1) => { line(g, x0, 11, x1, y1, "u"); line(g, x0, 12, x1, y1 + 1, "v"); H(x1 - 1, x1, y1, "s"); H(x1 - 1, x1, y1 + 1, "s"); };
+  const down = (x) => { V(x, 11, 16, "v"); P(x, 17, "s"); };
+  if (!f) { down(9); down(18); }
+  if (f === 1) { arm(17, 22, 10); arm(11, 21, 12); }
+  if (f === 2) { arm(17, 16, 11); arm(11, 13, 11); }
+  if (f === 3) { down(9); arm(17, 21, 6); }
+  if (f === 4) { down(18); arm(11, 7, 6); }
+  return out(g);
+});
+const CAPES = { cape: true, wet: true };
+const ART = {
+  ...Object.fromEntries(KINDS.map((k) => [k, { frames: revellerFrames(k, {}), pal: DK_PAL }])),
+  major: { frames: majorFrames({}), pal: DK_PAL }, drum: { frames: playerFrames("drum", {}), pal: DK_PAL }, fife: { frames: playerFrames("fife", {}), pal: DK_PAL }, horn: { frames: playerFrames("horn", {}), pal: DK_PAL },
+  umbrella: { frames: umbrellaFrames({}), pal: DK_PAL }, herring: { frames: HERRING, pal: DK_PAL }, note: { frames: NOTE, pal: DK_PAL, ring: false }, cry: { frames: CALL, pal: DK_PAL, ring: false }, drop: { frames: DROP, pal: DK_PAL, ring: false }, puff: { frames: PUFF, pal: DK_PAL, ring: false },
+  trunk: { frames: TRUNK, pal: DK_PAL }, coat: { frames: COAT, pal: DK_PAL }, wig: { frames: WIG, pal: DK_PAL }, beads: { frames: BEADS, pal: DK_PAL }, stand: { frames: [standFrame(false, {}), standFrame(true, {})], pal: DK_PAL }, feather: { frames: FEATHER, pal: DK_PAL }, dangle: { frames: DANGLE, pal: DK_PAL }, petal: { frames: PETAL, pal: DK_PAL }, lamp: { frames: LAMP, pal: DK_PAL }, cat: { frames: CATS, pal: DK_PAL }, gull: { frames: GULL, pal: DK_PAL }, doorway: { frames: DOORWAY, pal: DK_PAL },
+  wall: { frames: WALL, pal: DK_PAL }, rail: { frames: rail(false), pal: DK_PAL }, hands: { frames: HANDS, pal: DK_PAL }, bandstand: { frames: bandstand(false), pal: DK_PAL }, ball: { frames: ballHouse(false), pal: DK_PAL }, hatch: { frames: HATCH, pal: DK_PAL },
+};
 const sprites = lazyArt(ART);
+// Pictures for a weather or a moment of the story, painted when first needed.
+const MADE = new Map();
+const made = (key, frames) => { let s = MADE.get(key); if (!s) MADE.set(key, (s = paint(frames(), 2, true, DK_PAL))); return s; };
+const bodyOf = (who, o) => made(`${who}|${JSON.stringify(o)}`, () => revellerFrames(who, o));
+const hatSprite = (who, o = {}) => made(`hat-${who}|${JSON.stringify(o)}`, () => [hatFrame(who, o)]);
 
-// ---- the story's choices (pure; unit-tested)
-const SCENES = ["waiting", "dressing", "quiet", "gather", "march", "herrings", "rigodon", "ball"];
-// by the time of day: small hours, dawn, morning, afternoon, dusk, evening
-const LEAD_SCENE = ["waiting", "waiting", "dressing", "dressing", "dressing", "dressing"];
-const DAY_SCENE = ["quiet", "quiet", "gather", "herrings", "rigodon", "ball"];
-// One sequence's plan, n the sequence's number in the window, seen the date's
-// marks (seen.band: the push has been seen, its herrings have not). → { scene,
-// opener ("march" in the afternoon, else undefined), play (the scenes of this
-// sequence in turn: the band, then the herrings; the herrings alone when a
-// scroll came between the two), wind (0–3), wet, steam
-// (cold air over the crowd), breath, hurry, lamps, call (the gull calls),
-// herrings (how many fly) }
-function plan(ctx, n = 0, seen = {}) {
-  const c = cell(ctx), lead = ctx.part === "lead", scene = (lead ? LEAD_SCENE : DAY_SCENE)[c];
-  const opener = !lead && c === 3 ? "march" : undefined;
-  const storm = ctx.family === "storm", wind = windOf(ctx);
-  return {
-    scene, opener, play: opener && !seen.band ? [opener, scene] : [scene],
-    wind, wet: ctx.family === "rain" || storm,
-    steam: ctx.band === "freezing" || ctx.band === "cold", breath: ctx.band === "freezing",
-    hurry: storm || ctx.family === "exceptional", lamps: lampsLit(ctx),
-    call: scene === "gather" && n % 2 === 0, herrings: storm ? 3 : 6,
+// ---- the story
+// Which scene plays: a pure function of the context and of what the date has seen.
+function plan(ctx, st = {}) {
+  const p = ctx.phase, early = p === "dawn" || (p === "night" && ctx.rising === true);
+  let scene;
+  if (ctx.part === "lead") scene = p === "morning" || p === "afternoon" || p === "dusk" ? "trunk" : "stand";
+  else if (early) scene = "door";
+  else if (p === "morning") scene = "gather";
+  else if (p === "dusk") scene = "rigodon";
+  else if (p === "night") scene = "ball";
+  else scene = ctx.dayIndex === 0 && st.last === "band" ? "herrings" : "band";
+  const f = ctx.family, c = ctx.condition || "";
+  const storm = f === "storm", rain = f === "rain" || storm;
+  const W = {
+    rain, storm, wind: windOf(ctx) === 2 || c.startsWith("windy"), snow: f === "snow", freezing: ctx.band === "freezing", fog: f === "fog", hot: ctx.band === "hot",
+    lamps: lampsLit(ctx),
   };
+  // In a storm nobody stands at the balcony: the band plays again in its place, quicker.
+  const quick = scene === "herrings" && storm;
+  return { scene: quick ? "band" : scene, slot: scene, quick, extra: ctx.part === "lead" && p === "night" && !early, ...W };
+}
+// The scenes a context may play (the Sunday afternoon has two, in turn).
+const sceneOf = (ctx) => [...new Set([plan(ctx).scene, plan(ctx, { last: "band" }).scene])];
+// What the weather does to a reveller's picture.
+const lookOf = (W) => ({ ...(W.rain ? CAPES : {}), ...(W.hot ? { arm: true } : {}), ...(W.wind ? { wind: true } : {}), ...(W.snow ? { snow: true } : {}) });
+// The formation: how far behind the head each one walks (px), and which row. full: a card of 260 px; small: 200 px.
+function formation(full) {
+  const F = [{ k: "major", off: 0 }, { k: "drum", off: 34 }];
+  if (full) F.push({ k: "fife", off: 62 }, { k: "horn", off: 90 });
+  const back = [["boa", 148], ["dame", 182], ["fleurs", 216]], front = [["grande", 126], ["patch", 160], ["frac", 194]];
+  if (full) F.push(...back.map(([who, off]) => ({ k: who, off, row: 1 })), ...front.map(([who, off]) => ({ k: who, off, row: 0 })));
+  else F.push({ k: "grande", off: 70, row: 0 }, { k: "patch", off: 98, row: 0 }, { k: "frac", off: 126, row: 0 });
+  // the umbrellas: the outer one of each row (the front row's first, the back row's last)
+  for (const m of F) if (m.k === "grande" || (full && m.k === "fleurs")) m.umb = m.k === "grande" ? 1 : -1;
+  return F;
 }
 
 // ---- the stage
-const KD_UP = 80; // px a card needs above it: an umbrella held high
-// The card a scene plays on, kept while it still fits: at least `need` px
-// wide with room above, one with an empty spot `spot` px wide above it first (a
-// scene that names a spot leaves a card without one for a card that has it).
-// → the card, or null (the bottom edge of the screen).
-function kdCard(run, st, need, spot = need) {
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room == null || c.room >= KD_UP + 4);
-  const held = cards.find((c) => c.el === st.el && c.width >= need), clear = (c) => c.width >= need && !blankCost(c, { w: spot, up: KD_UP });
-  if (held && (spot === need || clear(held) || !cards.some(clear))) return held;
-  const c = pickCard(cards, need, { room: KD_UP + 4, spot: { w: spot, up: KD_UP } }) || pickCard(cards, Math.min(need, 180), { room: KD_UP + 4 });
-  st.el = c ? c.el : null;
-  return c;
+const MAJOR = { name: "drummajor" }; // the actor the live self-test looks for
+const NEED = { band: 260, herrings: 200, rigodon: 200, ball: 200, trunk: 200, gather: 170, stand: 140, door: 140 };
+const ROOM = { band: 100, herrings: 130, rigodon: 110, ball: 100, trunk: 100, gather: 90, stand: 70, door: 80 };
+// The card a scene plays on (the leg along its top), or the bottom of the screen.
+function stage(run, scene) {
+  const cards = DECOR.forPass(run.owner), need = NEED[scene];
+  const pick = (w) => pickCard(cards, w, { room: ROOM[scene], rnd: () => 0.3 });
+  const c = pick(need) || (scene === "band" ? pick(200) : null); // a band of fewer on a card of 200 to 260 px
+  if (!c) return { card: null, l: 0, r: innerWidth, y: innerHeight - 3, width: innerWidth };
+  return { card: c, l: c.l, r: c.r, y: c.top - (c.cap ? 2 : 0), width: c.r - c.l };
 }
-const kdDrop = (st) => { const d = st.d; st.d = st.key = null; return d && !d.dead ? DECOR.retire(d) : Promise.resolve(); };
-// The endless animations of a drawn scenery, kept with its data: cancelled
-// when it is drawn anew or goes, so none runs on for a picture that is gone.
-const kdStill = (data) => { (data.loops || []).forEach((a) => a.cancel()); data.loops = []; };
-// The scene's standing things, a picture w × h drawn by draw(box) (box: { el,
-// w, h, data }): one decoration on the card, kept from one sequence to the
-// next, its data set before the first draw. → its box { x, w, el(), data }
-// once it is drawn, or null (no card: kdEdge, inside the scene). zone: where
-// on the card it would like to stand; the core slides it to an empty stretch.
-async function kdStage(run, st, card, key, w, h, draw, data = {}, zone = "centre-top") {
-  if (!card) return kdDrop(st).then(() => null);
-  if (st.d && (st.d.dead || st.key !== key || st.on !== card.el)) await kdDrop(st);
-  if (!st.d) {
-    st.key = key; st.on = card.el;
-    st.d = run.decorate({ id: "carnaval", zone, pick: onCardEl(card.el), w, h, inset: 4, sink: 2, data: { ...data },
-      draw: (b) => { kdStill(b.data); draw(b); }, grow: fadeIn, leave: (g) => fadeOut(g, 700), gone: (d) => kdStill(d.data) });
-  }
-  const d = st.d, box = firstBox(d);
-  return box ? { x: box.x, w, data: d.data, el: () => (firstBox(d) || box).el } : null;
+// An actor of the scene, fixed to the screen or tied to its card; dressed for the weather (no umbrella place: the show's own).
+function figure(X, sp, name, o = {}) {
+  const a = X.C.actor(sp, name, { speed: o.speed || X.speed, cycle: 520 });
+  if (o.z) a.el.style.zIndex = o.z;
+  if (o.person) LOOKS.dress(X.run, a.el, LOOKS.of(X.ctx), { umbrella: null, sweat: false }); // the breath is the show's own
+  if (o.person && X.W.freezing) dkBreath(X, a, o.puff || [10, 28], !o.puff);
+  return a;
 }
-// The same standing things without a card to stand on: on the bottom edge of
-// the screen, centred on x, in the scene's own cast (gone with it). An actor
-// is the only thing castPass fades with a halt, so an emptied one carries the
-// drawing: its own strip goes and its size is the drawing's. → the box.
-async function kdEdge(C, G, x, w, h, draw, data = {}) {
-  const a = C.actor(sprites().hall, "kd-scenery"), b = { el: a.el, w, h, data: { ...data } };
-  a.el.innerHTML = "";
-  a.strips = [];
-  a.w = w; a.h = h;
-  a.el.style.width = `${w}px`; a.el.style.height = `${h}px`;
-  a.el.style.opacity = "0";
-  C.place(a, x, G.y, 1);
-  draw(b);
-  C.edge = { a, data: b.data };
-  kdShow(C, a);
-  return { x: x - w / 2, w, data: b.data, el: () => a.el };
-}
-// A reveller's looks: the weather's, and the umbrella held high (its handle
-// in the fist of a sheet with one arm up).
-function kdDress(run, S, el, look, P, name, o = {}) {
-  LOOKS.dress(run, el, look, { strips: { snow: S[`${name}Snow`] }, glow: o.glow != null ? o.glow : 48, mouth: P.breath && o.mouth !== false ? [4, 24] : undefined });
-  if (o.brolly != null) run.wear(el, S[`brolly${o.brolly}`], 10, -34, "brolly");
-}
-// the reveller walking on a card: the actor the self-test looks for
-const KD_REVELLER = "kd-reveller";
-// make(sheet, name, o): an actor, faded out until kdShow; make.rev(i, name,
-// o): reveller i, with an umbrella in the rain or when o.always (o.brolly:
-// which one; null: never one)
-function kdActors(run, S, C, look, P) {
-  const make = (name, label, o = {}) => {
-    const a = C.actor(S[name], label, { speed: o.speed || 60, cycle: o.cycle || 480, n: o.n || 4, dress: (el) => kdDress(run, S, el, look, P, name, o) });
-    a.el.style.opacity = "0";
-    return a;
+// Breath in the frost: a puff with a blue-grey edge, beside the mouth and a little below it (at [ahead of the middle,
+// down from the top] in the figure's box, so it walks and turns with the figure; never up over the eyes).
+// How far a reveller's mouth moves with its pose: [ahead, down].
+const MOUTH = { [FR.kneel]: [0, 12], [FR.raise]: [0, 12], [FR.stoop]: [6, 6], [FR.push]: [8, 4], [FR.push2]: [8, 4], [FR.back]: [-6, 0], [FR.back2]: [-6, 0], [FR.laugh]: [0, 2], [FR.danceB]: [0, -2], [FR.hug]: [4, 0] };
+function dkBreath(X, a, [mx, my], posed) {
+  const tick = () => {
+    if (X.C.halted || X.run.dead || X.over || !a.el.isConnected) return;
+    if (shown(a.el)) {
+      const img = a.el.querySelector("img.st"), f = posed && img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / a.w) : -1;
+      const [px, py] = MOUTH[f] || [0, 0];
+      const el = frameEl(X.S.puff, 0, a.w / 2 + mx + px, my + py, { attrs: 'data-dk="breath"', style: "z-index:6;" });
+      a.el.fl.appendChild(el);
+      X.extra.push(el);
+      X.run.fx(el, [{ transform: "translate(0px,0px)", opacity: 0 }, { transform: "translate(1px,0px)", opacity: 1, offset: 0.2 }, { transform: "translate(5px,2px)", opacity: 0 }], { duration: 1300, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+    }
+    X.run.later(1500, tick);
   };
-  make.rev = (i, label, o = {}) => {
-    const brolly = o.brolly !== undefined ? o.brolly : P.wet || o.always ? i % 5 : null;
-    return make(`rev${i}${brolly != null ? "u" : P.wind >= 2 ? "w" : ""}`, label || KD_REVELLER, { ...o, brolly });
+  X.run.later(300 + Math.random() * 900, tick);
+}
+const person = (X, who, o = {}) => { const a = figure(X, bodyOf(who, { ...lookOf(X.W), ...(o.look || {}) }), who, { ...o, person: true }); a.who = who; return a; };
+const musician = (X, kind, o = {}) => figure(X, X.W.snow ? made(`${kind}-snow`, () => playerFrames(kind, { snow: true })) : X.S[kind], kind === "drum" || kind === "fife" || kind === "horn" ? kind : "player", { ...o, person: true, puff: [8, 22] });
+// Fade an actor or a thing in or out.
+const fadeTo = (X, el, a, b, ms = 500) => { el.style.opacity = String(b); return X.run.fx(el, [{ opacity: a }, { opacity: b }], { duration: ms }); };
+// Put a thing of the scene down where it is from the start (its bottom centre at x, y).
+function thing(X, sp, name, x, y, o = {}) {
+  const a = X.C.actor(sp, name);
+  if (o.z) a.el.style.zIndex = o.z;
+  X.C.place(a, x, y, o.d || 1);
+  if (o.f) X.C.pose(a, o.f);
+  if (o.hidden) a.el.style.opacity = "0"; // no fade running that would show it
+  else fadeTo(X, a.el, 0, 1, o.ms || 400);
+  return a;
+}
+// A soft wide disc (fog) or a warm glow round a lamp, at (x, y) of its picture.
+function lampGlow(X, a, x, y) {
+  if (!X.W.lamps) return;
+  a.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(X.W.fog ? 70 : 34, x, y, X.W.fog ? { opacity: 0.75, attrs: 'data-dk="disc"' } : { opacity: 0.8 }));
+}
+// The long umbrella in a figure's hand; side 1: to its front, -1: behind it.
+function umbrella(X, a, side, n = 0) {
+  const f = n + (X.W.storm ? 2 : 0), sp = X.W.snow ? made("umbrella-snow", () => umbrellaFrames({ snow: true })) : X.S.umbrella;
+  const hand = side > 0 ? a.w - 3 : 3;
+  const el = wearFrame(a.el, sp, hand - sp.w / 2, a.h - 22 - 90, "long-umbrella", f);
+  a.umb = { el, hand };
+  if (X.W.rain) drops(X, a, hand);
+  return el;
+}
+function drops(X, a, hand) {
+  const tick = () => {
+    if (X.C.halted || X.run.dead || !a.el.isConnected) return;
+    const p = actorAt(a.el);
+    if (p && shown(a.el)) rise(X.run, X.run.stage, X.S.drop, p.left + (p.d < 0 ? a.w - hand : hand) + (Math.random() - 0.5) * 34, p.top + a.h - 76, { up: -26, ms: 700, dx: -4 });
+    X.run.later(260, tick);
   };
-  return make;
+  X.run.later(200, tick);
 }
-const kdShow = (C, a, ms = 500) => C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], ms);
-const kdHide = (C, a, ms = 500) => C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], ms);
-// A note, a feather or a breath of steam rising from (x, y) on the stage and
-// fading, moved in the screen's px from its first keyframe on (not the core's
-// rise: on the stage its keyframes from 0 are lowered under the strip). It is
-// tied to the card as its scene is: a halt fades it out (kdClear).
-function kdRise(run, sp, x, y, o = {}) {
-  const el = frameEl(sp, o.frame || 0, 0, 0, {}), at = (dx, dy) => `translate(${Math.round(x - sp.w / 2 + dx)}px,${Math.round(y - sp.h + dy)}px)`;
-  const up = o.up || 30, dx = o.dx || 0, air = run.kdAir || (run.kdAir = new Set()), gone = () => { air.delete(el); el.remove(); };
-  el.style.opacity = "0";
-  run.stage.appendChild(el);
-  air.add(el);
-  run.fx(el, [{ transform: at(0, 0), opacity: 0 }, { transform: at(dx * 0.4, -up * 0.35), opacity: o.op || 1, offset: 0.3 }, { transform: at(dx, -up), opacity: 0 }],
-    { duration: o.ms || 1600, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(gone, gone);
+// A sound mark rising by a figure.
+function looseFeather(X, a) {
+  const p = actorAt(a.el);
+  if (!p || !shown(a.el) || X.C.halted) return;
+  const el = frameEl(X.S.feather, 0, p.x - X.S.feather.w / 2, p.top - 4, { attrs: 'data-dk="loose"' });
+  X.run.stage.appendChild(el);
+  X.extra.push(el);
+  X.run.fx(el, [{ transform: "translate(0px,0px) rotate(0deg)", opacity: 1 }, { transform: "translate(-60px,-18px) rotate(-120deg)", opacity: 1, offset: 0.6 }, { transform: "translate(-120px,-6px) rotate(-260deg)", opacity: 0 }], { duration: 2400, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
-// Everything of the scene that is in the air fades at once (a scroll).
-function kdClear(run) {
-  for (const el of run.kdAir || []) {
-    const gone = () => el.remove();
-    run.fx(el, [{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 150, fill: "forwards" }).finished.then(gone, gone);
+function note(X, a, sp, dx, dy) {
+  const p = actorAt(a.el);
+  if (p && shown(a.el) && !X.C.halted) rise(X.run, X.run.stage, sp || X.S.note, p.x + dx * p.d, p.top + dy, { up: 22, ms: 1300, dx: p.d * 8 });
+}
+// Somebody comes onto the card at its end, standing on its top edge, fading in, and walks to x; `pose` while walking.
+async function enter(X, a, x, o = {}) {
+  const { C } = X, d = X.dir, x0 = o.from != null ? o.from : X.end(-d);
+  C.place(a, x0, o.y != null ? o.y : X.y, d);
+  C.pose(a, o.stand != null ? o.stand : FR.free, d);
+  if (X.W.fog) {
+    a.el.fr.style.opacity = "0";
+    fadeTo(X, a.el, 0, 1, 500); // the umbrella first, then whoever holds it
+    if (!(await C.wait(600))) return false;
+    fadeTo(X, a.el.fr, 0, 1, 600);
+  } else fadeTo(X, a.el, 0, 1, 450);
+  return walk(X, a, x, o);
+}
+function walk(X, a, x, o = {}) {
+  const { C } = X, g = X.st.card ? { c: X.st.card, y: a.y } : null;
+  const p = C.walk(a, g, x);
+  if (o.cycle) C.cycle(a, o.cycle[0], o.cycle[1], 520);
+  return p.then((ok) => { if (ok) C.pose(a, o.stand != null ? o.stand : FR.free, o.face || a.d); return ok; });
+}
+// On to the other end and gone, fading.
+async function goOn(X, a, o = {}) {
+  const to = o.to != null ? o.to : X.end(X.dir);
+  if (!(await walk(X, a, to, o))) return false;
+  fadeTo(X, a.el, 1, 0, 450);
+  return X.C.wait(470);
+}
+const LINK = { cycle: [FR.link, 4], stand: FR.st };
+
+// The band: the drum major, drums and fifes, two rows arm in arm; the push; on behind the fifes.
+async function band(X) {
+  const { C, run, W } = X, full = !!X.st.card && X.st.width >= 260, F = formation(full), dir = X.dir;
+  const tail0 = Math.max(...F.map((m) => m.off));
+  const x0 = X.end(-dir);
+  // where the head halts: the whole band on the card, about its middle on a wide one
+  const span = Math.abs(X.end(dir) - x0);
+  const k = Math.max(1, Math.min(1.25, (span - 10) / tail0)); // a wider card gives everybody more room
+  F.forEach((m) => (m.off *= k));
+  const tail = tail0 * k, H = x0 + dir * Math.max(tail + 4, Math.min(span - 6, span / 2 + tail / 2));
+  const ord = [...F].sort((a, b) => (b.row || 0) - (a.row || 0)); // the back row drawn first
+  for (const m of ord) {
+    const z = m.row === 1 ? 1 : 3;
+    if (m.k === "major") m.a = figure(X, W.snow ? made("major-snow", () => majorFrames({ snow: true })) : X.S.major, MAJOR.name, { z, person: true, puff: [8, 40] });
+    else if (X.S[m.k] && !CAST[m.k]) m.a = musician(X, m.k, { z });
+    else {
+      // the free hand of the row's other end holds the hat in the wind
+      const hold = W.wind && (m.k === "frac" || m.k === "boa" || !full);
+      m.a = person(X, m.k, { z, look: hold ? { hold: true } : undefined });
+      if (m.umb) umbrella(X, m.a, m.umb, m.row || 0);
+    }
+    m.y = X.y - (m.row === 1 ? 30 : 0);
+    m.a.el.style.opacity = "0";
   }
-  if (run.kdAir) run.kdAir.clear();
-}
-// feathers torn off a hat by a wind: they sail off and fade (an actor made but
-// not placed yet waits at x -999, far off the screen: none from there)
-function kdFeathers(run, S, P, a) {
-  if (P.wind < 2 || a.x <= -900) return;
-  [-20, 8, 30].forEach((dx, i) => kdRise(run, S.bits, a.x + dx, a.y - 44, { frame: 1, dx: 46 + i * 8, up: 8 + i * 5, ms: 1700, delay: i * 500 }));
-}
-// a scene on a card (or along the bottom edge): script(C, $, G), G the span
-// { x0, x1, y, c (the leg, for footprints; null at the bottom) }. → true once
-// played to its end
-async function kdScene(run, card, need, script) {
-  const leg = card ? { c: card, x0: card.l + 4, x1: card.r - 4, y: card.top } : null;
-  let edge = null;
-  try {
-    return await castPass(run, { legs: leg ? [leg] : null, stand: 6, halt: () => kdClear(run) }, async (C) => {
-      const $ = async (p) => { if (!(await p)) throw STOP; return true; };
-      const w = leg ? leg.x1 - leg.x0 : Math.min(need, innerWidth - 8);
-      const G = leg ? { x0: leg.x0, x1: leg.x1, y: leg.y, c: leg } : { x0: (innerWidth - w) / 2, x1: (innerWidth + w) / 2, y: innerHeight - 2, c: null };
-      const stage = async (...a) => { const b = await kdEdge(C, G, ...a); edge = C.edge; return b; };
-      await script(C, $, G, stage);
-      if (edge) await $(kdHide(C, edge.a));
+  const head = F[0];
+  const walkOf = (m) => (m.row != null ? LINK : { stand: 4, cycle: [0, 4] });
+  const playing = [];
+  const sound = () => {
+    if (C.halted || run.dead || X.over) return;
+    for (const m of F) if (playing.includes(m.k) && Math.random() < 0.7) note(X, m.a, null, 8, 4);
+    run.later(520, sound);
+  };
+  playing.push("drum", "fife", "horn");
+  run.later(900, sound);
+  await $(Promise.all(F.map(async (m) => {
+    if (!(await C.wait((m.off / X.speed) * 1000))) return false;
+    return enter(X, m.a, H - dir * m.off, { y: m.y, from: x0, ...walkOf(m), stand: m.row != null ? FR.st : 4 });
+  })));
+  // the push: the staff goes up, the horn plays, the second row pushes, the first holds
+  if (W.wind) looseFeather(X, F.find((m) => m.k === "grande").a);
+  playing.length = 0;
+  playing.push("horn");
+  C.pose(head.a, 5);
+  for (const m of F) if (m.k !== "major" && m.row == null) C.pose(m.a, m.k === "horn" ? 4 : 5);
+  await $(C.wait(700));
+  X.beat = "push";
+  const rows = F.filter((m) => m.row != null), arms = [];
+  for (const m of rows) if (m.row === 1) C.pose(m.a, FR.push); else C.pose(m.a, FR.back);
+  // the second row draws back and up as it leans in, so that no head in front hides a face
+  const lean = (dx, dy) => Promise.all(rows.filter((m) => m.row === 1).map((m) => { const a = m.a, from = C.at(a, a.x, a.y); a.x += dx; a.y += dy; return C.move(a.el, [from, C.at(a, a.x, a.y)], 250); }));
+  await $(lean(-dir * 14, -4));
+  // each one behind reaches down over the one in front of him: a hand on that back
+  rows.filter((m) => m.row === 1).forEach((m, i) => {
+    const front = rows.filter((n) => n.row === 0)[i];
+    // a short arm bent at the elbow, from the shoulder (below the chin) to the shoulder of the one in front
+    // (where they are drawn: the one with the umbrella may be held lower, under the weather strip)
+    const b = actorAt(m.a.el) || m.a, f = actorAt(front.a.el) || front.a;
+    const from = [b.x + dir * 11, b.y - 23], to = [f.x - dir * 12, f.y - 36];
+    const pts = [from, [(from[0] + to[0]) / 2 - dir * 4, (from[1] + to[1]) / 2 + 5], to];
+    const left = Math.min(...pts.map((q) => q[0])), top = Math.min(...pts.map((q) => q[1])), coat = CAST[m.k].coat;
+    const [sh, el, ha] = pts.map(([x, y]) => [Math.round((x - left) / 2) + 1, Math.round((y - top) / 2) + 1]);
+    const sp = made(`push-${coat}-${sh}-${el}-${ha}`, () => {
+      const g = grid(Math.max(sh[0], el[0], ha[0]) + 3, Math.max(sh[1], el[1], ha[1]) + 3), [, Hz] = pen(g);
+      for (const t of [0, 1]) { line(g, sh[0], sh[1] + t, el[0], el[1] + t, coat); line(g, el[0], el[1] + t, ha[0], ha[1] + t, coat); }
+      for (let y = ha[1] - 1; y <= ha[1] + 1; y++) Hz(ha[0] - 1, ha[0] + 1, y, "s");
+      return [out(g)];
     });
-  } finally { if (edge) kdStill(edge.data); }
+    const arm = C.actor(sp, "pusharm");
+    arm.el.style.zIndex = 4;
+    C.place(arm, left - 4 + sp.w / 2, top - 4 + sp.h - 2, 1);
+    arms.push(arm);
+  });
+  let jog = 0;
+  const shake = () => {
+    if (C.halted || run.dead || X.pushing !== "push") return;
+    jog++;
+    for (const m of rows) C.pose(m.a, m.row === 1 ? (jog % 2 ? FR.push2 : FR.push) : jog % 2 ? FR.back2 : FR.back);
+    run.later(300, shake);
+  };
+  X.pushing = "push";
+  run.later(300, shake);
+  await $(C.wait(W.storm || X.P.quick ? 2600 : 4200));
+  X.pushing = "";
+  arms.forEach((a) => fadeTo(X, a.el, 1, 0, 200));
+  await $(C.wait(200));
+  await $(lean(dir * 14, 4));
+  // the staff goes down: everybody straightens up, laughs, and walks on behind the fifes
+  X.beat = "on";
+  playing.push("drum", "fife");
+  C.pose(head.a, 4);
+  for (const m of rows) C.pose(m.a, FR.laugh);
+  await $(C.wait(1100));
+  for (const m of F) C.pose(m.a, m.row != null ? FR.st : 4);
+  const x1 = X.end(dir);
+  await $(Promise.all(F.map((m) => goOn(X, m.a, { to: x1 - 0 * m.off, ...walkOf(m), stand: m.row != null ? FR.st : 4 }))));
+  X.over = true;
+  return true;
 }
 
-// ---- the scenes
-// The band comes along the street: drum major, drum, fife, horn, then the
-// front rows and the rows behind them. When the horn sounds the front rows
-// plant their feet and stay; the rows behind step back and shove into them.
-async function kdMarchScene(run, S, st, look, P, dir) {
-  await kdDrop(st);
-  const card = kdCard(run, st, 270);
-  return kdScene(run, card, 320, async (C, $, G) => {
-    const span = G.x1 - G.x0, n = span >= 340 ? 4 : span >= 256 ? 3 : 2, players = n > 2 ? ["horn", "fife", "drum"] : ["drum"];
-    const make = kdActors(run, S, C, look, P), how = P.wet ? "wet" : P.wind >= 2 ? "wind" : "";
-    const rows = (role) => make(`${role}${n}${how}`, role === "hold" ? "kd-band" : "kd-pushers", { n: 2, cycle: P.hurry ? 360 : 520, glow: 100, mouth: false });
-    const push = rows("push"), hold = rows("hold");
-    // where each stands, px ahead of the rows behind
-    const half = (n - 1) * 12 + 13, M = [{ a: push, s: 0 }, { a: hold, s: half * 2 }];
-    let s = half * 3 + 14;
-    for (const k of players) { M.push({ a: make(k, `kd-${k}`), s }); s += 25; }
-    const major = make(P.wind >= 2 ? "majorw" : "major", "kd-drum-major");
-    M.push({ a: major, s: s + 3 });
-    const travel = Math.max(0, span - (half + s + 3 + 15)), x0 = dir > 0 ? G.x0 + half : G.x1 - half, at = (m, d) => x0 + dir * (d + m.s);
-    for (const m of M) { C.place(m.a, at(m, 0), G.y, dir); C.pose(m.a, -1, dir); }
-    const quick = P.hurry ? 0.7 : 1;
-    // on by d px, all together (as they fade in and out too: never a stop)
-    const walk = (d0, d1, ms) => Promise.all(M.map((m) => {
-      C.pose(m.a, -1, dir);
-      m.a.x = at(m, d1);
-      return C.move(m.a.el, [C.at(m.a, at(m, d0), G.y), C.at(m.a, m.a.x, G.y)], ms);
+// The herrings: four look up at the balcony; sleeved hands; one, two, and the third lands on a hat.
+async function herrings(X) {
+  const { C, run, W, S } = X, side = X.dir; // the balcony stands at the end away from where they come in
+  const bx = side > 0 ? X.st.r - 48 : X.st.l + 48, room = X.st.card && X.st.card.room != null ? X.st.card.room : 200;
+  const floor = 2 * Math.round(Math.max(64, Math.min(108, room - 62)) / 2); // its floor two persons up, lower where the card has less room
+  const wall = thing(X, made(`wall-${floor}`, () => [wallFrame(floor / 2 + 26)]), "balcony", bx, X.y, { z: 1 });
+  const railing = thing(X, W.snow ? made("rail-snow", () => rail(true)) : S.rail, "balcony-rail", bx, X.y - floor + 10, { z: 3 });
+  const hands = [-22, 22].map((dx) => { const h = thing(X, S.hands, "hands", bx + dx, X.y - floor - 14, { z: 4, hidden: true }); return h; });
+  if (W.snow) wall.el.fl.insertAdjacentHTML("beforeend", '<div style="position:absolute;left:0;top:0;width:100%;height:3px;background:#fff"></div>');
+  const names = ["frac", "patch", "grande", "boa"], A = names.map((who) => person(X, who, { z: 4 }));
+  const gap = Math.min(50, (X.st.width - 122) / 3), xs = [0, 1, 2, 3].map((i) => bx - side * (68 + i * gap));
+  A.forEach((a) => (a.el.style.opacity = "0"));
+  await $(Promise.all(A.map(async (a, i) => (await C.wait(i * 800)) && enter(X, a, xs[i], { cycle: [0, 4] }))));
+  A.forEach((a) => C.pose(a, FR.up, side));
+  await $(C.wait(700));
+  X.beat = "hands";
+  hands.forEach((h) => { fadeTo(X, h.el, 0, 1, 500); run.fx(h.el.sq, [{ transform: "translateY(10px)" }, { transform: "translateY(0px)" }], { duration: 600 }); });
+  await $(C.wait(1500));
+  // down behind the railing, and up again with the next one
+  const slide = (h, a, b) => run.fx(h.el.sq, [{ transform: `translateY(${a}px)` }, { transform: `translateY(${b}px)` }], { duration: 450, fill: "forwards" });
+  const load = async (h) => { h.el.style.zIndex = 2; slide(h, 0, 20); fadeTo(X, h.el, 1, 0, 450); await $(C.wait(470)); C.pose(h, 0); slide(h, 20, 0); fadeTo(X, h.el, 0, 1, 450); await $(C.wait(500)); h.el.style.zIndex = 4; };
+  // out of the hands over the railing, in an arc, to the raised hands (or onto a hat)
+  const throwTo = async (k, i, hat) => {
+    const a = A[i], h = hands[k];
+    C.pose(h, 1);
+    const from = { x: h.x - side * 10, y: h.y - 20 }, to = { x: a.x, y: a.y - (hat ? 63 : 25) };
+    X.beat = "flying";
+    const flight = C.toss(S.herring, 0, from, to, 58, 1300, { mid: true, spin: side * -14, keep: true, attrs: 'data-dk="herring"' });
+    run.stage.lastElementChild.style.zIndex = 8;
+    await $(C.wait(350));
+    C.pose(h, 2);
+    const el = await $(flight);
+    if (hat) wearFrame(a.el, S.herring, 12, -6, "fish-hat");
+    else C.pose(a, FR.catch, side);
+    el.remove();
+  };
+  await throwTo(0, 2);
+  await $(C.wait(1100));
+  await load(hands[1]);
+  await throwTo(1, 3);
+  await $(C.wait(1100));
+  await load(hands[0]);
+  await throwTo(0, 0, true);
+  await $(C.wait(800));
+  // the catchers hold their fish up; the one with the fish on the hat has not noticed, the neighbour points
+  X.beat = "held";
+  const up = [2, 3].map((i) => { C.pose(A[i], FR.show, side); return wearFrame(A[i].el, S.herring, 29, 6, "fish"); });
+  C.pose(A[0], FR.st, side);
+  C.pose(A[1], FR.point, side);
+  await $(C.wait(3600));
+  up.forEach((w) => w.remove());
+  [2, 3].forEach((i) => C.pose(A[i], FR.fish, side));
+  C.pose(A[1], FR.laugh, side);
+  hands.forEach((h) => fadeTo(X, h.el, 1, 0, 700));
+  await $(C.wait(1400));
+  A.forEach((a) => C.pose(a, a === A[2] || a === A[3] ? FR.fish : FR.free, -side));
+  // they go back the way they came, the fish under their arms
+  await $(Promise.all(A.map(async (a, i) => (await C.wait((3 - i) * 500)) && goOn(X, a, { to: X.end(-side), stand: a === A[2] || a === A[3] ? FR.fish : FR.free, cycle: a === A[2] || a === A[3] ? [FR.fish, 1] : [0, 4] }))));
+  [wall, railing].forEach((t) => fadeTo(X, t.el, 1, 0, 700));
+  await $(C.wait(800));
+  return true;
+}
+
+// The round: the musicians on the bandstand, the revellers round it, the last song on one knee.
+async function rigodon(X) {
+  const { C, run, W, S } = X, st = X.st, full = st.width >= 260, card = !!st.card;
+  const cx = (st.l + st.r) / 2, y = X.y;
+  let stand = null;
+  const players = [];
+  if (card) {
+    stand = thing(X, W.snow ? made("bandstand-snow", () => bandstand(true)) : S.bandstand, "bandstand", cx, y, { z: 2 });
+    (full ? ["drum", "fife", "horn"] : ["drum", "fife", "horn"]).forEach((k, i) => {
+      const a = musician(X, k, { z: 2 });
+      C.place(a, cx + (i - 1) * 32, y - 18, 1);
+      C.pose(a, 4);
+      fadeTo(X, a.el, 0, 1, 500);
+      players.push(a);
+    });
+    // the front rail of the platform, before the players' feet
+    const front = thing(X, made("stand-front", () => [bandstand(W.snow)[0].slice(46)]), "bandstand-front", cx, y, { z: 2 });
+    front.el.dataset.dk = "front";
+  }
+  const names = full && card ? KINDS : card ? ["grande", "patch", "frac", "boa"] : ["grande", "patch", "frac"];
+  if (!card) // along the bottom: the drum and the drum major play in the middle of the small ring
+    [["drum", -20], ["major", 20]].forEach(([k, dx]) => {
+      const a = k === "drum" ? musician(X, k, { z: 2 }) : figure(X, X.S.major, MAJOR.name, { z: 2, person: true, puff: [8, 40] });
+      C.place(a, cx + dx, y - 8, 1);
+      C.pose(a, 4);
+      fadeTo(X, a.el, 0, 1, 500);
+      players.push(a);
+    });
+  const n = names.length, rx = card ? Math.min(76, st.width / 2 - 26) : 70, ry = card ? 9 : 6;
+  // the ring is walked close together: a chain, GAP px of the way apart, each arm on the next one's shoulder
+  const GAP = 30, way = [0];
+  for (let i = 1; i <= 360; i++) way.push(way[i - 1] + Math.hypot(rx * (Math.cos((i * Math.PI) / 180) - Math.cos(((i - 1) * Math.PI) / 180)), ry * (Math.sin((i * Math.PI) / 180) - Math.sin(((i - 1) * Math.PI) / 180))));
+  const angle = (d) => { const L = way[360], m = ((d % L) + L) % L; return (way.findIndex((v) => v >= m) * Math.PI) / 180; };
+  const spot = (t) => ({ x: cx + rx * Math.cos(t), y: y - ry + ry * Math.sin(t) });
+  const A = names.map((who) => person(X, who, { z: 3 }));
+  let gone = way[90] - (GAP * (n - 1)) / 2;
+  const set = (a, i) => { const t = angle(gone + i * GAP), p = spot(t); a.el.style.zIndex = Math.sin(t) < -0.2 ? 1 : 3; return { p, dir: -Math.sin(t) >= 0 ? 1 : -1 }; };
+  const gait = (i) => (i === n - 1 ? FR.lead : i === 0 ? FR.tail : FR.link);
+  A.forEach((a, i) => { const { p, dir } = set(a, i); C.place(a, p.x, p.y, dir); C.cycle(a, gait(i), 4, 520, dir); fadeTo(X, a.el, 0, 1, 700); });
+  players.forEach((a) => C.cycle(a, 0, 1, 520));
+  const playing = { on: true };
+  const sound = () => {
+    if (!playing.on || C.halted || run.dead) return;
+    players.forEach((a, i) => { C.pose(a, a.el.dataset.sfActor === MAJOR.name ? 4 : a.tick ? 4 : 0); a.tick = !a.tick; if (Math.random() < 0.5) note(X, a, null, 6, 2); });
+    run.later(420, sound);
+  };
+  sound();
+  if (W.freezing) steam(X, cx, y - 66, rx);
+  X.beat = "round";
+  // whole laps at about 9 px a step: the round ends where it began, everybody before the bandstand
+  const STEP = 250, laps = W.storm ? 1 : 2, steps = Math.ceil((laps * way[360]) / 9);
+  for (let s = 0; s < steps; s++) {
+    gone += (laps * way[360]) / steps;
+    const moves = A.map((a, i) => { const { p, dir } = set(a, i); if (dir !== a.d) C.cycle(a, gait(i), 4, 520, dir); const from = C.at(a, a.x, a.y); a.x = p.x; a.y = p.y; return C.move(a.el, [from, C.at(a, p.x, p.y)], STEP); });
+    await $(Promise.all(moves));
+  }
+  // the music stops; they stand, take each other by the hand and kneel on one knee, heads bent
+  playing.on = false;
+  players.forEach((a) => C.pose(a, a.el.dataset.sfActor === MAJOR.name ? 4 : 5));
+  // side by side along the front, in the order they stand in: nobody crosses the bandstand
+  const gap = n === 6 ? 38 : 42, order = A.map((a, i) => i).sort((i, j) => A[i].x - A[j].x);
+  await $(Promise.all(order.map((i, k) => { const a = A[i], e = { x: cx + (k - (n - 1) / 2) * gap, y }; a.el.style.zIndex = 3; C.cycle(a, FR.link, 4, 520, e.x >= a.x ? 1 : -1); const from = C.at(a, a.x, a.y); a.x = e.x; a.y = e.y; return C.move(a.el, [from, C.at(a, e.x, e.y)], 900); })));
+  A.forEach((a) => C.pose(a, FR.st, 1));
+  await $(C.wait(900));
+  X.beat = "kneel";
+  A.forEach((a) => C.pose(a, FR.kneel, 1));
+  await $(C.wait(3200));
+  X.beat = "raised";
+  A.forEach((a) => C.pose(a, FR.raise, 1));
+  await $(C.wait(4200));
+  X.beat = "up";
+  A.forEach((a) => C.pose(a, FR.st, 1));
+  await $(C.wait(700));
+  [...A, ...players, ...C.actors.filter((a) => a.el.dataset.sfActor.startsWith("bandstand"))].forEach((a) => fadeTo(X, a.el, 1, 0, 900));
+  await $(C.wait(950));
+  return true;
+}
+// One soft cloud of steam over the ring (freezing).
+function steam(X, x, y, rx) {
+  const el = document.createElement("div");
+  el.dataset.dk = "steam";
+  const cloud = (px, py) => `radial-gradient(ellipse 22% 48% at ${px}% ${py}%,rgba(196,210,230,.95),rgba(240,246,255,.75) 60%,rgba(240,246,255,0))`;
+  el.style.cssText = `position:absolute;left:${Math.round(x - rx * 1.5)}px;top:${Math.round(y - 6)}px;width:${Math.round(rx * 3)}px;height:44px;background:${cloud(20, 55)},${cloud(50, 45)},${cloud(80, 58)};z-index:4;opacity:0`;
+  X.run.stage.appendChild(el);
+  X.extra.push(el);
+  el.style.opacity = "0.9";
+  X.run.fx(el, [{ opacity: 0 }, { opacity: 0.9 }], { duration: 2500 });
+  X.run.fx(el, [{ transform: "translateY(4px)" }, { transform: "translateY(-18px)" }], { duration: 9000, fill: "forwards" });
+}
+
+// The morning: they meet, embrace, call like gulls, and go off as a row.
+async function gather(X) {
+  const { C, W, run } = X, mid = (X.st.l + X.st.r) / 2, d = X.dir, look = lookOf(W);
+  const names = ["dame", "fleurs", "boa"];
+  const A = names.map((who, i) => person(X, who, { z: 3 - i + 1 }));
+  A.forEach((a) => (a.el.style.opacity = "0"));
+  const x = [mid + d * 34, mid - d * 2, mid - d * 38];
+  await $(enter(X, A[0], x[0], { cycle: [0, 4], face: -d }));
+  await $(C.wait(700));
+  for (const i of [1, 2]) {
+    // up to the one who waits, the two turned to each other, arms round each other's backs
+    await $(enter(X, A[i], x[i - 1] - d * 26, { cycle: [0, 4] }));
+    X.beat = "embrace";
+    const sp = made(`hug-${names[i]}-${names[i - 1]}-${JSON.stringify(look)}`, () => [hugPair(names[i], names[i - 1], look)]);
+    const pair = C.actor(sp, "embrace");
+    pair.el.style.zIndex = 4;
+    C.place(pair, x[i - 1] - d * 13, X.y, 1);
+    [A[i], A[i - 1]].forEach((a) => (a.el.style.opacity = "0"));
+    run.fx(pair.el.sq, [{ transform: "translateX(0px)" }, { transform: "translateX(2px)" }, { transform: "translateX(-2px)" }, { transform: "translateX(0px)" }], { duration: 800, iterations: 2 });
+    await $(C.wait(1700));
+    C.pose(A[i], FR.free, d); C.pose(A[i - 1], FR.free, -d);
+    [A[i], A[i - 1]].forEach((a) => (a.el.style.opacity = "1"));
+    pair.el.remove();
+    await $(walk(X, A[i], x[i], { face: d, stand: FR.free }));
+    C.pose(A[i], FR.free, d);
+  }
+  C.pose(A[1], FR.free, d);
+  if (W.hot) C.cycle(A[1], FR.fan, 2, 560, d);
+  await $(C.wait(500));
+  X.beat = "call";
+  if (W.wind) looseFeather(X, A[0]);
+  // the two outer ones call, away from each other; the middle one laughs
+  const callers = [[A[0], d], [A[2], -d]];
+  const calls = callers.map(([a, f]) => {
+    C.pose(a, FR.call, f);
+    const c = C.actor(X.S.cry, "call");
+    c.el.style.zIndex = 5;
+    C.place(c, a.x + f * 30, X.y - 27, f);
+    run.fx(c.el.sq, [{ transform: "translateX(-4px)", opacity: 0.2 }, { transform: "translateX(0px)", opacity: 1, offset: 0.3 }, { transform: "translateX(7px)", opacity: 0.3 }], { duration: 850, iterations: 4 });
+    return c;
+  });
+  for (let i = 0; i < 4; i++) { if (!W.hot) C.pose(A[1], i % 2 ? FR.free : FR.laugh, d); await $(C.wait(850)); }
+  calls.forEach((c) => fadeTo(X, c.el, 1, 0, 300));
+  // arm in arm, an umbrella high at one end
+  X.beat = "row";
+  C.pose(A[2], FR.free, d);
+  umbrella(X, A[2], -1, 1);
+  await $(Promise.all(A.map((a, i) => walk(X, a, mid + d * (28 - i * 28), { cycle: [FR.link, 4], stand: FR.st }))));
+  A.forEach((a) => C.pose(a, FR.st, d));
+  await $(C.wait(1500));
+  await $(Promise.all(A.map((a) => goOn(X, a, LINK))));
+  return true;
+}
+
+// Saturday: dressing from the trunk; the friend finishes the hat; off arm in arm under the long umbrella.
+async function trunk(X) {
+  const { C, W, S, run } = X, mid = (X.st.l + X.st.r) / 2, d = X.dir, look = lookOf(W);
+  const bare = { ...look, arm: false, hat: false, wig: false, beads: false, fur: false };
+  const box = thing(X, S.trunk, "trunk", mid, X.y, { z: 1, f: 1 });
+  const folded = thing(X, made(`bare-${W.snow}`, () => [umbrellaFrame(0, true, { snow: W.snow, bare: true })]), "trunk-umbrella", mid - d * 13, X.y, { z: 1 });
+  const man = person(X, "grande", { z: 1, look: { hat: false, wig: false, beads: false, fur: false } });
+  C.swap(man, bodyOf("grande", bare));
+  const friend = person(X, "patch", { z: 3 });
+  C.place(man, mid - d * 34, X.y, d); C.pose(man, FR.free, d);
+  C.place(friend, mid + d * 58, X.y, -d); C.pose(friend, FR.st, -d);
+  [man, friend].forEach((a) => fadeTo(X, a.el, 0, 1, 600));
+  // the friend stands by with the hat in her hands: a hand's place on a figure's grid, and the hat (its brim's middle)
+  const at = (a, col, row) => ({ x: a.x + a.d * ((col + 1) * 2 + 1 - a.w / 2), y: a.y - 62 + row * 2 + 1 });
+  const hat = C.actor(made(`pin-hat|${JSON.stringify(look)}`, () => [0, 1, 2].map((extra) => hatFrame("grande", { ...look, extra }))), "held-hat");
+  hat.el.style.zIndex = 2; // under her hand, over his head
+  const hatTo = (cx, brim, ms) => { const from = C.at(hat, hat.x, hat.y); hat.x = cx; hat.y = brim + 2; return C.move(hat.el, [from, C.at(hat, hat.x, hat.y)], ms); };
+  C.pose(friend, FR.point, -d);
+  C.place(hat, at(friend, 21, 13).x - d * 10, at(friend, 21, 13).y, 1);
+  fadeTo(X, hat.el, 0, 1, 600);
+  await $(C.wait(1200));
+  // the fur coat out of the trunk, and on over the shirt
+  X.beat = "coat";
+  C.pose(man, FR.stoop, d);
+  await $(C.wait(800));
+  C.pose(box, 2);
+  let w = wearFrame(man.el, S.coat, man.w - 14, man.h - 30, "held-coat");
+  await $(C.wait(300));
+  C.pose(man, FR.one, d);
+  w.style.top = `${man.h - 52}px`; w.style.left = `${man.w - 12}px`;
+  await $(C.wait(1300));
+  w.remove();
+  if (!W.hot) C.swap(man, bodyOf("grande", { ...look, hat: false, wig: false, beads: false }));
+  else C.swap(man, bodyOf("grande", { ...look, hat: false, wig: false, beads: false, arm: true }));
+  C.pose(man, FR.free, d);
+  await $(C.wait(1400));
+  // a wig, then a string of beads
+  C.pose(man, FR.stoop, d);
+  await $(C.wait(800));
+  C.pose(box, 3);
+  w = wearFrame(man.el, S.wig, man.w - 12, man.h - 24, "held-wig");
+  await $(C.wait(300));
+  C.pose(man, FR.one, d);
+  w.style.top = `${man.h - 52}px`; w.style.left = `${man.w - 10}px`;
+  await $(C.wait(900));
+  X.beat = "wig";
+  w.remove();
+  C.swap(man, bodyOf("grande", { ...look, hat: false, beads: false, arm: W.hot }));
+  C.pose(man, FR.free, d);
+  await $(C.wait(1200));
+  C.pose(man, FR.stoop, d);
+  await $(C.wait(700));
+  w = wearFrame(man.el, S.beads, man.w - 10, man.h - 24, "held-beads");
+  C.pose(man, FR.one, d);
+  w.style.left = `${man.w / 2 - 7}px`; // round his neck
+  w.style.top = "28px";
+  await $(C.wait(900));
+  w.remove();
+  C.swap(man, bodyOf("grande", { ...look, hat: false, arm: W.hot }));
+  C.pose(man, FR.free, d);
+  await $(C.wait(900));
+  // one more feather, one more cloth flower, pinned in sight
+  X.beat = "pin";
+  C.pose(friend, FR.pinF, -d); // the hat in one hand, the other brings each thing to it
+  await $(hatTo(friend.x - d * 29, friend.y - 33, 300));
+  for (const [sp, f, first, look2] of [[S.feather, 1, FR.pinF, "pin-feather"], [S.petal, 0, FR.pinP, "pin-flower"]]) {
+    const bit = C.actor(sp, look2);
+    bit.el.dataset.look = look2;
+    bit.el.style.zIndex = 6;
+    C.pose(bit, f);
+    // held just above the fingers, hand and thing moving together to the hat
+    const hold = (k) => { const [col, row] = PINS[first === FR.pinF ? 0 : 1][k], h = at(friend, col, row); C.pose(friend, first + k, -d); C.place(bit, h.x, h.y, 1); };
+    hold(0);
+    fadeTo(X, bit.el, 0, 1, 300);
+    await $(C.wait(600));
+    for (const k of [1, 2]) { hold(k); await $(C.wait(350)); }
+    await $(C.wait(450));
+    C.pose(hat, sp === S.feather ? 1 : 2);
+    bit.el.remove();
+    await $(C.wait(700));
+  }
+  // and onto his head: her hand on the brim all the way, until it sits
+  const near = man.x + d * 29, pace = (Math.abs(near - friend.x) / friend.speed) * 1000; // before the walk takes the new place
+  await $(Promise.all([walk(X, friend, near, { cycle: [FR.point, 1], stand: FR.point, face: -d }), hatTo(near - d * 31, at(friend, 21, 13).y - 2, pace)]));
+  await $(C.wait(300));
+  C.pose(friend, FR.reach, -d);
+  await $(hatTo(man.x, man.y - 48, 350));
+  await $(C.wait(300));
+  await $(hatTo(man.x, man.y - 46, 450));
+  C.swap(man, bodyOf("grande", { ...look, arm: W.hot, extra: true }));
+  await $(C.wait(600)); // his picture with the hat on is up before the one in her hand goes
+  hat.el.remove();
+  await $(C.wait(300));
+  C.pose(friend, FR.free, -d);
+  X.beat = "dressed";
+  await $(C.wait(1500));
+  // the long umbrella: his hand out to where it stands, he lifts it, opens it high over both
+  C.pose(friend, FR.free, -d);
+  man.el.style.zIndex = 4; // his hand and the pole before her
+  folded.el.style.zIndex = 4;
+  C.pose(man, FR.tail + 2, d);
+  await $(C.wait(600));
+  const lifted = C.at(folded, folded.x, X.y - 16);
+  await $(C.move(folded.el, [C.at(folded, folded.x, folded.y), lifted], 500));
+  umbrella(X, man, 1, 0);
+  setFrame(man.umb.el, W.snow ? made("umbrella-snow", () => umbrellaFrames({ snow: true })) : S.umbrella, 2); // still closed
+  await $(C.wait(600)); // the one in his hand is up before the standing one goes
+  folded.el.remove();
+  await $(C.wait(700));
+  if (!W.storm) {
+    setFrame(man.umb.el, W.snow ? made("umbrella-snow", () => umbrellaFrames({ snow: true })) : S.umbrella, 0);
+    run.fx(man.umb.el, [{ transform: "scaleX(.25)" }, { transform: "scaleX(1)" }], { duration: 600 });
+  }
+  await $(C.wait(1200));
+  C.pose(friend, FR.lead + 2, d);
+  await $(walk(X, friend, man.x + d * 30, { cycle: [FR.lead, 4], stand: FR.lead + 2 }));
+  await $(Promise.all([goOn(X, man, { to: X.end(d) - d * 28, cycle: [FR.tail, 4], stand: FR.tail + 2 }), goOn(X, friend, { cycle: [FR.lead, 4], stand: FR.lead + 2 })]));
+  fadeTo(X, box.el, 1, 0, 700);
+  await $(C.wait(750));
+  return true;
+}
+
+// Last year's hat on its stand, the closed trunk, a lamp; a cat.
+async function hatStand(X) {
+  const { C, W, S, run, P } = X, mid = (X.st.l + X.st.r) / 2, d = X.dir;
+  const lamp = thing(X, S.lamp, "lamp", mid - 46, X.y, { z: 1 });
+  lampGlow(X, lamp, 11, 10);
+  const sp = W.snow || W.wind || W.rain ? made(`stand|${JSON.stringify(lookOf(W))}`, () => [standFrame(false, lookOf(W)), standFrame(true, lookOf(W))]) : S.stand;
+  const stand = thing(X, sp, "hatstand", mid - 8, X.y, { z: 3, f: P.extra ? 1 : 0 });
+  stand.el.dataset.dk = P.extra ? "extra" : "plain";
+  thing(X, S.trunk, "trunk", mid + 34, X.y, { z: 3 });
+  const feather = thing(X, S.dangle, "feather", mid - 19, X.y - 10, { z: 3 });
+  feather.el.sq.style.transformOrigin = "50% 0"; // it swings from the brim
+  const cat = figure(X, S.cat, "cat", { speed: 24, z: 4 });
+  C.place(cat, mid - 62, X.y, 1); fadeTo(X, cat.el, 0, 1, 600);
+  const g = null, stroll = async (to, z) => { cat.el.style.zIndex = z; const p = C.walk(cat, g, to); C.cycle(cat, 0, 2, 380); const ok = await p; C.pose(cat, 0); return ok; };
+  await $(stroll(mid + 60, 4));
+  await $(stroll(mid - 52, 2));
+  await $(stroll(mid - 42, 4));
+  C.pose(cat, 3, 1);
+  X.beat = "sniff";
+  run.fx(feather.el.sq, [0, 40, -35, 30, -25, 0].map((v) => ({ transform: `rotate(${v}deg)` })), { duration: 1500, iterations: 2, easing: "ease-in-out" });
+  await $(C.wait(3000));
+  C.pose(cat, 0, -1);
+  await $(stroll(mid - 62, 4));
+  [...C.actors].forEach((a) => fadeTo(X, a.el, 1, 0, 700));
+  await $(C.wait(750));
+  return true;
+}
+
+// The door in the small hours: the umbrella propped, the hat on its handle, a gull.
+async function door(X) {
+  const { C, W, S, run } = X, mid = (X.st.l + X.st.r) / 2, d = X.dir;
+  const house = thing(X, S.doorway, "house-door", mid - 34, X.y, { z: 1 });
+  lampGlow(X, house, 46, 30);
+  // closed and propped against the wall (no hand on it)
+  const prop = thing(X, made(`prop-${W.snow}`, () => [propped(W.snow)]), "propped", mid + 6, X.y, { z: 2 });
+  prop.el.sq.style.transform = "rotate(-9deg)";
+  thing(X, hatSprite("grande", lookOf(W)), "hung-hat", mid - 6, X.y - 78, { z: 3 });
+  const gull = figure(X, S.gull, "gull", { speed: 18, z: 4 });
+  const air = (x, y) => C.at(gull, x, y);
+  C.place(gull, mid + 120, X.y - 50, -1);
+  await $(C.wait(1200));
+  C.cycle(gull, 0, 2, 240, -1);
+  fadeTo(X, gull.el, 0, 1, 500);
+  await $(C.move(gull.el, arcFrames({ x: mid + 120, y: X.y - 50 }, { x: mid + 44, y: X.y }, 10, air), 1800));
+  C.place(gull, mid + 44, X.y, -1);
+  C.pose(gull, 2);
+  await $(C.wait(800));
+  X.beat = "tilt";
+  C.pose(gull, 3);
+  await $(C.wait(1600));
+  C.pose(gull, 2);
+  await $(C.wait(400));
+  const p = C.walk(gull, null, mid + 84);
+  C.cycle(gull, 2, 3, 500, 1);
+  await $(p);
+  C.cycle(gull, 0, 2, 240, 1);
+  run.later(1000, () => { if (!C.halted) fadeTo(X, gull.el, 1, 0, 600); });
+  await $(C.move(gull.el, arcFrames({ x: mid + 84, y: X.y }, { x: mid + 180, y: X.y - 60 }, 14, air), 1700));
+  await $(C.wait(1500));
+  [...C.actors].filter((a) => a !== gull).forEach((a) => fadeTo(X, a.el, 1, 0, 700));
+  await $(C.wait(750));
+  return true;
+}
+
+// The ball: hats handed in at the hatch, and in they go dancing.
+async function ball(X) {
+  const { C, W, S, run } = X, d = 1;
+  const l = Math.min(Math.max(X.st.l + 2, (X.st.l + X.st.r) / 2 - 125), X.st.r - 246), y = X.y;
+  const house = thing(X, W.snow ? made("ball-snow", () => ballHouse(true)) : S.ball, "ballhouse", l + 108, y, { z: 1 });
+  for (const x of [3, 35, 67, 99, 131, 163, 195]) lampGlow(X, house, x, 16);
+  // two couples turn inside the door: each pair changes places as it goes round (they are not the two who come in)
+  const inside = { ...lookOf(W), cape: false, hat: false };
+  const pairs = [["dame", "boa"], ["fleurs", "patch"]].map((who, i) => who.map((k) => thing(X, bodyOf(k, inside), "couple", l + 28 + i * 42, y - 2 - i * 8, { z: i ? 2 : 3 })));
+  let beat = 0;
+  const turn = () => {
+    if (C.halted || run.dead || X.over) return;
+    pairs.forEach((pair, i) => pair.forEach((a, k) => {
+      const side = (((beat >> 1) + k) % 2 ? 1 : -1), x = l + 28 + i * 42 + side * (beat % 2 ? 4 : 11);
+      C.place(a, x, a.y, -side);
+      C.pose(a, beat % 2 ? FR.danceB : FR.danceA, -side);
     }));
-    M.forEach((m) => kdShow(C, m.a, 500));
-    kdFeathers(run, S, P, major);
-    await $(walk(0, travel / 2, 2000 * quick));
-    // the brass: the push
-    const horn = M.find((m) => m.a.el.dataset.sfActor === "kd-horn") || M[2];
-    for (const m of M) if (m.a !== push && m.a !== hold) C.pose(m.a, 6, dir);
-    C.pose(major, 7, dir);
-    const px0 = push.x, go = (list, ms, ease) => C.move(push.el, list.map((d) => C.at(push, px0 + dir * d, G.y)), ms, ease);
-    st.seen("band", true); // a scroll from here on: the herrings are next
-    for (let i = 0; i < 2; i++) {
-      C.pose(hold, 2, dir);
-      C.pose(push, -1, dir);
-      kdRise(run, S.note, horn.a.x + dir * 13, G.y - 24, { dx: dir * 7, up: 30, ms: 1500 });
-      await $(go([0, -18], 420 * quick, "ease-out"));
-      C.cycle(push, 2, 2, 240, dir);
-      await $(go([-18, 12], 380 * quick, "ease-in"));
-      C.pose(hold, 3, dir);
-      kdRise(run, S.note, horn.a.x + dir * 13, G.y - 24, { dx: dir * 12, up: 30, ms: 1500 });
-      kdFeathers(run, S, P, hold);
-      await $(go([12, 8, 13, 9, 14, 10, 13], 1050 * quick, "ease-in-out"));
-      C.pose(hold, 2, dir);
-      await $(go([13, 0], 260, "ease-out"));
-    }
-    await $(Promise.all([walk(travel / 2, travel, 1500 * quick), C.wait(1000 * quick).then((ok) => ok && Promise.all(M.map((m) => kdHide(C, m.a))))]));
-  });
-}
-// The town hall: sleeves and hands on the balcony, wrapped herrings fly down
-// into the hands raised below; the last one to a reveller beside the crowd.
-// The hall stands at its own width where the card above is empty; the crowd
-// gathers on the side of it with more room, as many as fit there.
-async function kdHerringScene(run, S, st, look, P) {
-  const w = S.hall.w, h = S.hall.h, card = kdCard(run, st, 260, w);
-  const draw = (b) => {
-    const A = sprites();
-    b.el.innerHTML = frameHtml(A.hall, 0, 0, b.h - A.hall.h, {}) + frameHtml(A.hands, b.data.arms || 0, 0, b.h - A.hands.h, { cls: "kd-hands" });
+    beat++;
+    run.later(480, turn);
   };
-  const box = await kdStage(run, st, card, "hall", w, h, draw, {}, "top-left");
-  return kdScene(run, card, 300, async (C, $, G, stage) => {
-    const B = box || (await stage(G.x0 + w / 2, w, h, draw)), make = kdActors(run, S, C, look, P);
-    const right = G.x1 - B.x - w, left = B.x - G.x0, side = right >= left ? 1 : -1, room = Math.max(right, left);
-    const n = [5, 4, 3, 2].find((k) => S[`reach${k}`].w + 22 <= room) || 2, from = side > 0 ? B.x + w - 4 : B.x + 4, last = side > 0 ? G.x1 - 14 : G.x0 + 14;
-    // the balcony's two arms: 0 a herring held up, 1 just thrown, 2 down
-    const arms = [0, 0], arm = (i, how) => { arms[i] = how; B.data.arms = arms[0] * 3 + arms[1]; setFrame(B.el().querySelector(".kd-hands"), S.hands, B.data.arms); };
-    arm(0, 0);
-    const crowd = make(`reach${n}${P.wet ? "wet" : ""}`, "kd-crowd", { n: 2, glow: 110, mouth: false }), top = G.y - crowd.h + 2;
-    C.place(crowd, from + (side * crowd.w) / 2, G.y, side);
-    C.cycle(crowd, 0, 2, 900, side);
-    const catcher = make.rev(5, "kd-catcher", { brolly: null }), beside = from + side * (crowd.w + 10), cx = side > 0 ? Math.min(last, beside) : Math.max(last, beside);
-    C.place(catcher, last, G.y, -side);
-    await $(kdShow(C, crowd, 400));
-    // everyone under the balcony with both hands free
-    const free = Array.from({ length: n }, (_, i) => i).filter((i) => i !== n - 1 && !(P.wet && n > 2 && i === 0)), order = [...free.filter((i) => i % 2), ...free.filter((i) => !(i % 2))];
-    const fast = P.hurry ? 0.75 : 1, held = {};
-    const thrown = async (i, to) => {
-      const k = i % 2;
-      arm(k, 1);
-      st.seen("band", false); // the first herring has flown: the story starts again
-      C.wait(420).then((ok) => ok && arm(k, 2));
-      return C.toss(S.herring, 0, { x: B.x + (KD_ARMS_AT[k] + (k ? 5 : -3)) * 2 + 1, y: G.y - h + 20 }, to, 22, 1050 * fast, { spin: 360 });
-    };
-    const reach = async (i) => {
-      const who = order[i % order.length], x = (12 + who * KD_REACH) * 2 + 1 - S.herring.w / 2;
-      if (held[who]) { const old = held[who]; run.fx(old, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(() => old.remove(), () => old.remove()); }
-      if (!(await thrown(i, { x: crowd.x + side * (x + S.herring.w / 2 - crowd.w / 2), y: top + KD_GRIP + S.herring.h }))) return false;
-      held[who] = run.wear(crowd.el, S.herring, x, KD_GRIP, "herring");
-      return true;
-    };
-    const flights = [(async () => { await kdShow(C, catcher); return C.walk(catcher, G.c, cx, 30).then((ok) => { if (ok) C.pose(catcher, 6, -side); return ok; }); })()];
-    for (let i = 0; i < P.herrings; i++) {
-      flights.push(reach(i));
-      await $(C.wait(800 * fast));
-      if (i + 2 <= P.herrings) arm(i % 2, 0); // the next one from behind the rail
-    }
-    await $(Promise.all(flights).then((l) => l.every(Boolean)));
-    C.pose(catcher, 9, -side);
-    await $(thrown(P.herrings, { x: catcher.x, y: catcher.y - catcher.h + 4 }));
-    run.wear(catcher.el, S.herring, 15 - S.herring.w / 2, 2 - S.herring.h, "herring");
-    await $(C.move(catcher.el, [C.at(catcher, cx, G.y), C.at(catcher, cx, G.y - 8), C.at(catcher, cx, G.y)], 500));
-    kdFeathers(run, S, P, catcher);
-    await $(C.wait(1900));
-    await $(Promise.all([kdHide(C, crowd), kdHide(C, catcher)]));
-  });
-}
-// The rigodon: the crowd turns round the bandstand, behind it and in front
-// of it; then the same crowd stands still, hand in hand, kneels, throws its
-// arms high and is on its feet again.
-// The round is two layers, behind and before the bandstand; for the last song
-// they stand still and the crowd's own sheet comes up over them before they go
-// (kdTurn), so the square is never empty. Drawn (again), it always turns.
-function kdRound(run, S, b, P) {
-  const k = S.kiosk, mid = b.w / 2, floor = b.h, W = KD_WHO.length;
-  b.data.stage = "turn";
-  const lamps = P.lamps ? [-28, 0, 28].map((x) => steadyGlowHtml(44, mid + x, floor - 50)).join("") : "";
-  const ring = [[84, 6, 15, 0], [56, 3, 11, 0.5]].flatMap(([rx, ry, count, turn], r) =>
-    Array.from({ length: count }, (_, i) => ({ rx: Math.min(rx, mid - 16), ry, t: (i + turn) / count, who: (i * 3 + r) % W, r, brolly: P.wet && !r && i % 4 === 0 ? i / 4 + 1 : 0 })));
-  const one = (m) => {
-    const sp = S[`rev${m.who}${m.brolly ? "u" : P.wind >= 2 ? "w" : ""}`];
-    return `<div class="kd-d" style="position:absolute;left:0;top:0">${frameHtml(sp, P.wind >= 2 && !m.brolly ? 7 : 9 - (m.who % 2) * 3, 0, 0, {})}${m.brolly ? imgHtml(S[`brolly${m.brolly}`], 10, -34, {}) : ""}</div>`;
-  };
-  const layer = (side, list) => `<div class="kd-ring" data-side="${side}" style="position:absolute;inset:0">${list.map(one).join("")}</div>`;
-  const near = [...ring].reverse(); // before the bandstand the outer round is the nearer
-  b.el.innerHTML = lamps + layer("back", ring) + frameHtml(k, 0, mid - k.w / 2, floor - k.h, { cls: "kd-kiosk" }) + layer("front", near);
-  const loops = [run.loop(b.el.querySelector(".kd-kiosk img"), k.w, 640, 2)];
-  b.data.turning = [];
-  for (const [side, list] of [["back", ring], ["front", near]]) b.el.querySelectorAll(`.kd-ring[data-side="${side}"] .kd-d`).forEach((el, j) => {
-    const m = list[j], sp = S.rev0;
-    const frames = Array.from({ length: 33 }, (_, i) => {
-      const a = (m.t + i / 32) * Math.PI * 2, s = Math.sin(a);
-      return { transform: `translate(${Math.round(mid + m.rx * Math.cos(a) - sp.w / 2)}px,${Math.round(floor - sp.h - m.ry + s * m.ry + (i % 2 ? -1 : 0))}px)`, opacity: (s >= 0) === (side === "front") ? 1 : 0 };
-    });
-    const an = run.fx(el, frames, { duration: P.hurry ? 8000 : 12000, iterations: Infinity });
-    b.data.turning.push(an);
-    loops.push(an);
-  });
-  b.data.loops = loops;
-}
-// The round stands still and fades out ("song"), or fades in and turns again
-// ("turn").
-function kdTurn(run, B, stage, ms = 700) {
-  if (!B || B.data.stage === stage) return;
-  B.data.stage = stage;
-  const on = stage === "turn", turning = B.data.turning || [];
-  turning.forEach((a) => { if (on) a.play(); else a.pause(); });
-  B.el().querySelectorAll(".kd-ring").forEach((el) => {
-    run.fx(el, [{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], { duration: ms, easing: "ease-in-out" });
-    el.style.opacity = on ? "1" : "0";
-  });
-}
-async function kdRigodonScene(run, S, st, look, P) {
-  const card = kdCard(run, st, 210), w = card ? Math.max(160, Math.min(210, card.width - 8)) : Math.min(210, innerWidth - 16);
-  const draw = (b) => kdRound(run, sprites(), b, P);
-  const box = await kdStage(run, st, card, `kiosk${w}${P.wet}${P.wind >= 2}${P.lamps}${P.hurry}`, w, 70, draw, { stage: "turn" });
-  return kdScene(run, card, 240, async (C, $, G, stage) => {
-    const B = box || (await stage((G.x0 + G.x1) / 2, w, 70, draw, { stage: "turn" }));
-    kdTurn(run, B, "turn");
-    const mid = B.x + w / 2, make = kdActors(run, S, C, look, P), late = make.rev(4);
-    const side = G.x1 - mid > mid - G.x0 ? 1 : -1, end = side > 0 ? G.x1 - 14 : G.x0 + 14;
-    const stop = side > 0 ? Math.min(end, mid + w / 2 - 6) : Math.max(end, mid - w / 2 + 6);
-    C.place(late, end, G.y, -side);
-    await $(Promise.all([kdShow(C, late), C.walk(late, G.c, stop, 30)]));
-    C.pose(late, 9, -side);
-    for (let i = 0; i < 7; i++) {
-      if (P.steam) for (const off of [-52, -8, 40]) kdRise(run, S.steam, mid + off + (i % 3) * 9, G.y - 30, { dx: (i % 2 ? 8 : -8), up: 40, ms: 2600, delay: (off + 52) * 5, op: 0.8 });
-      if (i % 3 === 0) kdRise(run, S.note, mid + 14 + i, G.y - 48, { up: 24, ms: 1500 });
-      kdFeathers(run, S, P, late);
-      await $(C.wait(1100));
-    }
-    // the last song: the round stops, everyone takes hands where they are
-    const choir = make(`song${G.x1 - G.x0 >= S.song8.w ? 8 : 6}${P.wet ? "wet" : ""}`, "kd-song", { n: 1, glow: 120, mouth: false });
-    C.place(choir, mid, G.y, 1);
-    C.pose(choir, 0, 1);
-    (B.data.turning || []).forEach((a) => a.pause());
-    await $(Promise.all([kdShow(C, choir, 700), kdHide(C, late, 700)]));
-    kdTurn(run, B, "song");
-    for (const [f, ms] of [[0, 1500], [1, 2500], [2, 2200], [3, 1900]]) {
-      C.pose(choir, f, 1);
-      await $(C.wait(ms));
-    }
-    C.pose(choir, 0, 1);
-    kdTurn(run, B, "turn");
+  turn();
+  const wx = l + 166, wy = y - 26, woman = thing(X, S.hatch, "hatchwoman", wx, wy, { z: 2 });
+  X.beat = "dance";
+  const sx = wx + 58, edge = X.st.r - 14;
+  // her hand's place in frame f, and where the hat is then (beside the hand, its brim on it)
+  const HAND = { out: [1, 22, 10, 10], before: [2, 14, 10, 0], right: [3, 21, 6, 10], left: [4, 7, 6, -10] };
+  for (const [who, place] of [["grande", "right"], ["frac", "left"]]) {
+    const a = person(X, who, { z: 4 });
+    a.el.style.opacity = "0";
+    C.place(a, edge, y, -1);
+    fadeTo(X, a.el, 0, 1, 450);
+    await $(walk(X, a, sx, { cycle: [0, 4], face: -1 }));
+    C.pose(a, FR.free, -1);
+    await $(C.wait(400));
+    // the hat off, out to her, into her hands, and on the shelf beside her
+    X.beat = "hat";
+    const hat = C.actor(hatSprite(who, lookOf(W)), "held-hat");
+    hat.el.style.zIndex = 5;
+    const hatTo = (cx, brim, ms) => { const from = C.at(hat, hat.x, hat.y); hat.x = cx; hat.y = brim + 2; return C.move(hat.el, [from, C.at(hat, hat.x, hat.y)], ms); };
+    C.pose(a, FR.hath, -1);
+    await $(C.wait(300));
+    C.place(hat, sx, y - 46, 1);
+    C.swap(a, bodyOf(who, { ...lookOf(W), hat: false }));
+    await $(C.wait(300));
+    C.pose(a, FR.give, -1);
+    await $(hatTo(sx - 31, y - 41, 500));
+    C.pose(woman, 1);
     await $(C.wait(700));
-    await $(kdHide(C, choir, 700));
-  });
-}
-// The ball: the windows lit, hats bobbing inside; revellers go in at the door.
-async function kdBallScene(run, S, st, look, P) {
-  const card = kdCard(run, st, 200);
-  const draw = (b) => {
-    const sp = sprites().ball;
-    b.el.innerHTML = [14, 42, 70].map((x) => steadyGlowHtml(34, x, b.h - 28)).join("") + frameHtml(sp, 0, (b.w - sp.w) / 2, b.h - sp.h, { cls: "kd-ball" });
-    b.data.loops = [run.loop(b.el.querySelector(".kd-ball img"), sp.w, 1100, 2)];
-  };
-  const box = await kdStage(run, st, card, "ball", 84, 70, draw);
-  return kdScene(run, card, 260, async (C, $, G, stage) => {
-    const B = box || (await stage((G.x0 + G.x1) / 2, 84, 70, draw));
-    const door = B.x + 42, side = door - G.x0 > G.x1 - door ? 1 : -1;
-    const start = side > 0 ? G.x0 + 14 : G.x1 - 14, make = kdActors(run, S, C, look, P);
-    const guests = [0, 5, 2, 7].map((i) => make.rev(i, null, { speed: P.hurry ? 62 : 42 }));
-    await $(Promise.all(guests.map(async (a, i) => {
-      await $(C.wait(i * (P.hurry ? 900 : 1500)));
-      C.place(a, start, G.y, side);
-      kdShow(C, a);
-      kdFeathers(run, S, P, a);
-      await $(C.walk(a, G.c, door));
-      C.pose(a, 6, side);
-      return kdHide(C, a, 600);
-    })));
-    await $(C.wait(900));
-  });
-}
-// The morning: three arrive from both sides, one under an umbrella, and link
-// arms; every other time two call like gulls first, and a gull answers.
-async function kdGatherScene(run, S, st, look, P) {
-  await kdDrop(st);
-  const card = kdCard(run, st, 240);
-  return kdScene(run, card, 260, async (C, $, G) => {
-    const make = kdActors(run, S, C, look, P), mid = Math.round((G.x0 + G.x1) / 2), hop = { speed: 55 };
-    // in the order they will stand (KD_THREE), the middle one bareheaded of
-    // any umbrella: the two at the ends hold theirs over the row
-    const who = [make.rev(KD_THREE[0], null, { ...hop, brolly: P.wet ? 3 : null }), make.rev(KD_THREE[1], null, { ...hop, brolly: null }), make.rev(KD_THREE[2], null, { ...hop, always: true })];
-    const to = [mid - 24, mid, mid + 24];
-    await $(Promise.all([2, 1, 0].map(async (i, k) => {
-      await $(C.wait(k * 600));
-      C.place(who[i], i === 2 ? G.x1 - 14 : G.x0 + 14, G.y, i === 2 ? -1 : 1);
-      kdShow(C, who[i]);
-      return C.walk(who[i], G.c, to[i]);
-    })));
-    if (P.call) {
-      const gull = make("gull", "kd-gull", { n: 2, glow: 0, mouth: false }), gx = Math.min(G.x1 - 14, mid + 82);
-      // the call's marks are worn by the one who calls, and go with them
-      const call = async (a, f, d, x, y, ms) => {
-        C.pose(a, f, d);
-        const mark = run.wear(a.el, S.call, x, y, "call");
-        await $(C.wait(ms));
-        mark.remove();
-      };
-      C.place(gull, gx, G.y, -1);
-      await $(kdShow(C, gull));
-      for (const [a, d] of [[who[0], -1], [who[2], 1]]) {
-        await call(a, 8, d, 34, 14, 1100);
-        C.pose(a, 6, d);
-      }
-      await call(gull, 2, -1, 26, -6, 1300);
-      C.pose(gull, 0, -1);
-      await $(C.wait(400));
-      await $(kdHide(C, gull));
-    } else {
-      for (const a of who) C.pose(a, 7, a.d);
-      await $(C.wait(1400));
+    C.pose(a, FR.free, -1);
+    for (const step of place === "left" ? ["before", "left"] : ["right"]) {
+      const [f, col, row, side] = HAND[step];
+      C.pose(woman, f);
+      if (place === "left") hat.el.style.zIndex = 1; // behind her head on its way across
+      await $(hatTo(wx + (col + 1) * 2 + 1 - woman.w / 2 + side, wy - 36 + row * 2 - 1, 350));
+      await $(C.wait(250));
     }
-    // elbows hooked: the row is the same three where they stand, and steps
-    // out together
-    who.forEach((a, i) => C.pose(a, 6, i ? 1 : -1));
-    const row = make(P.wet ? "rowwet" : P.wind >= 2 ? "roww" : "row", "kd-row", { n: 2, cycle: 520, glow: 90, mouth: false });
-    C.place(row, mid, G.y, 1);
-    C.pose(row, 6, 1);
-    await $(kdShow(C, row, 350));
-    who.forEach((a) => { a.el.style.opacity = "0"; });
-    await $(C.wait(900));
-    kdFeathers(run, S, P, row);
-    await $(C.walk(row, G.c, Math.min(mid + 34, G.x1 - 46), 14));
-    await $(C.wait(700));
-    await $(kdHide(C, row));
-  });
-}
-// The lead day, out in the street: old clothes out of the trunk: a fur coat goes
-// on, and last year's hat gets one more feather, flower and soft toy; then the
-// umbrella goes up.
-async function kdDressScene(run, S, st, look, P) {
-  const card = kdCard(run, st, 150);
-  const draw = (b) => { const sp = sprites().trunk; b.el.innerHTML = frameHtml(sp, 0, 4, b.h - sp.h, {}); };
-  const box = await kdStage(run, st, card, "trunk", 120, 40, draw);
-  return kdScene(run, card, 160, async (C, $, G, stage) => {
-    const B = box || (await stage((G.x0 + G.x1) / 2, 120, 40, draw));
-    const tx = B.x + 4 + S.trunk.w / 2, make = kdActors(run, S, C, look, P), a = make("dresser", "kd-dresser", { n: 4, speed: 45 });
-    const x = Math.min(G.x1 - 16, tx + 48);
-    C.place(a, Math.min(G.x1 - 14, x + 34), G.y, -1);
-    await $(Promise.all([kdShow(C, a), C.walk(a, G.c, x)]));
-    for (let k = 0; k < S.bits.n; k++) {
-      C.pose(a, 6 + k, -1);
-      await $(C.wait(400));
-      await $(C.toss(S.bits, k, { x: tx, y: G.y - 22 }, { x: a.x, y: a.y - (k ? 34 : 6) }, 18, 850, { spin: k ? 360 : 0 }));
-      C.pose(a, 7 + k, -1);
-      await $(C.move(a.el, [C.at(a, x, G.y), C.at(a, x, G.y - 4), C.at(a, x, G.y)], 320));
-      await $(C.wait(600));
-    }
-    C.pose(a, 7 + S.bits.n, -1);
-    run.wear(a.el, S.brolly1, 10, -34, "brolly");
-    kdFeathers(run, S, P, a);
-    await $(C.wait(2600));
-    await $(kdHide(C, a));
-  });
-}
-// Before the day: the hat waits on its stand beside the shut trunk; a gull.
-// The three days' small hours and dawn: a shut door, an umbrella propped, a gull.
-async function kdQuietScene(run, S, st, look, P, waiting, dir) {
-  const card = kdCard(run, st, 160), w = waiting ? 96 : 64, h = waiting ? 50 : 70;
-  const draw = (b) => {
-    const A = sprites();
-    b.el.innerHTML = waiting ? frameHtml(A.trunk, 1, 4, b.h - A.trunk.h, {}) + frameHtml(A.stand, 0, 62, b.h - A.stand.h, {})
-      : (P.lamps ? steadyGlowHtml(40, 22, 14) : "") + frameHtml(A.door, 0, (b.w - A.door.w) / 2, b.h - A.door.h, {});
-  };
-  const box = await kdStage(run, st, card, `${waiting ? "stand" : "door"}${P.lamps}`, w, h, draw);
-  return kdScene(run, card, 240, async (C, $, G, stage) => {
-    const B = box || (await stage((G.x0 + G.x1) / 2, w, h, draw)), make = kdActors(run, S, C, look, P);
-    const gull = make("gull", "kd-gull", { n: 2, speed: P.hurry ? 40 : 24, cycle: 420, glow: 0, mouth: false });
-    const clear = [B.x, B.x + w], side = clear[0] - G.x0 > G.x1 - clear[1] ? -1 : 1;
-    const near = side > 0 ? Math.min(G.x1 - 14, clear[1] + 12) : Math.max(G.x0 + 14, clear[0] - 12);
-    const far = side > 0 ? Math.min(G.x1 - 14, near + 90) : Math.max(G.x0 + 14, near - 90);
-    C.place(gull, far, G.y, -side);
-    await $(Promise.all([kdShow(C, gull), C.walk(gull, G.c, (far + near) / 2)]));
-    C.pose(gull, 3, -side);
-    await $(C.wait(1600));
-    await $(C.walk(gull, G.c, near));
-    C.pose(gull, dir > 0 ? 2 : 0, -side);
-    await $(C.wait(2200));
-    C.pose(gull, 0, side);
-    await $(C.wait(900));
-    await $(C.walk(gull, G.c, far));
-    await $(kdHide(C, gull));
-  });
+    X.beat = "shelf";
+    X.kept.push(hat.el);
+    await $(C.wait(600));
+    C.pose(woman, 0);
+    const p = C.walk(a, null, l + 108);
+    C.cycle(a, FR.danceA, 2, 600, -1);
+    await $(p);
+    fadeTo(X, a.el, 1, 0, 600);
+    await $(C.wait(650));
+    a.el.remove();
+  }
+  await $(C.wait(2500));
+  X.over = true;
+  C.actors.forEach((a) => a.el.isConnected && fadeTo(X, a.el, 1, 0, 900));
+  await $(C.wait(950));
+  return true;
 }
 
-async function play(run, ctx) {
-  const S = sprites(), look = LOOKS.of(ctx), st = run.kd || (run.kd = { n: 0 }), D = diaryOf(run, "kdDate");
-  st.seen = (mark, v) => diaryMark(D, mark, v);
-  const P = plan(ctx, st.n++, D.st), dir = st.n % 2 ? 1 : -1;
+const SCENES = { band, herrings, rigodon, gather, trunk, stand: hatStand, door, ball };
+async function dunkirk(run, ctx) {
   if (!(await run.settle(1500))) return;
-  const PLAYS = { march: () => kdMarchScene(run, S, st, look, P, dir), herrings: () => kdHerringScene(run, S, st, look, P), rigodon: () => kdRigodonScene(run, S, st, look, P),
-    ball: () => kdBallScene(run, S, st, look, P), gather: () => kdGatherScene(run, S, st, look, P), dressing: () => kdDressScene(run, S, st, look, P),
-    waiting: () => kdQuietScene(run, S, st, look, P, true, dir), quiet: () => kdQuietScene(run, S, st, look, P, false, dir) };
-  for (const k of P.play) if (!(await PLAYS[k]())) return;
+  const D = diaryOf(run, "dkDate");
+  const P = plan(ctx, D.st);
+  if (P.slot === "band" || P.slot === "herrings") diaryMark(D, "last", P.slot);
+  const st = stage(run, P.scene);
+  const dir = 1;
+  const X = { run, ctx, P, W: P, S: sprites(), st, y: st.y, dir, extra: [], kept: [] };
+  // the moment the scene is at, readable on the stage (data-dk-beat)
+  Object.defineProperty(X, "beat", { set: (b) => { run.stage.dataset.dkBeat = b; } });
+  // where someone comes in (-dir) and goes (dir): at the card's ends
+  X.end = (s) => (s > 0 ? st.r - 14 : st.l + 14);
+  X.speed = Math.max(P.quick || P.storm ? 62 : 44, (st.r - st.l) / (P.quick || P.storm ? 9 : 12));
+  const legs = st.card ? [{ c: st.card, x0: st.l, x1: st.r, y: st.y }] : null;
+  try {
+    await castPass(run, { legs, halt: () => X.extra.forEach((el) => el.remove()) }, async (C) => {
+      X.C = C;
+      run.stage.dataset.dkScene = P.scene;
+      run.stage.dataset.dkBeat = "start";
+      await SCENES[P.scene](X);
+    });
+  } finally {
+    X.over = true;
+    X.extra.forEach((el) => el.remove());
+    X.kept.forEach((el) => el.remove());
+  }
 }
 
 defineSeason({
   id: "carnaval-de-dunkerque-fr",
   name: "Carnaval de Dunkerque",
   since: "0.3.4",
+  version: 2,
   aka: ["Les Trois Joyeuses", "Bande des Pêcheurs", "Visschersbende"],
   cultures: ["france"],
-  region: ["Hauts-de-France"],
   date: DATE.westernEaster(-49, 3),
+  region: ["Hauts-de-France"],
   parts: { lead: { days: 1 }, after: { days: 0 } },
-  play,
+  play: dunkirk,
   art: ART,
   selftest: {
     part: "day",
-    weather: { condition: "sunny", phase: "morning" }, // they gather on a card
-    actor: { name: "kd-reveller", select: '[data-sf-actor="kd-reveller"]' },
+    weather: { condition: "sunny", phase: "afternoon" },
+    actor: { name: "the drum major", select: '[data-sf-actor="drummajor"]' },
   },
-  internals: { ART, SCENES, plan, KD_WHO, KD_TOYS, kdFig, kdBlock, kdSong, kdReach, kdRow, sprites },
+  internals: { ART, DK_PAL, CAST, KINDS, FR, hugPair, scenePlan: plan, sceneOf, formation, lookOf, reveller, sprites },
 });
 } // end of the show's own code
 }

@@ -1,22 +1,36 @@
 {
   "id": "noel-provencal-fr",
-  "summary": "In Provence, Christmas begins on 4 December, Saint Barbara's day, when wheat is sown in three saucers to be green by Christmas Eve. The crib is filled with santons, small painted clay figures of village people. On 24 December families share the big supper, a meatless meal on three white cloths, and finish with thirteen desserts on their return from midnight mass, where in some villages shepherds bring a newborn lamb to pipe and drum.",
+  "summary": "In Provence the Christmas season opens on 4 December, when wheat is sown in three saucers to stand green by Christmas Eve. Homes set up a crib with santons, painted clay figures of village people. On 24 December families share the big supper on three white cloths, and thirteen desserts follow. In some villages shepherds bring a lamb.",
+  "scenes": {
+    "water": "A boy waters the three saucers of wheat on the sill, drop by drop, and a girl measures how high it has grown, then measures herself against the window. The wheat stands for the year to come; it is tended every day.",
+    "santon": "A girl brings a parcel, the grandmother unwraps a clay santon, and it is set in the moss of the crib; a boy copies its pose. Which santon comes on which day, and the family, are the show's own.",
+    "moonlit": "The room at night: moonlight lies on the wheat and the crib, and a mouse runs along the chest and sits for a while among the clay figures. A quiet moment of the show's own.",
+    "cupboard": "On Christmas Eve the grandmother takes three folded white cloths from a high cupboard and lays them on the boy's arms, up to his nose. The girl steers him. How they are fetched is the show's own.",
+    "lay": "Three white cloths are spread on the table, one over another, each smaller than the one below. Then come the three saucers of green wheat with red ribbons, a sprig of holly and three candles.",
+    "thirteen": "Thirteen small dishes of desserts are set out: flatbread, figs, raisins, nuts, two nougats, dates and fruit. A girl counts them on her fingers, and the flatbread is broken by hand. The number thirteen is first found written in 1925, according to one source.",
+    "lamb": "A drummer with a small pipe and a long drum leads shepherds in long cloaks, who draw a white lamb in a little decked cart. It recalls the shepherds' offering kept in some Provençal villages.",
+    "manger": "Early on 25 December the grandmother comes with a small lamp, and a girl lays the clay infant in the empty manger of the crib. One source tells that the figure is added after midnight.",
+    "feast": "On Christmas Day the family gathers at the table, now with two cloths and the wheat in the middle. The father carves and dishes go from hand to hand. The meal on the 25th is told by one source; the little date passed under the table is the show's own.",
+    "crumbs": "On the days after, a few desserts are left beside the crib and the wheat. One after another the family take a little, and the last piece of black nougat is broken and shared by the children. These two days are the show's own."
+  },
   "days": [
     {
       "match": {
         "part": "lead"
       },
-      "title": "17 to 23 December: the wheat grows and the crib fills",
-      "weather": {
-        "clear": "A clear sky shows through the window, with the sun or the stars, and until nightfall a mild light stands on the wheat."
-      },
       "phases": {
-        "small": "quiet",
-        "dawn": "lead",
-        "morning": "lead",
-        "afternoon": "lead",
-        "dusk": "lead",
-        "night": "lead"
+        "small": "moonlit",
+        "dawn": "water",
+        "morning": [
+          "water",
+          "santon"
+        ],
+        "afternoon": [
+          "santon",
+          "water"
+        ],
+        "dusk": "santon",
+        "night": "moonlit"
       }
     },
     {
@@ -24,21 +38,16 @@
         "part": "day",
         "day": 0
       },
-      "title": "24 December: the big supper",
-      "weather": {
-        "clear": "A clear sky shows through the window, and a mild light stands on the wheat while it is on the sill; in the evening the shepherds walk under the stars.",
-        "partly": "The sky through the window is clear. When the mistral blows, the cypress bends, and in the evening it tugs at the shepherds' cloaks and the cart's ribbons.",
-        "rain": "Rain beads the window pane, and in the evening the shepherds walk under umbrellas; the piper has both hands full.",
-        "storm": "Rain beads the pane, the cypress bends, and in the evening the shepherds hurry, their cloaks and the cart's ribbons blown back.",
-        "snow": "Snow lies on the sill outside the window, and in the evening it settles on the shepherds' hats."
-      },
       "phases": {
-        "small": "quiet",
-        "dawn": "ready",
-        "morning": "ready",
-        "afternoon": "ready",
+        "small": "moonlit",
+        "dawn": "water",
+        "morning": "cupboard",
+        "afternoon": "cupboard",
         "dusk": "lay",
-        "night": "supper"
+        "night": [
+          "thirteen",
+          "lamb"
+        ]
       }
     },
     {
@@ -46,70 +55,47 @@
         "part": "day",
         "day": 1
       },
-      "title": "25 December: Christmas Day",
       "phases": {
-        "small": "return",
-        "dawn": "feast",
+        "small": "manger",
+        "dawn": "manger",
         "morning": "feast",
         "afternoon": "feast",
         "dusk": "feast",
-        "night": "feast"
+        "night": "moonlit"
       }
     },
     {
       "match": {
         "part": "after"
       },
-      "title": "26 and 27 December: the days after",
       "phases": {
-        "small": "quiet",
-        "dawn": "keep",
-        "morning": "keep",
-        "afternoon": "keep",
-        "dusk": "keep",
-        "night": "keep"
+        "small": "moonlit",
+        "dawn": "moonlit",
+        "morning": "crumbs",
+        "afternoon": "crumbs",
+        "dusk": "crumbs",
+        "night": "moonlit"
       }
     }
   ],
-  "scenes": {
-    "quiet": "In the small hours a grandmother looks in on the home while the rest of the village sleeps. A still moment of the show's own.",
-    "lead": "Three saucers of wheat stand on the window sill, a step taller and greener each day, and a child waters them. Sown on damp cotton on 4 December, Saint Barbara's day, the shoots should be thick and green by Christmas Eve: it is said that they promise a good year. Beside them the crib of moss and thyme sprigs fills with santons: here one more each day, among them a shepherd with his sheep, a fishwife, a drummer and the ravi with raised arms. One a day, and their order, are the show's own.",
-    "ready": "A child hangs the trumpet angel above the stable, and a grandmother takes the folded white cloths from the cupboard to the table. Once both are done the child goes back to the crib and waters the wheat. The manger is still empty: one source says the infant is placed there after midnight. How this day is made ready is the show's own.",
-    "lay": "Three white cloths are spread on the table one over another, and the saucers of wheat are set on them. The three cloths stand for the Trinity. One source has each cloth smaller than the one below, and three candles on the table, also for the Trinity. This is the table of the big supper, lou gros soupa, a meal without meat.",
-    "supper": "Thirteen small dishes cover the table: an olive-oil flatbread, figs, raisins, almonds, walnuts, white and black nougat, dates and fruit. The thirteen desserts are eaten on the return from midnight mass. Outside, shepherds walk with a newborn lamb lying in a little cart, to a player of pipe and long drum, as they do in some villages; one source describes the cart decked with greenery and ribbons, as here. The mass itself is not shown.",
-    "return": "It is past midnight and the home is quiet again. A small still figure now lies in the crib's manger, placed there after midnight as one source records. A child stands by the crib and the grandmother by the table with its thirteen desserts.",
-    "feast": "All through the 25th the table is still laid, the green wheat among the dishes and the candles lit from dusk, and the crib stands beside it with the infant in the manger. One source says a meal with meat is eaten at midday, and the leftovers in the evening. The family's visits to the table and the crib are the show's own.",
-    "keep": "The crib and the wheat stay, and the dishes on the table grow fewer, eight on the 26th and four on the 27th. A grandmother carries an empty plate away and a child looks at the crib. These two quiet days are the show's own."
-  },
   "weather": {
-    "clear": "A clear sky shows through the window, with the sun by day and the stars at night.",
-    "partly": "The sky through the window is clear; on a windy day the cypress outside bends.",
-    "cloudy": "A grey sky with a few clouds shows through the window.",
-    "rain": "Rain beads the window pane, and the sky outside is grey.",
-    "storm": "Rain beads the window pane, and the wind bends the cypress outside.",
-    "snow": "Snow falls behind the window and lies on the sill outside.",
-    "fog": "Fog greys the view from the window."
+    "rain": "Rain runs down the pane; the shepherds wear hoods and the lamb has a cloth over it.",
+    "storm": "The shutters are half closed, and the shepherds stay at home.",
+    "snow": "Snow lies on the sill and the branch, and on the shepherds' hats and cart.",
+    "fog": "The window is white; the drum is heard before the shepherds come into sight.",
+    "freezing": "Frost edges the pane; on the road breath shows and sheepskins go over the cloaks.",
+    "hot": "The window stands open, sleeves are rolled up and the lamb gets a leafy branch for shade."
   },
   "sources": [
     {
       "publisher": "France.fr (Atout France)",
-      "title": "5 minutes pour tout savoir sur Noël en Provence",
+      "title": "5 minutes pour tout savoir sur Noël en Provence (updated 26 October 2025)",
       "url": "https://www.france.fr/fr/article/noel-provence-traditions/"
-    },
-    {
-      "publisher": "Wikipédia (fr)",
-      "title": "Treize desserts",
-      "url": "https://fr.wikipedia.org/wiki/Treize_desserts"
     },
     {
       "publisher": "Wikipédia (fr)",
       "title": "Gros souper",
       "url": "https://fr.wikipedia.org/wiki/Gros_souper"
-    },
-    {
-      "publisher": "Wikipédia (fr)",
-      "title": "Santon de Provence",
-      "url": "https://fr.wikipedia.org/wiki/Santon_de_Provence"
     },
     {
       "publisher": "Wikipédia (fr)",
