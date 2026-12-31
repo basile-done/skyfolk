@@ -1,0 +1,3 @@
+Cold cloudy afternoon: a kettle puts out a tail, paws and a face, tiptoes with a parasol, is a kettle again, and goes on | tail-kettle,cloudy,afternoon,cold,3
+Snowy dusk, freezing: the same act | tail-kettle,snowy,dusk,freezing,-5
+Sunny (should not play) | tail-kettle,sunny,afternoon,cold,3

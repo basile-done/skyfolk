@@ -1,0 +1,14 @@
+{
+  "id": "tail-kettle",
+  "summary": "The kettle with a tail is an everyday show, not a holiday. On a freezing, cold or cool day with clouds, fog, snow, sleet or hail, when no holiday show is on, an iron teakettle on one of the cards turns out to be somebody else. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a grey, chilly day",
+      "phases": { "small": null, "dawn": "kettle", "morning": "kettle", "afternoon": "kettle", "dusk": "kettle", "night": null }
+    }
+  ],
+  "scenes": {
+    "kettle": "An iron teakettle stands on a card. A bushy striped tail comes out at the back, then four brown paws, then the face of a tanuki by the spout. It puts up a tiny paper parasol and tiptoes along the edge as if on a tightrope. Somebody looks, and it is a kettle again, with a little steam. After a while it tiptoes on. Once in a while it pulls itself in so fast that the tail is left out."
+  }
+}
