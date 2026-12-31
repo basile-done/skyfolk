@@ -1,0 +1,3 @@
+Mild dusk: through the leaves, a cherry, a sock, and off it goes dressed | dressed-hedgehog,clear-night,dusk,mild,18
+Windy cool night: the same act | dressed-hedgehog,windy-variant,night,cool,12
+Rain (should not play) | dressed-hedgehog,rainy,dusk,mild,18

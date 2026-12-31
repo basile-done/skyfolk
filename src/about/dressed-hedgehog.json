@@ -1,0 +1,14 @@
+{
+  "id": "dressed-hedgehog",
+  "summary": "The hedgehog is an everyday show, not a holiday. On a cool or mild evening or night without rain, fog or snow, when no holiday show is on, a hedgehog potters along the top of one of the cards and picks things up on its spines without noticing. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a dry evening",
+      "phases": { "small": "stroll", "dawn": null, "morning": null, "afternoon": null, "dusk": "stroll", "night": "stroll" }
+    }
+  ],
+  "scenes": {
+    "stroll": "A hedgehog walks along a card with its nose down, straight through a small heap of leaves, and comes out wearing three of them. A cherry ends up on its spines too, and then a striped sock lands across its back like a scarf. It stops, looks at you, sniffs and walks on, dressed. Once in a while the other sock of the pair comes inching after it and follows it out."
+  }
+}
