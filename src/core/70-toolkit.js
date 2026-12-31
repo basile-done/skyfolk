@@ -821,10 +821,11 @@ function cast(run, tied, o = {}) {
     return img;
   };
   C.place = (a, x, y, d = a.d) => { a.x = x; a.y = y; a.d = d; Object.assign(a.el.style, C.at(a, x, y)); };
-  // Walk to x1 on leg g (footprints in its snow cap).
+  // Walk to x1 on leg g (footprints in its snow cap); a step too short to
+  // see is put there at once, so a walk always ends at x1.
   C.walk = (a, g, x1, speed = a.speed) => {
     const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
-    if (ms < 30 && STAND != null) { C.pose(a, STAND, d); return Promise.resolve(!C.halted && !run.dead); }
+    if (ms < 30 && STAND != null) { C.place(a, x1, a.y, d); C.pose(a, STAND, d); return Promise.resolve(!C.halted && !run.dead); }
     C.pose(a, -1, d);
     if (g) footsteps(run, g.c, x0, x1, ms, step, d, () => C.halted);
     a.x = x1;
