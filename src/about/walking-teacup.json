@@ -1,0 +1,14 @@
+{
+  "id": "walking-teacup",
+  "summary": "The walking teacup is an everyday show, not a holiday. In a thunderstorm, hail or pouring rain, when no holiday show is on, an upside-down teacup walks along the top of one of the cards on small pink feet, and meets another one. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "In a storm",
+      "phases": { "small": "meet", "dawn": "meet", "morning": "meet", "afternoon": "meet", "dusk": "meet", "night": "meet" }
+    }
+  ],
+  "scenes": {
+    "meet": "Two upside-down teacups walk in on small pink feet, one from each end, and bump into each other. They step back, bow, and lift their cups like hats, so a nose shows. Then both hop at the same moment and bump again in the air. They bow once more, and at last one stands still while the other leaps over it. Once in a while one hops on top of the other and they leave stacked. If the storm passes, a mouse looks out from under each cup before it hurries off."
+  }
+}
