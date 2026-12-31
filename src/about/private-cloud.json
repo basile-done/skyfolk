@@ -1,0 +1,14 @@
+{
+  "id": "private-cloud",
+  "summary": "The private cloud is an everyday show, not a holiday. On a cool to hot morning or afternoon with sun or a few clouds, when no holiday show is on, one snail on top of one of the cards has a small rain cloud all to itself. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a fine day",
+      "phases": { "small": null, "dawn": null, "morning": "cloud", "afternoon": "cloud", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "cloud": "A snail creeps along a card with a small grey cloud just above it, raining on the snail and nowhere else. The snail hurries, and so does the cloud. The snail stops, the cloud overshoots and comes back. The snail tries a step back, and so does the cloud. At last it gives up and goes on, cloud and all. Once in a while it puts up a leaf as an umbrella, and the cloud comes down to rain sideways under it."
+  }
+}
