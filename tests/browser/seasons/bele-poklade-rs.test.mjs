@@ -134,7 +134,8 @@ describe("Bele poklade, nothing in a cut", () => {
   h.test("morning: each mask flies to a child or fades; the baskets fade in", async (p) => {
     await install(p);
     await record(p);
-    await until(p, () => __heldFrames().filter((f) => f === 0).length === 2, null, 30000);
+    // (on a slow machine the film can be a frame behind the page)
+    await until(p, () => __heldFrames().filter((f) => f === 0).length === 2 && __f.some((x) => x.who.some((w) => w.held === "baskets")), null, 30000);
     const f = await film(p), at = changes(f).filter((i) => f[i].masks.length < f[i - 1].masks.length);
     // the third, for which no child comes, fades on its peg; two fly (the
     // faded one leaves the drawing in the step the next takes off)

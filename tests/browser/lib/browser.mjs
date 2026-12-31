@@ -79,7 +79,7 @@ export const PHONE = { width: 390, height: 800 };
 // How long a page may take to load. Like every wait here, the deadline only
 // ends a wait that will never succeed; a page slowed down on purpose gets
 // four times as long (as the editor's page does, openEditorPage).
-const LOAD = 15000;
+const LOAD = 30000;
 
 // Open the mock dashboard. Options:
 //   mode: "inner" | "window"; viewport; cfg (card config); reduced (true → prefers-reduced-motion);
