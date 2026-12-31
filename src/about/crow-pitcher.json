@@ -1,0 +1,14 @@
+{
+  "id": "crow-pitcher",
+  "summary": "The crow and the pitcher is an everyday show, not a holiday. On a warm or hot day with sun or a few clouds, when no holiday show is on, a thirsty crow works very hard for a drink of water on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a warm day",
+      "phases": { "small": null, "dawn": null, "morning": "pebbles", "afternoon": "pebbles", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "pebbles": "A crow finds a tall clay pitcher with a little water at the bottom, too low for its beak. It drops in one pebble after another and the water rises to the brim. While the crow turns its back, a sparrow lands on the rim, drinks the water down and flies off. The crow looks in, drops one more pebble into the empty pitcher, shakes its head and flies off with the next one in its beak. Once in a while the crow thinks of a long straw instead."
+  }
+}
