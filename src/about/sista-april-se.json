@@ -1,0 +1,55 @@
+{
+  "id": "sista-april-se",
+  "summary": "In Uppsala, 30 April is \"sista april\", the students' day. Home-built rafts ride the river Fyris from ten in the morning, and at three o'clock the crowd below the university library puts on white student caps as a sign that spring has begun. In the evening choirs sing spring songs.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "30 April, sista april",
+      "phases": {
+        "small": "build",
+        "dawn": "build",
+        "morning": "rafts",
+        "afternoon": [
+          "caps",
+          "choir"
+        ],
+        "dusk": [
+          "choir",
+          "stroll"
+        ],
+        "night": "bell"
+      }
+    }
+  ],
+  "scenes": {
+    "build": "A half-built raft, a bed, stands on a card. A short round man hammers while a long thin one holds the plank and looks away. The short one lies down to try the bed, pulls up the blanket and falls asleep. The other covers him and hammers on. The building is the show's own.",
+    "rafts": "A home-built raft rides the river and goes over a weir: a bathtub, a bed, then a sofa, one to a scene, each with two aboard who stay on. An old couple on a card waves and claps. In Uppsala rafts run the Fyris from ten in the morning; these three rafts are the show's own.",
+    "caps": "A crowd comes on to the cards, white caps at the hip. One hand goes up too early and is pulled down. Then every cap goes up at the same moment, and all are set on their heads. In Uppsala this is at three o'clock below the university library. The old man's yellowed cap is the show's own.",
+    "choir": "Four in white caps sing on three wide pale steps, and an old couple stands beside them: he sings along, half a beat behind, and she lays a hand on his arm. The university's page has a choir sing spring songs on the library steps straight after the caps.",
+    "stroll": "The crowd goes home over the cards in twos and threes, caps on. The old couple comes last: he tips the peak of his cap to her, and she sets it straight. The walk home is the show's own.",
+    "bell": "A bell swings in an open wooden frame. The singers beside it wait with open mouths until the last ring has gone, and then sing. The university's page has the castle bell ring at nine in the evening and a choir sing by it."
+  },
+  "weather": {
+    "rain": "In rain everyone wears a hood, and the caps go on over the hoods.",
+    "storm": "In a storm the river runs fast and white, the raft crews lie flat and hold on, and the crowd keeps a hand on each cap.",
+    "snow": "In snow it lies on the bank, the steps, the sofa and everyone's head.",
+    "fog": "In fog the rafts are heard first, as notes of a song, and then come out of the grey.",
+    "partly": "In a strong wind the bed's sheet fills and one cap flies off, to be caught by the neighbour.",
+    "freezing": "When it is freezing breath shows and the raft crews sit wrapped in blankets.",
+    "hot": "In warm weather sleeves are short and one sister trails her feet in the water."
+  },
+  "sources": [
+    {
+      "publisher": "Uppsala universitet",
+      "title": "Valborg – eller sista april som vi säger i Uppsala",
+      "url": "https://www.uu.se/om-uu/akademiska-traditioner/studenttraditioner/sista-april"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Valborgsmässoafton",
+      "url": "https://sv.wikipedia.org/wiki/Valborgsm%C3%A4ssoafton"
+    }
+  ]
+}

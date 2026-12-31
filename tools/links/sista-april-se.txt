@@ -1,0 +1,16 @@
+Afternoon: every white cap high in one hand | sista-april-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Afternoon: one cap up too early, a hand pulling it down | sista-april-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Afternoon: every cap on a head, one over the eyes | sista-april-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Morning, first raft: a bathtub slanting over a weir, two on it | sista-april-se:day,sunny,morning,rising:1,9,2027-04-30
+Morning, second raft: a bed with a sheet sail, a man under the blanket | sista-april-se:day,sunny,morning,rising:1,9,2027-04-30
+Morning, third raft: a sofa going over backwards, two sitting upright | sista-april-se:day,sunny,morning,rising:1,9,2027-04-30
+Small hours: a man asleep on a half-built raft, a hammer | sista-april-se:day,clear-night,night,rising:1,9,2027-04-30
+Afternoon, second scene: four in caps on three steps | sista-april-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Night: a bell in a wooden frame, four singers | sista-april-se:day,clear-night,night,rising:0,9,2027-04-30
+Afternoon, rain: caps up over hoods, no umbrella | sista-april-se:day,rainy,afternoon,rising:0,9,2027-04-30
+Morning, storm: a crew lying flat, still on the raft | sista-april-se:day,lightning-rainy,morning,rising:1,9,2027-04-30
+Morning, second raft, strong wind: a full sheet | sista-april-se:day,windy,morning,rising:1,9,2027-04-30
+Afternoon, snow: caps up, breath | sista-april-se:day,snowy,afternoon,rising:0,freezing,-3,2027-04-30
+Afternoon, one wide card: four with caps up | sista-april-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Afternoon, a narrow screen with no wide card: four in a row along the bottom | sista-april-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Dusk: the choir, then the way home in twos and threes; no bottle, nobody on a balcony | sista-april-se:day,partlycloudy,dusk,rising:0,9,2027-04-30
