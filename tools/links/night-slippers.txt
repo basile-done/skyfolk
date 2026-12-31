@@ -1,0 +1,3 @@
+Clear night: two slippers tiptoe across and come back with a biscuit | night-slippers,clear-night,night,mild,18
+Snowy night: the same act | night-slippers,snowy,night,cold,2
+Afternoon (should not play) | night-slippers,sunny,afternoon,mild,18

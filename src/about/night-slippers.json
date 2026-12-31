@@ -1,0 +1,14 @@
+{
+  "id": "night-slippers",
+  "summary": "Slippers at 3 a.m. is an everyday show, not a holiday. At night, when no holiday show is on, a pair of pink house slippers with pompoms tiptoes across one of the cards with nobody in them. It takes turns with the other everyday shows that fit the time.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "At night",
+      "phases": { "small": "snack", "dawn": null, "morning": null, "afternoon": null, "dusk": null, "night": "snack" }
+    }
+  ],
+  "scenes": {
+    "snack": "A pair of slippers tiptoes along a card, stops, taps a toe and listens, and goes on. A moment later they come back close together, with a biscuit balanced on top of both, and leave a few crumbs. Once in a while one slipper walks off with the biscuit while the other waits and taps its toe, until the first comes back and shares."
+  }
+}
