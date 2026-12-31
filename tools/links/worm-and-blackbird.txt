@@ -1,0 +1,3 @@
+Rainy afternoon, mild: a worm looks about, a blackbird pulls it out very long, it snaps back, the bird lands flat on its belly, the worm looks out once more, the bird hops off | worm-and-blackbird,rainy,afternoon,mild,32
+Cloudy dawn, cold: the same act | worm-and-blackbird,cloudy,dawn,cold,32
+Sunny (should not play) | worm-and-blackbird,sunny,afternoon,mild,18
