@@ -1,0 +1,14 @@
+{
+  "id": "sausage-dog",
+  "summary": "The long sausage dog is an everyday show, not a holiday. From dawn to dusk on a dry day, when no holiday show is on, a very long sausage dog trots along the top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a dry day",
+      "phases": { "small": null, "dawn": "trot", "morning": "trot", "afternoon": "trot", "dusk": "trot", "night": null }
+    }
+  ],
+  "scenes": {
+    "trot": "The front half of a sausage dog trots in along a card. The middle keeps coming, and keeps coming. The head is nearly across when the front stops and looks back over its shoulder. The middle bunches up and the back half trots in at last, not in step, and wags its tail. In freezing or cold weather it wears a long striped jumper. Once in a while the tail end comes first and sits down to wait for the head."
+  }
+}
