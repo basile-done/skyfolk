@@ -1,0 +1,3 @@
+Rainy afternoon: it sails in, goes overboard and splashes, stands up ankle-deep and walks off with the shell over its head | walnut-captain,rainy,afternoon,mild,24
+Thunderstorm at dusk, mild: the same act | walnut-captain,lightning-rainy,dusk,mild,24
+Sunny (should not play) | walnut-captain,sunny,afternoon,mild,18

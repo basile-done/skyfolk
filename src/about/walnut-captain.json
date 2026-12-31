@@ -1,0 +1,14 @@
+{
+  "id": "walnut-captain",
+  "summary": "The walnut captain is an everyday show, not a holiday. On a rainy or stormy day, from dawn to dusk and when no holiday show is on, a beetle sails half a walnut shell across one of the cards as if it were the open sea. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a wet day",
+      "phases": { "small": null, "dawn": "sail", "morning": "sail", "afternoon": "sail", "dusk": "sail", "night": null }
+    }
+  ],
+  "scenes": {
+    "sail": "A beetle sails in on half a walnut shell with a leaf for a sail, one leg over its eyes, pitching as if in a great storm. One wave too many and it is overboard, splashing for its life. Then it stands up. The sea only reaches its ankles. It looks down, lifts a wet foot, looks at you, puts the shell over its head and walks on. Once in a while a snail strolls past on foot while the captain is still splashing."
+  }
+}
