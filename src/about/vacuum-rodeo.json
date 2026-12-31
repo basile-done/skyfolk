@@ -1,0 +1,14 @@
+{
+  "id": "vacuum-rodeo",
+  "summary": "The vacuum rodeo is an everyday show, not a holiday. On a cloudy, windy or wet day, or with a few clouds, when no holiday show is on, a kitten rides a robot vacuum along the top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a grey day",
+      "phases": { "small": null, "dawn": "ride", "morning": "ride", "afternoon": "ride", "dusk": "ride", "night": null }
+    }
+  ],
+  "scenes": {
+    "ride": "A flat robot vacuum drives in along a card, with a kitten sitting on top like a king. It bumps into a slipper, backs off, bumps again, and spins on the spot while the kitten keeps the same dignified face. Then it pushes the slipper along and drives out at the far end. Once in a while the vacuum comes back alone, and the kitten follows on foot, nose in the air and tail straight up."
+  }
+}

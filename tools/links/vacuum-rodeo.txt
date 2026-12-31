@@ -1,0 +1,3 @@
+Rainy afternoon: the kitten rides in, bumps the slipper twice, spins and pushes it out | vacuum-rodeo,rainy,afternoon,mild,26
+Cloudy morning: the same ride | vacuum-rodeo,cloudy,morning,mild,18
+Sunny (should not play) | vacuum-rodeo,sunny,afternoon,mild,18
