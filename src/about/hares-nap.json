@@ -1,0 +1,14 @@
+{
+  "id": "hares-nap",
+  "summary": "The hare's nap, once more, is an everyday show, not a holiday. On a cool, mild, warm or hot morning or afternoon with sun or a few clouds, when no holiday show is on, a hare and a tortoise run their old race on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a fine day",
+      "phases": { "small": null, "dawn": null, "morning": "race", "afternoon": "race", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "race": "A hare streaks along a card with its ears flat and dust behind it, stops well ahead, looks back and sees nobody. It stretches, lies down and sleeps. A tortoise plods up with a folded blanket on its back, lays it over the hare, pats it once, looks up at the finishing flag and walks on past it. Once in a while the tortoise lies down for a nap too, and a snail passes them both and reaches the flag."
+  }
+}
