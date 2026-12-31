@@ -1,0 +1,32 @@
+{
+  "id": "martensafton-se",
+  "summary": "Mårtensafton, 10 November, is the evening of the goose dinner, today a custom of Skåne above all: svartsoppa, a dark spiced soup, then roast goose. The legend behind the goose says St Martin hid among geese to avoid being made bishop, and their cackling gave him away.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "10 November: St Martin's Eve",
+      "phases": { "small": "sleep", "dawn": "flock", "morning": ["hide", "flock"], "afternoon": ["hide", "flock"], "dusk": "soup", "night": ["goose", "cake"] }
+    }
+  ],
+  "scenes": {
+    "sleep": "Four white geese sleep in a row, heads under their wings. One after another lifts its head, looks round and tucks it back; the last wakes when all is over and finds nobody to see it. The geese in the yard are the show's own.",
+    "flock": "The geese walk in file. The first stops, the last walks into the third, and one stretches its neck and cackles until the others answer. Cackling geese belong to the legend of St Martin's Day, told here by one museum; this scene is the show's own.",
+    "hide": "A boy hides from his sister, but the geese stretch their necks towards him and tell. The show's own game, retelling the legend that St Martin hid among geese to avoid being made bishop and that their cackling gave him away, as one museum tells it. No saint is shown.",
+    "soup": "The family sits down and svartsoppa, a dark spiced soup, is ladled into the plates; it comes before the goose. Well-to-do Swedes ate goose on this evening as early as the 1500s. Now it is Skåne that most people connect with the dinner.",
+    "goose": "The grandfather carries in the roast goose, turns in the doorway so that all can see it, and sets it on the table with great ceremony. Roast goose is the dish of the evening; geese are also at their fattest in late autumn, as one museum says.",
+    "cake": "The goose is gone and the sister brings in an apple cake with a pale sauce, and the boy falls asleep at the table. Scanian apple cake closes the classic menu, as one encyclopedia says."
+  },
+  "weather": {
+    "rain": "The children wear their hoods, the geese shake their tails, and drops run on the panes. Nobody carries an umbrella.",
+    "storm": "The geese stand with their necks low and tell all the same; a branch beats behind the window while the candles stay still.",
+    "snow": "Snow lies on the fence, the barrel and the backs of the geese, and they leave webbed prints.",
+    "fog": "The marks of the cackling are seen before the geese are.",
+    "freezing": "The children's breath shows, and the last goose slides a little.",
+    "hot": "From 25 degrees the coats lie on the fence and the geese and the boy keep to the shade of the barrel."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Mårtensgås", "url": "https://www.nordiskamuseet.se/utforska/hogtider/martensgas/" },
+    { "publisher": "Wikipedia (sv)", "title": "Mårtensafton", "url": "https://sv.wikipedia.org/wiki/M%C3%A5rtensafton" },
+    { "publisher": "Wikipedia (sv)", "title": "Svartsoppa", "url": "https://sv.wikipedia.org/wiki/Svartsoppa" }
+  ]
+}
