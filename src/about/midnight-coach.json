@@ -1,0 +1,14 @@
+{
+  "id": "midnight-coach",
+  "summary": "The coach at midnight is an everyday show, not a holiday. On a clear, partly cloudy or cloudy night, when no holiday show is on, two mice pull a grand pumpkin coach along the top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a dry night",
+      "phases": { "small": "coach", "dawn": null, "morning": null, "afternoon": null, "dusk": null, "night": "coach" }
+    }
+  ],
+  "scenes": {
+    "coach": "Two grey mice pull a pumpkin coach with golden wheels and a little crown, heads held high. Halfway across there is a puff of sparkles, and it is just a pumpkin. The mice look back, look at each other, walk round it and push it out. Once in a while a glass slipper hops past them in a great hurry."
+  }
+}

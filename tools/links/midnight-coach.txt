@@ -1,0 +1,3 @@
+Clear night: the coach, the pumpkin, the pushing | midnight-coach,clear-night,night,mild,18
+Cloudy night: the same act | midnight-coach,cloudy,night,cool,9
+Rain (should not play) | midnight-coach,rainy,night,mild,18
