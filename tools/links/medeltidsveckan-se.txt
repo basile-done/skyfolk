@@ -1,0 +1,14 @@
+Afternoon, joust: two riders with level striped lances on two sides of a rail, plain shields | medeltidsveckan-se:day:0,sunny,afternoon,rising:0,20,2027-08-08
+Afternoon, joust: both lances swing up, both riders in the saddle | medeltidsveckan-se:day:0,sunny,afternoon,rising:0,20,2027-08-08
+Afternoon, joust: the brown horse turns the wrong way | medeltidsveckan-se:day:0,sunny,afternoon,rising:0,20,2027-08-08
+Afternoon, joust: an apple on a flat hand | medeltidsveckan-se:day:0,sunny,afternoon,rising:0,20,2027-08-08
+Morning, market: a boy with a hood down to his chin | medeltidsveckan-se:day:0,sunny,morning,rising:1,20,2027-08-08
+Morning, archery (second): an arrow in the centre, nobody between | medeltidsveckan-se:day:0,sunny,morning,rising:1,20,2027-08-08
+Dawn, set-up: a cloth with a man under it | medeltidsveckan-se:day:0,sunny,dawn,rising:1,20,2027-08-08
+Night, wall: a hand on the stones, no light carried | medeltidsveckan-se:day:0,clear-night,night,rising:0,20,2027-08-08
+Afternoon, rain: hoods up, the knights riding, no umbrella | medeltidsveckan-se:day:0,rainy,afternoon,rising:0,20,2027-08-08
+Afternoon, storm: two knights on foot beside their horses, lances on the ground | medeltidsveckan-se:day:0,lightning-rainy,afternoon,rising:0,20,2027-08-08
+Afternoon, market, 28 degrees: a clay cup, hoods down, all but the boy's | medeltidsveckan-se:day:0,sunny,afternoon,rising:0,28,2027-08-08
+Afternoon, fog: lances out of the grey | medeltidsveckan-se:day:0,fog,afternoon,rising:0,20,2027-08-08
+Afternoon, narrow cards: archer or stall, no riders | medeltidsveckan-se:day:0,sunny,afternoon,rising:0,20,2027-08-08
+Afternoon, no wide card: one knight at a walk along the bottom, a boy behind | medeltidsveckan-se:day:0,sunny,afternoon,rising:0,20,2027-08-08
