@@ -1,0 +1,14 @@
+{
+  "id": "pebble-thieves",
+  "summary": "The pebble thieves is an everyday show, not a holiday. On a freezing day, when no holiday show is on, two penguins guard a small heap of pebbles each on top of one of the cards, and help themselves to each other's. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a freezing day",
+      "phases": { "small": null, "dawn": "thieves", "morning": "thieves", "afternoon": "thieves", "dusk": "thieves", "night": null }
+    }
+  ],
+  "scenes": {
+    "thieves": "Two penguins waddle in and stand each behind a little heap of pebbles. While one looks away, the other comes over, takes a pebble in its beak and lays it on its own heap. Then it is the other way round, and both heaps are as big as before. They give each other a hard look, beak to beak, and shuffle off backwards. Once in a while a third penguin walks through and takes both heaps."
+  }
+}

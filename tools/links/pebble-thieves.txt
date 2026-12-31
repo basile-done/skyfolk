@@ -1,0 +1,3 @@
+Freezing sunny afternoon: each penguin takes a pebble from the other's heap | pebble-thieves,sunny,afternoon,freezing,-5
+Snowy dusk, freezing: the same act | pebble-thieves,snowy,dusk,freezing,-8
+Cold day (should not play) | pebble-thieves,sunny,afternoon,cold,4
