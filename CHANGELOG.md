@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.6
+## Unreleased
 
 - **Twenty small everyday shows**, for the days without a holiday: a sausage
   dog whose back half arrives much later, a shark's fin worn by a goldfish, two
@@ -12,6 +12,9 @@
   plays in each window; before, the first in the alphabet always won. Only the
   show whose turn it is is loaded. The "what's on today" card and the editor
   say that they take turns.
+
+## 0.3.6
+
 - **The weather sky is painted anew**, by day, at dusk and at night. Clouds are
   soft and layered, rain and snow fall in fine slanted lines and flakes, a storm
   is nearly black, and fog is a veil with a pale sun behind it. A clear night is

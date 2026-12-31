@@ -177,5 +177,9 @@
   ],
   "source_title": {
     "s62": "Report on the fishermen’s procession to the sea (8 August 2019)"
-  }
+  },
+  "no_show": [
+    "carnaval",
+    "dia-das-amigas"
+  ]
 }
