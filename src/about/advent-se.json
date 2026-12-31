@@ -1,0 +1,46 @@
+{
+  "id": "advent-se",
+  "summary": "In Sweden the Christmas season begins with Advent, the four Sundays before Christmas. The name means arrival, the coming of Christ. The adventsljusstake holds four candles, and each Sunday one more of them burns, while a paper star shines in the window. Children open one door a day in their calendar, and there are gingerbread biscuits and warm glögg.",
+  "days": [
+    {
+      "match": { "part": "day", "which": 4 },
+      "title": "First Sunday of Advent: one candle",
+      "phases": { "small": "dark", "dawn": "calendar", "morning": "calendar", "afternoon": "fika", "dusk": ["light", "evening"], "night": ["evening", "snuff"] }
+    },
+    {
+      "match": { "part": "day", "which": 3 },
+      "title": "Second Sunday of Advent: two candles",
+      "phases": { "small": "dark", "dawn": "calendar", "morning": "calendar", "afternoon": "fika", "dusk": ["light", "evening"], "night": ["evening", "snuff"] }
+    },
+    {
+      "match": { "part": "day", "which": 2 },
+      "title": "Third Sunday of Advent: three candles",
+      "phases": { "small": "dark", "dawn": "calendar", "morning": "calendar", "afternoon": "fika", "dusk": ["light", "evening"], "night": ["evening", "snuff"] }
+    },
+    {
+      "match": { "part": "day", "which": 1 },
+      "title": "Fourth Sunday of Advent: four candles",
+      "phases": { "small": "dark", "dawn": "calendar", "morning": "calendar", "afternoon": "fika", "dusk": ["light", "evening"], "night": ["evening", "snuff"] }
+    }
+  ],
+  "scenes": {
+    "calendar": "A child climbs on a stool, opens today's door of the calendar and would like to open the next; in November she counts the shut doors. A door a day from 1 to 24 December is the custom; the impatient finger is the show's own. On a narrower card the fika plays instead.",
+    "fika": "By daylight the father pours a hot drink, the child builds a tower of gingerbread biscuits and a grown-up takes out the lowest one. Glögg with almonds and raisins and gingerbread belong to Advent; the tower is the show's own.",
+    "light": "At dusk the father lights as many of the four candles as the Sunday's number, and the child counts them and points on to the next. Older candles have burnt lower, so they stand like steps. A star in the window is said to stand for the star of Bethlehem. The hour is the show's own.",
+    "evening": "The candles burn. The child is given a gingerbread heart and shares it with the cat; on the third and fourth Sunday a guest has one too. The cat is the show's own.",
+    "snuff": "The father puts out the candles with a little snuffer and the child blows a kiss to the last one; the star stays lit. The snuffer is the show's own.",
+    "dark": "At night, in the light of the star, the cat walks very carefully past the candles and lies down under it. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "Drops run down the window pane, with the star in them.",
+    "storm": "A bare branch lashes behind the panes.",
+    "snow": "Flakes fall past the pane, the sill is white and the cat follows one with its head.",
+    "fog": "The window is pale and the star glows by day too.",
+    "freezing": "Frost flowers grow in the corners of the pane; thick socks and shawls come out.",
+    "warm": "On a warm day the window stands open and sleeves are rolled up."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Advent", "url": "https://www.nordiskamuseet.se/utforska/hogtider/advent/" },
+    { "publisher": "Swedish Institute", "title": "Christmas in Sweden", "url": "https://sweden.se/culture/celebrations/christmas-in-sweden" }
+  ]
+}
