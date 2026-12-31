@@ -1,0 +1,16 @@
+Dusk, at 8 s: a red heap with green dill, four pointed white hats and bibs | kraftskiva-se:day,partlycloudy,dusk,rising:0,18,2027-08-04
+Dusk, at 14 s: a claw in the air over a shoulder | kraftskiva-se:day,sunny,dusk,rising:0,18,2027-08-04
+Dusk, at 24 s: a row of claws by size and a heap of shells | kraftskiva-se:day,cloudy,dusk,rising:0,18,2027-08-04
+Dusk, at 30 s: a man singing with his hat over his eyes, notes above | kraftskiva-se:day,partlycloudy,dusk,rising:0,17,2027-08-04
+Afternoon: a spoon with red crayfish over a dish, two small Swedish flags | kraftskiva-se:day,sunny,afternoon,rising:0,18,2027-08-04
+Morning: a sneeze behind a bunch of dill | kraftskiva-se:day,sunny,morning,rising:1,18,2027-08-04
+Night, fourth sequence: a sleeping guest behind the biggest heap | kraftskiva-se:day,clear-night,night,rising:0,18,2027-08-04
+Small hours: a man with a folding rule at a bare table | kraftskiva-se:day,clear-night,night,rising:1,18,2027-08-04
+Afternoon as the last light, second sequence: the party | kraftskiva-se:day,sunny,afternoon,last:afternoon,rising:0,18,2027-08-04
+Dusk, rain: a white canopy, no umbrella | kraftskiva-se:day,rainy,dusk,rising:0,18,2027-08-04
+Dusk, storm, before the first twist: a hand on every hat | kraftskiva-se:day,lightning-rainy,dusk,rising:0,18,2027-08-04
+Dusk, 27 degrees: a hat used as a fan | kraftskiva-se:day,partlycloudy,dusk,rising:0,27,2027-08-04
+Dusk, snow, -2 degrees: coats under bibs, breath | kraftskiva-se:day,snowy,dusk,rising:0,freezing,-2,2027-08-04
+Dusk, a 230 px card: three guests | kraftskiva-se:day,partlycloudy,dusk,rising:0,16,2027-08-04
+Dusk, 390 px with no wide card: three in hats along the bottom | kraftskiva-se:day,partlycloudy,dusk,rising:0,19,2027-08-04
+No glass at a mouth, no lantern | kraftskiva-se:day,clear-night,night,rising:0,15,2027-08-04

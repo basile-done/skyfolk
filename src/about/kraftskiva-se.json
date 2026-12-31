@@ -1,0 +1,30 @@
+{
+  "id": "kraftskiva-se",
+  "summary": "A kräftskiva is a crayfish party, held on August evenings. Crayfish boiled with dill are eaten cold with the fingers, with bread, cheese and drinking songs. The first Wednesday of August was the old opening day, the kräftpremiär; the ban ended in 1994, and parties are held on any evening in August.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "The first Wednesday of August: the old crayfish premiere",
+      "phases": { "small": "quiet", "dawn": "dill", "morning": "dill", "afternoon": "lay", "dusk": "party", "night": ["party", "clear"] }
+    }
+  ],
+  "scenes": {
+    "quiet": "The long table stands bare in the dark garden. A thin man in glasses measures it with a folding rule, writes the number on his hand and goes. The garden and this quiet visit are the show's own.",
+    "dill": "A woman with grey curls brings a bunch of dill crowns as big as her head, smells it, sneezes and smells it again. Crayfish are boiled with plenty of dill crowns; the sneeze is the show's own.",
+    "lay": "Red crayfish are lifted from the pot onto the dish with a slotted spoon and dill crowns are set on top. They are boiled in brine with dill and served cold. One source (Nordiska museet) says they cool in their own brine. The table carries crispbread, a cheese, small glasses and small Swedish flags.",
+    "party": "Friends in paper hats and bibs eat crayfish with their fingers, twist them in two, lay the shells aside and sing. Hats and bibs with crayfish on them are named by one source (Wikipedia). The guests and their small habits are the show's own.",
+    "clear": "A few crayfish are left. The plates are stacked, the newest guest falls asleep behind the biggest heap of shells, and her hat is set straight. This ending is the show's own."
+  },
+  "weather": {
+    "rain": "A white canopy on four posts stands over the table and drops fall from its edge.",
+    "storm": "The canopy's edge beats, the table flags lie flat, and between two crayfish everybody holds on to a hat.",
+    "snow": "Snow lies on the bush and the grass, the canopy stands, and coats are worn under the bibs.",
+    "fog": "The red heap of crayfish shows before anything else.",
+    "freezing": "Breath shows, and there are coats and mittens with the fingertips free.",
+    "hot": "Sleeves are rolled up, and the big man fans himself with his paper hat."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Kräftpremiär", "url": "https://www.nordiskamuseet.se/utforska/hogtider/kraftpremiar/" },
+    { "publisher": "Wikipedia (Swedish)", "title": "Kräftskiva", "url": "https://sv.wikipedia.org/wiki/Kr%C3%A4ftskiva" }
+  ]
+}
