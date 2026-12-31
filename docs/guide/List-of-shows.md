@@ -430,5 +430,6 @@ ones when you save.
 | `leaf-pile` | A child rakes a perfect pile of leaves | On a cold or cool day with wind or clouds, on a date without a holiday |
 | `bird-feeder` | A squirrel goes to great trouble to reach a bird feeder | On a freezing to cool, dry day, on a date without a holiday |
 | `toad-crossing` | Toads cross the card while a snail in a safety vest holds up the traffic | On a cool or mild evening or night with rain or fog, on a date without a holiday |
+| `alarm-clock-hunt` | A sleepy person hunts a ringing alarm clock with a hammer far too big | At dawn, in any weather, on a date without a holiday |
 
 </details>

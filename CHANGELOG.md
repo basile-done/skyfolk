@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- **77 small everyday shows**, for the days without a holiday: a sausage dog
+- **78 small everyday shows**, for the days without a holiday: a sausage dog
   whose back half arrives much later, a shark's fin worn by a goldfish, a frog
   in a crown who waits for a kiss, a fox who finds the grapes hanging too low,
   a snail with a lighthouse on its back, a beanstalk too lazy to grow upwards,
+  an alarm clock that dodges every blow of a far too big hammer,
   and 71 more. Each plays only in the weather, the warmth and the time of day
   it was made for, is over in about half a minute, and now and then ends in
   another way. Every one can be switched off on its own.

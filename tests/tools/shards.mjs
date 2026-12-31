@@ -170,7 +170,7 @@ export const FILE_SECONDS = {
   "seasons/rosh-hashanah-us.test.mjs": 97, "seasons/st-josephs-day-us.test.mjs": 101, "seasons/st-nicholas-day-us.test.mjs": 90, "seasons/st-patricks-day-us.test.mjs": 91,
   "seasons/sukkot-us.test.mjs": 135, "seasons/valentines-day-us.test.mjs": 68,
   // The everyday shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
-  "seasons/ants-moving.test.mjs": 85, "seasons/bats-dusk.test.mjs": 99, "seasons/bee-garden.test.mjs": 97, "seasons/bench-pigeons.test.mjs": 108, "seasons/big-ball.test.mjs": 92,
+  "seasons/alarm-clock-hunt.test.mjs": 108, "seasons/ants-moving.test.mjs": 85, "seasons/bats-dusk.test.mjs": 99, "seasons/bee-garden.test.mjs": 97, "seasons/bench-pigeons.test.mjs": 108, "seasons/big-ball.test.mjs": 92,
   "seasons/big-breath.test.mjs": 92, "seasons/bird-feeder.test.mjs": 87, "seasons/biscuit-bath.test.mjs": 86, "seasons/boot-cat.test.mjs": 73, "seasons/breakfast.test.mjs": 78,
   "seasons/bremen-tower.test.mjs": 111, "seasons/burrow-rabbit.test.mjs": 107, "seasons/carrot-thief.test.mjs": 123, "seasons/conga.test.mjs": 108, "seasons/crow-lid.test.mjs": 124,
   "seasons/crow-pitcher.test.mjs": 95, "seasons/dawn-chorus.test.mjs": 122, "seasons/dew-web.test.mjs": 128, "seasons/dressed-hedgehog.test.mjs": 86, "seasons/dust-bunnies.test.mjs": 80,
@@ -271,7 +271,7 @@ export const SEASON_SECONDS = {
   "sommertagszug-de": [204, 15, 20], "geissbock-de": [214, 15, 20], "brunnenfest-de": [461, 15, 20], "schwoermontag-de": [201, 15, 20], "lambertusfest-de": [225, 15, 20], "festzug-muenchen-de": [170, 15, 20],
   "unu-mai-ro": [162, 15, 20], "kirchweih-de": [344, 15, 20], "martensmann-de": [195, 15, 20], "martinisingen-de": [254, 15, 20], "wolfauslassen-de": [276, 15, 20], "advent-de": [154, 15, 20],
   // The everyday shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
-  "ants-moving": [91, 30, 20], "bats-dusk": [160, 28, 31], "bee-garden": [116, 32, 33], "bench-pigeons": [150, 23, 32], "big-ball": [102, 25, 29], "big-breath": [190, 25, 29],
+  "alarm-clock-hunt": [329, 30, 43], "ants-moving": [91, 30, 20], "bats-dusk": [160, 28, 31], "bee-garden": [116, 32, 33], "bench-pigeons": [150, 23, 32], "big-ball": [102, 25, 29], "big-breath": [190, 25, 29],
   "bird-feeder": [147, 24, 32], "biscuit-bath": [138, 32, 26], "boot-cat": [153, 27, 32], breakfast: [217, 26, 28], "bremen-tower": [213, 26, 34], "burrow-rabbit": [219, 25, 35],
   "carrot-thief": [172, 31, 30], conga: [105, 53, 31], "crow-lid": [215, 32, 39], "crow-pitcher": [113, 27, 36], "dawn-chorus": [131, 25, 30], "dew-web": [138, 26, 33],
   "dressed-hedgehog": [104, 26, 26], "dust-bunnies": [147, 31, 25], "fallen-star": [189, 24, 33], "fog-eyes": [173, 29, 29], "fog-lantern": [188, 33, 32], "gap-troll": [168, 27, 32],
