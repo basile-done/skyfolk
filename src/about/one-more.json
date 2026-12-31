@@ -1,0 +1,14 @@
+{
+  "id": "one-more",
+  "summary": "Room for one more is an everyday show, not a holiday. On a rainy or pouring day that is not cold, when no holiday show is on, a frog keeps dry under a big leaf on top of one of the cards, until others want to keep dry too. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a wet day",
+      "phases": { "small": "leaf", "dawn": "leaf", "morning": "leaf", "afternoon": "leaf", "dusk": "leaf", "night": "leaf" }
+    }
+  ],
+  "scenes": {
+    "leaf": "A frog sits dry under a big leaf on a card. A snail squeezes in beside it, then a ladybird. Then a toad far too large sits down in the middle, everybody shifts, and the frog is out in the rain. It looks at the leaf, then at you, and a drop lands on its head. When the others have gone, it has the leaf to itself again. Once in a while the snail holds a small leaf of its own over it."
+  }
+}
