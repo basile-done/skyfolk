@@ -1,0 +1,14 @@
+{
+  "id": "hut-cold-feet",
+  "summary": "The hut with cold feet is an everyday show, not a holiday. At dusk or at night, when it is cool, cold or freezing with fog, clouds, snow or sleet and no holiday show is on, a little log hut on chicken legs comes looking for a place to sleep on one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a cold evening",
+      "phases": { "small": "roost", "dawn": null, "morning": null, "afternoon": null, "dusk": "roost", "night": "roost" }
+    }
+  ],
+  "scenes": {
+    "roost": "A little log hut with a crooked chimney and one lit window tiptoes along a card on two yellow chicken legs, its toes blue with cold. It hops from foot to foot, shivers and rubs one foot on the other leg. Then it scrapes the ground like a hen, turns round and round and sits down on its feet to warm them. The window slowly goes dark and the hut dozes. Once in a while it gets up again, finds that it has laid a brown egg with a tiny door and window, and sits back down on it."
+  }
+}
