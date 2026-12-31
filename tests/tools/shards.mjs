@@ -2,12 +2,12 @@
 // (.github/workflows/tests.yml) and the local full run
 // (tests/tools/full-run.mjs), balanced by expected duration.
 //
-//   node tests/tools/shards.mjs                       # print the CI plan (40 shards), and both plans' longest shard and total
+//   node tests/tools/shards.mjs                       # print the CI plan (60 shards), and both plans' longest shard and total
 //   node tests/tools/shards.mjs --count 32            # the plan for another count
 //   node tests/tools/shards.mjs --add-shows tables    # as if the shows the tables name but this branch has not came (a dry run)
 //   node tests/tools/shards.mjs --extra-shows 16:250  # as if 16 made-up shows came, each 250 s (a dry run)
-//   node tests/tools/shards.mjs --run 3/40            # run shard 3 of 40 (npm run test:shard -- 3/40)
-//   node tests/tools/shards.mjs --run 3/40 --quiet    # the same, printing the totals and each failure only (or SF_QUIET=1)
+//   node tests/tools/shards.mjs --run 3/60            # run shard 3 of 60 (npm run test:shard -- 3/60)
+//   node tests/tools/shards.mjs --run 3/60 --quiet    # the same, printing the totals and each failure only (or SF_QUIET=1)
 //
 // The work is every tests/browser/**/*.test.mjs file, except that the files
 // that loop over every show are split by show (SPLIT below: the two
@@ -33,10 +33,10 @@
 // lowest, ties to an empty shard, then to the lower shard number: the plan depends only on the file
 // list, the show lists and the tables.
 //
-// The counts (chosen by the maintainer, 24 December 2026): CI_COUNT (40) is
+// The counts (chosen by the maintainer, 24 and 31 December 2026): CI_COUNT (60) is
 // the workflow's matrix; GitHub Actions starts 20 jobs at once on the Free
-// plan, so the 40 run in two rounds, each job about half as long as with 20
-// and as quickly rerun. LOCAL_COUNT is the local full run's (full-run.mjs),
+// plan, so the 60 run in three rounds, each job about a third as long as with
+// 20 and as quickly rerun. LOCAL_COUNT is the local full run's (full-run.mjs),
 // 40 at a time (LOCAL_JOBS): localCount() counts the units, so every shard
 // holds one file or one show, none is empty, a failure is rerun alone in
 // minutes, and no number needs raising when shows come. The plan works for

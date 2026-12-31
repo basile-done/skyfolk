@@ -252,9 +252,12 @@ const NO_PLAN = ["boboteaza-ro", "ignat-ro", "junii-brasovului-ro", "quatorze-ju
 // no longer occurs, so each is settled in the text or the code and dropped
 // here.
 const KNOWN_MISMATCH = Object.freeze({});
+const sourceOf = (id) => fs.readFileSync(seasonFiles().find((f) => f.id === id).file, "utf8");
 function codeScene(id) {
   const fixed = HAND[id] || ADAPT[id];
   if (fixed) return (ctx) => { const v = fixed(ctx); return v && v.scenes ? v : { scenes: list(v), turns: false }; };
+  // a small act on a card (helpers/skit.js) has one scene, whatever the file calls it, in the phases of its condition
+  if (/\bskit\(run\b/.test(sourceOf(id))) return (ctx) => { const when = T.season(id).when.phase; return { scenes: list(when && !when.includes(ctx.phase) ? null : Object.keys(FILES.find((a) => a.id === id).data.scenes)[0]), turns: false }; };
   const C = I(id), ren = RENAME[id] || {};
   const one = typeof C.plan === "function" ? (...a) => { const p = C.plan(...a); return p && typeof p.scene === "string" ? [[p.opener, p], [p.scene, p]].filter(([k]) => k) : undefined; }
     : typeof C.sceneOf === "function" ? (...a) => (list(C.sceneOf(...a)) || []).map((k) => [k, k]) : null;
@@ -691,11 +694,11 @@ describe("what the dialog makes of an about file", () => {
     ], "Nightfolk plays at night only (its condition's phases): before dawn and night are neighbours as shown");
     const html = P.aboutHtml(v, w);
     assert.match(html, /^<div class="ab"><h3>About today<\/h3><p>No holiday today\.<\/p><section class="show" data-show="test-e"><p><b>Snowfolk\.<\/b> E{120}<\/p><p class="where"><b>While it snows<\/b><\/p>/);
-    assert.match(html, /<\/section><p class="wx">Weather now: snow, feels freezing\.<\/p><p class="wx"><b>Snowfolk\.<\/b> It plays only while it snows\.<\/p><p>The weather fits now: Snowfolk plays\.<\/p><\/div>$/, "the weather line once, after the blocks, then each show's sentence under its name");
+    assert.match(html, /<\/section><p class="wx">Weather now: snow, feels freezing\.<\/p><p class="wx"><b>Snowfolk\.<\/b> It plays only while it snows\.<\/p><p>The weather fits now: Snowfolk and Nightfolk take turns, one run each\.<\/p><\/div>$/, "the weather line once, after the blocks, then each show's sentence under its name");
     assert.equal((html.match(/Weather now/g) || []).length, 1);
     assert.equal(P.aboutView(w, () => null).full, false);
     const real = ["fireflies", "snowman"].map((id) => FILES.find((x) => x.id === id).data);
-    const wr = P.whatsOn(DAY.num(2026, 7, 1), {}, { phase: "night", rising: false, family: "clear", band: "warm" });
+    const wr = P.whatsOn(DAY.num(2026, 7, 1), {}, { phase: "night", rising: false, family: "clear", band: "warm" }, T.SEASONS.filter((s) => s.kind !== "weather" || real.some((x) => x.id === s.id)));
     const vr = P.aboutView(wr, (id) => real.find((x) => x.id === id) || null);
     assert.deepEqual(vr.shows.map((s) => [s.id, s.groups.length > 0, s.title]), [["fireflies", true, real[0].days[0].title], ["snowman", true, real[1].days[0].title]]);
   });

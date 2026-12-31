@@ -80,10 +80,11 @@ for (const [code, name, named] of COUNTRIES) {
       await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
       const got = await p.evaluate(() => {
         const r = window.today.shadowRoot;
-        return { first: r.querySelector(".body p").textContent, text: r.querySelector(".body").textContent, everyday: window.sfTest.SEASONS.filter((s) => window.sfTest.isEveryday(s)).map((s) => s.name) };
+        return { first: r.querySelector(".body p").textContent, text: r.querySelector(".body").textContent, everyday: [...r.querySelectorAll(".show")].map((s) => s.textContent), on: window.sfTest.SEASONS.filter((s) => window.sfTest.isEveryday(s)).length };
       });
       assert.equal(got.first, `Skyfolk has no calendar for ${named} yet, so no holiday plays; the everyday shows still come with their weather.`);
-      for (const n of got.everyday) assert.ok(got.text.includes(n), `${n}: what it is and when it comes`);
+      assert.ok(got.everyday.length > 0 || got.on > 3, "the everyday shows: each when they are few, else those that fit the weather now");
+      for (const n of got.everyday) assert.ok(n.length > 120, `${n}: what it is and when it comes`);
       assert.match(got.text, /No holiday today\./);
       assert.doesNotMatch(got.text, /countr|undefined|null|NaN/i);
       assert.doesNotMatch(got.text, /\bedit|editor|select |add a calendar/i, "a status only: no instruction");

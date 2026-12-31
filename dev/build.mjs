@@ -378,6 +378,12 @@ function sandbox() {
   const ctx = vm.createContext({ console });
   return { ctx, real: vm.runInContext(`${PURE.map((f) => read(path.join(SRC, f))).join("\n")}\n({ ${PURE_NAMES.join(", ")} })`, ctx, { filename: "core (facts sandbox)" }) };
 }
+// The pens draw nothing here: no fact depends on a picture, and some shows
+// paint large ones pixel by pixel as their file runs (three quarters of the
+// build's time before this).
+const NO_PAINT = { px() {}, hl() {}, pen: () => [() => {}, () => {}, () => {}] };
+// The facts of each source once a process (one run builds up to three builds).
+const FACTS_SEEN = new Map(); // file → { src, id, json, names }
 export function seasonFacts(seasons) {
   const { ctx, real } = sandbox();
   const nothing = new Proxy(function () {}, {
@@ -386,8 +392,12 @@ export function seasonFacts(seasons) {
   });
   const core = coreNames(), words = [...core, ...Object.values(helperNames(core)).flat()], aka = {};
   const facts = seasons.map((s) => {
-    const got = [], src = read(s.file);
-    const K = new Proxy({}, { get: (t, k) => (k === "defineSeason" ? (spec) => got.push(spec) : Object.prototype.hasOwnProperty.call(real, k) ? real[k] : nothing) });
+    const got = [], src = read(s.file), had = FACTS_SEEN.get(s.file);
+    if (had && had.src === src && had.id === s.id) {
+      if (had.names) aka[s.id] = had.names;
+      return JSON.parse(had.json);
+    }
+    const K = new Proxy({}, { get: (t, k) => (k === "defineSeason" ? (spec) => got.push(spec) : k in NO_PAINT ? NO_PAINT[k] : Object.prototype.hasOwnProperty.call(real, k) ? real[k] : nothing) });
     vm.runInContext(`(function (K) {\n${showBody(src, namesUsed(src, words))}})`, ctx, { filename: path.relative(ROOT, s.file) })(K);
     if (got.length !== 1) throw new Error(`${s.file}: calls defineSeason ${got.length} times (once is right)`);
     regionOf(got[0]);
@@ -397,7 +407,9 @@ export function seasonFacts(seasons) {
     if (names) aka[got[0].id] = names;
     const season = real.makeSeason(got[0]);
     if (season.id !== s.id) throw new Error(`${s.file}: defineSeason names "${season.id}", the file is "${s.id}"`);
-    return JSON.parse(JSON.stringify(real.factsOf(season))); // plain objects of this realm
+    const json = JSON.stringify(real.factsOf(season));
+    FACTS_SEEN.set(s.file, { src, id: s.id, json, names });
+    return JSON.parse(json); // plain objects of this realm
   });
   // the other names of each show (akaOf), for the editor's search: not a
   // calendar fact of the core (the editor file gets them, SHOW_AKA)

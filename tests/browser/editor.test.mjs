@@ -125,7 +125,7 @@ for (const haform of [true, false]) {
       assert.equal(got.count, `The next 8 of ${n.romania} holidays`);
       assert.deepEqual([got.country, got.choices], ["followed", ["Followed calendars", "All calendars"]]);
       assert.deepEqual(got.filters, [["Calendar", "Followed calendars", false], ["Kind", "Any kind", false], ["State", "On and off", false]], "the dropdowns name themselves, no side labels");
-      assert.deepEqual([...got.everyday].sort(), ["fireflies", "snowman"]);
+      assert.deepEqual([...got.everyday].sort(), await p.evaluate(() => sfTest.SEASONS.filter((s) => sfTest.isEveryday(s)).map((s) => s.id).sort()));
       assert.deepEqual(got.cals, [["romania", true, true]], "one row per country followed, both halves pressed");
       assert.deepEqual(got.add, ["", ...(await p.evaluate(() => sfTest.CALENDAR_ORDER.filter((c) => c !== "romania")))]);
       assert.equal(got.chips, false, "no region chips");
