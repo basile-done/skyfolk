@@ -1,0 +1,14 @@
+{
+  "id": "carrot-thief",
+  "summary": "The carrot thief is an everyday show, not a holiday. On a snowy day, when no holiday show is on, a mouse tiptoes along the top of one of the cards with a carrot much longer than itself. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a snowy day",
+      "phases": { "small": "sneak", "dawn": "sneak", "morning": "sneak", "afternoon": "sneak", "dusk": "sneak", "night": "sneak" }
+    }
+  ],
+  "scenes": {
+    "sneak": "A mouse tiptoes in, hugging a carrot far longer than itself. It stops dead and looks over its shoulder. A little further on it sees you, ducks behind the carrot, and peeks out to check whether you are still there. Then it hurries off. Once in a while a snowman's stick arm takes hold of the carrot, wags a twig at the mouse and pulls the carrot away, and the mouse slinks off."
+  }
+}
