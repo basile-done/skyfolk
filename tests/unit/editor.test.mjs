@@ -852,7 +852,7 @@ describe("the rows", () => {
     assert.deepEqual([off.rows, off.off, off.everyday, P.everydayLine(off)], [[], true, [], "Shows are switched off. The sky stays."]);
     const none = P.strip({ shows: { cultures: [] } }, DAY.num(2026, 12, 2), "en");
     assert.deepEqual([none.rows, none.free], [[], 30], "no calendar: no holiday, every day free");
-    assert.equal(P.everydayLine(none), `Everyday shows (${none.everyday.join(" and ")}) can play on the 30 days left free, when their weather comes.`);
+    assert.equal(P.everydayLine(none), `Everyday shows (${none.everyday.slice(0, 5).join(", ")} and ${none.everyday.length - 5} more) can play on the 30 days left free, when their weather comes.`);
     assert.equal(P.everydayLine(P.strip({ shows: { cultures: [], everyday: Object.fromEntries(EVERYDAY.map((id) => [id, false])) } }, DAY.num(2026, 12, 2), "en")), "No everyday show is on: the 30 days left free have the sky alone.");
     assert.equal(st.free, st.days.length - st.days.filter((d, i) => st.rows.some((r) => r.cells[i] && r.cells[i].kind !== "hidden")).length, "free: the days without a holiday");
   });

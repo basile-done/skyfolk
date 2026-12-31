@@ -67,7 +67,7 @@ async function skit(run, o, script) {
   box.dataset.skit = "";
   box.style.cssText = `position:absolute;left:${Math.round(l)}px;top:${Math.round(y - SKIT.UP)}px;width:${Math.round(wide)}px;height:${SKIT.UP + 2}px;overflow:hidden;-webkit-mask-image:${soft};mask-image:${soft}`;
   floor.style.cssText = `position:absolute;left:${-Math.round(l)}px;top:${-Math.round(y - SKIT.UP)}px;width:0;height:0`;
-  if (!c) floor.dataset.sfFixed = "";
+  if (!c) box.dataset.sfFixed = floor.dataset.sfFixed = "";
   box.appendChild(floor);
   run.stage.appendChild(box);
   try {

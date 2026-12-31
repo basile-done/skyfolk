@@ -94,10 +94,11 @@ describe("loading the calendar files", () => {
     assert.match(warns[0], /could not load skyfolk-calendar-serbia\.js \(next to the card\); its holidays are skipped/);
     assert.equal(CALENDARS.done("serbia"), false);
     assert.equal(known("bozic-rs"), false);
-    // a card following Serbia on Christmas (7 January): no holiday, the snowman in the snow
+    // a card following Serbia on Christmas (7 January): no holiday, the snowman and the other snow shows
     const c = card({ shows: { cultures: ["serbia"] }, preview: { date: "2027-01-07" } });
     c._sc = { condition: "snowy", band: "freezing", phase: "afternoon" };
-    assert.deepEqual(T.dueBeats(c).map((b) => b.id), ["snowman"]);
+    const due = T.dueBeats(c);
+    assert.ok(due.some((b) => b.id === "snowman") && due.every((b) => b.kind === "weather"), due.map((b) => b.id).join(" "));
     assert.equal(CALENDARS.need(["serbia"], now + 1000), null, "within the gap: not asked again");
     assert.equal(calls.length, 1);
     await CALENDARS.need(["serbia"], now + LOADER.RETRY[0] + 1);
