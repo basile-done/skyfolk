@@ -31,7 +31,7 @@ const QUIET = { seasonal: false };
 // hideTag: hide the strip's PREVIEW tag (the README says the shots come from the demo dashboard).
 export const IMAGES = [
   { name: "christmas-night-loop", demo: "home", viewport: HD, tokens: XMAS, hideTag: true, loop: { from: 3, seconds: 40 }, show: "snow falling, the sleigh crossing, Santa on the card tops" },
-  { name: "new-year-midnight", demo: "outside", viewport: HD, tokens: "new-year-us:day:0,clear-night,night,rising:0,-3", hideTag: true, loop: { from: 3, seconds: 45 }, show: "the ball drop, confetti, then the volley and the gold finale" },
+  { name: "new-year-midnight", demo: "outside", viewport: HD, scale: 2, tokens: "new-year-us:day:0,clear-night,night,rising:0,-3", hideTag: true, every: 0.8, show: "the lit ball at midnight, neighbours in paper hats, a firework over the next card; crop 720×405" },
   { name: "sf-ilie-storm", demo: "outside", viewport: HD, tokens: "sf-ilie-ro:day,lightning,afternoon,22", hideTag: true, loop: { from: 3, seconds: 50 }, show: "the fire chariot crossing a thunderstorm, rain over the cards" },
   { name: "phone-koningsdag", demo: "outside", viewport: PHONE_HD, scale: 2, tokens: "koningsdag-nl:day,sunny,afternoon,18", hideTag: true, show: "sellers at blankets on the card tops, a trade" },
   { name: "phone-halloween", demo: "home", viewport: PHONE_HD, scale: 2, tokens: "halloween-us:day,clear-night,dusk,12", hideTag: true, show: "children in costume at glowing jack-o'-lanterns" },

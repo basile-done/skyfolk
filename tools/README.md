@@ -157,7 +157,8 @@ one where the moment reads best (a character standing on a card top rather
 than mid-jump, nothing over the strip, no name, state or heading hidden behind
 a character). Desktop stills for the README's two-up row are 720 × 405 CSS px
 crops of the 1080p screen (1440 × 810 at scale 2), cut by hand around the
-action with the crop edges in the gutters where possible.
+action with the crop edges in the gutters where possible. The chosen still is
+saved as a WebP (quality 88).
 
 An entry with `loop` records a screencast instead (lossless frames with their
 timestamps, in `<outDir>/<name>/loop/`). `tools/readme-webp.mjs` cuts it into
