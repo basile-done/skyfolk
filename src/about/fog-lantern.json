@@ -1,0 +1,14 @@
+{
+  "id": "fog-lantern",
+  "summary": "The lost lamp is an everyday show, not a holiday. In fog, when no holiday show is on, a walker with a lantern and a sheep with a bell bump into each other on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "In the fog",
+      "phases": { "small": "bump", "dawn": "bump", "morning": "bump", "afternoon": "bump", "dusk": "bump", "night": "bump" }
+    }
+  ],
+  "scenes": {
+    "bump": "A walker in a long coat feels the way along a card with a lantern and a stick, and bumps into a woolly sheep that was looking the other way. The walker lifts the hat and apologises at length. Then both set off at once, both make room at once, and nobody gets past. In the end the sheep takes the lantern in its mouth and leads the way. Once in a while another sheep comes through with a lantern of its own."
+  }
+}
