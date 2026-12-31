@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, show file "pork-and-sauerkraut-us": built from src/seasons/pork-and-sauerkraut-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, show file "pork-and-sauerkraut-us": built from src/seasons/pork-and-sauerkraut-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const id = "pork-and-sauerkraut-us";
 export const helpers = ["diary","wind"];
 export default function (K) {

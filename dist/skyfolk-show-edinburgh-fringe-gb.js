@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, show file "edinburgh-fringe-gb": built from src/seasons/edinburgh-fringe-gb.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, show file "edinburgh-fringe-gb": built from src/seasons/edinburgh-fringe-gb.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const id = "edinburgh-fringe-gb";
 export const helpers = ["diary","props","wind"];
 export default function (K) {

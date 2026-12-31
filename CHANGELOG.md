@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.6
 
 - **Twenty small everyday shows**, for the days without a holiday: a sausage
   dog whose back half arrives much later, a shark's fin worn by a goldfish, two
@@ -69,6 +69,10 @@
     out of the dark, and everybody gets a bun.
   - **Kwanzaa**: each day has a scene for its word, and one more candle burns
     every evening.
+- Manual install: two new files, the show and the about file of the Edinburgh
+  Fringe (`skyfolk-show-edinburgh-fringe-gb.js` and
+  `skyfolk-about-edinburgh-fringe-gb.js`). Copy every `.js` file of the
+  release, as always.
 
 ## 0.3.5
 

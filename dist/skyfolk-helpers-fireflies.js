@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, helper file "fireflies": built from src/helpers/fireflies.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, helper file "fireflies": built from src/helpers/fireflies.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder, once, before the first show that names it (docs/DECISIONS.md, "Helper files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const family = "fireflies";
 export default function (K) {
 "use strict";

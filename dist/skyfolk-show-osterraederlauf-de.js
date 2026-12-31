@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, show file "osterraederlauf-de": built from src/seasons/osterraederlauf-de.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, show file "osterraederlauf-de": built from src/seasons/osterraederlauf-de.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const id = "osterraederlauf-de";
 export const helpers = ["diary","embers","props","route"];
 export default function (K) {
