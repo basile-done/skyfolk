@@ -1,0 +1,14 @@
+{
+  "id": "lighthouse-snail",
+  "summary": "The lighthouse snail is an everyday show, not a holiday. On a foggy or cloudy evening or night that is not freezing or hot, when no holiday show is on, a snail with a lighthouse on its back glides along the top of one of the cards, and a small line of followers trails after its light. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a foggy or cloudy evening",
+      "phases": { "small": "glide", "dawn": null, "morning": null, "afternoon": null, "dusk": "glide", "night": "glide" }
+    }
+  ],
+  "scenes": {
+    "glide": "A snail glides in carrying a small red and white lighthouse where its shell should be, its lamp glowing warmly. A moth follows the light, then a beetle, then a little paper boat, all in one polite line. The snail stops and looks back at them, and they wait. Then they all go on to the far end. Once in a while a blue and white lighthouse snail comes the other way and neither gives way. The followers fidget, the lamps blink at each other, and the moth flies over to the blue one."
+  }
+}

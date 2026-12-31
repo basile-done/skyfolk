@@ -1,0 +1,14 @@
+{
+  "id": "snails",
+  "summary": "The snail race is an everyday show, not a holiday. At dawn, at dusk or at night, when it rains or a fog lies and it is neither freezing nor hot, and no holiday show is on, two snails race along the top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a wet or foggy day",
+      "phases": { "small": "race", "dawn": "race", "morning": null, "afternoon": null, "dusk": "race", "night": "race" }
+    }
+  ],
+  "scenes": {
+    "race": "Two snails, one with a red ribbon and one with a blue one, glide up to a start line of two little flags and look very stern. A third small snail raises a leaf, drops it and draws into its shell. They race as fast as snails can, one ahead by a nose and then the other, leaving shiny trails. A leaf sails past them both without any effort. They look after it, and go on just as earnestly. Once in a while one of them has time for a nap on a tiny cushion, and is still ahead when it wakes."
+  }
+}

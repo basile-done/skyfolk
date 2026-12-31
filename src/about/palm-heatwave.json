@@ -1,0 +1,14 @@
+{
+  "id": "palm-heatwave",
+  "summary": "The palm in the heatwave is an everyday show, not a holiday. On a hot morning or afternoon with sun or a few clouds, when no holiday show is on, somebody tries to nap in the shade of a potted palm on one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a hot day",
+      "phases": { "small": null, "dawn": null, "morning": "nap", "afternoon": "nap", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "nap": "A potted palm grows up on a card, with a patch of shade beside it. Someone in a sun hat and shorts drags a striped deckchair into the shade and lies down. The shade slides on, and the chair is dragged after it, and then again. At last the sleeper carries the palm over instead and sighs happily. A moment later the palm puts out two feet and tiptoes happily into the shade too. Once in a while a camel comes to share it and is fanned."
+  }
+}

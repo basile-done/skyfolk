@@ -1,0 +1,14 @@
+{
+  "id": "ice-puddle",
+  "summary": "The frozen puddle is an everyday show, not a holiday. On a freezing, dry day or in fog, when no holiday show is on, a sparrow and a child in a red bobble hat try out a frozen puddle on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a freezing day",
+      "phases": { "small": null, "dawn": "slide", "morning": "slide", "afternoon": "slide", "dusk": "slide", "night": null }
+    }
+  ],
+  "scenes": {
+    "slide": "A long sheet of ice lies on a card. A round sparrow hops up, steps on it, loses its feet and slides to the far side flat on its front, then gets up offended. A child in a red bobble hat, scarf and mittens takes a run-up and slides the whole length standing, arms out, but cannot stop at the end and sails on out of sight. The sparrow thinks about it, takes a run-up of its own and slides back upright, wings out. Once in a while a penguin slides through on its belly and nods to both."
+  }
+}

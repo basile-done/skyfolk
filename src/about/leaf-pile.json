@@ -1,0 +1,14 @@
+{
+  "id": "leaf-pile",
+  "summary": "The leaf pile is an everyday show, not a holiday. On a cold or cool day with wind or cloud, when no holiday show is on, a child rakes the leaves on one of the cards into a perfect pile. The pile has other plans. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a cold, blowy day",
+      "phases": { "small": null, "dawn": null, "morning": "pile", "afternoon": "pile", "dusk": "pile", "night": null }
+    }
+  ],
+  "scenes": {
+    "pile": "A child in a cap and scarf rakes orange, red and brown leaves into a round pile and steps back to admire it. One more leaf sails down. The child lays it on top with two fingers, very carefully. Then the pile sneezes, the leaves fly, and there stands a hedgehog with a leaf on its nose. It gives the leaf to the child and trots off, and the child begins again. Once in a while more hedgehogs come out after it, the last one in a top hat."
+  }
+}

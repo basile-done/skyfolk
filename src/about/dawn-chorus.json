@@ -1,0 +1,14 @@
+{
+  "id": "dawn-chorus",
+  "summary": "The dawn chorus is an everyday show, not a holiday. At dawn on a cool, mild or warm day under a clear or cloudy sky, when no holiday show is on, three small birds and a very small conductor sing the morning in on top of one of the cards. A cat would rather sleep. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "At daybreak",
+      "phases": { "small": null, "dawn": "sing", "morning": null, "afternoon": null, "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "sing": "Three small birds line up and a ginger cat sleeps on a pillow. A tiny wren arrives late, taps its stick on a pebble and starts the birds one by one. The cat opens one eye and puts the pillow over its ears while the choir sings on. After the bows it listens, finds it quiet and lies down, and one bird sings one more note. Then the cat takes its pillow and goes. Once in a while the cat sings too and gets a place in the row."
+  }
+}

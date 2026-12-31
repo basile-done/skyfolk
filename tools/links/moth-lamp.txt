@@ -1,0 +1,3 @@
+Cloudy night, mild: a moth brings the lamp a flower, the lamp glows warmer and they dance | moth-lamp,cloudy,night,mild,18
+Windy night, warm: the same act | moth-lamp,windy-variant,night,warm,23
+Rain (should not play) | moth-lamp,rainy,night,mild,18

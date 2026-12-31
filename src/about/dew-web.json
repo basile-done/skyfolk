@@ -1,0 +1,14 @@
+{
+  "id": "dew-web",
+  "summary": "The dewy web is an everyday show, not a holiday. At dawn or in the morning of a cold, cool or mild day that is sunny, partly cloudy, foggy or clear, when no holiday show is on, a spider and a beetle meet at a web on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a dewy morning",
+      "phases": { "small": null, "dawn": "web", "morning": "web", "afternoon": null, "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "web": "A web hangs between two grass stalks, and a spider in little shoes adds the last drop of dew. A fat beetle walks straight through the middle and leaves a hole shaped like itself. It looks back, looks at the spider and lifts its hat. The spider sighs and darns the hole, and the beetle carefully climbs over the top. Once in a while it forgets, and stops just one step short of the web. Then the spider rolls up its web and goes home."
+  }
+}

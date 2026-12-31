@@ -1,0 +1,14 @@
+{
+  "id": "moth-lamp",
+  "summary": "The porch lamp is an everyday show, not a holiday. On a mild, warm or hot night that is cloudy or breezy, when no holiday show is on, a fluffy moth brings a little flower to a lamp with a fringed shade on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a mild night",
+      "phases": { "small": "dance", "dawn": null, "morning": null, "afternoon": null, "dusk": null, "night": "dance" }
+    }
+  ],
+  "scenes": {
+    "dance": "A little lamp comes up on a card and shines. A moth with spotted wings flies round it, smooths its feelers and holds out a tiny flower. The lamp bows its shade and glows a little warmer. They dance: the moth goes round and round and the shade leans after it. Then the moth flies off, looking back once, and the lamp takes the flower down with it. Once in a while a second moth arrives with a much bigger flower, and the lamp pulls its shade down over its face."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "washing-line",
+  "summary": "The washing line is an everyday show, not a holiday. On a cool, mild, warm or hot day with sun, a few clouds or wind, when no holiday show is on, two shirts and a pair of long underpants hang out to dry on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a drying day",
+      "phases": { "small": null, "dawn": null, "morning": "wash", "afternoon": "wash", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "wash": "Two shirts and long white underpants swing on a washing line. The blue sleeve takes the red one. The underpants want to join in, but their leg does not reach. They swing right over the line and hang there wound up, until the red shirt holds out its free sleeve. The underpants give a happy kick, and all three swing together. Once in a while a pair of socks walks along the top of the line."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "hail-tortoise",
+  "summary": "The tortoise and the hail is an everyday show, not a holiday. When it hails and no holiday show is on, a tortoise gets caught out on top of one of the cards and is glad to have a roof with it. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "In hail",
+      "phases": { "small": "roof", "dawn": "roof", "morning": "roof", "afternoon": "roof", "dusk": "roof", "night": "roof" }
+    }
+  ],
+  "scenes": {
+    "roof": "A tortoise plods along a card while small hailstones bounce off its shell and melt. One lands on its nose, and it draws in its head and legs. It peeps out of a little door in its shell and tries the weather with one foot. A beetle runs up under a leaf with a hole in it and knocks. The tortoise looks at it and moves over, the beetle squeezes in, and they walk on together. Once in a while the tortoise holds out a teacup, catches a hailstone in it for iced tea and shuts its eyes, content."
+  }
+}

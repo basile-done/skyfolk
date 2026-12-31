@@ -1,0 +1,14 @@
+{
+  "id": "bremen-tower",
+  "summary": "The tower of Bremen is an everyday show, not a holiday. On a dry evening or night, when no holiday show is on, a donkey, a dog, a cat and a cockerel try to stand on each other's backs on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a dry evening",
+      "phases": { "small": "tower", "dawn": null, "morning": null, "afternoon": null, "dusk": "tower", "night": "tower" }
+    }
+  ],
+  "scenes": {
+    "tower": "A donkey, a dog, a cat and a cockerel walk along a card, one behind the other. The donkey lies down and the dog climbs on its back. The cat gets ready to follow, and somebody sneezes. They try again, and somebody else sneezes. They never get past two, so they walk on. Once in a while they give up and lie down in a row, a tower lying down."
+  }
+}

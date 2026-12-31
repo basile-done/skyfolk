@@ -1,0 +1,3 @@
+Dawn, sunny and mild: three birds, a late wren with a stick, a cat that puts its pillow over its ears | dawn-chorus,sunny,dawn,mild,18
+Cloudy dawn, cool: the same act | dawn-chorus,cloudy,dawn,cool,8
+Rain (should not play) | dawn-chorus,rainy,dawn,mild,18

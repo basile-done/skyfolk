@@ -1,0 +1,3 @@
+Freezing afternoon: the squirrel slides down the pole, falls off the roof, and the tit lets down a ladder | bird-feeder,sunny,afternoon,freezing,-5
+Windy dawn: the same act | bird-feeder,windy,dawn,cold,3
+Rain (should not play) | bird-feeder,rainy,afternoon,cold,3

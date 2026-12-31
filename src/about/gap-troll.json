@@ -1,0 +1,14 @@
+{
+  "id": "gap-troll",
+  "summary": "The troll under the gap is an everyday show, not a holiday. On a cold to warm morning or afternoon with sun, clouds or fog, when no holiday show is on, a small goat meets a very fierce troll at a little bridge on one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "By day",
+      "phases": { "small": null, "dawn": null, "morning": "bridge", "afternoon": "bridge", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "bridge": "A little plank bridge with a gap grows out of a card. A small white goat trots up to the gap, and a green troll rises in it with both arms up, very fierce. The goat tries the troll's head with a hoof, steps across on it, turns round and bows its thanks. The troll looks up at its own head, lets its arms sink and waves. Once in a while the troll holds up a sign with a biscuit on it, and gets one first."
+  }
+}

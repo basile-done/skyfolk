@@ -1,0 +1,3 @@
+Foggy dusk, freezing: it tiptoes in on blue toes, hops from foot to foot, rubs them and shivers, scrapes, turns round three times, sits down, its toes turn yellow and its window goes dark | hut-cold-feet,fog,dusk,freezing,-5
+Sleet at night: the same act | hut-cold-feet,snowy-rainy,night,freezing,-1
+Sunny afternoon (should not play) | hut-cold-feet,sunny,afternoon,warm,24

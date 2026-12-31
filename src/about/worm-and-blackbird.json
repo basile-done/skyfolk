@@ -1,0 +1,14 @@
+{
+  "id": "worm-and-blackbird",
+  "summary": "The worm that got away is an everyday show, not a holiday. On a cold to warm dawn, morning or afternoon with rain, fog or clouds, when no holiday show is on, a blackbird finds a worm on top of one of the cards and tries to pull it out. The worm turns out to be much longer than expected. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a damp or grey day",
+      "phases": { "small": null, "dawn": "pull", "morning": "pull", "afternoon": "pull", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "pull": "A worm with a face looks out of a card. A blackbird hops in, takes its tip in its beak and pulls, walking backwards while the worm gets longer and longer. At the far end the bird wonders how much more there is. Then the worm snaps back and drags the bird to the hole, where it lands flat on its belly. The worm looks out once more and is gone, and the bird shakes its feathers and hops off. Now and then the other end of the worm taps the bird on the back."
+  }
+}

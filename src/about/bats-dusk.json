@@ -1,0 +1,14 @@
+{
+  "id": "bats-dusk",
+  "summary": "Bats at dusk is an everyday show, not a holiday. In the dusk of a cool, mild or warm day, clear or cloudy, when no holiday show is on, a bat on a branch on top of one of the cards gets up and does everything upside down, even breakfast. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "In the evening",
+      "phases": { "small": null, "dawn": null, "morning": null, "afternoon": null, "dusk": "breakfast", "night": null }
+    }
+  ],
+  "scenes": {
+    "breakfast": "A bare branch comes up on a card with a small round bat asleep under it. The bat opens its eyes, stretches its wings and yawns. It pours itself tea, which falls upwards into the cup, and drinks it. A moth sits down on the branch and the two look at each other, puzzled, each sure that the other one is the wrong way round. Then the bat puts on a little scarf and flutters off. Once in a while three small ones are hanging beside it, and they yawn one after another."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "night-fox",
+  "summary": "The fox in the small hours is an everyday show, not a holiday. On a dry or foggy night, when no holiday show is on, a red fox tiptoes along one of the cards where a mouse lies asleep. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a quiet night",
+      "phases": { "small": "fox", "dawn": null, "morning": null, "afternoon": null, "dusk": null, "night": "fox" }
+    }
+  ],
+  "scenes": {
+    "fox": "A red fox comes on tiptoe and stops short of a mouse asleep under a leaf. It steps over the mouse, one high paw after another. Its tail brushes the mouse, which turns over, and the fox freezes on three legs. The mouse sleeps on. The fox pulls the leaf back up over it and tiptoes away. Once in a while the fox has to sneeze: its head goes back, and back again, and it jumps off all four feet without a sound. It looks round at the mouse, and the sleeping mouse raises a paw to bless it."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "puddle-boots",
+  "summary": "The puddle jumper is an everyday show, not a holiday. On a rainy day, from dawn to dusk, when no holiday show is on, a child in a yellow raincoat and yellow boots jumps from puddle to puddle on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a rainy day",
+      "phases": { "small": null, "dawn": "puddles", "morning": "puddles", "afternoon": "puddles", "dusk": "puddles", "night": null }
+    }
+  ],
+  "scenes": {
+    "puddles": "A child in a yellow raincoat and yellow boots jumps into one puddle, laughs, and jumps into the next. The last puddle is the smallest of all. The child hops in and is gone up to the hood. It climbs out, pours far too much water out of one boot, waves and squelches off. Once in a while a frog with folded arms lives in the small puddle, and the child bows, gets a slow nod, and tiptoes past."
+  }
+}

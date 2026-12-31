@@ -1,0 +1,3 @@
+Rainy dawn, mild: two snails line up at the flags, a small one drops a leaf, they race, a leaf sails past | snails,rainy,dawn,mild,18
+Foggy night: the same race | snails,fog,night,mild,18
+Sunny (should not play) | snails,sunny,afternoon,warm,24

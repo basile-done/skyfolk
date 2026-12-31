@@ -1,0 +1,3 @@
+Clear dusk, mild: the bat wakes, pours tea upwards, nods to a moth, puts on a scarf and flutters off | bats-dusk,clear-night,dusk,mild,18
+Cloudy dusk, cool: the same act | bats-dusk,cloudy,dusk,cool,10
+Rain (should not play) | bats-dusk,rainy,dusk,mild,18

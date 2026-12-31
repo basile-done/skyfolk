@@ -1,0 +1,14 @@
+{
+  "id": "storm-dog",
+  "summary": "The brave little dog is an everyday show, not a holiday. In a thunderstorm, with or without rain, when no holiday show is on, a tiny dog comes out from under a tartan blanket on one of the cards and barks at the thunder. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "In a thunderstorm",
+      "phases": { "small": "bark", "dawn": "bark", "morning": "bark", "afternoon": "bark", "dusk": "bark", "night": "bark" }
+    }
+  ],
+  "scenes": {
+    "bark": "A tartan blanket trembles on a card. A tiny dog comes out, barks bravely at the sky, nods, and darts back under all the same. Two wide eyes blink in the dark in there. The blanket rises on a very big shaggy dog, paws over its eyes. The little one licks a paw until one eye looks out, pulls the blanket back over it and sits on guard, until the whole heap gets up and walks off. Once in a while a mouse in a nightcap is let in too, and takes a corner for itself."
+  }
+}

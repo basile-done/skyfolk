@@ -1,0 +1,14 @@
+{
+  "id": "sheep-jump",
+  "summary": "The sheep that won't jump is an everyday show, not a holiday. On a clear, cloudy or foggy night, when no holiday show is on, small sheep hop over a little fence on one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a calm night",
+      "phases": { "small": "count", "dawn": null, "morning": null, "afternoon": null, "dusk": null, "night": "count" }
+    }
+  ],
+  "scenes": {
+    "count": "A low fence comes up on a card. Small white sheep trot in and hop over it one after another, as if someone were counting. The fourth stops, looks up at the fence and down again, turns round once, lies down and goes to sleep. The fifth looks at the sleeper and clears sheep and fence in one jump. Once in a while a sheepdog with a slate is keeping count, and nods off at the third sheep."
+  }
+}

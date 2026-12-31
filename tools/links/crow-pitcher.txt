@@ -1,0 +1,3 @@
+Warm afternoon: a crow drops pebbles into a pitcher until the water is at the brim, and a sparrow drinks it | crow-pitcher,sunny,afternoon,warm,25
+Partly cloudy morning, hot: the same act | crow-pitcher,partlycloudy,morning,hot,31
+Rain (should not play) | crow-pitcher,rainy,afternoon,warm,25

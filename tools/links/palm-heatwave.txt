@@ -1,0 +1,3 @@
+Hot sunny afternoon: the chair follows the shade, the palm is moved, then the palm walks | palm-heatwave,sunny,afternoon,hot,33
+Partly cloudy hot morning: the same act | palm-heatwave,partlycloudy,morning,hot,33
+Rain (should not play) | palm-heatwave,rainy,afternoon,hot,33

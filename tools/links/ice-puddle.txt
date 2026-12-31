@@ -1,0 +1,3 @@
+Freezing sunny afternoon: the sparrow slides flat on its front and gets up offended, the child slides standing and cannot stop, the sparrow takes a run-up and slides back upright, wings out | ice-puddle,sunny,afternoon,freezing,-5
+Freezing fog at dusk: the same act | ice-puddle,fog,dusk,freezing,-8
+Mild afternoon (should not play) | ice-puddle,sunny,afternoon,mild,18

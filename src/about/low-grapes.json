@@ -1,0 +1,14 @@
+{
+  "id": "low-grapes",
+  "summary": "The fox and the low grapes is an everyday show, not a holiday. On a mild, warm or hot morning or afternoon with sun or a few clouds, when no holiday show is on, a fox finds a bunch of grapes hanging just above its nose on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a fine day",
+      "phases": { "small": null, "dawn": null, "morning": "leap", "afternoon": "leap", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "leap": "A bunch of purple grapes hangs from a vine on a low post. A red fox strolls in, looks up, licks its lips and stretches up on its toes, but the grapes are just too high. It walks a long way back, scrapes the ground, takes a run-up and sails right over the grapes, looking down at them. It lands on the other side, puts its nose in the air and walks away as if it had never wanted any. Once in a while the bunch drops off the vine behind it."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "bird-feeder",
+  "summary": "The bird feeder is an everyday show, not a holiday. On a freezing, cold or cool day that is not wet, when no holiday show is on, a squirrel goes to great trouble to reach a little bird feeder on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a cold day",
+      "phases": { "small": null, "dawn": "feeder", "morning": "feeder", "afternoon": "feeder", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "feeder": "A tit picks seeds in a little feeder on a thin pole. A squirrel climbs the pole and slides down again, then takes a run-up, leaps, clings to the side of the feeder and tumbles down. The tit lets down a small ladder, and the two eat side by side while the pole bends. Once in a while the squirrel comes hanging from a balloon, reaches out in vain, drifts past under the feeder and away, still reaching back."
+  }
+}

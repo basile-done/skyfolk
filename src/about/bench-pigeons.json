@@ -1,0 +1,14 @@
+{
+  "id": "bench-pigeons",
+  "summary": "The pigeon bench is an everyday show, not a holiday. On a dry morning or afternoon that is not freezing and not hot, when no holiday show is on, an old neighbour sits down on a bench on top of one of the cards to feed the pigeons. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a dry day",
+      "phases": { "small": null, "dawn": null, "morning": "bench", "afternoon": "bench", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "bench": "A bench grows out of a card and an old neighbour with a cap, a stick and a paper bag sits down on it. One crumb brings one pigeon, then two more, and they hop up beside him until he has moved over to the very end. One of them takes the bag. The neighbour gets up, and the pigeon throws him a crumb, which he picks up and eats. Then he lifts his cap and walks off. Once in a while the cap stays behind, on a pigeon with a stick of its own."
+  }
+}

@@ -1,0 +1,3 @@
+Warm afternoon: it lies in the sun, hot air rises, up it hops, holds two feet up in turns, rolls over in sunglasses, a fly lands on its toe, off on tiptoe, the fly tries the hot place | lizard-sunbath,sunny,afternoon,warm,28
+Partly cloudy morning, hot: the same act | lizard-sunbath,partlycloudy,morning,hot,32
+Mild (should not play) | lizard-sunbath,sunny,afternoon,mild,18

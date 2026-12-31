@@ -1,0 +1,14 @@
+{
+  "id": "toad-crossing",
+  "summary": "The toad crossing is an everyday show, not a holiday. On a cool or mild evening or night with rain or fog, when no holiday show is on, toads cross one of the cards on their way to the pond and a snail in a safety vest holds up the traffic for them. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a wet or foggy evening",
+      "phases": { "small": "cross", "dawn": null, "morning": null, "afternoon": null, "dusk": "cross", "night": "cross" }
+    }
+  ],
+  "scenes": {
+    "cross": "A snail in a yellow safety vest glides to the middle of a card and holds up a red sign. A beetle in a hurry has to stop and taps its foot. Big brown toads hop past, one after the other, the third with a little one asleep on its back. The last one is far behind and takes its time, and the beetle covers its eyes. Then the snail turns the sign to green, the beetle runs through, and the snail salutes and glides away. Once in a while the last toad has to go all the way back for its umbrella, a leaf."
+  }
+}
