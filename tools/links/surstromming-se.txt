@@ -1,0 +1,16 @@
+Dusk, first, open beat 3: an open tin, a green-grey cloud, an old woman breathing in, a polite man leaning out | surstromming-se:day,partlycloudy,dusk,rising:0,17,2027-08-19
+Dusk, first, open beat 4: a cloud before a man with hanging flowers | surstromming-se:day,cloudy,dusk,rising:0,17,2027-08-19
+Dusk, second, eat beat 1: a folded bread from two hands to two hands | surstromming-se:day,sunny,dusk,rising:0,17,2027-08-19
+Dusk, second, eat beat 3: one eyebrow up | surstromming-se:day,partlycloudy,dusk,rising:0,18,2027-08-19
+Night, second sequence, eat: the guest folding his own | surstromming-se:day,clear-night,night,rising:0,17,2027-08-19
+Night, fourth sequence, late: the last klämma, an empty tin, a cat | surstromming-se:day,cloudy,night,rising:0,17,2027-08-19
+Afternoon, lay: a stack of bread higher than an old woman, a man with flowers | surstromming-se:day,sunny,afternoon,rising:0,17,2027-08-19
+Morning, fetch: a cat on tiptoe behind a tin | surstromming-se:day,sunny,morning,rising:1,17,2027-08-19
+Afternoon as the last light, second sequence: open | surstromming-se:day,sunny,afternoon,last:afternoon,rising:0,17,2027-08-19
+Dusk, rain: a canopy, the cloud under it, no umbrella | surstromming-se:day,rainy,dusk,rising:0,17,2027-08-19
+Dusk, storm: elbows on the cloth, no cloud left | surstromming-se:day,lightning-rainy,dusk,rising:0,17,2027-08-19
+Dusk, wind: the cloud with the wind, before the guest at the end | surstromming-se:day,windy,dusk,rising:0,17,2027-08-19
+Dusk, 28 degrees: a larger cloud | surstromming-se:day,partlycloudy,dusk,rising:0,28,2027-08-19
+Dusk, a 230 px card: three people (narrow the window) | surstromming-se:day,partlycloudy,dusk,rising:0,17,2027-08-19
+Dusk, a narrow phone with no wide card: a tin carried along the bottom, one man far behind | surstromming-se:day,partlycloudy,dusk,rising:0,17,2027-08-19
+No letters on the tin, no fly | surstromming-se:day,sunny,dusk,rising:0,17,2027-08-19
