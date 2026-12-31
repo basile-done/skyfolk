@@ -19,13 +19,13 @@ function skitCard(run, w, h, last = null) {
 const SKIT_ART = lazyArt({
   bang: { frames: [["rr", "rr", "rr", "rr", "rr", "..", "..", "rr"]], pal: PAL },
   ask: { frames: [[".yyy.", "yy.yy", "...yy", "..yy.", "..yy.", ".....", ".....", "..yy."]], pal: PAL },
-  heart: { frames: [[".r.r.", "rrrrr", "rrrrr", ".rrr.", "..r.."]], pal: PAL },
+  heart: { frames: [[".q.q.", "qqqqq", "qqqqq", ".qqq.", "..q.."]], pal: { ...PAL, q: "#ff7088" } },
   zed: { frames: [["vvvvv", "...v.", "..v..", ".v...", "vvvvv"]], pal: PAL, ring: false },
   note: { frames: [["..yy", "..y.", "..y.", "yyy.", "yyy."]], pal: PAL },
   drop: { frames: [[".v.", "vvv", "vvv", ".v."]], pal: PAL },
 });
 // Mark `name` rises over actor a's head and fades (rise's options in o).
-const skitMark = (S, a, name, o = {}) => rise(S.run, S.floor, SKIT_ART()[name], a.x + (o.at || 0) * a.d, a.y - a.h - 1, { up: 12, ms: 1500, dx: 0, ...o });
+const skitMark = (S, a, name, o = {}) => rise(S.run, S.floor, SKIT_ART()[name], a.x + (o.at || 0) * a.d, a.y - a.h - 1, { up: 7, ms: 1500, dx: 0, ...o });
 
 // One act: script(S) on a stretch of a card's top edge (at most o.max px,
 // SKIT.MAX), from one end to the other, the ends taken in turn; without a
