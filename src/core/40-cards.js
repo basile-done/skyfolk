@@ -122,7 +122,7 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
   if (st && shown(st)) for (const a of st.children) {
     if (a.localName === "style" || !shown(a, st)) continue;
     if (!a.classList.contains("a")) { // a particle or another thing of the show
-      const q = box(painted(a, st));
+      const q = box(painted(a, st), st);
       if (q) out.push({ kind: kindOf(a, st, "tied"), name: a.dataset.sfActor || a.className || a.localName, ...q });
       continue;
     }

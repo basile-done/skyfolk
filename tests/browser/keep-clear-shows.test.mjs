@@ -30,6 +30,8 @@ describe("the keep-clear zone, every show", () => {
   for (const id of SHOWS) h.test(`a weather card lower on the dashboard: ${id}'s main part plays to the end, nothing in the zone`, async (p) => {
     await prepare(p, id, "day");
     const r = await p.evaluate(async (id) => {
+      const small = sfTest.LOADER.helpers.get("skit"); // a small act: here as it usually ends, in the next test with its rare ending
+      if (small) small.SKIT.rare = false;
       const out = { hits: new Map(), samples: 0, low: sfTest.keepClear(wb).floor < Infinity };
       let done = false;
       const pr = wb.playSeasonal(`${id}:day`).then((v) => { done = true; return v; });
@@ -58,6 +60,8 @@ describe("the keep-clear zone, every show", () => {
     await prepare(p, id, part);
     const r = await p.evaluate(async ({ id, part }) => {
       sfTest.SHOW.stop();
+      const small = sfTest.LOADER.helpers.get("skit");
+      if (small) small.SKIT.rare = true;
       const hits = new Map(), seen = new Set();
       let frames = 0, done = false, over = 0, decorated = 0, platformsSeen = 0;
       // the layout's answer, from the core (platforms() on a fresh
