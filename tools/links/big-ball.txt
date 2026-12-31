@@ -1,0 +1,3 @@
+Warm afternoon: it pushes the ball in backwards, climbs on, dances, is rolled off and runs after it | big-ball,sunny,afternoon,warm,25
+Clear hot night: the same act | big-ball,clear-night,night,hot,30
+Rain (should not play) | big-ball,rainy,afternoon,warm,22

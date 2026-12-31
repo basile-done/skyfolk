@@ -1,0 +1,14 @@
+{
+  "id": "big-ball",
+  "summary": "The beetle's big ball is an everyday show, not a holiday. On a warm or hot day or night with a clear or partly cloudy sky, when no holiday show is on, a beetle pushes a ball along the top of one of the cards and climbs on it. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a warm day or night",
+      "phases": { "small": "ball", "dawn": null, "morning": "ball", "afternoon": "ball", "dusk": "ball", "night": "ball" }
+    }
+  ],
+  "scenes": {
+    "ball": "A shiny beetle comes in backwards, pushing a ball twice its height with its hind legs. It walks round, climbs on top and turns a proud little dance. Then the ball rolls away under it, and it runs faster and faster until it drops off behind, sits, looks, and runs after it. Once in a while the ball comes back with a green beetle dancing on top."
+  }
+}
