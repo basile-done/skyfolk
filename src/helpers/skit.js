@@ -3,7 +3,7 @@
 
 // rare: null, the rare ending comes about one act in ten; true or false
 // forces it (the tests and the review films only; nothing is stored).
-const SKIT = { rare: null, rng: Math.random, PART: 0.1, MAX: 520, UP: 90, SOFT: 12 };
+const SKIT = { rare: null, rng: Math.random, PART: 0.1, MAX: 520, MORE: 80, UP: 90, SOFT: 12 };
 const SKIT_OVER = Object.freeze({ over: true }); // thrown inside an act whose weather went
 
 // Do the weather and the time of day still fit the show (its own condition)?
@@ -27,8 +27,8 @@ const SKIT_ART = lazyArt({
 // Mark `name` rises over actor a's head and fades (rise's options in o).
 const skitMark = (S, a, name, o = {}) => rise(S.run, S.floor, SKIT_ART()[name], a.x + (o.at || 0) * a.d, a.y - a.h - 1, { up: 7, ms: 1500, dx: 0, ...o });
 
-// One act: script(S) on a stretch of a card's top edge (at most o.max px,
-// SKIT.MAX), from one end to the other, the ends taken in turn; without a
+// One act: script(S) on a stretch of a card's top edge (o.max px, SKIT.MAX, or up to
+// SKIT.MORE more to fill the card; it touches an end of the card), from one end to the other, the ends taken in turn; without a
 // card it fits on, on the bottom edge of the screen. The stretch is a
 // window: what is outside its ends or under the card's edge is not seen, and
 // the ends are soft, so a figure walks in at one end and out at the other,
@@ -58,7 +58,8 @@ async function skit(run, o, script) {
   const stand = o.stand || 0, h = (o.h || 34) + 24, c = // 24: room for a mark over the head
     skitCard(run, o.w || 150, h, st.last), d = st.n % 2 ? -st.side : st.side;
   const l0 = c ? c.l + 4 : 0, r0 = c ? c.r - 4 : innerWidth, y = c ? c.top - (c.cap ? 2 : 0) : innerHeight - 2;
-  const wide = Math.min(r0 - l0, o.max || SKIT.MAX), l = l0 + SKIT.rng() * (r0 - l0 - wide), r = l + wide;
+  const max = o.max || SKIT.MAX, room = r0 - l0; // a card little wider than the act is used whole, else the stretch starts at one of its ends
+  const wide = room <= max + SKIT.MORE ? room : max, l = SKIT.rng() < 0.5 ? l0 : r0 - wide, r = l + wide;
   const leg = { c, x0: d > 0 ? l : r, x1: d > 0 ? r : l, y };
   st.last = c ? c.el : null;
   let whole = false;

@@ -1166,7 +1166,8 @@ edge is not seen, so figures walk in at one end and out at the other, and
 things come up out of the card and sink into it.
 
 `o`: `w` (the least width it needs, 150), `h` (its tallest figure in screen
-px, 34), `max` (the widest stretch, 520), `stand` (the standing frame, 0),
+px, 34), `max` (the stretch on a wide card, 520: it touches one end of the
+card, and a card up to 80 px wider is used whole), `stand` (the standing frame, 0),
 `jump` (the jumping frame), `speed`, `cycle` (as `castPass`), `leave(S)`
 (how it ends when its weather goes in the middle; without one everything
 fades where it is).
