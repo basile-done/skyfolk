@@ -1,0 +1,3 @@
+Sunny dawn, mild: the spider hangs a drop, the beetle walks through, lifts its hat, the spider darns, the beetle walks round, the web is rolled up | dew-web,sunny,dawn,mild,18
+Foggy morning, cool: the same act | dew-web,fog,morning,cool,9
+Rain (should not play) | dew-web,rainy,morning,mild,18
