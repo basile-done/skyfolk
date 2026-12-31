@@ -1,0 +1,63 @@
+{
+  "id": "kanelbullens-dag-se",
+  "summary": "Kanelbullens dag, Cinnamon Bun Day, is 4 October in Sweden. A trade council for home baking began it in 1999, and it caught on: Swedes now buy buns by the million for the day, and many bake their own. The bun as they know it dates from the 1920s, a coil of sweet dough, dark with cinnamon inside and white with pearl sugar on top.",
+  "scenes": {
+    "rise": "A ball of dough rests under a cloth on the dark worktop. A girl in her nightshirt peeps under it, whispers to it and leaves, and behind her back the cloth lifts a little. The girl and her visit are the show's own.",
+    "roll": "The baker rolls the dough out, the girl spreads butter, sugar and cinnamon over it, and they roll it up from both ends. This is how the bun is made at home; her side going faster is the show's own.",
+    "slice": "The baker cuts the roll into slices and the girl lays them on the tray, spiral up, and strews pearl sugar over them. A little of it ends up in his beard, which is the show's own.",
+    "bake": "The tray goes into the oven and the two watch the buns turn golden. When it comes out the smell goes out at the window, and a neighbour follows his nose to it with his cup. The neighbour is the show's own.",
+    "fika": "The neighbour has come in for fika, coffee with something sweet. The girl gives him a bun; he unrolls it strip by strip and gives her the soft middle. He and his cup are the show's own.",
+    "last": "At night one bun is left. The baker and the girl both reach for it, each pushes the tray to the other, and the neighbour's hand joins them, so it is cut in three. The last bun is the show's own."
+  },
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "phases": {
+        "small": "rise",
+        "dawn": "rise",
+        "morning": [
+          "roll",
+          "slice"
+        ],
+        "afternoon": "bake",
+        "dusk": "fika",
+        "night": [
+          "fika",
+          "last"
+        ]
+      }
+    }
+  ],
+  "weather": {
+    "rain": "Drops run by the window; the neighbour wears a dripping rain coat and keeps a hand over his cup.",
+    "storm": "A branch lashes behind the panes and the neighbour holds on to his hat.",
+    "snow": "Flakes fall past the window, the sill is white and there is snow on the neighbour's hat.",
+    "fog": "The neighbour comes out of the grey.",
+    "freezing": "Frost flowers cover the panes, with a round hole where the neighbour has breathed.",
+    "hot": "The window stands wide open, sleeves are rolled up and the baker fans the oven with a cloth."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia (sv)",
+      "title": "Kanelbullens dag",
+      "url": "https://sv.wikipedia.org/wiki/Kanelbullens_dag"
+    },
+    {
+      "publisher": "Wikipedia (sv)",
+      "title": "Kanelbulle",
+      "url": "https://sv.wikipedia.org/wiki/Kanelbulle"
+    },
+    {
+      "publisher": "SVT Nyheter",
+      "title": "Kanelbullens egna dag (4 October 2007)",
+      "url": "https://www.svt.se/nyheter/lokalt/varmland/kanelbullens-egna-dag"
+    },
+    {
+      "publisher": "SVT Nyheter",
+      "title": "Kanelbullen en livlina i orolig tid (4 October 2016)",
+      "url": "https://www.svt.se/nyheter/inrikes/kanelbullen-en-livlina-i-orolig-tid"
+    }
+  ]
+}
