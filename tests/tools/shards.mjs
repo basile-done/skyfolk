@@ -169,6 +169,23 @@ export const FILE_SECONDS = {
   "seasons/noche-de-san-juan-us.test.mjs": 167, "seasons/pascha-us.test.mjs": 181, "seasons/passover-us.test.mjs": 94, "seasons/purim-us.test.mjs": 90,
   "seasons/rosh-hashanah-us.test.mjs": 97, "seasons/st-josephs-day-us.test.mjs": 101, "seasons/st-nicholas-day-us.test.mjs": 90, "seasons/st-patricks-day-us.test.mjs": 91,
   "seasons/sukkot-us.test.mjs": 135, "seasons/valentines-day-us.test.mjs": 68,
+  // The everyday shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
+  "seasons/ants-moving.test.mjs": 85, "seasons/bats-dusk.test.mjs": 99, "seasons/bee-garden.test.mjs": 97, "seasons/bench-pigeons.test.mjs": 108, "seasons/big-ball.test.mjs": 92,
+  "seasons/big-breath.test.mjs": 92, "seasons/bird-feeder.test.mjs": 87, "seasons/biscuit-bath.test.mjs": 86, "seasons/boot-cat.test.mjs": 73, "seasons/breakfast.test.mjs": 78,
+  "seasons/bremen-tower.test.mjs": 111, "seasons/burrow-rabbit.test.mjs": 107, "seasons/carrot-thief.test.mjs": 123, "seasons/conga.test.mjs": 108, "seasons/crow-lid.test.mjs": 124,
+  "seasons/crow-pitcher.test.mjs": 95, "seasons/dawn-chorus.test.mjs": 122, "seasons/dew-web.test.mjs": 128, "seasons/dressed-hedgehog.test.mjs": 86, "seasons/dust-bunnies.test.mjs": 80,
+  "seasons/fallen-star.test.mjs": 85, "seasons/fog-eyes.test.mjs": 88, "seasons/fog-lantern.test.mjs": 130, "seasons/gap-troll.test.mjs": 116, "seasons/gingerbread-runner.test.mjs": 70,
+  "seasons/granny-wolf.test.mjs": 103, "seasons/grasshopper.test.mjs": 72, "seasons/hail-tortoise.test.mjs": 100, "seasons/hamster-ball.test.mjs": 121, "seasons/hares-nap.test.mjs": 101,
+  "seasons/hoarfrost.test.mjs": 102, "seasons/hut-cold-feet.test.mjs": 117, "seasons/ice-puddle.test.mjs": 119, "seasons/last-duckling.test.mjs": 91, "seasons/late-cockerel.test.mjs": 77,
+  "seasons/lazy-beanstalk.test.mjs": 94, "seasons/leaf-pile.test.mjs": 98, "seasons/learner-carpet.test.mjs": 86, "seasons/lighthouse-snail.test.mjs": 84, "seasons/lizard-sunbath.test.mjs": 100,
+  "seasons/low-grapes.test.mjs": 81, "seasons/midnight-coach.test.mjs": 91, "seasons/moon-rabbit.test.mjs": 87, "seasons/moth-lamp.test.mjs": 109, "seasons/night-fox.test.mjs": 91,
+  "seasons/night-slippers.test.mjs": 151, "seasons/odd-sock.test.mjs": 97, "seasons/one-more.test.mjs": 102, "seasons/one-size-up.test.mjs": 127, "seasons/paddling-pool.test.mjs": 124,
+  "seasons/palm-heatwave.test.mjs": 109, "seasons/pebble-thieves.test.mjs": 103, "seasons/periscope.test.mjs": 72, "seasons/private-cloud.test.mjs": 102, "seasons/puddle-boots.test.mjs": 88,
+  "seasons/runaway-hat.test.mjs": 103, "seasons/sausage-dog.test.mjs": 78, "seasons/sheep-jump.test.mjs": 89, "seasons/skateboard-tortoise.test.mjs": 141, "seasons/small-turnip.test.mjs": 92,
+  "seasons/snails.test.mjs": 107, "seasons/snow-bump.test.mjs": 108, "seasons/stargazer.test.mjs": 135, "seasons/still-a-frog.test.mjs": 96, "seasons/storm-dog.test.mjs": 106,
+  "seasons/tail-kettle.test.mjs": 89, "seasons/the-fin.test.mjs": 92, "seasons/toad-crossing.test.mjs": 97, "seasons/too-hot-too-cold.test.mjs": 110, "seasons/tumbleweed.test.mjs": 118,
+  "seasons/vacuum-rodeo.test.mjs": 133, "seasons/walking-teacup.test.mjs": 75, "seasons/walnut-captain.test.mjs": 100, "seasons/washing-line.test.mjs": 110, "seasons/woodlouse-bowls.test.mjs": 99,
+  "seasons/worm-and-blackbird.test.mjs": 96, "seasons/wrong-hole.test.mjs": 101,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -253,6 +270,20 @@ export const SEASON_SECONDS = {
   "mariae-himmelfahrt-de": [336, 15, 20], "erntedank-de": [293, 15, 20], "leonhardifahrt-de": [154, 15, 20], "rummelpottlaufen-de": [213, 15, 20], "sternsinger-de": [452, 15, 20], "nikolaus-de": [347, 15, 20],
   "sommertagszug-de": [204, 15, 20], "geissbock-de": [214, 15, 20], "brunnenfest-de": [461, 15, 20], "schwoermontag-de": [201, 15, 20], "lambertusfest-de": [225, 15, 20], "festzug-muenchen-de": [170, 15, 20],
   "unu-mai-ro": [162, 15, 20], "kirchweih-de": [344, 15, 20], "martensmann-de": [195, 15, 20], "martinisingen-de": [254, 15, 20], "wolfauslassen-de": [276, 15, 20], "advent-de": [154, 15, 20],
+  // The everyday shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
+  "ants-moving": [91, 30, 20], "bats-dusk": [160, 28, 31], "bee-garden": [116, 32, 33], "bench-pigeons": [150, 23, 32], "big-ball": [102, 25, 29], "big-breath": [190, 25, 29],
+  "bird-feeder": [147, 24, 32], "biscuit-bath": [138, 32, 26], "boot-cat": [153, 27, 32], breakfast: [217, 26, 28], "bremen-tower": [213, 26, 34], "burrow-rabbit": [219, 25, 35],
+  "carrot-thief": [172, 31, 30], conga: [105, 53, 31], "crow-lid": [215, 32, 39], "crow-pitcher": [113, 27, 36], "dawn-chorus": [131, 25, 30], "dew-web": [138, 26, 33],
+  "dressed-hedgehog": [104, 26, 26], "dust-bunnies": [147, 31, 25], "fallen-star": [189, 24, 33], "fog-eyes": [173, 29, 29], "fog-lantern": [188, 33, 32], "gap-troll": [168, 27, 32],
+  "gingerbread-runner": [111, 25, 23], "granny-wolf": [206, 29, 32], grasshopper: [106, 25, 29], "hail-tortoise": [160, 28, 31], "hamster-ball": [163, 25, 25], "hares-nap": [156, 28, 31],
+  hoarfrost: [141, 30, 29], "hut-cold-feet": [170, 33, 33], "ice-puddle": [195, 57, 32], "last-duckling": [130, 22, 26], "late-cockerel": [172, 24, 29], "lazy-beanstalk": [147, 24, 29],
+  "leaf-pile": [103, 23, 32], "learner-carpet": [102, 28, 24], "lighthouse-snail": [117, 25, 25], "lizard-sunbath": [109, 26, 34], "low-grapes": [113, 50, 26], "midnight-coach": [185, 24, 30],
+  "moon-rabbit": [185, 25, 28], "moth-lamp": [146, 30, 35], "night-fox": [200, 26, 32], "night-slippers": [224, 24, 27], "odd-sock": [208, 25, 33], "one-more": [169, 29, 37],
+  "one-size-up": [101, 25, 30], "paddling-pool": [108, 25, 32], "palm-heatwave": [119, 26, 35], "pebble-thieves": [193, 26, 41], periscope: [128, 30, 28], "private-cloud": [146, 31, 30],
+  "puddle-boots": [178, 29, 37], "runaway-hat": [211, 28, 33], "sausage-dog": [144, 24, 27], "sheep-jump": [181, 29, 29], "skateboard-tortoise": [85, 27, 26], "small-turnip": [132, 25, 34],
+  snails: [176, 32, 38], "snow-bump": [199, 31, 38], stargazer: [134, 25, 31], "still-a-frog": [153, 24, 32], "storm-dog": [224, 29, 36], "tail-kettle": [155, 26, 28],
+  "the-fin": [129, 26, 26], "toad-crossing": [133, 26, 35], "too-hot-too-cold": [195, 30, 33], tumbleweed: [148, 27, 27], "vacuum-rodeo": [192, 29, 30], "walking-teacup": [178, 28, 31],
+  "walnut-captain": [168, 29, 30], "washing-line": [181, 27, 38], "woodlouse-bowls": [135, 31, 32], "worm-and-blackbird": [149, 28, 34], "wrong-hole": [108, 24, 30],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one

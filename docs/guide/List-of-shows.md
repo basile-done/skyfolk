@@ -373,5 +373,62 @@ ones when you save.
 | `breakfast` | A slice of toast runs for it, a fried egg slides after it | At dawn, in any weather, on a date without a holiday |
 | `fallen-star` | A small star has fallen off the sky and wants back up | On a clear or partly cloudy night, on a date without a holiday |
 | `grasshopper` | A grasshopper gets ready for the jump of its life | On a fine, mild to hot day, until dusk, on a date without a holiday |
+| `ants-moving` | Ants carry their whole home along the card, piece by piece | On a mild to hot day, morning to dusk, in sun or clouds, on a date without a holiday |
+| `one-size-up` | Four hermit crabs queue up to swap shells | On a warm or hot day with sun or a few clouds, on a date without a holiday |
+| `big-ball` | A beetle pushes a ball, and climbs on it | On a warm or hot day or night with a clear or partly cloudy sky, on a date without a holiday |
+| `biscuit-bath` | Two biscuits soak in a mug as if it were a hot tub | On a cool to freezing day with clouds, fog, rain or snow, on a date without a holiday |
+| `one-more` | A frog keeps dry under a leaf, until others want to as well | On a rainy day that is not cold, on a date without a holiday |
+| `conga` | Six caterpillars walk nose to tail and dance | On a mild or warm day with sun or a few clouds, on a date without a holiday |
+| `dressed-hedgehog` | A hedgehog picks things up on its spines without noticing | On a cool or mild, dry evening or night, on a date without a holiday |
+| `woodlouse-bowls` | Two woodlice have a game of bowls | On a cool or mild, cloudy or foggy dawn, dusk or night, on a date without a holiday |
+| `skateboard-tortoise` | A tortoise finds a skateboard and is suddenly quite fast | On a warm or hot day with sun or a few clouds, on a date without a holiday |
+| `walnut-captain` | A beetle sails half a walnut shell as if on the open sea | On a rainy or stormy day, from dawn to dusk, on a date without a holiday |
+| `dust-bunnies` | Three balls of fluff with rabbit ears come to play | On a grey, foggy or wet day, on a date without a holiday |
+| `late-cockerel` | A cockerel sleeps through the sunrise until a chick wakes it | At dawn in dry weather, on a date without a holiday |
+| `hares-nap` | The hare and the tortoise run their old race | On a cool to hot morning or afternoon with sun or a few clouds, on a date without a holiday |
+| `midnight-coach` | Two mice pull a grand pumpkin coach | On a clear or cloudy night, on a date without a holiday |
+| `gingerbread-runner` | A gingerbread man sprints, very pleased that nobody can catch him | On a freezing to cool day in sun, clouds or snow, on a date without a holiday |
+| `boot-cat` | A cat in boots that reach its chin | In rain, sleet or hail, by day, on a date without a holiday |
+| `still-a-frog` | A frog in a crown waits for a kiss | On a mild to hot dusk or night, clear, cloudy or rainy, on a date without a holiday |
+| `learner-carpet` | A small flying carpet practises | On a mild to hot evening or night, clear or windy, on a date without a holiday |
+| `small-turnip` | A dog, a cat and a mouse pull up a turnip | On a cold to mild morning or afternoon with clouds or wind, on a date without a holiday |
+| `moon-rabbit` | The rabbit from the moon pounds rice cake | On a clear or partly cloudy night, on a date without a holiday |
+| `sheep-jump` | Sheep hop over a fence, and one won't | On a clear, cloudy or foggy night, on a date without a holiday |
+| `lighthouse-snail` | A snail with a lighthouse on its back, and those who follow its light | On a foggy or cloudy evening or night, neither freezing nor hot, on a date without a holiday |
+| `granny-wolf` | A wolf in a nightcap shuffles by | In the evening or at night, dry, foggy or in rain, on a date without a holiday |
+| `big-breath` | Three pigs look out of three small houses while the wind does its worst | On a windy or thundery day, on a date without a holiday |
+| `low-grapes` | A fox finds a bunch of grapes just above its nose | On a mild to hot morning or afternoon with sun or a few clouds, on a date without a holiday |
+| `crow-pitcher` | A thirsty crow works very hard for a drink | On a warm or hot day with sun or a few clouds, on a date without a holiday |
+| `too-hot-too-cold` | A small bear tries to have its porridge | At dawn on a cool to freezing day, on a date without a holiday |
+| `lazy-beanstalk` | A magic bean tires of growing up and grows along the card | On a mild or warm morning or afternoon, in sun, clouds or rain, on a date without a holiday |
+| `bremen-tower` | A donkey, a dog, a cat and a cockerel try to stand on each other's backs | On a dry evening or night, on a date without a holiday |
+| `gap-troll` | A small goat meets a very fierce troll at a little bridge | On a cold to warm morning or afternoon in sun, clouds or fog, on a date without a holiday |
+| `hut-cold-feet` | A log hut on chicken legs looks for a place to sleep | On a cool to freezing dusk or night with fog, clouds or snow, on a date without a holiday |
+| `tail-kettle` | A teakettle turns out to be somebody else | On a freezing to cool day with clouds, fog, snow, sleet or hail, on a date without a holiday |
+| `puddle-boots` | A child in yellow boots jumps from puddle to puddle | On a rainy day, from dawn to dusk, on a date without a holiday |
+| `snails` | Two snails race | In rain or fog at dawn, dusk or night, neither freezing nor hot, on a date without a holiday |
+| `worm-and-blackbird` | A blackbird pulls at a worm that is much longer than expected | On a cold to warm dawn, morning or afternoon in rain, fog or clouds, on a date without a holiday |
+| `ice-puddle` | A sparrow and a child try out a frozen puddle | On a freezing, dry or foggy day, on a date without a holiday |
+| `hoarfrost` | Frost grows on a card, and a robin keeps warm in its own way | On a freezing, calm and dry dawn or morning, on a date without a holiday |
+| `dew-web` | A spider and a beetle meet at a web full of dew | At dawn or in the morning of a cold to mild day, in sun or fog, on a date without a holiday |
+| `fog-lantern` | A walker with a lantern and a sheep with a bell bump into each other | In fog, on a date without a holiday |
+| `runaway-hat` | A walker loses a hat | On a windy day, on a date without a holiday |
+| `washing-line` | Two shirts and a pair of long underpants hang out to dry | On a cool to hot day with sun, a few clouds or wind, on a date without a holiday |
+| `storm-dog` | A tiny dog barks at the thunder from under a blanket | In a thunderstorm, on a date without a holiday |
+| `hail-tortoise` | A tortoise is glad to have a roof with it | While it hails, on a date without a holiday |
+| `burrow-rabbit` | A rabbit looks out of its burrow and decides to stay at home | In exceptional weather, on a date without a holiday |
+| `palm-heatwave` | Somebody tries to nap in the shade of a potted palm | On a hot morning or afternoon with sun or a few clouds, on a date without a holiday |
+| `lizard-sunbath` | A lizard takes a sunbath on a card that turns out to be hot | On a warm or hot day with sun or a few clouds, on a date without a holiday |
+| `paddling-pool` | A child fills a tiny pool, and a big dog takes a run-up | On a warm or hot morning or afternoon with sun or a few clouds, on a date without a holiday |
+| `moth-lamp` | A moth brings a flower to a lamp | On a mild to hot night, cloudy or breezy, on a date without a holiday |
+| `stargazer` | A child with a telescope finds somebody looking back | On a clear, cool to freezing evening or night, on a date without a holiday |
+| `bats-dusk` | A bat does everything upside down, even breakfast | At dusk on a cool to warm day, clear or cloudy, on a date without a holiday |
+| `night-fox` | A fox tiptoes past a sleeping mouse | On a dry or foggy night, on a date without a holiday |
+| `bench-pigeons` | An old neighbour feeds the pigeons from a bench | On a dry morning or afternoon, neither freezing nor hot, on a date without a holiday |
+| `dawn-chorus` | Three birds and a very small conductor sing the morning in | At dawn on a cool to warm day, clear or cloudy, on a date without a holiday |
+| `bee-garden` | A bee tries three flowers, one after another | On a mild or warm morning or afternoon with sun or a few clouds, on a date without a holiday |
+| `leaf-pile` | A child rakes a perfect pile of leaves | On a cold or cool day with wind or clouds, on a date without a holiday |
+| `bird-feeder` | A squirrel goes to great trouble to reach a bird feeder | On a freezing to cool, dry day, on a date without a holiday |
+| `toad-crossing` | Toads cross the card while a snail in a safety vest holds up the traffic | On a cool or mild evening or night with rain or fog, on a date without a holiday |
 
 </details>

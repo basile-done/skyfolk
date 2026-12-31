@@ -2,12 +2,13 @@
 
 ## Unreleased
 
-- **Twenty small everyday shows**, for the days without a holiday: a sausage
-  dog whose back half arrives much later, a shark's fin worn by a goldfish, two
-  penguins stealing each other's pebbles, a mole with a map in the wrong place,
-  slippers that fetch a biscuit at night, and fifteen more. Each plays only in
-  the weather, the warmth and the time of day it was made for, is over in half
-  a minute, and now and then ends in another way.
+- **77 small everyday shows**, for the days without a holiday: a sausage dog
+  whose back half arrives much later, a shark's fin worn by a goldfish, a frog
+  in a crown who waits for a kiss, a fox who finds the grapes hanging too low,
+  a snail with a lighthouse on its back, a beanstalk too lazy to grow upwards,
+  and 71 more. Each plays only in the weather, the warmth and the time of day
+  it was made for, is over in about half a minute, and now and then ends in
+  another way. Every one can be switched off on its own.
 - **Everyday shows take turns.** Where several fit the weather, another one
   plays in each window; before, the first in the alphabet always won. Only the
   show whose turn it is is loaded. The "what's on today" card and the editor
