@@ -1,0 +1,14 @@
+{
+  "id": "wrong-hole",
+  "summary": "The wrong hole is an everyday show, not a holiday. On a cold, cool or mild day with clouds or fog, when no holiday show is on, a mole pops up on one of the cards with a map and finds that this is not the place. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a grey day",
+      "phases": { "small": null, "dawn": "mole", "morning": "mole", "afternoon": "mole", "dusk": "mole", "night": null }
+    }
+  ],
+  "scenes": {
+    "mole": "A heap of earth rises on the edge of a card and a mole pops up out of it. It unfolds a paper map, holds it out, studies it with its nose close to the paper, looks left and right, sighs and goes down again. A little later it comes up somewhere else, with the same map, turns it upside down, and sighs the same sigh. Once in a while two moles come up at once, look at each other, swap maps and nod."
+  }
+}
