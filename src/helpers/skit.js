@@ -20,7 +20,7 @@ const SKIT_ART = lazyArt({
   bang: { frames: [["rr", "rr", "rr", "rr", "rr", "..", "..", "rr"]], pal: PAL },
   ask: { frames: [[".yyy.", "yy.yy", "...yy", "..yy.", "..yy.", ".....", ".....", "..yy."]], pal: PAL },
   heart: { frames: [[".r.r.", "rrrrr", "rrrrr", ".rrr.", "..r.."]], pal: PAL },
-  zed: { frames: [["uuuu", "..u.", ".u..", "uuuu"]], pal: PAL },
+  zed: { frames: [["vvvvv", "...v.", "..v..", ".v...", "vvvvv"]], pal: PAL, ring: false },
   note: { frames: [["..yy", "..y.", "..y.", "yyy.", "yyy."]], pal: PAL },
   drop: { frames: [[".v.", "vvv", "vvv", ".v."]], pal: PAL },
 });
