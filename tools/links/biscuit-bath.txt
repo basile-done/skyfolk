@@ -1,0 +1,3 @@
+Rainy, cold afternoon: the mug, the soak, the soft one, both climb out | biscuit-bath,rainy,afternoon,cold,28
+Snowy, freezing dusk: the same act, snow on the cards | biscuit-bath,snowy,dusk,freezing,28
+Sunny (should not play) | biscuit-bath,sunny,afternoon,cold,18

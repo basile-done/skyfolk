@@ -1,0 +1,14 @@
+{
+  "id": "biscuit-bath",
+  "summary": "The biscuit bath is an everyday show, not a holiday. On a cool, cold or freezing day with clouds, fog, rain or snow, when no holiday show is on, two biscuits soak in a mug on one of the cards as if it were a hot tub. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a grey, chilly day",
+      "phases": { "small": null, "dawn": null, "morning": "bath", "afternoon": "bath", "dusk": "bath", "night": null }
+    }
+  ],
+  "scenes": {
+    "bath": "A wide mug comes up on a card, steaming, with two round biscuits in it up to their chests. They lean back and close their eyes. Then one sees that the other is going soft at the top and bending over the rim. It pulls its friend up by the arm, and the friend, still soft, droops again at once. In the end both climb out and walk off, dripping. Once in a while a large spoon looks in, and both hold their breath and dive until it has gone."
+  }
+}
