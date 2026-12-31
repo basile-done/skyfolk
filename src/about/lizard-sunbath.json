@@ -1,0 +1,14 @@
+{
+  "id": "lizard-sunbath",
+  "summary": "The sunbathing lizard is an everyday show, not a holiday. On a warm or hot day with sun or a few clouds, when no holiday show is on, a lizard takes a sunbath on top of one of the cards, which turns out to be hot. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a warm sunny day",
+      "phases": { "small": null, "dawn": null, "morning": "bath", "afternoon": "bath", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "bath": "A green lizard lies down flat in the sun. Hot air wavers up from the card, and up it hops with red soles. It holds its front feet in the air, then its back feet, faster and faster until it is nearly dancing. It pants, thinks, turns over on its back and puts on tiny sunglasses. A fly lands on its toe and stays. The lizard goes off on tiptoe, and the fly tries the free place and shoots straight up. Once in a while a second lizard brings a towel, lies down on it and has no trouble at all."
+  }
+}
