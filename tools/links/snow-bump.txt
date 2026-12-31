@@ -1,0 +1,3 @@
+Snowy afternoon: the bump travels, a hare looks out, the wrong place, down again; further on only its ears come up, turn and droop | snow-bump,snowy,afternoon,freezing,24
+Snowy dawn: the same act | snow-bump,snowy,dawn,cold,24
+Sunny (should not play) | snow-bump,sunny,afternoon,cold,18

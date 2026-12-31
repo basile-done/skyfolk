@@ -1,0 +1,14 @@
+{
+  "id": "snow-bump",
+  "summary": "The bump in the snow is an everyday show, not a holiday. On a snowy day, from dawn to dusk, when no holiday show is on, something travels under the snow on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a snowy day",
+      "phases": { "small": null, "dawn": "bump", "morning": "bump", "afternoon": "bump", "dusk": "bump", "night": null }
+    }
+  ],
+  "scenes": {
+    "bump": "A low white bump travels along a card under the snow and stops. Two long ears come up, then the face of a hare. It looks left and right and finds that this is the wrong place, so down it goes again. Further on only the ears come up, turn left and right, and droop. Then the bump travels out at the far end. Once in a while a second bump comes the other way, and two hares meet nose to nose."
+  }
+}
