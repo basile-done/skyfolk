@@ -1,0 +1,14 @@
+{
+  "id": "odd-sock",
+  "summary": "The odd sock is an everyday show, not a holiday. In the morning, afternoon or at dusk under a cloudy, partly cloudy or windy sky, when no holiday show is on, a lost sock goes looking for its pair on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Under the clouds",
+      "phases": { "small": null, "dawn": null, "morning": "search", "afternoon": "search", "dusk": "search", "night": null }
+    }
+  ],
+  "scenes": {
+    "search": "A striped sock inches along a card like a caterpillar, lifts its toe and looks around. A dotted sock, not a match at all, inches in from the other end. They stop toe to toe, look at each other, look down at their own patterns, and a heart rises all the same. Then they inch away together. Once in a while a plain sock with a hole is waiting further on, and goes with them."
+  }
+}
