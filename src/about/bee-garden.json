@@ -1,0 +1,14 @@
+{
+  "id": "bee-garden",
+  "summary": "The bee garden is an everyday show, not a holiday. On a mild or warm morning or afternoon with sun or a few clouds, when no holiday show is on, three flowers grow on top of one of the cards and a bee tries them one after another. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a fine day",
+      "phases": { "small": null, "dawn": null, "morning": "flowers", "afternoon": "flowers", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "flowers": "A blue bell, a small daisy and a wide red flower grow up on a card. A bee pushes its head into the bell, gets stuck, and comes out wearing it as a hat, then politely puts it back. Its weight bends the daisy right down to the ground. The red flower is just the right size: the bee turns round once, the petals close over it and it has a nap, then flies off yellow with pollen. Once in a while another bee looks out of the red flower, and the first one bows and leaves it to its nap."
+  }
+}
