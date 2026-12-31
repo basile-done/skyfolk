@@ -1,0 +1,3 @@
+Mild rainy dusk: the frog waits, the snail obliges, the crown moves over | still-a-frog,rainy,dusk,mild,18
+Clear warm night: the same act | still-a-frog,clear-night,night,warm,24
+Sunny afternoon (should not play) | still-a-frog,sunny,afternoon,mild,18

@@ -1,0 +1,14 @@
+{
+  "id": "still-a-frog",
+  "summary": "Still a frog is an everyday show, not a holiday. On a mild, warm or hot dusk or night with clouds, rain or a clear sky, when no holiday show is on, a frog in a small golden crown waits on one of the cards for a kiss. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "In the evening",
+      "phases": { "small": "kiss", "dawn": null, "morning": null, "afternoon": null, "dusk": "kiss", "night": "kiss" }
+    }
+  ],
+  "scenes": {
+    "kiss": "A frog in a small golden crown hops onto a card, closes its eyes and waits for a kiss. It peeks once. A snail comes along, stretches up and kisses it on the nose. The frog looks at its hands: still a frog. The crown hops over to the snail, which goes its way with its head high. Once in a while a second frog with a crown is waiting too."
+  }
+}
