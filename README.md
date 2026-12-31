@@ -15,7 +15,7 @@ here? Go to the [Quick start](#quick-start).
 - **Holidays come to life.** Around holidays, 261 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
-  Easter. On the days in between, 79 small everyday shows take turns, each
+  Easter. On the days in between, 80 small everyday shows take turns, each
   for its own weather: a snowman when it snows, a walker who loses a hat in
   the wind, a shark's fin in the rain.
 - **Your cards keep working.** Characters walk along the card tops and jump

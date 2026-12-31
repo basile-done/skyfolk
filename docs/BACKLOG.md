@@ -1,6 +1,6 @@
 # Backlog
 
-Open work for the card and its 340 shows (261 holidays in nine calendars, and 79 everyday shows): all but 77 everyday shows and the 25 Swedish shows released in 0.3.6 (December 2026), those for 0.3.7. Decisions and rules are in `DECISIONS.md`.
+Open work for the card and its 341 shows (261 holidays in nine calendars, and 80 everyday shows): all but 78 everyday shows and the 25 Swedish shows released in 0.3.6 (December 2026), those for 0.3.7. Decisions and rules are in `DECISIONS.md`.
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 
@@ -17,7 +17,7 @@ What the automated tests cannot cover: a real Home Assistant, its dashboards and
 
 ## Next
 
-- **Everyday shows** (the maintainer, 31 December 2026; for 0.3.7): 77 small acts for the days without a holiday are in, all built the same way (`dev/SEASONS.md`, "A small act on a card"). They are the exception to the pause below.
+- **Everyday shows** (the maintainer, 31 December 2026; for 0.3.7): 78 small acts for the days without a holiday are in, all built the same way (`dev/SEASONS.md`, "A small act on a card"). They are the exception to the pause below.
 - **No new shows for now** (the maintainer, 26 December 2026). Building new holidays is paused, the first Mexican shows included; the lists of next shows under each calendar keep their order for later. Shows that are out are still corrected. One exception: the Edinburgh Fringe (the maintainer, 30 December 2026).
   - The 22 holidays whose sources are thin or whose subject is sensitive (Burns Night and Bonfire Night among them) are parked: neither accepted nor turned down.
   - On 6 January Korinđanje (`korindjanje-rs`) keeps replacing Badnji dan for those who follow both: the two do not share the day.
