@@ -1,0 +1,32 @@
+{
+  "id": "samernas-nationaldag-se",
+  "summary": "6 February is the national day of the Sámi, first celebrated in 1993. It recalls the first Sámi congress, which met on this date in 1917. The Sámi flag is raised and the anthem, Sámi soga lávlla, is sung. In the ring on the flag, red stands for the sun and blue for the moon.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "6 February: the Sámi national day",
+      "phases": { "small": "bare", "dawn": "bare", "morning": ["raise", "song"], "afternoon": ["song", "coffee"], "dusk": ["lower", "window"], "night": "window" }
+    }
+  ],
+  "scenes": {
+    "bare": "Early in the morning the white pole is still bare. A girl's face comes up in the lit window of a wooden house: she looks at the pole, at the sky and at the pole again.",
+    "raise": "An old man carries the folded flag out on both forearms, a girl walking beside him with a hand under it. He clips it to the line and pulls it up hand over hand; high above them it opens, and every head goes up with it. The day has been celebrated since 1993, across Sápmi in Norway, Sweden, Finland and Russia, and recalls the first Sámi congress, in Trondheim in 1917. In the flag's ring, red stands for the sun and blue for the moon.",
+    "song": "Four people in plain winter coats stand at the foot of the pole and sing, with plain notes rising. One source says the anthem sung on the day is Sámi soga lávlla, the song of the Sámi people, in Sámi.",
+    "coffee": "Indoors, people gather for speeches, song or joik, and coffee with cake. Here an old woman pours the coffee and the girl turns her chair to eat facing the flag in the window.",
+    "lower": "At dusk the old man lets the flag down, and the girl catches its corner before it comes near the ground. They fold it together and she carries it in. The girl and the lowering at dusk are the show's own.",
+    "window": "Night: the pole is bare. In the lit window four sit at the table, and the folded flag lies on the sill. This quiet scene is the show's own."
+  },
+  "weather": {
+    "rain": "Everybody wears a rain coat with the hood up and nobody holds an umbrella; the flag hangs heavier and still opens for the song.",
+    "storm": "The flag stands out stiff, two pull the line together and the singers stand close with their arms linked.",
+    "snow": "Snow lies on hats, roof and the pole's knob, and the girl brushes the flakes off the folded flag.",
+    "fog": "The house turns pale; the people and the flag stay clear.",
+    "freezing": "Breath shows, the snow is trodden under their feet, and below -15 degrees they stamp before they sing.",
+    "hot": "From 25 degrees the coats are open and the hats are off."
+  },
+  "sources": [
+    { "publisher": "Samiskt informationscentrum (samer.se)", "title": "Samiska nationaldagen", "url": "https://samer.se/samiskanationaldagen" },
+    { "publisher": "Samiskt informationscentrum (samer.se)", "title": "Flaggan", "url": "https://samer.se/flaggan" },
+    { "publisher": "Nordiska museet", "title": "Samernas nationaldag", "url": "https://www.nordiskamuseet.se/utforska/hogtider/samernas-nationaldag/" }
+  ]
+}

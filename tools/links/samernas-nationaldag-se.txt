@@ -1,0 +1,16 @@
+Morning, first sequence, raise: the flag at the top, whole, four lifted heads | samernas-nationaldag-se:day,sunny,morning,rising:1,-8,2027-02-06
+Morning, first sequence, raise: a folded flag on two forearms, a girl's hand under it | samernas-nationaldag-se:day,partlycloudy,morning,rising:1,-8,2027-02-06
+Morning, second sequence, song: four singing, plain notes, a mittened hand held | samernas-nationaldag-se:day,cloudy,morning,rising:1,-8,2027-02-06
+Afternoon, second sequence, coffee: a girl with cake facing the window, the flag in it | samernas-nationaldag-se:day,sunny,afternoon,rising:0,-8,2027-02-06
+Dusk, first sequence, lower: two arms under a corner of the flag, the ground clear | samernas-nationaldag-se:day,partlycloudy,dusk,rising:0,-8,2027-02-06
+Night, window: a bare pole, four at a table, a folded flag on the sill | samernas-nationaldag-se:day,clear-night,night,rising:0,-8,2027-02-06
+Dawn, bare: a face in a lit window | samernas-nationaldag-se:day,sunny,dawn,rising:1,-8,2027-02-06
+Morning, second sequence, calm: the flag opened whole | samernas-nationaldag-se:day,sunny,morning,rising:1,-4,2027-02-06
+Morning, first sequence, storm: two at the line, the flag stiff | samernas-nationaldag-se:day,lightning-rainy,morning,rising:1,1,2027-02-06
+Morning, second sequence, rain: hoods, no umbrella | samernas-nationaldag-se:day,rainy,morning,rising:1,3,2027-02-06
+Morning, second sequence, snow, -22 degrees: large breath, snow on hats | samernas-nationaldag-se:day,snowy,morning,rising:1,freezing,-22,2027-02-06
+Morning and dusk in fog: the flag's colours as ever | samernas-nationaldag-se:day,fog,morning,rising:1,-3,2027-02-06
+Morning, second sequence, 27 degrees: open coats, no snow | samernas-nationaldag-se:day,sunny,morning,rising:1,27,2027-02-06
+Morning on a card of 210 px: a shorter pole, the old man and the girl | samernas-nationaldag-se:day,partlycloudy,morning,rising:1,-6,2027-02-06
+Morning at 390 px with no wide card: the folded flag carried along the bottom | samernas-nationaldag-se:day,cloudy,morning,rising:1,-6,2027-02-06
+Every link: plain coats and plain round hats, one flag, never on the ground | samernas-nationaldag-se:day,windy,morning,rising:1,-8,2027-02-06
