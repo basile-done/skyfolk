@@ -1,20 +1,15 @@
-Small hours: the night before, asleep at the table by the flour, the eggs and a lemon | pancake-day-gb:day,clear-night,night,rising,6
-Dawn: eggs into the jug, whisked; dawn in the window | pancake-day-gb:day,sunny,dawn,rising,8
-Morning: the bell rung in the tower, then the batter | pancake-day-gb:day,partlycloudy,morning,10
-Noon: runners in aprons, scarf or hat, each tossing a pancake | pancake-day-gb:day,sunny,afternoon,noon,9
-Afternoon: one race first (without the noon hour), then the long rope, ten jumping | pancake-day-gb:day,partlycloudy,afternoon,11
-Dusk: a pancake flipped high, caught, one dropped, eaten from the pan | pancake-day-gb:day,sunny,dusk,12
-Evening: one toss first, then the empty pan and the lemon | pancake-day-gb:day,clear-night,night,rising:0,9
-Noon, rain: the race splashes | pancake-day-gb:day,rainy,afternoon,noon,8
-Noon, freezing: breath, one runner slips and drops the pancake | pancake-day-gb:day,sunny,afternoon,noon,freezing,-4
-Noon, windy: the pancakes drift back | pancake-day-gb:day,windy,afternoon,noon,12
-Noon, hot: dark glasses | pancake-day-gb:day,sunny,afternoon,noon,hot,33
-Noon, snow: snow on heads | pancake-day-gb:day,snowy,afternoon,noon,freezing,-2
-Noon, storm: hurried, lower tosses | pancake-day-gb:day,lightning-rainy,afternoon,noon,12
-Morning, snow: snow on the tower and the ringer, then the batter | pancake-day-gb:day,snowy,morning,freezing,-2
-Morning, rain: the ringer hooded, then rain in the window | pancake-day-gb:day,rainy,morning,9
-Dusk, hot: a drop from the cook's brow | pancake-day-gb:day,sunny,dusk,hot,33
-Dusk, fog: the lamp lit | pancake-day-gb:day,fog,dusk,9
-Evening, storm: storm in the window | pancake-day-gb:day,lightning-rainy,night,rising:0,9
-Morning, fog: the church doorway lit | pancake-day-gb:day,fog,morning,8
-Afternoon, storm: the rope bowed, the sea high (after the race) | pancake-day-gb:day,lightning-rainy,afternoon,9
+Afternoon, race: three women in aprons and headscarves running, three thin pancakes in the air | pancake-day-gb:day,sunny,afternoon,rising:0,6,2027-02-09
+Afternoon, race, beat 3: the young one's pancake on her headscarf | pancake-day-gb:day,cloudy,afternoon,rising:0,6,2027-02-09
+Afternoon, race, beat 5: the small old woman serves a pancake to the man at the church door | pancake-day-gb:day,partlycloudy,afternoon,rising:0,6,2027-02-09
+Afternoon, second sequence, rope at its end: ten people in the air over a thick rope before the sea | pancake-day-gb:day,sunny,afternoon,rising:0,7,2027-02-09
+Morning, bell: the ringer on his toes, the bell swinging, a woman at a window | pancake-day-gb:day,sunny,morning,rising:1,6,2027-02-09
+Dawn, batter: the boy with half an eggshell in each hand | pancake-day-gb:day,sunny,dawn,rising:1,6,2027-02-09
+Dusk, toss, beat 2: a pancake turning over in the air above the pan | pancake-day-gb:day,partlycloudy,dusk,rising:0,6,2027-02-09
+Dusk, toss, beat 3: the girl with the pan in both hands, a step to the side | pancake-day-gb:day,sunny,dusk,rising:0,6,2027-02-09
+Night, second sequence, last: a pancake as small as a biscuit broken in two | pancake-day-gb:day,clear-night,night,rising:0,6,2027-02-09
+Small hours, eggs: a cat with one paw lifted before a bowl of eggs | pancake-day-gb:day,clear-night,night,rising:1,6,2027-02-09
+Afternoon, rain: aprons over rain coats, no umbrella | pancake-day-gb:day,rainy,afternoon,rising:0,6,2027-02-09
+Afternoon, second sequence, storm: the rope bowed by the wind, a high sea | pancake-day-gb:day,lightning-rainy,afternoon,rising:0,6,2027-02-09
+Afternoon, snow at -2 degrees: coats, breath, steam over the pancakes | pancake-day-gb:day,snowy,afternoon,rising:0,freezing,-2,2027-02-09
+Afternoon, narrow cards (phone, four columns): three runners along the bottom | pancake-day-gb:day,cloudy,afternoon,rising:0,8,2027-02-09
+Dusk: thin pancakes as wide as the pan | pancake-day-gb:day,clear-night,dusk,rising:0,6,2027-02-09
