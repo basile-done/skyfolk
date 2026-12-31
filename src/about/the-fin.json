@@ -1,0 +1,14 @@
+{
+  "id": "the-fin",
+  "summary": "The fin is an everyday show, not a holiday. On a rainy, pouring or sleety day, unless it is freezing, when no holiday show is on, a shark's fin cuts slowly along the top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a wet day",
+      "phases": { "small": "swim", "dawn": "swim", "morning": "swim", "afternoon": "swim", "dusk": "swim", "night": "swim" }
+    }
+  ],
+  "scenes": {
+    "swim": "A dark triangular fin cuts slowly along a card, with small ripples at its foot, and stops. A small goldfish rises under it, wearing the fin on a strap. It looks out at you, blinks, a little embarrassed, and lets a few bubbles go. Then it sinks until only the fin is seen, and the fin carries on to the far end. Once in a while a much bigger fin follows, and it is a yellow duck that wears it. The duck glances at you too before it ducks under."
+  }
+}
