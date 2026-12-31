@@ -1,0 +1,3 @@
+Mild afternoon: the bean sprouts, shoots up, droops, lies down, and a beetle climbs along it | lazy-beanstalk,sunny,afternoon,mild,18
+Rainy morning, warm: the same act | lazy-beanstalk,rainy,morning,warm,24
+Snow (should not play) | lazy-beanstalk,snowy,afternoon,freezing,-2

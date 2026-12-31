@@ -1,0 +1,14 @@
+{
+  "id": "lazy-beanstalk",
+  "summary": "The lazy beanstalk is an everyday show, not a holiday. On a mild or warm morning or afternoon, with sun, clouds or rain, when no holiday show is on, a magic bean sprouts on one of the cards, tires of growing upwards and grows along the card instead. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a mild day",
+      "phases": { "small": null, "dawn": null, "morning": "climb", "afternoon": "climb", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "climb": "A speckled bean cracks, and a shoot races upwards, then sways and droops, tired. So it lays itself down and grows along the card instead. A small beetle with a rope rubs its hands, throws the rope and climbs the stalk like a cliff. At the tip it shades its eyes and enjoys the view. Then the stalk curls up like a spring and the beetle walks off. Once in a while a very large bare foot comes down, tries the stalk with its big toe and goes up again."
+  }
+}
