@@ -1,181 +1,98 @@
-// Mid-Autumn Festival (United States): one day, the 15th of the eighth
-// Chinese month; a scene for each time of day from the phase alone, the cake
-// cut once in the evening and kept cut, the walkers, the table's layers and
-// every weather.
+// Mid-Autumn Festival: the 15th of the eighth Chinese month alone, which
+// scene plays in which part of the day, the weather's choices and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card } from "../env.mjs";
+import { T } from "../env.mjs";
 
 const ID = "mid-autumn-us";
 const S = T.season(ID);
 const I = S.internals;
-const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
-const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
-const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", band: "mild", phase: "afternoon", rising: false, ...extra });
-// the small hours, dawn, morning, afternoon, dusk, the evening
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part]; };
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", temperature: 17, phase: "night", rising: false, ...extra });
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const plans = (extra = {}, st) => CELLS.map(([phase, rising]) => I.plan(ctx({ phase, rising, ...extra }), st));
-const kids = (p) => p.walk.filter((m) => m.who.startsWith("kid"));
 
 describe("Mid-Autumn Festival on the calendar", () => {
-  test("the research's sample dates, 2026 to 2030: the one day, nothing the day before or after", () => {
-    const days = { 2026: [9, 25], 2027: [9, 15], 2028: [10, 3], 2029: [9, 22], 2030: [9, 12] };
-    for (const [y, [m, d]] of Object.entries(days)) {
-      const n = T.DAY.num(+y, m, d), at = (k) => { const b = T.resolveDate(n + k, [S]); return b && [b.id, b.part]; };
-      assert.deepEqual(at(0), [ID, "day"], y);
-      assert.equal(at(-1), null, `${y}: the day before`);
-      assert.equal(at(1), null, `${y}: the day after`);
+  test("2026 to 2030: the one day, no lead and no afterglow", () => {
+    for (const [y, m, d] of [[2026, 9, 25], [2027, 9, 15], [2028, 10, 3], [2029, 9, 22], [2030, 9, 12]]) {
+      const n = T.DAY.num(y, m, d);
+      assert.deepEqual(beat(y, m, d), [ID, "day"]);
+      assert.equal(T.resolveDate(n - 1, [S]), null);
+      assert.equal(T.resolveDate(n + 1, [S]), null);
     }
   });
-  test("the facts", () => {
+  test("the fields of the show", () => {
+    assert.deepEqual([S.name, S.since, S.version], ["Mid-Autumn Festival", "0.3.4", 2]);
+    assert.deepEqual(S.aka, ["Moon Festival", "Tết Trung Thu"]);
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Chinese American communities", "Vietnamese American communities"]);
-    assert.equal(S.since, "0.3.4");
-    assert.equal(S.name, "Mid-Autumn Festival");
-    assert.equal(S.parts.lead.days, 0);
-    assert.equal(S.parts.after.days, 0);
-    assert.equal(S.parts.day.phases, undefined);
-    assert.equal(S.date.how[0], "midAutumn");
-    const b = T.seasonFor(card({ seasonal_preview: `${ID}:day`, preview: { date: "2026-06-01" } }));
-    assert.deepEqual([b.id, b.part], [ID, "day"]);
   });
 });
 
-describe("the story", () => {
-  test("a scene for each time of day", () => {
-    assert.deepEqual(plans().map((p) => p.scene), ["quiet", "lay", "try", "ready", "parade", "cut"]);
+describe("which scene plays when", () => {
+  test("the six parts of the day", () => {
+    assert.deepEqual(CELLS.map(([phase, rising]) => I.sceneOf(ctx({ phase, rising }))), [["early"], ["early"], ["paper"], ["lion", "guard"], ["lanterns"], ["moon", "lanterns"]]);
   });
-  test("no child in the small hours, at the table or walking, in any weather", () => {
-    for (const family of FAMILIES) for (const band of BANDS) {
-      const p = plans({ family, band })[0];
-      assert.equal(p.table.kid, false);
-      assert.deepEqual(kids(p), []);
-      assert.equal(p.table.par, true);
-      assert.ok(p.walk.length >= 1);
+  test("a storm: no lion and no walk", () => {
+    const storm = (phase) => I.sceneOf(ctx({ phase, family: "storm", condition: "lightning-rainy" }));
+    assert.deepEqual(storm("afternoon"), ["guard"]);
+    assert.deepEqual(storm("night"), ["moon"]);
+  });
+  test("the weather's choices", () => {
+    const p = (o) => I.planOf(ctx(o));
+    assert.deepEqual([p({}).wet, p({}).wear, p({}).walkWear, p({}).snow, p({}).wind], [false, "plain", "plain", false, 0]);
+    assert.deepEqual([p({ family: "rain", condition: "rainy" }).walkWear, p({ family: "rain", condition: "rainy" }).wear], ["cape", "plain"]);
+    assert.deepEqual([p({ band: "freezing" }).wear, p({ band: "freezing" }).snow], ["coat", true]);
+    assert.equal(p({ band: "hot" }).wear, "short");
+    assert.equal(p({ condition: "windy" }).wind, 1);
+    assert.equal(p({ family: "fog", condition: "fog" }).fog, true);
+    assert.equal(p({ phase: "morning" }).lit, false);
+    assert.equal(p({ phase: "dusk" }).lit, true);
+  });
+});
+
+describe("sprite rules", () => {
+  test("six of the family, each pose with two hands, a face and feet on the ground", () => {
+    assert.equal(Object.keys(I.WHO).length, 6);
+    for (const who of Object.keys(I.WHO)) for (const pose of Object.keys(I.POSES)) {
+      if (I.POSES[pose].ride && who !== "little") continue; // only the smallest rides
+      if (I.POSES[pose].for && I.POSES[pose].for !== who) continue; // a step of one person's way
+      const g = I.person(who, pose).map((r) => r.join(""));
+      assert.ok(g.join("").includes("K"), `${who} ${pose}: eyes or shoes`);
+      assert.ok(g.join("").includes("D") || g.join("").includes("q"), `${who} ${pose}: a mouth`);
+      assert.ok((g.join("").match(/S/g) || []).length >= 2, `${who} ${pose}: hands`);
     }
   });
-  test("the cloth, the plates and then the cake, never back; lanterns lit from dusk", () => {
-    const P = plans();
-    assert.deepEqual(P.map((p) => p.table.cloth), [false, true, true, true, true, true]);
-    assert.deepEqual(P.map((p) => p.table.plates), [false, false, true, true, true, true]);
-    assert.deepEqual(P.map((p) => p.table.cake), [0, 0, 0, 1, 1, 1]);
-    assert.deepEqual(P.map((p) => p.table.lit), [false, false, false, false, true, true]);
-    assert.deepEqual(P.map((p) => p.table.kid), [false, false, false, false, false, true]);
-    assert.ok(plans({ family: "fog" }).every((p) => p.table.lit), "fog lights them at any hour");
-  });
-  test("the line: four children at dusk with the star first, three in the evening, lanterns lit", () => {
-    const [, , , , dusk, eve] = plans();
-    assert.deepEqual(kids(dusk).map((m) => m.lantern), ["carryStar", "carryRound", "carryDrum", "carryTube"]);
-    assert.equal(kids(eve).length, 3);
-    assert.ok([...kids(dusk), ...kids(eve)].every((m) => m.lit));
-    assert.ok(kids(plans()[2]).every((m) => !m.lit), "unlit in the morning");
-  });
-  test("the cake is cut in the evening only, and stays cut once seen", () => {
-    assert.deepEqual(plans().map((p) => p.cutNow), [false, false, false, false, false, true]);
-    const eve = plans({}, { cut: true })[5];
-    assert.equal(eve.cutNow, false);
-    assert.equal(eve.table.cake, 5);
-    assert.equal(plans({}, { cut: true })[4].table.cake, 1, "the mark counts in the evening only");
-  });
-  test("the weather: the umbrella over the table in rain and storm, snow, sweat; the walkers stay", () => {
-    for (const family of FAMILIES) for (const band of BANDS) for (const p of plans({ family, band })) {
-      assert.equal(p.table.canopy, family === "rain" || family === "storm");
-      assert.equal(p.table.snow, family === "snow");
-      assert.equal(p.table.sweat, band === "hot" && !["rain", "storm", "snow"].includes(family));
-      assert.ok(p.walk.length >= 1);
+  test("no arm longer than its owner", () => {
+    for (const who of Object.keys(I.WHO)) for (const pose of Object.keys(I.POSES)) for (const side of ["l", "r"]) {
+      if (I.POSES[pose].for && I.POSES[pose].for !== who) continue;
+      const [x, y] = I.handAt(who, pose, side), m = I.measure(who);
+      assert.ok(Math.hypot(x - (18 + (side === "l" ? -4 : 4)), y - m.sy) <= I.WHO[who].h * 0.62, `${who} ${pose} ${side}`);
     }
   });
-  test("outdoors at the table: snow on every seated head in snow, following its frame, and none otherwise", () => {
-    for (const family of FAMILIES) for (const s of plans({ family }, { cut: true }).map((p) => p.table)) {
-      for (const who of ["gp", "par", "kid"]) for (const f of [0, 1, 2]) {
-        const st = { ...s, [`${who}F`]: f }, snow = I.frameOf(`${who}Snow`, st);
-        assert.equal(snow, family === "snow" && st[who] ? f : null, `${family} ${who} ${f}`);
-        if (snow != null) assert.equal(snow, I.frameOf(who, st));
+  test("what a hand carries goes its way in small steps", () => {
+    for (const [name, way] of Object.entries(I.PATHS)) for (const [i, p] of way.entries()) {
+      if (!i) continue;
+      const who = I.POSES[p].for;
+      for (const side of ["l", "r"]) {
+        const [a, b] = I.handAt(who, way[i - 1], side), [c, d] = I.handAt(who, p, side);
+        assert.ok(Math.abs(a - c) <= 2 && Math.abs(b - d) <= 2, `${name} ${i}`);
       }
     }
-    // the strip sits on the head: white only in the bust's top rows
-    for (const who of ["gp", "par", "kid"]) for (const f of I.ART[`${who}Snow`].frames) {
-      assert.ok(f.slice(0, 6).join("").includes("n"));
-      assert.ok(!f.slice(6).join("").includes("n"));
-    }
   });
-});
-
-describe("who is who", () => {
-  test("no walker wears the hair and top of a figure seated at the table in the same scene", () => {
-    for (const family of FAMILIES) for (const st of [{}, { cut: true }]) for (const p of plans({ family }, st)) {
-      const seated = Object.keys(I.SEAT_WEAR).filter((k) => p.table[k]).map((k) => I.SEAT_WEAR[k].join(""));
-      for (const m of p.walk) assert.ok(!seated.includes(I.WEAR[m.who].join("")), `${p.scene}: ${m.who}`);
-    }
+  test("the teapot is no fish's colour, and the blanket is one piece", () => {
+    assert.equal(I.ART.blanket.frames.length, 2);
+    assert.ok(!/[Oe]/.test(I.ART.teapot.frames[0].join("")));
   });
-  test("the neighbour is none of the family", () => {
-    for (const w of Object.values(I.SEAT_WEAR)) assert.notDeepEqual(I.WEAR.neighbour, w);
+  test("the star lacks its top point until the red paper is on it", () => {
+    const rows = (k) => I.ART[k].frames[0].map((r) => [...r]);
+    const gap = rows("star1"), whole = rows("star3");
+    const added = whole.flatMap((r, y) => r.flatMap((c, x) => (c === "M" && gap[y][x] !== "M" ? [[x, y]] : [])));
+    assert.equal(added.length, 8);
+    assert.ok(added.every(([x, y]) => gap[y][x] !== "V"), "nothing of the star there before");
+    assert.equal(rows("paper").flat().filter((c) => c === "M").length, 8);
   });
-});
-
-describe("beside the table", () => {
-  // a card from 26 to 474 with the table at its left end, middle, right end
-  for (const [at, x, from] of [["left end", 30, -1], ["middle", 186, 1], ["right end", 342, 1]]) {
-    test(`with the table at the ${at} the walkers keep to the longer side, clear of it`, () => {
-      const box = { x, w: I.BOX.w }, b = I.beside(26, 474, box, 4);
-      assert.equal(b.d, from, "walked towards the table");
-      for (let i = 0; i < b.count; i++) {
-        const v = b.near - b.d * i * I.GAP;
-        assert.ok(v >= 26 && v <= 474, `${v} on the card`);
-        assert.ok(v + 14 <= box.x || v - 14 >= box.x + box.w, `${v} clear of the table`);
-        // the lantern, 38 px ahead of a figure, stops short of the table
-        const front = v + b.d * 38;
-        assert.ok(front <= box.x || front >= box.x + box.w, `${front} lantern clear`);
-      }
-    });
-  }
-  test("no side long enough: none", () => assert.equal(I.beside(26, 180, { x: 40, w: I.BOX.w }, 4), null));
-});
-
-describe("the pictures", () => {
-  test("every layer's frame exists in its sprite, for every state", () => {
-    const frames = (k) => I.ART[k].frames.length;
-    const states = [];
-    for (const family of FAMILIES) for (const p of [...plans({ family, band: "hot" }), ...plans({ family }, { cut: true })]) states.push(p.table);
-    for (const cake of [1, 2, 3, 4, 5]) for (const f of [0, 1, 2, 3]) states.push({ ...plans()[5].table, cake, gpF: Math.min(f, 2), parF: f, kidF: Math.min(f, 2), hand: 1 + (f % 2) });
-    for (const s of states) for (const [id, k] of I.LAYERS) {
-      const f = I.frameOf(id, s);
-      if (f != null) assert.ok(f >= 0 && f < frames(k), `${id} ${f}`);
-    }
-  });
-  test("every walker has the frames it is posed in: four steps, the jump, standing, looking up", () => {
-    for (const f of Object.values(I.PEOPLE)) {
-      assert.ok(f.length > I.LOOK && f.length > I.STAND);
-      assert.notDeepEqual(f[I.LOOK], f[I.STAND]);
-    }
-  });
-  test("no mark on the cake or its wedge: only its top, rim, side and filling", () => {
-    for (const f of [...I.CAKE, I.ART.wedge.frames[0]]) assert.match(f.join(""), /^[.ABFL]*$/);
-    assert.equal(I.MA_PAL.M, undefined);
-  });
-  test("the wedge at the mouth is drawn in every seated figure", () => {
-    for (const k of ["gp", "par", "kid"]) assert.ok(I.ART[k].frames[2].join("").includes("A"), k);
-  });
-  test("dark glasses on the eyes only, never on the shoes", () => {
-    for (const [k, frames] of Object.entries(I.PEOPLE)) I.ART[`${k}Shades`].frames.forEach((g, i) => {
-      const rows = g.map((r, y) => (r.includes("k") ? y : -1)).filter((y) => y >= 0);
-      assert.equal(rows.length, 1, `${k} ${i}`);
-      assert.ok(rows[0] <= 6 && frames[i][rows[0] - 1].includes("k"), `${k} ${i}: at the eye`);
-    });
-  });
-  test("the cake: cut lines, then wedges apart, then one gone", () => {
-    const filling = (f) => I.CAKE[f].join("").split("F").length - 1;
-    const solid = (f) => I.CAKE[f].join("").replace(/\./g, "").length;
-    assert.equal(filling(0), 0);
-    assert.ok(filling(1) > 0 && filling(2) > filling(1));
-    assert.ok(solid(4) < solid(3));
-  });
-  test("each lantern is brighter lit than dark, and the family sit side by side", () => {
-    for (const [a, b] of [...Object.values(I.HUNG), ...Object.values(I.CARRY)]) assert.notDeepEqual(a, b);
-    const at = Object.fromEntries(I.LAYERS.map(([id, k, x]) => [id, [x, x + I.ART[k].frames[0][0].length]]));
-    assert.ok(at.gp[1] <= at.par[0] && at.par[1] <= at.kid[0]);
-    // the cake lies under the faces
-    const y = Object.fromEntries(I.LAYERS.map(([id, , , v]) => [id, v]));
-    assert.ok(y.cake + 1 > y.par + 6);
+  test("a star, a rabbit and a fish, and no umbrella anywhere", () => {
+    assert.deepEqual(I.KIDS.map((k) => k.lamp), ["star", "rabbit", "fish"]);
+    assert.ok(!Object.keys(I.ART).some((k) => /umbrella|moon/i.test(k)));
   });
 });

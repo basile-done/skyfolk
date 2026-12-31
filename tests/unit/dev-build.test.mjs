@@ -72,10 +72,10 @@ describe("dev build", () => {
     const rel = fake.doc.getElementById("skyfolk-layer"), dev = fake.doc.getElementById("skyfolk-dev-layer");
     assert.ok(rel && dev && rel !== dev);
     const css = (id) => fake.doc.getElementById(`${id}-style`).textContent;
-    assert.match(css("skyfolk-dev-layer"), /@keyframes sf-dev-snow\{/);
+    assert.match(css("skyfolk-dev-layer"), /@keyframes sf-dev-fall\{/);
     assert.match(css("skyfolk-dev-layer"), /#skyfolk-dev-layer \.snow\{/);
-    assert.doesNotMatch(css("skyfolk-dev-layer"), /@keyframes sf-snow\{|animation:sf-(?!dev-)/);
-    assert.match(css("skyfolk-layer"), /@keyframes sf-snow\{/);
+    assert.doesNotMatch(css("skyfolk-dev-layer"), /@keyframes sf-fall\{|animation:sf-(?!dev-)/);
+    assert.match(css("skyfolk-layer"), /@keyframes sf-fall\{/);
     assert.doesNotMatch(css("skyfolk-layer"), /sf-dev-|skyfolk-dev-/);
   });
 

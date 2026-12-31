@@ -159,10 +159,11 @@ class ShowRun {
     });
   }
   // A one-off effect nobody waits for. A thing not placed by itself (no
-  // inline transform: a particle) holds its first keyframe while it waits
-  // for a delay, instead of showing at the top-left corner of the screen.
+  // inline transform: a particle) holds its first keyframe until it starts
+  // (a delay, or a start time the browser sets a moment ahead on a busy
+  // page), instead of showing at the top-left corner of the screen.
   fx(el, kf, opts) {
-    if (opts && typeof opts === "object" && opts.delay > 0 && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
+    if (opts && typeof opts === "object" && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
     const a = el.animate(this.clear(el, kf), opts), last = Array.isArray(kf) && kf[kf.length - 1];
     if (last && last.opacity != null) el.sfOut = +last.opacity === 0 ? a : null; // faded out by its show: nothing left to fade as it is removed
     this._a.add(a);

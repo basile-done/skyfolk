@@ -38,22 +38,55 @@ const LABELS = {
   "windy-variant": "Windy",
 };
 
-// The clouds' ellipses, for the CSS below and the model of the drawn sky
-// (SF.drawn), so the two cannot drift apart: [rx, ry (vmax), x, y (% of the
-// layer, 20 % larger than the screen on each side), alpha at the centre];
-// each fades out at SKY_CLOUD_FADE of its radii. a: the first cloud layer
-// (every cloudy sky), b: the second (partly cloudy and cloudy).
-const SKY_CLOUDS = {
-  a: [[28, 10, 20, 22, 0.55], [34, 12, 62, 15, 0.5], [24, 9, 85, 40, 0.45]],
-  b: [[30, 11, 40, 55, 0.35], [22, 8, 75, 70, 0.3]],
+// The colour maths of the sky, on [r, g, b]. The headings are black over a
+// day sky and white over a night, a storm and every sky of the dark theme
+// (SF.shown), so every colour the sky is drawn with is held to its side of
+// the middle (hold): light enough for black text, dark enough for white.
+// FLOOR and CAP are luminances (WCAG): 3.6:1 and 3.7:1.
+const SKY_COLOUR = (() => {
+  const FLOOR = 0.13, CAP = 0.235;
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const lum = (c) => { const l = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+  const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${+a.toFixed(3)})`;
+  const toward = (c, to, done) => { for (let i = 0; i < 80 && !done(lum(c)); i++) c = mix(c, to, 0.03); return c; };
+  // ink: "dark" (black headings) or "light" (white ones)
+  const hold = (c, ink, cap = CAP) => (ink === "dark" ? toward(c, [255, 255, 255], (l) => l >= FLOOR) : toward(c, [0, 0, 0], (l) => l <= cap));
+  // The theme's say in a day sky (dark: how much, 0 in light mode): dimmed towards a deep blue in dark mode, else lightened a
+  // little, which keeps white cards readable. A night is dark already.
+  const dim = (c, dark) => (dark ? mix(c, [14, 22, 42], dark) : mix(c, [255, 255, 255], 0.08));
+  return { mix, lum, rgb, hold, dim };
+})();
+// How much of the frost and the haze is left at night.
+const SKY_NIGHT = { frost: 0.22, haze: 0.3 };
+// The night's stars: two fields of round box-shadows, painted once. far:
+// the many small ones, still (a few of them larger and soft, for depth);
+// near: the few bright ones, whose layer twinkles. Places in CSS px on a
+// field of SKY_STAR_W (repeated once to the right for a wider screen), more
+// of them near the top and dimmer further down, from a fixed seed: the same
+// sky on every page, at any pixel ratio.
+const SKY_STAR_W = 1920;
+// The twinkling stars keep to a band at the top: the only part redrawn.
+const SKY_NEAR_H = 240;
+const starShadows = (n, seed, h, near) => {
+  let s = seed;
+  const r = () => ((s = (s * 48271) % 2147483647) / 2147483647), out = [];
+  for (let i = 0; i < n; i++) {
+    const x = Math.round(r() * SKY_STAR_W), v = r() ** 1.5, y = Math.round(v * h), k = r(), size = r(), low = near ? 1 : 1 - 0.7 * v;
+    const rgb = k < 0.6 ? "255,255,255" : k < 0.85 ? "196,214,255" : "255,226,196";
+    const soft = near ? size > 0.65 : size > 0.9;
+    const [blur, spread, a] = soft ? [2, 0.6 + r(), 0.4] : near ? [1, 0.1 + r() * 0.4, 1] : [0, -0.6 + 0.6 * size * size, 0.35 + 0.6 * r()];
+    out.push(`${x}px ${y}px ${blur}px ${spread.toFixed(1)}px rgba(${rgb},${(a * low).toFixed(2)})`);
+  }
+  return out.join(",");
 };
-const SKY_CLOUD_FADE = 0.7;
-// The clouds' colour [r, g, b]: warm in a hazy day sky, else white; every
-// cloud layer carries it as --sf-cloud, and SF.drawn uses the same.
-const skyCloudRgb = (sky) => (sky.haze && !sky.night ? [255, 246, 230] : [255, 255, 255]);
-// The sun's opacity in a partly cloudy sky (1 in a clear one), inline on
-// its layer; the pulse animates only its size, so this holds as drawn.
-const SKY_SUN_PARTLY = 0.6;
+// The moon: its centre (% of the width, px from
+// the top: under the top bar), its diameter (px, vmax, px: a clamp), the
+// radius of its light (vmax) and the light's strength when full.
+const SKY_MOON = { x: 74, y: 68, d: [46, 5.4, 84], glow: 19, light: 0.42 };
+// The northern lights' picture (SKY_PAINTER): its share of the screen's
+// height, and how much wider than the screen it is on each side.
+const SKY_AURORA_BOX = 0.46, SKY_AURORA_WIDE = 0.12;
+const skyAurora = (sky) => sky.night && sky.family === "clear" && sky.band === "freezing";
 
 // ---------------------------------------------------------------- palette
 // Shared verbatim with dev/preview.html (built from this file) and the mood
@@ -61,13 +94,13 @@ const SKY_SUN_PARTLY = 0.6;
 const SF = {
   // Reference skies (cool band, afternoon): [top, mid, bottom]
   BASE: {
-    clear: ["#8fc5f3", "#d9ecfb", "#f3f7fb"],
-    partly: ["#9cc6ea", "#d5e4f2", "#eef3f8"],
-    cloudy: ["#a3b1c2", "#c9d2dc", "#e3e8ee"],
-    rain: ["#7f8ea0", "#aab6c4", "#cfd7df"],
-    storm: ["#5a5e7a", "#8a8ea6", "#b4b7c8"],
-    snow: ["#b9c6d4", "#dde5ec", "#f1f4f7"],
-    fog: ["#b7bec6", "#d2d7dd", "#e6e9ed"],
+    clear: ["#2c74c9", "#74aee8", "#cde4f8"],
+    partly: ["#3a7fce", "#88b9e9", "#d6e8f7"],
+    cloudy: ["#7c8da8", "#a3b1c6", "#d0d8e3"],
+    rain: ["#66768f", "#8f9fb5", "#bec8d5"],
+    storm: ["#0d0f15", "#191c25", "#2b2f3a"],
+    snow: ["#8499bd", "#b1c1d9", "#dfe7f1"],
+    fog: ["#a4b0bf", "#c2cad5", "#dde2e8"],
     exceptional: ["#d9a066", "#e8c39a", "#f3e2cc"],
   },
   // How much the dawn/dusk colour reaches through the cloud deck.
@@ -84,7 +117,7 @@ const SF = {
   },
   // Time of day. to = target per stop, t = mix per stop (scaled by TINT unless fixed).
   PHASE: {
-    night: { to: ["#0b1a33", "#1d3557", "#2b4a6f"], t: [0.85, 0.8, 0.75], fixed: true },
+    night: { to: ["#070d1d", "#0f1d38", "#1c3352"], t: [0.93, 0.91, 0.88], fixed: true },
     dawn: { to: ["#4a5b8c", "#e9b5c0", "#f7b98e"], t: [0.35, 0.3, 0.55] },
     morning: { to: ["#a9d4f5", "#dcebf7", "#f4f8fb"], t: [0.2, 0.15, 0.15] },
     afternoon: { to: ["#7fb6ea", "#d4e4f1", "#f0ebdc"], t: [0.12, 0.05, 0.12] },
@@ -157,6 +190,38 @@ const SF = {
     if (dt <= 0) dt += 864e5;
     return { elevation, rising: p.h < 0, next_midnight: new Date(at + dt).toISOString() };
   },
+  // The moon at a time (ms) → { turn (0 new, 90 first quarter, 180 full, 270
+  // last quarter: degrees it is ahead of the sun), lit (0 to 1), tilt (how
+  // far its bright side, drawn on the right, is turned clockwise on screen,
+  // degrees), north (its north pole, clockwise from the
+  // top: its seas stand by it) }. From the date alone, computed here (the Astronomical
+  // Almanac's low-precision formulas, about 0.3°: the phase within an hour).
+  // The tilt is the real one seen from the home (lat, lon): the bright side
+  // points at the sun, so south of the equator the moon stands the other way
+  // up, and near it a crescent lies on its back, with no option for it. A
+  // moon that is not up is shown as it rises or sets. No location: as at its
+  // highest, seen from the north.
+  moonAt(at, place) {
+    const R = Math.PI / 180, sin = (d) => Math.sin(d * R), cos = (d) => Math.cos(d * R), n = at / 864e5 - 10957.5, T = n / 36525;
+    const g = 357.528 + 0.9856003 * n, sunLon = 280.46 + 0.9856474 * n + 1.915 * sin(g) + 0.02 * sin(2 * g);
+    const lon = 218.32 + 481267.881 * T + 6.29 * sin(135 + 477198.87 * T) - 1.27 * sin(259.3 - 413335.36 * T) + 0.66 * sin(235.7 + 890534.22 * T)
+      + 0.21 * sin(269.9 + 954397.74 * T) - 0.19 * sin(357.5 + 35999.05 * T) - 0.11 * sin(186.5 + 966404.03 * T);
+    const lat = 5.13 * sin(93.3 + 483202.02 * T) + 0.28 * sin(228.2 + 960400.89 * T) - 0.28 * sin(318.3 + 6003.15 * T) - 0.17 * sin(217.6 - 407332.21 * T);
+    const eps = 23.439 - 4e-7 * n;
+    const eq = (l, b) => ({ ra: Math.atan2(sin(l) * cos(eps) - Math.tan(b * R) * sin(eps), cos(l)) / R, dec: Math.asin(sin(b) * cos(eps) + cos(b) * sin(eps) * sin(l)) / R });
+    const S = eq(sunLon, 0), M = eq(lon, lat), turn = (((lon - sunLon) % 360) + 360) % 360;
+    const lit = (1 - cos(lat) * cos(turn)) / 2;
+    // the bright side's direction from the north, counterclockwise as seen
+    const limb = Math.atan2(cos(S.dec) * sin(S.ra - M.ra), sin(S.dec) * cos(M.dec) - cos(S.dec) * sin(M.dec) * cos(S.ra - M.ra)) / R;
+    let up = 0; // the zenith's direction, the same way
+    if (place) {
+      const phi = Math.max(-89.9, Math.min(89.9, place.lat)), H = ((((280.46061837 + 360.98564736629 * n + place.lon - M.ra + 180) % 360) + 360) % 360) - 180;
+      const set = Math.acos(Math.max(-1, Math.min(1, -Math.tan(phi * R) * Math.tan(M.dec * R)))) / R, h = Math.max(-set, Math.min(set, H));
+      up = Math.atan2(sin(h), Math.tan(phi * R) * cos(M.dec) - sin(M.dec) * cos(h)) / R;
+    }
+    return { turn, lit, north: Math.round(up), tilt: Math.round(((((up - limb - 90) % 360) + 540) % 360) - 180) };
+  },
+  MOON_FULL: { turn: 180, lit: 1, tilt: 0, north: 0 },
   // The home's location from Home Assistant's hass.config → { lat, lon }
   // (degrees), or null when it is not usable: latitude or longitude missing
   // or not a number, or both exactly 0 (a location never set).
@@ -226,140 +291,31 @@ const SF = {
   contrast(a, b) {
     return SF.ratio(SF.hex2rgb(a), SF.hex2rgb(b));
   },
-  // Heading colours (title, subtitle) the card sets over the sky (#118). The
-  // sky is fixed to the screen and headings scroll over all of it, so the
-  // colour is judged on the sky as drawn (SF.drawn: the gradient and the
-  // layers over it, the theme's tint included) at points all over the screen
-  // under the top bar: light (white) or dark (black). A colour that reads
-  // everywhere (contrast HEAD_FLOOR or more at every point) is taken; where
-  // both do, the one chosen before (prev) stays, else the one that reads
-  // better on average (each point's contrast counted up to HEAD_EASY, so a
-  // colour gains nothing from being very far from part of the sky). Where
-  // neither reads everywhere (a few light-theme night skies: the moon's
-  // glow, fog's bands or the warm haze against the dark top), the one that
-  // reads better on average; prev stays unless the other is better by more
-  // than HEAD_MARGIN. So a sky that moves across the middle never makes the
-  // headings flip back and forth. view: { condition, dark (the theme's dark
-  // mode), vw, vh }.
+  // Heading colours (title, subtitle) the card sets over the sky (#118).
+  // Headings scroll over the whole screen, so one colour has to read all
+  // over it: white over a night, a storm and every sky of the dark theme,
+  // black over the light theme's days. The sky keeps to it (SF.shown).
   HEAD_LIGHT: { title: "#ffffff", subtitle: "#ffffff" },
   HEAD_DARK: { title: "#000000", subtitle: "#000000" },
-  HEAD_FLOOR: 3,
-  HEAD_EASY: 4.5,
-  HEAD_MARGIN: 0.25,
-  headingText(sky, view = {}, prev = null) {
-    const vw = view.vw > 0 ? view.vw : 1280, vh = view.vh > 0 ? view.vh : 800;
-    const at = SF.drawn(sky, { ...view, vw, vh });
-    const ink = { light: [255, 255, 255], dark: [0, 0, 0] }, worst = { light: Infinity, dark: Infinity }, mean = { light: 0, dark: 0 };
-    let n = 0;
-    for (let y = 60, step = Math.max(12, vh / 64); y < vh; y += step) for (let i = 0; i < 16; i++) {
-      const c = at(((i + 0.5) * vw) / 16, y);
-      n++;
-      for (const k of ["light", "dark"]) {
-        const r = SF.ratio(ink[k], c);
-        worst[k] = Math.min(worst[k], r);
-        mean[k] += Math.min(r, SF.HEAD_EASY);
-      }
-    }
-    for (const k of ["light", "dark"]) mean[k] /= n || 1;
-    const was = prev && prev.title === SF.HEAD_DARK.title ? "dark" : prev && prev.title === SF.HEAD_LIGHT.title ? "light" : null;
-    const reads = (k) => worst[k] >= SF.HEAD_FLOOR, other = (k) => (k === "dark" ? "light" : "dark");
-    const better = mean.dark > mean.light ? "dark" : "light";
-    let pick;
-    if (was && reads(was)) pick = was;
-    else if (reads("dark") !== reads("light")) pick = reads("dark") ? "dark" : "light";
-    else if (was && !reads(other(was)) && mean[was] >= mean[other(was)] - SF.HEAD_MARGIN) pick = was;
-    else pick = better;
-    return pick === "dark" ? SF.HEAD_DARK : SF.HEAD_LIGHT;
-  },
   // Contrast ratio (WCAG) of two [r, g, b] colours.
   ratio(a, b) {
-    const lum = (c) => { const l = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
-    const x = lum(a), y = lum(b);
+    const x = SKY_COLOUR.lum(a), y = SKY_COLOUR.lum(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   },
-  // The sky as drawn on a vw × vh screen → at(x, y) → [r, g, b]: the colour
-  // of the gradient there with what layersFor() and the tint put over it,
-  // in their order: the sun, moon or low sun's glow, the clouds, the fog's
-  // bands, the frost, the haze, then the tint (dark mode's dimming, or the
-  // light one's veil). It mirrors the CSS below at rest (the animations at
-  // their start); the drops, flakes, stars and the shimmer are left out:
-  // they cover too little of the screen to change the colour behind a line
-  // of text. The colours of the layers' gradients are mixed with
-  // premultiplied alpha, as the browser does. The CSS's `.night …` and
-  // `.frozen …` rules (dimmer clouds, frost and haze at night) name a
-  // descendant of the layer, while the layer itself carries those classes,
-  // so they do not apply today; this model follows what is drawn.
-  drawn(sky, { condition, dark, vw = 1280, vh = 800 } = {}) {
-    const family = sky.family || SF.FAMILY[condition] || "cloudy", night = sky.night, vmax = Math.max(vw, vh);
-    const stops = sky.stops.map(SF.hex2rgb);
-    const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-    // a gradient's colour stops [[pos, r, g, b, a]] at d → [r, g, b, a]
-    const ramp = (st, d) => {
-      if (d <= st[0][0]) return st[0].slice(1);
-      for (let i = 1; i < st.length; i++) if (d <= st[i][0]) {
-        const p = st[i - 1], q = st[i], t = (d - p[0]) / (q[0] - p[0]), a = p[4] + (q[4] - p[4]) * t;
-        return a > 0 ? [...[1, 2, 3].map((k) => (p[k] * p[4] + (q[k] * q[4] - p[k] * p[4]) * t) / a), a] : [0, 0, 0, 0];
-      }
-      return st[st.length - 1].slice(1);
-    };
-    const over = (base, c, op = 1) => { const a = c[3] * op; return a > 0 ? lerp(base, c, a) : base; };
-    const layers = [];
-    // a round light (sun, moon): a box `size` wide at (left, top), clipped
-    // to its circle, its radial gradient sized to the box's corner
-    const disc = (left, top, size, st, op) => {
-      const cx = left + size / 2, cy = top + size / 2, R = (size / 2) * Math.SQRT2;
-      layers.push((x, y, c) => { const r = Math.hypot(x - cx, y - cy); return r > size / 2 ? c : over(c, ramp(st, r / R), op); });
-    };
-    if (night) {
-      if (family === "clear" || family === "partly") disc(vw + 8 * vmax / 100 - 34 * vmax / 100, -10 * vmax / 100, 34 * vmax / 100, [[0, 230, 236, 255, 0.55], [0.35, 200, 215, 255, 0.2], [0.7, 200, 215, 255, 0]], 1);
-    } else if (sky.lowSun) {
-      const g = 0.55 * (SF.TINT[family] || 0.5), cx = vw / 2, cy = 1.2 * vh, rx = 0.72 * vw, ry = 0.385 * vh;
-      const st = [[0, 255, 165, 80, g], [0.4, 255, 140, 90, g * 0.5], [0.72, 255, 140, 90, 0]];
-      layers.push((x, y, c) => (y < 0.5 * vh ? c : over(c, ramp(st, Math.hypot((x - cx) / rx, (y - cy) / ry)))));
-    } else if (family === "clear" || family === "partly") {
-      const hot = sky.band === "hot", op = family === "clear" ? 1 : SKY_SUN_PARTLY, u = vmax / 100;
-      const st = hot ? [[0, 255, 250, 225, 0.9], [0.28, 255, 236, 170, 0.45], [0.7, 255, 220, 120, 0]] : [[0, 255, 236, 170, 0.75], [0.3, 255, 220, 120, 0.35], [0.7, 255, 200, 80, 0]];
-      if (sky.phase === "morning") disc(-22 * u, -18 * u, 52 * u, st, op);
-      else disc(vw + 20 * u - 60 * u, -25 * u, 60 * u, st, op);
-    }
-    // clouds: ellipses in a layer 20 % larger than the screen on each side
-    const cloudRgb = skyCloudRgb(sky);
-    const cloud = (ells, op) => {
-      const u = vmax / 100;
-      layers.push((x, y, c) => {
-        let clear = 1;
-        for (const [rx, ry, px, py, a] of ells) {
-          const d = Math.hypot((x - (-0.2 * vw + (px / 100) * 1.4 * vw)) / (rx * u), (y - (-0.2 * vh + (py / 100) * 1.4 * vh)) / (ry * u));
-          if (d < SKY_CLOUD_FADE) clear *= 1 - a * (1 - d / SKY_CLOUD_FADE);
-        }
-        return over(c, [...cloudRgb, 1 - clear], op);
-      });
-    };
-    const A = SKY_CLOUDS.a, B = SKY_CLOUDS.b;
-    if (family === "partly" || family === "cloudy") { cloud(A, 1); cloud(B, 1); }
-    if (family === "rain" || family === "storm") cloud(A, 0.5);
-    if (family === "snow") cloud(A, 0.6);
-    if (family === "fog") layers.push((x, y, c) => ((((y + 0.2 * vh) % 120) + 120) % 120 >= 60 ? over(c, [255, 255, 255, 0.25], 0.8) : c));
-    if (sky.frost) {
-      const D = Math.hypot(vw, vh);
-      const corners = [[0, 0, [0, 255, 255, 255, 0.55], 0.38], [vw, vh, [0, 255, 255, 255, 0.45], 0.38], [vw, 0, [0, 235, 248, 255, 0.3], 0.3]];
-      layers.push((x, y, c) => {
-        for (const [cx, cy, s0, end] of corners) c = over(c, ramp([s0, [end, s0[1], s0[2], s0[3], 0]], Math.hypot(x - cx, y - cy) / D));
-        return c;
-      });
-    }
-    if (sky.haze) {
-      const h = 0.35 * sky.haze;
-      layers.push((x, y, c) => over(c, ramp([[0, 255, 238, 200, h], [0.55, 255, 238, 200, 0]], (vh - y) / vh)));
-    }
-    const tint = dark ? [0, 0, 0, 0.35] : [255, 255, 255, 0.08];
-    return (x, y) => {
-      const f = Math.min(1, Math.max(0, y / vh));
-      let c = f <= 0.6 ? lerp(stops[0], stops[1], f / 0.6) : lerp(stops[1], stops[2], (f - 0.6) / 0.4);
-      for (const l of layers) c = l(x, y, c);
-      return over(c, tint).map((v) => Math.round(v));
-    };
+  // A sky (SF.sky) as shown in the theme: { ...sky, dark (how much it is dimmed), ink ("light" or
+  // "dark": the headings' colour), stops and css with the theme's tint, held
+  // to the side of the middle the headings need (SKY_COLOUR.hold; a night a
+  // little darker still, for the moon's light, the frost and the haze over it) }.
+  shown(sky, darkMode) {
+    const dark = darkMode ? (sky.family === "fog" ? 0.68 : 0.5) : 0; // fog is the palest sky: dimmed more, so its banks still show
+    const ink = sky.night || sky.family === "storm" || dark ? "light" : "dark";
+    const stops = sky.stops.map((h) => {
+      const c = SF.hex2rgb(h);
+      return SF.rgb2hex(SKY_COLOUR.hold(sky.night || (sky.family === "storm" && !dark) ? c : SKY_COLOUR.dim(c, dark), ink, sky.night ? 0.12 : undefined));
+    });
+    return { ...sky, dark, ink, stops, css: SF.gradient(stops), head: ink === "light" ? SF.HEAD_LIGHT : SF.HEAD_DARK };
   },
+  gradient(stops) { return `linear-gradient(180deg,${stops[0]} 0%,${stops[1]} 60%,${stops[2]} 100%)`; },
   // -> { stops, css, layer params }
   sky(family, bandName, phaseName, opts) {
     const o = Object.assign({ bandStrength: 1, phaseStrength: 1 }, opts);
@@ -370,17 +326,19 @@ const SF = {
     const bm = B[group];
     const tint = P.fixed ? 1 : SF.TINT[family] || 0.5;
     const stops = base.map((c, i) => {
-      let x = SF.mix(c, bm.to[i], Math.min(1, bm.t[i] * o.bandStrength));
+      // a storm stays nearly black: the band and the hour only tint it
+      const storm = (to, k) => (family === "storm" ? SF.mix("#000000", to, k) : to);
+      let x = SF.mix(c, storm(bm.to[i], 0.45), Math.min(1, bm.t[i] * o.bandStrength * (family === "storm" ? 0.35 : 1)));
       const pt = P.fixed ? P.t[i] : Math.min(1, P.t[i] * tint * o.phaseStrength);
-      x = SF.mix(x, P.to[i], pt);
-      // after dark the band still shows through, at half strength
-      if (P.fixed) x = SF.mix(x, bm.to[i], Math.min(1, bm.t[i] * 0.5 * o.bandStrength));
+      x = SF.mix(x, P.fixed ? P.to[i] : storm(P.to[i], 0.4), pt);
+      // after dark the band still shows through, at half strength and as dark as the night
+      if (P.fixed) x = SF.mix(x, SF.mix("#000000", bm.to[i], 0.28), Math.min(1, bm.t[i] * 0.5 * o.bandStrength));
       return x;
     });
     return {
       stops,
-      css: `linear-gradient(180deg,${stops[0]} 0%,${stops[1]} 60%,${stops[2]} 100%)`,
-      frost: B.frost || 0, haze: B.haze || 0, shimmer: B.shimmer || 0, sleet: B.sleet || 0,
+      css: SF.gradient(stops),
+      frost: (B.frost || 0) * (phaseName === "night" ? SKY_NIGHT.frost : 1), haze: (B.haze || 0) * (phaseName === "night" ? SKY_NIGHT.haze : 1), shimmer: B.shimmer || 0, sleet: B.sleet || 0,
       drop: B.drop || 1, dropAlpha: B.dropAlpha || 1,
       night: phaseName === "night",
       lowSun: phaseName === "dawn" || phaseName === "dusk",
@@ -391,77 +349,72 @@ const SF = {
   },
 };
 
+// The strength of the moon's light by how much of it is lit.
+const skyMoonLight = (m) => SKY_MOON.light * (0.3 + 0.7 * m.lit);
+// The moon's seas and one bright crater: [x, y (% of the disc, north up),
+// r, g, b, a, radius of the flat middle, where it ends (%)].
+const SKY_SEAS = [[36, 34, 120, 134, 164, 0.55, 11, 21], [60, 27, 120, 134, 164, 0.5, 8, 16], [70, 46, 120, 134, 164, 0.42, 7, 15], [32, 58, 120, 134, 164, 0.4, 9, 20], [56, 82, 255, 255, 255, 0.8, 2, 9]];
+// The moon's picture → its element. The lit part is a shape of percentages
+// (sharp at any size): the bright limb and the terminator, half an ellipse;
+// a shade along the terminator softens it, a few flat spots are its seas.
+function moonHtml(m) {
+  const k = Math.cos((m.turn * Math.PI) / 180), pts = [], N = 16, soft = 14;
+  for (let i = 0; i <= N; i++) { const a = (Math.PI * i) / N; pts.push([50 + 50 * Math.sin(a), 50 - 50 * Math.cos(a)]); }
+  for (let i = N; i >= 0; i--) { const a = (Math.PI * i) / N; pts.push([50 + 50 * k * Math.sin(a), 50 - 50 * Math.cos(a)]); }
+  const rx = 50 * Math.abs(k), dark = "rgba(27,36,58,.92)", clear = "rgba(27,36,58,0)";
+  const shade = m.lit > 0.985 ? "" : k > 0
+    ? `radial-gradient(ellipse ${(rx + soft).toFixed(1)}% ${(50 * (rx + soft) / Math.max(rx, 1)).toFixed(1)}% at 50% 50%,${dark} ${((100 * rx) / (rx + soft)).toFixed(1)}%,${clear} 100%),`
+    : rx < 24 ? `linear-gradient(90deg,${dark} ${(50 - rx).toFixed(1)}%,${clear} ${(50 - rx + soft).toFixed(1)}%),`
+    : `radial-gradient(ellipse ${(2 * rx).toFixed(1)}% 50% at 100% 50%,${clear} ${Math.max(0, 100 - (100 * soft) / Math.max(rx, 1)).toFixed(1)}%,${dark} 100%) 0 0/50% 100% no-repeat,`;
+  const t = ((m.north - m.tilt) * Math.PI) / 180;
+  const seas = SKY_SEAS.map(([x, y, r, g, b, a, r0, r1]) => {
+    const dx = x - 50, dy = y - 50, X = 50 + dx * Math.cos(t) - dy * Math.sin(t), Y = 50 + dx * Math.sin(t) + dy * Math.cos(t);
+    return `radial-gradient(circle at ${X.toFixed(1)}% ${Y.toFixed(1)}%,rgba(${r},${g},${b},${a}) 0 ${r0}%,rgba(${r},${g},${b},0) ${r1}%)`;
+  }).join(",");
+  return `<div class="l moon" style="--sf-moon:${skyMoonLight(m).toFixed(3)};transform:translate(-50%,-50%) rotate(${m.tilt}deg)"><i style="background:${shade}${seas},radial-gradient(circle at 50% 50%,#f3f4f8 0,#e6eaf3 55%,#c3cce0 71%);clip-path:polygon(${pts.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(",")})"></i></div>`;
+}
 // ---------------------------------------------------------------- layers
 // The storm sky's lightning: one cycle of FLASH_MS, its first flash at
 // FLASH_AT of it (the keyframes below are built from both).
 const FLASH_MS = 11000, FLASH_AT = 0.94;
-// SKY_CLOUDS as the layer's radial gradients, tinted by --sf-cloud.
-const cloudCss = (ells) => ells.map(([rx, ry, x, y, a]) => `radial-gradient(ellipse ${rx}vmax ${ry}vmax at ${x}% ${y}%,rgba(var(--sf-cloud,255,255,255),${String(a).replace(/^0\./, ".")}) 0%,rgba(var(--sf-cloud,255,255,255),0) ${SKY_CLOUD_FADE * 100}%)`).join(",\n  ");
 const CSS = `
 #${LAYER_ID}{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
 #${LAYER_ID}[hidden]{display:none}
 #${LAYER_ID} .l{position:absolute;inset:-20%;will-change:transform}
-#${LAYER_ID} .sun{inset:auto;width:60vmax;height:60vmax;right:-20vmax;top:-25vmax;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,236,170,.75) 0%,rgba(255,220,120,.35) 30%,rgba(255,200,80,0) 70%);
-  animation:${KF}pulse 14s ease-in-out infinite}
-#${LAYER_ID} .sun.am{right:auto;left:-22vmax;top:-18vmax;width:52vmax;height:52vmax}
-#${LAYER_ID} .sun.hot{background:radial-gradient(circle,rgba(255,250,225,.9) 0%,rgba(255,236,170,.45) 28%,rgba(255,220,120,0) 70%)}
-#${LAYER_ID} .glow{inset:auto;left:-10vw;right:-10vw;bottom:-20vh;height:70vh;
-  background:radial-gradient(ellipse 60% 55% at 50% 100%,rgba(255,165,80,var(--sf-glow,.55)) 0%,rgba(255,140,90,calc(var(--sf-glow,.55) * .5)) 40%,rgba(255,140,90,0) 72%);
-  animation:${KF}pulse 18s ease-in-out infinite}
-#${LAYER_ID} .moon{inset:auto;width:34vmax;height:34vmax;right:-8vmax;top:-10vmax;border-radius:50%;
-  background:radial-gradient(circle,rgba(230,236,255,.55) 0%,rgba(200,215,255,.2) 35%,rgba(200,215,255,0) 70%);
-  animation:${KF}pulse 20s ease-in-out infinite}
-#${LAYER_ID} .stars{background-image:
-  radial-gradient(1.5px 1.5px at 12% 18%,#fff 60%,transparent 61%),
-  radial-gradient(1.5px 1.5px at 33% 42%,#fff 60%,transparent 61%),
-  radial-gradient(1px 1px at 58% 12%,#fff 60%,transparent 61%),
-  radial-gradient(1.5px 1.5px at 74% 33%,#fff 60%,transparent 61%),
-  radial-gradient(1px 1px at 88% 8%,#fff 60%,transparent 61%),
-  radial-gradient(1px 1px at 45% 70%,#fff 60%,transparent 61%),
-  radial-gradient(1.5px 1.5px at 20% 60%,#fff 60%,transparent 61%),
-  radial-gradient(1px 1px at 65% 55%,#fff 60%,transparent 61%);
-  animation:${KF}twinkle 6s ease-in-out infinite}
-#${LAYER_ID} .cloud{background-image:
-  ${cloudCss(SKY_CLOUDS.a)};
-  animation:${KF}drift var(--sf-drift,90s) linear infinite}
-#${LAYER_ID} .cloud.b{background-image:
-  ${cloudCss(SKY_CLOUDS.b)};
-  animation-duration:calc(var(--sf-drift,90s) * 1.6);animation-direction:reverse}
-#${LAYER_ID} .night .cloud{filter:brightness(.45)}
-#${LAYER_ID} .frozen .cloud{filter:brightness(1.08) contrast(1.05)}
-#${LAYER_ID} .night.frozen .cloud{filter:brightness(.5)}
-#${LAYER_ID} .rain{background-image:repeating-linear-gradient(100deg,transparent 0 14px,rgba(255,255,255,var(--sf-drop-a,.28)) 14px calc(14px + var(--sf-drop-w,1px)),transparent calc(14px + var(--sf-drop-w,1px)) 30px);
-  background-size:30px 30px;animation:${KF}fall var(--sf-fall,1.1s) linear infinite}
-#${LAYER_ID} .rain.b{background-image:repeating-linear-gradient(100deg,transparent 0 22px,rgba(255,255,255,calc(var(--sf-drop-a,.28) * .65)) 22px calc(22px + var(--sf-drop-w,1px)),transparent calc(22px + var(--sf-drop-w,1px)) 46px);
-  background-size:46px 46px;animation-duration:calc(var(--sf-fall,1.1s) * 1.7)}
-#${LAYER_ID} .snow{background-image:
-  radial-gradient(3px 3px at 10% 10%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 30% 40%,#fff 50%,transparent 52%),
-  radial-gradient(3px 3px at 55% 20%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 70% 65%,#fff 50%,transparent 52%),
-  radial-gradient(3px 3px at 85% 35%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 45% 85%,#fff 50%,transparent 52%);
-  background-size:220px 220px;animation:${KF}snow 14s linear infinite}
-#${LAYER_ID} .snow.b{background-size:300px 300px;animation-duration:22s;opacity:.6}
-#${LAYER_ID} .snow.sleet{background-size:340px 340px;animation-duration:9s;opacity:.5}
-#${LAYER_ID} .fog{background-image:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 60px,rgba(255,255,255,.25) 60px 120px);
-  animation:${KF}drift 60s linear infinite;opacity:.8}
-#${LAYER_ID} .frost{inset:0;background:
+#${LAYER_ID} .still{inset:0;width:100%;height:100%;will-change:auto}
+#${LAYER_ID} .sun{inset:auto;width:260px;height:260px;border-radius:50%;animation:${KF}pulse 16s ease-in-out infinite}
+#${LAYER_ID} .moon{inset:auto;will-change:auto;left:${SKY_MOON.x}%;top:${SKY_MOON.y}px;width:clamp(${SKY_MOON.d[0]}px,${SKY_MOON.d[1]}vmax,${SKY_MOON.d[2]}px);aspect-ratio:1;border-radius:50%}
+#${LAYER_ID} .moon::before{content:"";position:absolute;left:50%;top:50%;width:${2 * SKY_MOON.glow}vmax;height:${2 * SKY_MOON.glow}vmax;margin:-${SKY_MOON.glow}vmax;z-index:-1;
+  background:radial-gradient(closest-side,rgba(206,220,255,var(--sf-moon)) 0%,rgba(170,192,245,calc(var(--sf-moon) * .36)) 30%,rgba(150,178,240,0) 100%)}
+#${LAYER_ID} .moon::after{content:"";position:absolute;inset:0;border-radius:50%;background:#1b243a;z-index:-1}
+#${LAYER_ID} .moon i{position:absolute;inset:0;border-radius:50%}
+#${LAYER_ID} .stars{inset:0;will-change:auto;overflow:hidden}
+#${LAYER_ID} .stars.near{bottom:auto;height:${SKY_NEAR_H}px;will-change:opacity;animation:${KF}twinkle 7s ease-in-out infinite}
+#${LAYER_ID} .stars.still{will-change:auto;animation:none;opacity:.8}
+#${LAYER_ID} .stars::before,#${LAYER_ID} .stars::after{content:"";position:absolute;left:-1px;top:-1px;width:2px;height:2px;border-radius:50%;box-shadow:${starShadows(600, 20261230, 1100, false)}}
+#${LAYER_ID} .stars.near::before,#${LAYER_ID} .stars.near::after{box-shadow:${starShadows(46, 77003, SKY_NEAR_H - 6, true)}}
+#${LAYER_ID} .stars::after{left:${SKY_STAR_W - 1}px}
+#${LAYER_ID} .aurora{inset:0 auto auto -${SKY_AURORA_WIDE * 100}%;width:${100 + 200 * SKY_AURORA_WIDE}%;height:${SKY_AURORA_BOX * 100}%;animation:${KF}aurora 48s ease-in-out infinite alternate}
+#${LAYER_ID} .cloud{inset:auto;left:0;animation:${KF}drift var(--sf-drift,300s) linear infinite}
+#${LAYER_ID} .rain,#${LAYER_ID} .snow{inset:auto;left:0;transform-origin:0 0;animation:${KF}fall var(--sf-fall,1s) linear infinite}
+#${LAYER_ID} .frost{inset:0;will-change:auto;opacity:${SKY_NIGHT.frost};background:
   radial-gradient(circle at 0 0,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%),
   radial-gradient(circle at 100% 100%,rgba(255,255,255,.45) 0%,rgba(255,255,255,0) 38%),
   radial-gradient(circle at 100% 0,rgba(235,248,255,.3) 0%,rgba(235,248,255,0) 30%)}
-#${LAYER_ID} .night .frost{opacity:.35}
-#${LAYER_ID} .haze{inset:0;background:linear-gradient(0deg,rgba(255,238,200,var(--sf-haze,.35)) 0%,rgba(255,238,200,0) 55%)}
-#${LAYER_ID} .night .haze{opacity:.3}
-#${LAYER_ID} .shimmer{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 18vmax,rgba(255,255,255,.07) 18vmax 24vmax);
+#${LAYER_ID} .haze{inset:0;will-change:auto;background:linear-gradient(0deg,rgba(255,238,200,var(--sf-haze,.35)) 0%,rgba(255,238,200,0) 55%)}
+#${LAYER_ID} .shimmer{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 12vmax,rgba(255,255,255,.07) 20vmax,rgba(255,255,255,0) 28vmax);
   animation:${KF}shimmer 9s ease-in-out infinite alternate}
-#${LAYER_ID} .flash{background:#fff;opacity:0;animation:${KF}flash ${FLASH_MS / 1000}s linear infinite}
-#${LAYER_ID} .tint{inset:0;background:var(--sf-tint,transparent)}
-@keyframes ${KF}drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
-@keyframes ${KF}fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
-@keyframes ${KF}snow{from{transform:translate(0,-220px)}to{transform:translate(40px,0)}}
+#${LAYER_ID} .flash{inset:0;opacity:0;will-change:opacity;animation:${KF}flash ${FLASH_MS / 1000}s linear infinite;
+  background:radial-gradient(ellipse 80% 36% at 30% 10%,rgba(226,232,255,.6),rgba(226,232,255,0)),linear-gradient(rgba(226,232,255,.22),rgba(226,232,255,.07))}
+#${LAYER_ID} .flash::before{content:"";position:absolute;left:calc(30% - 100px);top:0;width:200px;height:min(60%,500px);background:#fff;clip-path:var(--sf-bolt)}
+#${LAYER_ID} .flash::after{content:"";position:absolute;left:calc(30% - 150px);top:-6%;width:300px;height:min(66%,550px);background:radial-gradient(closest-side,rgba(226,232,255,.4),rgba(226,232,255,0))}
+@keyframes ${KF}drift{to{transform:translateX(var(--sf-w))}}
+@keyframes ${KF}fall{from{transform:skewX(var(--sf-lean)) translateY(0)}to{transform:skewX(var(--sf-lean)) translateY(var(--sf-p))}}
 @keyframes ${KF}pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
-@keyframes ${KF}twinkle{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes ${KF}twinkle{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes ${KF}aurora{from{transform:translateX(-7%);opacity:.7}50%{opacity:1}to{transform:translateX(7%);opacity:.8}}
 @keyframes ${KF}shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
-@keyframes ${KF}flash{0%,${FLASH_AT * 100 - 1}%,100%{opacity:0}${FLASH_AT * 100}%{opacity:.5}${FLASH_AT * 100 + 1}%{opacity:0}${FLASH_AT * 100 + 3}%{opacity:.3}${FLASH_AT * 100 + 4}%{opacity:0}}
+@keyframes ${KF}flash{0%,${FLASH_AT * 100 - 1}%,100%{opacity:0}${FLASH_AT * 100}%{opacity:1}${FLASH_AT * 100 + 1}%{opacity:0}${FLASH_AT * 100 + 3}%{opacity:.6}${FLASH_AT * 100 + 4}%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#${LAYER_ID} .l{animation:none !important}}
 `;
 
@@ -479,47 +432,14 @@ function skyFlash() {
   return { in: (((FLASH_AT * period - (a.currentTime % period)) % period) + period) % period, period };
 }
 
-function layersFor(condition, family, sky, bandName, intensity) {
-  const i = intensity;
-  const fast = (s) => `${(s / i).toFixed(2)}s`;
-  const out = [];
-  const night = sky.night;
-  const hot = bandName === "hot";
-  // sun / moon / low sun
-  if (night) {
-    if (family === "clear" || family === "partly") out.push('<div class="l stars"></div>', '<div class="l moon"></div>');
-  } else if (sky.lowSun) {
-    const g = (0.55 * (SF.TINT[family] || 0.5)).toFixed(2);
-    out.push(`<div class="l glow" style="--sf-glow:${g}"></div>`);
-  } else if (family === "clear" || family === "partly") {
-    const cls = `l sun${sky.phase === "morning" ? " am" : ""}${hot ? " hot" : ""}`;
-    out.push(`<div class="${cls}" style="opacity:${family === "clear" ? 1 : SKY_SUN_PARTLY}"></div>`);
-  }
-  // clouds
-  const windy = condition === "windy" || condition === "windy-variant";
-  const cloudRgb = skyCloudRgb(sky).join(",");
-  if (family === "partly" || family === "cloudy") {
-    const drift = windy ? fast(35) : fast(90);
-    out.push(`<div class="l cloud" style="--sf-drift:${drift};--sf-cloud:${cloudRgb}"></div>`, `<div class="l cloud b" style="--sf-drift:${drift};--sf-cloud:${cloudRgb}"></div>`);
-  }
-  // precipitation
-  if (family === "rain" || family === "storm") {
-    out.push(`<div class="l cloud" style="--sf-drift:70s;opacity:.5;--sf-cloud:${cloudRgb}"></div>`);
-    const base = condition === "pouring" ? 0.7 : family === "storm" ? 0.9 : 1.2;
-    const fall = fast(base * sky.drop);
-    const a = (0.28 * sky.dropAlpha).toFixed(2);
-    const w = sky.drop > 1.3 ? "0.7px" : sky.drop < 0.8 ? "1.6px" : "1px";
-    const vars = `--sf-fall:${fall};--sf-drop-a:${a};--sf-drop-w:${w}`;
-    out.push(`<div class="l rain" style="${vars}"></div>`, `<div class="l rain b" style="${vars}"></div>`);
-    if (family === "storm") out.push('<div class="l flash"></div>');
-    if (condition === "snowy-rainy" || condition === "hail") out.push('<div class="l snow b"></div>');
-    else if (sky.sleet) out.push('<div class="l snow sleet"></div>');
-  }
-  if (family === "snow") out.push(`<div class="l cloud" style="--sf-drift:80s;opacity:.6;--sf-cloud:${cloudRgb}"></div>`, '<div class="l snow"></div>', '<div class="l snow b"></div>');
-  if (family === "fog") out.push('<div class="l fog"></div>');
-  // temperature layers
-  if (sky.frost) out.push('<div class="l frost"></div>');
-  if (sky.haze) out.push(`<div class="l haze" style="--sf-haze:${(0.35 * sky.haze).toFixed(2)}"></div>`);
-  if (sky.shimmer && !night && family !== "rain" && family !== "storm") out.push('<div class="l shimmer"></div>');
-  return out.join("");
+// What stands behind the painted clouds on a clear or partly cloudy night:
+// the stars, the moon and, when it freezes, the northern lights → html.
+// Everything still first, painted once into one picture with the gradient;
+// what moves comes over it, and under the northern lights the stars hold
+// still: one moving thing in a clear night.
+function nightHtml(sky) {
+  if (!sky.night || (sky.family !== "clear" && sky.family !== "partly")) return "";
+  const lights = skyAurora(sky), clear = sky.family === "clear";
+  return `<div class="l stars"></div><div class="l stars near${lights || !clear ? " still" : ""}"></div>${moonHtml(sky.moon || SF.MOON_FULL)}${
+    clear && sky.frost ? '<div class="l frost"></div>' : ""}${clear && sky.haze ? `<div class="l haze" style="--sf-haze:${(0.35 * sky.haze).toFixed(2)}"></div>` : ""}`;
 }

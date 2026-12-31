@@ -1,12 +1,15 @@
-Small hours: the bare table, lanterns dark, one grown-up, a neighbour walks past | mid-autumn-us:day,clear-night,night,rising
-Dawn: the cloth on, a grandparent carries plates in | mid-autumn-us:day,sunny,dawn,rising
-Morning: plates laid, a grown-up and a child with unlit lanterns | mid-autumn-us:day,sunny,morning,rising
-Afternoon: the whole mooncake ready, two walk past | mid-autumn-us:day,partlycloudy,afternoon
-Dusk: lanterns lit, four children in a line, the star first | mid-autumn-us:day,sunny,dusk,rising:0
-Evening: the mooncake cut and a wedge to the child, then the lanterns | mid-autumn-us:day,clear-night,night,rising:0
-Rain at night: the umbrella over the table, umbrellas on the walkers | mid-autumn-us:day,rainy,night,rising:0
-Storm at dusk: the umbrella up over the table, the lanterns swing, the walkers hurry | mid-autumn-us:day,lightning-rainy,dusk,rising:0
-Snow at night: snow on the posts and heads | mid-autumn-us:day,snowy,night,rising:0,-4
-Fog by day: the lanterns lit | mid-autumn-us:day,fog,afternoon
-Hot afternoon: dark glasses on the walkers | mid-autumn-us:day,sunny,afternoon,33
-Freezing evening: breath | mid-autumn-us:day,clear-night,night,rising:0,-12
+Night, first sequence, moon: the cake cut into six, lit lanterns on a string | mid-autumn-us:day,clear-night,night,rising:0,17,2027-09-15
+Night, moon: a girl on her father's shoulders holding a wedge to the sky | mid-autumn-us:day,clear-night,night,rising:0,16,2027-09-15
+Dusk, lanterns: a red star, a white rabbit, an orange fish in a line | mid-autumn-us:day,partlycloudy,dusk,rising:0,17,2027-09-15
+Dusk, lanterns: the fish's shadow on the ground | mid-autumn-us:day,sunny,dusk,rising:0,17,2027-09-15
+Afternoon, lion: lying flat, a small hand on its fringe | mid-autumn-us:day,sunny,afternoon,rising:0,17,2027-09-15
+Afternoon, second sequence, guard: a chin on the table before a covered cake | mid-autumn-us:day,partlycloudy,afternoon,rising:0,17,2027-09-15
+Morning, paper: a paper fish that sticks to a hand | mid-autumn-us:day,sunny,morning,rising:1,17,2027-09-15
+Dawn, early: an old man with a cup, six cups on the table | mid-autumn-us:day,sunny,dawn,rising:1,17,2027-09-15
+Dusk, rain: hoods, lanterns in clear bags, no umbrella | mid-autumn-us:day,rainy,dusk,rising:0,15,2027-09-15
+Night, storm: the family under the roof cloth, lanterns on the table | mid-autumn-us:day,lightning-rainy,night,rising:0,15,2027-09-15
+Night, snow, -3 degrees: one blanket round two, breath | mid-autumn-us:day,snowy,night,rising:0,freezing,-3,2027-09-15
+Dusk, strong wind: lanterns swinging one way | mid-autumn-us:day,windy,dusk,rising:0,17,2027-09-15
+Night, 27 degrees: a round paper fan | mid-autumn-us:day,clear-night,night,rising:0,27,2027-09-15
+Dusk, 390 px with no wide card: three lanterns along the bottom | mid-autumn-us:day,partlycloudy,dusk,rising:0,18,2027-09-15
+Night, fog: soft discs round the lanterns, no goddess, no moon drawn, no letters | mid-autumn-us:day,fog,night,rising:0,17,2027-09-15

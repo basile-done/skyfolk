@@ -1,13 +1,15 @@
-# Pioneer Day
-small hours: two adults pull the cart to the bare float with a lantern | pioneer-day-us:day,clear-night,night,rising:1
-dawn: the float with pennants, the family with the child comes to it | pioneer-day-us:day,sunny,dawn,rising:1
-morning: the procession, family first | pioneer-day-us:day,sunny,morning
-afternoon: the arena rider, the family stops and waves | pioneer-day-us:day,sunny,afternoon
-dusk: the family pulls in beside the table, small blooms | pioneer-day-us:day,partlycloudy,dusk
-evening: table, lamp and four blooms | pioneer-day-us:day,clear-night,night,rising:0
-morning in snow | pioneer-day-us:day,snowy,morning,freezing,-6
-morning in rain, umbrellas | pioneer-day-us:day,rainy,morning
-morning windy and hot | pioneer-day-us:day,windy,morning,hot,34
-evening in rain: umbrella over the table | pioneer-day-us:day,rainy,night,rising:0
-evening in fog: soft glows | pioneer-day-us:day,fog,night,rising:0
-dusk in a storm: no blooms | pioneer-day-us:day,lightning-rainy,dusk
+Dawn, trail: the high-wheeled handcart, two pulling, a girl pushing, a boy on the load pointing | pioneer-day-us:day,sunny,dawn,rising:1,24,2027-07-24
+Dawn, at 19 s: the wheel over the stone, the boy showing his arm | pioneer-day-us:day,sunny,dawn,rising:1,21,2027-07-24
+Morning, parade: the drummer and the trumpeter in step, notes rising | pioneer-day-us:day,sunny,morning,rising:1,24,2027-07-24
+Morning, at 12 s: the brown horse drawing the float with the paper mountains | pioneer-day-us:day,partlycloudy,morning,rising:1,24,2027-07-24
+Morning, at 27 s: the girl lifted onto the cart, the old man with his hat off | pioneer-day-us:day,cloudy,morning,rising:1,24,2027-07-24
+Afternoon, rider: his hat in his hand, the horse looking round | pioneer-day-us:day,sunny,afternoon,rising:0,24,2027-07-24
+Dusk, supper: sand running out of a shoe | pioneer-day-us:day,partlycloudy,dusk,rising:0,24,2027-07-24
+Night, stars: the family lying in a row, a small soft firework far away | pioneer-day-us:day,clear-night,night,rising:0,24,2027-07-24
+Small hours, waiting: the boy under the corner of the cloth with a lantern | pioneer-day-us:day,clear-night,night,rising:1,24,2027-07-24
+Morning, rain: capes with hoods, the load covered, no umbrella | pioneer-day-us:day,rainy,morning,rising:1,18,2027-07-24
+Night, storm: supper under the cloth from the cart, no fireworks | pioneer-day-us:day,lightning-rainy,night,rising:0,22,2027-07-24
+Dawn, snow at -3 degrees: two wheel tracks, breath | pioneer-day-us:day,snowy,dawn,rising:1,freezing,-3,2027-07-24
+Dawn, strong wind: skirts and hats to one side | pioneer-day-us:day,windy,dawn,rising:1,24,2027-07-24
+Dawn at 31 degrees: the water jug going round | pioneer-day-us:day,sunny,dawn,rising:1,31,2027-07-24
+Dawn on a phone with no wide card: the cart along the bottom | pioneer-day-us:day,sunny,dawn,rising:1,20,2027-07-24

@@ -56,6 +56,12 @@
 #       pre-push hook (tools/pre-push, installed by npm run hooks) runs this
 #       for every push.
 #
+#       - the texts of the "what's on today" card and of the wiki
+#         (src/about, docs/guide, tools/wiki) in the tree and in the range: a
+#         new or changed one blocks until it was checked for copied material
+#         and recorded (tools/text-check.mjs; it needs Node.js). Folder mode
+#         lists them too, also for a clone of the wiki.
+#
 # Your own words to look for (names, host names, places, device names) go in
 # a file called .privacy-local in the repository root, one extended regular
 # expression per line, matched without regard to case; start a line with cs:
@@ -273,6 +279,15 @@ fails() {
 # recorded in $FAILS, which stops the check at its end, never swallowed)
 located() { awk -F'\t' -v t="$TMP/$1" -v l="$TMP/$1.loc" '{ loc = $1; sub(/^[^\t]*\t/, ""); print >> t; print loc >> l }' || { echo "privacy-check: could not build the list $1" >> "$FAILS"; return 1; }; : >> "$TMP/$1"; : >> "$TMP/$1.loc"; }
 
+# texts <folder> | texts --commit <sha> <revs>...: the public texts nobody has
+# checked for copied material yet; a check that cannot run is recorded
+texts() {
+  local out
+  out=$(node "$REPO/tools/text-check.mjs" --pending "$@" 2>"$TMP/texterr") || { echo "privacy-check: the text check could not run (it needs Node.js): $(head -c 300 "$TMP/texterr")" >> "$FAILS"; return 0; }
+  case "$out" in *"text check: complete") ;; *) echo "privacy-check: the text check did not finish" >> "$FAILS"; return 0;; esac
+  printf '%s\n' "$out" | sed '$d'
+}
+
 if [ -z "$COMMIT" ]; then
   echo "== MUST BE EMPTY =="
   SRC=work
@@ -285,6 +300,7 @@ if [ -z "$COMMIT" ]; then
   # your own words in the file paths
   git -c core.quotepath=false ls-files --cached --others --exclude-standard 2>/dev/null | awk '{ print "path\t" $0 }' | located paths
   on paths "the file paths" own_words
+  if [ -d src/about ] || [ -d docs/guide ] || [ -d tools/wiki ] || [ -f Home.md ]; then texts .; fi
   fails
   echo "== last commit (check the author and the message) =="
   git log --no-show-signature --format='%an <%ae> | %cn <%ce>%n%B' -1 2>/dev/null | head -12
@@ -648,6 +664,7 @@ check() {
   on msgs "the messages" line_rules own_words
   on paths "the file paths" name_rules own_words
   on names "the names" own_words
+  if grep -qE '^(src/about|tools/wiki)/[^/]+\.json$|^docs/guide/[^/]+\.md$' "$TMP/paths"; then texts --commit "$COMMIT" "${RANGE[@]}"; fi
   cat "$BAD" "$HITS"
 }
 

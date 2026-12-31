@@ -1,225 +1,167 @@
-// mothers-day-us on the mock dashboard: at dawn the child at the table draws
-// the heart on the card stage by stage, the carnation in its glass beside it
-// (in wind the glass stands on the card's other half and the card flutters);
-// in the morning the mother kneels, the card is handed over first, then the
-// single carnation, which she keeps, and in the next sequence the child pins
-// it on her, no face ever covered; in the afternoon the family sits with the
-// carnation in the middle and the grown child holds the bunch out to the
-// mother, under a raincoat on the way when it rains; at dusk and in the
-// evening the lamp is lit and the mother and the child come to the card on
-// the shelf; in the small hours the child comes alone, the card still blank.
-// Each scene also plays with no cards, with narrow ones, and again after a
-// scroll took its card out of view; a scroll while the flowers arrive hands
-// nothing over; on narrow cards the two at the shelf stand apart; what is on
-// the shelf is never in somebody's hands along the bottom as well.
-// Scrolling, dialogs, keep-clear and teardown: the conformance suites.
+// Mother's Day on the mock dashboard: one room on one card; each part of the
+// day's scene; the weather in the window and on the grandmother; no umbrella;
+// nothing left when a scene is stopped halfway.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
-import { until, only, LATER } from "../lib/helpers.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
+import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "mothers-day-us";
-const cfg = (condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:day`, breaks: true, play_minutes: 3, preview: { condition, phase, ...o } });
+const ON = { ...only(ID), shows: { cultures: ["usa"] } };
+const cfg = (wx) => ({ ...ON, seasonal_preview: `${ID}:day`, preview: { date: "2027-05-09", temperature: 18, condition: "sunny", ...wx } });
+const SMALL = { phase: "night", rising: true, condition: "clear-night" }, DAWN = { phase: "dawn", rising: true };
+const MORNING = { phase: "morning", rising: true }, NOON = { phase: "afternoon", rising: false }, DUSK = { phase: "dusk", rising: false };
 
-// Samples the show from now on, each change once, until the condition `done`
-// holds (a function of the samples so far, as text) or ms are over.
-const film = (p, ms, done = "() => false") => p.evaluate(async ([ms, done]) => {
-  const out = [], t0 = performance.now(), end = (0, eval)(done);
-  let last = "";
-  const q = (sel) => [...document.querySelectorAll(sel)], md = (n) => document.querySelector(`[data-md="${n}"]`);
-  const shown = (e) => { const r = e.getBoundingClientRect(); return +getComputedStyle(e).opacity > 0.5 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; };
-  while (performance.now() - t0 < ms) {
-    const s = { actors: q("#skyfolk-show [data-sf-actor]").filter(shown).map((e) => e.dataset.sfActor).sort().join("+") };
-    for (const who of ["child", "mother", "grown"]) s[who] = q(`#skyfolk-show [data-sf-actor="${who}"] [data-look]`).filter((e) => e.style.visibility !== "hidden").map((e) => e.dataset.look).sort().join("+");
-    s.heart = q(".md-heart").length > 0;
-    s.glow = q("#skyfolk-show [data-sf-actor] .glow").length > 0;
-    s.table = md("table") ? +md("table").dataset.frame : null;
-    s.card = md("card") ? +md("card").dataset.frame : null;
-    s.sky = md("window") ? md("window").dataset.sky : null;
-    for (const n of ["vase", "tree", "lamp", "flat", "childsit"]) s[n] = !!md(n);
-    const k = JSON.stringify(s);
-    if (k !== last) { out.push(s); last = k; }
-    if (end(out)) break;
-    await T.sleep(60);
-  }
-  return out;
-}, [ms, String(done)]);
-const firstAt = (f, ok) => f.findIndex(ok);
-const holds = (s, who, what) => s[who].split("+").includes(what);
-const pic = (p, n, timeout = LATER) => until(p, (n) => document.querySelector(`[data-md="${n}"]`), n, timeout);
-// A frame of the story by hand: the screen box of an actor or a part.
-const boxOf = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }, sel);
-
-describe("mothers-day-us", () => {
-  h.test("dawn: the child at the table draws the heart stage by stage; the carnation waits in its glass", async (p) => {
-    await pic(p, "childsit");
-    const f = await film(p, 25000, (o) => o.some((s) => s.card === 3 && s.heart));
-    assert.ok(f.at(-1).heart, "a heart once it is done");
-    assert.ok(f.every((s) => s.vase && s.childsit && !s.flat), "the glass stands all along, not on the card");
-    const stages = f.map((s) => s.card).filter((v, i, a) => v !== a[i - 1]);
-    assert.deepEqual(stages.slice(0, 4), [0, 1, 2, 3], `${stages}`);
-  }, { mode: "window", cfg: cfg("sunny", "dawn"), timeout: 60000 });
-
-  h.test("dawn, wind: the glass stands on the card's other half, clear of the drawing, and the card flutters", async (p) => {
-    await pic(p, "flat");
-    const [flat, vase, card] = [await boxOf(p, '[data-md="flat"]'), await boxOf(p, '[data-md="vase"]'), await boxOf(p, '[data-md="card"]')];
-    assert.ok(Math.min(flat.r, vase.r) - Math.max(flat.l, vase.l) >= 12 && vase.b > flat.t && vase.b <= flat.b, `the glass on the flat half: ${JSON.stringify([flat, vase])}`);
-    assert.ok(Math.abs(flat.l - card.r) <= 6 && vase.l >= card.r - 4, "which is the card's, beside its drawing");
-    assert.ok(await p.evaluate(() => document.querySelector('[data-md="card"]').getAnimations().length > 0), "it flutters");
-    // the card is drawn anew at each stroke: the new one goes on where the old one was, never from the start
-    const jumps = await p.evaluate(async () => {
-      const out = [], t0 = performance.now();
-      let was = document.querySelector('[data-md="card"]');
-      while (performance.now() - t0 < 20000 && out.length < 5) {
-        const c = document.querySelector('[data-md="card"]');
-        if (c && c !== was) { const a = c.getAnimations()[0]; out.push(a ? Math.round(document.timeline.currentTime - a.currentTime) : null); was = c; }
-        await new Promise(requestAnimationFrame);
-      }
-      return out;
-    });
-    assert.ok(jumps.length === 5 && jumps.every((x) => x !== null && Math.abs(x - jumps[0]) <= 1), `one beat over ${jumps.length} redraws: ${jumps}`);
-  }, { mode: "window", cfg: cfg("windy", "dawn"), timeout: 60000 });
-
-  h.test("morning: the card first, then the carnation, which she keeps; the next time the child pins it on her", async (p) => {
-    const f = await film(p, 60000, (o) => { const i = o.findIndex((s) => s.mother.split("+").includes("pin")); return i >= 0 && o.length > i + 1; });
-    const card = firstAt(f, (s) => holds(s, "child", "card"));
-    const taken = firstAt(f, (s) => holds(s, "mother", "card"));
-    const flower = firstAt(f, (s) => holds(s, "child", "flower") && holds(s, "mother", "card"));
-    const kept = firstAt(f, (s) => holds(s, "mother", "flower"));
-    const pinned = firstAt(f, (s) => holds(s, "mother", "pin"));
-    assert.ok(card >= 0 && card < taken && taken <= flower && flower < kept, `card ${card}, taken ${taken}, flower ${flower}, kept ${kept}`);
-    assert.ok(pinned > kept, `pinned on a later visit (${pinned})`);
-    assert.ok(f.slice(kept, pinned).some((s) => s.heart) && !f.slice(0, kept).some((s) => s.heart), "a heart as she has it");
-    assert.ok(f.slice(taken).some((s) => holds(s, "mother", "card") && holds(s, "mother", "flower")), "she keeps the card with it");
-    assert.ok(f.every((s) => s.table === null && !holds(s, "child", "umbrella")), "no table in the morning, no umbrella in the sun");
-  }, { mode: "window", cfg: cfg("sunny", "morning"), timeout: 90000 });
-
-  h.test("morning, rain: both under umbrellas, and the giving goes on", async (p) => {
-    const f = await film(p, 30000, (o) => o.some((s) => s.mother.includes("flower")));
-    assert.ok(f.some((s) => holds(s, "mother", "flower")), "the carnation is given");
-    for (const s of f) for (const who of ["child", "mother"]) if (s.actors.includes(who)) assert.ok(holds(s, who, "umbrella"), `${who}: ${JSON.stringify(s)}`);
-  }, { mode: "window", cfg: cfg("rainy", "morning"), timeout: 60000 });
-
-  h.test("morning, snow: snow on both their heads; morning, fog: a glow; wind: the card flutters in the hands", async (p) => {
-    let f = await film(p, LATER, (o) => o.some((s) => s.actors === "child+mother"));
-    assert.ok(f.some((s) => holds(s, "child", "snow") && holds(s, "mother", "snow")), JSON.stringify(f.at(-1)));
-    await p.evaluate(() => wb.setPreview({ condition: "fog", phase: "morning" }));
-    f = await film(p, 45000, (o) => o.some((s) => s.glow));
-    assert.ok(f.some((s) => s.glow), "a glow in the fog");
-    await p.evaluate(() => wb.setPreview({ condition: "windy", phase: "morning" }));
-    await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-look="card"]')].some((e) => e.getAnimations().length > 0), null, 45000);
-  }, { mode: "window", cfg: cfg("snowy", "morning"), timeout: 150000 });
-
-  h.test("a mild sunny afternoon: the table in the garden, the bunch held out next to the mother, on the table once they sit", async (p) => {
-    await pic(p, "table");
-    const f = film(p, 30000, (o) => o.some((s) => s.table === 2));
-    // held out: the picture in the giver's hand ends at the mother's side, and the next frame has it there
-    await until(p, () => document.querySelector('#skyfolk-show [data-look="bunch"]') && document.querySelector('[data-sf-actor="grown"] img.st').style.transform === `translateX(${-7 * 28}px)`, null, LATER);
-    const held = await boxOf(p, '#skyfolk-show [data-look="bunch"]'), table = await boxOf(p, '[data-md="table"]');
-    const beside = table.l + 2 + 2 * (52 + 5.5); // the bunch's middle on the table's picture (BUNCH_X)
-    assert.ok(Math.abs((held.l + held.r) / 2 - beside) <= 10, `held out at ${(held.l + held.r) / 2}, hers at ${beside}: it does not jump`);
-    const s = await f;
-    assert.equal(s[0].table, 0, "three at the table, a chair free");
-    assert.ok(s.every((x) => x.vase && x.tree && x.sky === null), "the carnation in the middle, in the garden");
-    const came = firstAt(s, (x) => holds(x, "grown", "bunch")), handed = firstAt(s, (x) => x.table === 1), sat = firstAt(s, (x) => x.table === 2);
-    assert.ok(came >= 0 && came < handed && handed < sat, `came ${came}, handed ${handed}, sat ${sat}`);
-    assert.ok(s.slice(handed, sat).some((x) => x.heart), "a heart as she has it");
-    assert.ok(s.every((x) => !holds(x, "grown", "coat")), "no coat in the sun");
-  }, { mode: "window", cfg: cfg("sunny", "afternoon", { temperature: 21 }), timeout: 60000 });
-
-  h.test("a rainy afternoon: indoors, the rain in the window, and the bunch comes under a raincoat that is opened to hand it over", async (p) => {
-    await pic(p, "table");
-    const f = await film(p, 30000, (o) => o.some((s) => s.table === 2));
-    assert.ok(f.every((s) => s.sky === "day-rain" && !s.tree), "rain at the window");
-    const covered = firstAt(f, (s) => holds(s, "grown", "coat")), open = firstAt(f, (s) => holds(s, "grown", "bunch") && !holds(s, "grown", "coat") && s.table === 0);
-    assert.ok(covered >= 0 && open > covered, `under the coat ${covered}, held out ${open}`);
-    assert.ok(f.every((s) => !(holds(s, "grown", "coat") && holds(s, "grown", "bunch"))), "hidden until then");
-    assert.ok(f.some((s) => s.table === 2), "then they sit");
-  }, { mode: "window", cfg: cfg("rainy", "afternoon"), timeout: 60000 });
-
-  h.test("a snowy afternoon: snow on who comes in, none at the table indoors", async (p) => {
-    await pic(p, "table");
-    const f = await film(p, 30000, (o) => o.some((s) => s.table === 1));
-    const outside = firstAt(f, (s) => holds(s, "grown", "coat") && holds(s, "grown", "snow")), inside = firstAt(f, (s) => holds(s, "grown", "bunch"));
-    assert.ok(outside >= 0 && inside > outside, `${outside}, ${inside}`);
-    assert.ok(f.slice(inside).every((s) => !holds(s, "grown", "snow")), "stepped in");
-  }, { mode: "window", cfg: cfg("snowy", "afternoon"), timeout: 60000 });
-
-  h.test("dusk and the evening: the lamp, the card and the carnation on the shelf; the mother and the child come to look", async (p) => {
-    for (const [condition, phase, sky] of [["partlycloudy", "dusk", "low-partly"], ["rainy", "night", "night-rain"]]) {
-      await p.evaluate(([condition, phase]) => wb.setPreview({ condition, phase, rising: false }), [condition, phase]);
-      await until(p, (sky) => { const w = document.querySelector('[data-md="window"]'); return w && w.dataset.sky === sky; }, sky, 45000);
-      const f = await film(p, 30000, (o) => o.some((s) => s.actors === "child+mother"));
-      assert.ok(f.every((s) => s.card === 3 && s.vase && s.lamp), `${phase}: the finished card, the flower and the lamp`);
-      assert.ok(f.some((s) => s.actors === "child+mother"), `${phase}: both come`);
-      assert.ok(f.every((s) => !holds(s, "mother", "umbrella")), "indoors");
-      await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="mother"] .md-heart'), null, LATER); // the heart over her
+// Watch every frame: who is out, in what, in which pose; the things; the room.
+const install = (p) => p.evaluate(() => {
+  const W = (window.__w = { poses: {}, outfits: {}, things: [], trays: [], falls: [], frost: 0, sill: 0, branch: 0, open: 0, vase: [], umbrella: 0, over: 0, hidden: 0, card: 0, bare: 0, steam: [], held: 0, lost: 0, door: null });
+  const put = (a, v) => { if (!a.includes(v)) a.push(v); };
+  const visible = (e) => +getComputedStyle(e).opacity > 0.6;
+  const tick = () => {
+    const room = T.decor("md-room")[0];
+    if (room) {
+      for (const f of room.querySelectorAll("[data-fall]")) put(W.falls, +f.dataset.fall);
+      for (const [k, q] of [["frost", "[data-frost]"], ["sill", "[data-sill]"], ["branch", "[data-branch]"], ["open", "[data-open]"]]) if (room.querySelector(q)) W[k]++;
+      if (room.querySelector("[data-card]")) W.card++;
+      else if (room.querySelector("[data-shelf]")) W.bare++;
+      const v = room.querySelector("[data-vase]");
+      if (v) put(W.vase, +v.dataset.vase);
     }
-  }, { mode: "window", cfg: cfg("partlycloudy", "dusk"), timeout: 150000 });
-
-  h.test("the small hours: the card still blank, no lamp; the child alone comes to look", async (p) => {
-    await pic(p, "shelf");
-    const f = await film(p, 30000, (o) => o.some((s) => s.actors === "child"));
-    assert.ok(f.every((s) => s.card === 0 && s.vase && !s.lamp && s.sky === "night-clear"), JSON.stringify(f[0]));
-    assert.ok(f.some((s) => s.actors === "child") && f.every((s) => !s.actors.includes("mother")), "the child comes");
-  }, { mode: "window", cfg: cfg("clear-night", "night", { rising: true }), timeout: 60000 });
-
-  // Every phase, where a thing for the cards cannot stand: with what they
-  // carry along the bottom of the screen; the giving is played there too.
-  const PHASES = [["dawn", {}, "child", "card"], ["morning", {}, "mother", "flower"], ["afternoon", {}, "mother", "bunch"], ["dusk", {}, "mother", "flower"], ["night", { rising: true }, "child", "flower"]];
-  for (const [phase, o, who, what] of PHASES) h.test(`no cards: ${phase} plays along the bottom of the screen (${who}, ${what})`, async (p) => {
-    await until(p, ([who, what]) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${who}"] [data-look="${what}"]`)].some((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom > innerHeight - 60; }), [who, what], 45000);
-  }, { mode: "window", viewport: { width: 390, height: 800 }, query: { tiles: 0 }, cfg: cfg("sunny", phase, o), timeout: 70000 });
-
-  h.test("a phone with two columns of narrow cards: every phase plays on a card, the giving too", async (p) => {
-    for (const [phase, o, sel] of [["afternoon", {}, '[data-md="table"][data-frame="1"]'], ["dawn", {}, '[data-md="childsit"]'], ["dusk", {}, '[data-sf-actor="mother"][data-sf-tied]'], ["morning", {}, '[data-sf-actor="mother"][data-sf-tied] [data-look="flower"]']]) {
-      await p.evaluate(([phase, o]) => wb.setPreview({ condition: "sunny", phase, ...o }), [phase, o]);
-      await until(p, (sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && T.cards().some((c) => (r.left + r.right) / 2 > c.l && (r.left + r.right) / 2 < c.r); }, sel, 60000).catch(() => assert.fail(`${phase}: ${sel} not seen on a card`));
+    const all = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter(visible);
+    const at = {};
+    // steam pinned on what steams; his plate while he holds her skirt; where he comes in
+    for (const e of document.querySelectorAll('#skyfolk-show [data-look="wisps"]')) put(W.steam, e.closest("[data-sf-actor]").dataset.sfActor);
+    if (all.some((a) => a.dataset.sfActor === "boy" && a.dataset.pose === "grab")) all.some((a) => a.dataset.sfActor === "boyplate") ? W.held++ : W.lost++;
+    const in_ = all.find((a) => a.dataset.sfActor === "boy");
+    if (in_ && !W.door && room) W.door = { x: in_.getBoundingClientRect().left, leaf: room.querySelector("[data-door]").getBoundingClientRect().left + 24, clip: in_.style.clipPath || getComputedStyle(in_).clipPath };
+    for (const a of all) {
+      const n = a.dataset.sfActor;
+      at[n] = a.getBoundingClientRect();
+      put(W.things, n);
+      if (a.dataset.pose) put((W.poses[n] ||= []), a.dataset.pose);
+      if (a.dataset.outfit) put((W.outfits[n] ||= []), a.dataset.outfit);
+      if (n === "tray" && a.dataset.f != null) put(W.trays, +a.dataset.f);
+      if (a.querySelector('[data-look="umbrella"]')) W.umbrella++;
     }
-  }, { mode: "window", viewport: { width: 360, height: 800 }, query: { cols: 2, stack: 0 }, cfg: cfg("sunny", "afternoon", { temperature: 21 }), timeout: 260000 });
+    // the flower looks out over the boy's head
+    if (at.carnation && at.boy && at.card && at.carnation.top < at.boy.top + 4) W.over++;
+    if (at.hidden && at.mother) W.hidden++;
+    requestAnimationFrame(tick);
+  };
+  tick();
+});
+const W = (p) => p.evaluate(() => window.__w);
+const posed = (p, who, pose, timeout = 60000) => until(p, ([w, q]) => (window.__w.poses[w] || []).includes(q), [who, pose], timeout);
 
-  for (const width of [320, 360]) h.test(`dusk on narrow cards (${width} px, two columns): the mother and the child stand apart at the shelf`, async (p) => {
-    await until(p, () => document.querySelector('[data-sf-actor="mother"][data-sf-tied] .md-heart') && document.querySelector('[data-sf-actor="child"][data-sf-tied]'), null, 45000);
-    const [m, c, shelf] = [await boxOf(p, '[data-sf-actor="mother"]'), await boxOf(p, '[data-sf-actor="child"]'), await boxOf(p, '[data-md="shelf"]')];
-    assert.ok(m.l >= shelf.r - 4, `beside the shelf, not before it: ${JSON.stringify([shelf, m])}`);
-    assert.ok(m.r <= c.l + 4 || c.r <= m.l + 4, `apart: ${JSON.stringify([m, c])}`);
-  }, { mode: "window", viewport: { width, height: 800 }, query: { cols: 2, stack: 0 }, cfg: cfg("sunny", "dusk"), timeout: 70000 });
+describe("Mother's Day", () => {
+  h.test("morning: the card held out, the stem over his head; then the hug, the flower on her blouse", async (p) => {
+    await install(p);
+    await posed(p, "boy", "give");
+    await until(p, () => window.__w.over > 0, null, 30000);
+    await posed(p, "mother", "hug");
+    const w = await W(p);
+    for (const t of ["card", "carnation", "cardopen"]) assert.ok(w.things.includes(t), t);
+    assert.ok(w.poses.mother.includes("kneel"));
+    assert.ok(w.poses.boy.includes("hopL") && w.poses.boy.includes("hopR"));
+    assert.ok(w.outfits.mother.includes("motherPin"));
+    assert.equal(w.umbrella, 0);
+  }, { cfg: cfg(MORNING) });
 
-  // One row of cards right under the strip: the thing stands there, and nobody
-  // can walk on its card.
-  for (const [phase, o, who, thing] of [["night", { rising: true }, "child", "shelf"], ["dusk", {}, "child+mother", "shelf"], ["afternoon", {}, "grown", "table"]]) h.test(`one row of cards, ${phase}: ${who} along the bottom, nothing shown twice`, async (p) => {
-    await pic(p, thing);
-    const f = await film(p, 45000, `(o) => { const i = o.findIndex((s) => s.actors === "${who}"); return i >= 0 && o.slice(i).some((s) => !s.actors); }`);
-    assert.ok(f.some((s) => s.actors === who), `${who} come past: ${JSON.stringify(f.at(-1))}`);
-    if (thing === "shelf") assert.ok(f.every((s) => ["child", "mother"].every((w) => !holds(s, w, "card") && !holds(s, w, "flower"))), "the card and the carnation are on the shelf only");
-    else assert.ok(f.some((s) => holds(s, "grown", "bunch")) && f.every((s) => s.table === null || s.table === 0), "the bunch is on its way, and not on the table as well");
-  }, { mode: "window", query: { tiles: 2, stack: 0, cols: 2 }, cfg: cfg("sunny", phase, o), timeout: 80000 });
+  h.test("dawn: the tray between the two, the cup slides and slides back", async (p) => {
+    await install(p);
+    await until(p, () => window.__w.things.includes("toast"), null, 60000);
+    const w = await W(p);
+    assert.deepEqual(w.trays, [1, 2, 3, 4, 5, 6]);
+    assert.ok(w.poses.boy.includes("tip"));
+    assert.ok(w.poses.mother.includes("smileShut") && w.poses.mother.includes("wow"));
+    assert.ok(w.things.includes("sister"));
+    // he starts behind the open door's leaf, not already in the room
+    assert.ok(w.door.x >= w.door.leaf - 2 && w.door.clip.startsWith("inset"), JSON.stringify(w.door));
+  }, { cfg: cfg(DAWN) });
 
-  h.test("a scroll while the grown child arrives: nobody has the flowers, the chair stays free; then they are brought", async (p) => {
-    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="grown"][data-sf-tied] [data-look="coat"]'), null, LATER);
-    await p.evaluate(() => scrollBy(0, 40));
-    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="grown"]'), null, 5000);
-    // until the next one comes: the table as it was
-    let f = await film(p, LATER, (o) => o.some((s) => s.actors === "grown"));
-    assert.ok(f.some((s) => s.table === 0) && f.every((s) => s.table === null || s.table === 0), `the table: ${f.map((s) => s.table)}`);
-    f = await film(p, LATER, (o) => o.some((s) => s.table === 2));
-    assert.ok(f.some((s) => s.table === 1) && f.at(-1).table === 2, "then the flowers are handed over");
-  }, { mode: "window", cfg: cfg("rainy", "afternoon"), timeout: 100000 });
+  h.test("afternoon: first the meal, the mother pressed back; then the bunch behind her back and his hands on his mouth", async (p) => {
+    await install(p);
+    await posed(p, "sister", "press");
+    await posed(p, "boy", "grab");
+    await posed(p, "boy", "mouth", 90000);
+    const w = await W(p);
+    assert.ok(w.poses.mother.includes("half") && w.poses.mother.includes("sit"));
+    assert.ok(w.hidden > 0);
+    assert.deepEqual(w.steam, ["dish"]);
+    assert.ok(w.held > 0 && w.lost === 0, "his plate stays with him");
+    await posed(p, "mother", "embrace");
+    const after = await W(p);
+    assert.ok(after.card > 0 && after.bare === 0);
+    assert.ok(after.things.includes("table") && after.things.includes("jugbunch"));
+  }, { cfg: cfg(NOON), timeout: 180000 });
 
-  for (const [phase, thing] of [["dawn", "desk"], ["afternoon", "table"], ["dusk", "shelf"]]) h.test(`${phase}: its card scrolled out of view, the scene plays on on another`, async (p) => {
-    await pic(p, thing);
-    await until(p, (n) => { const r = document.querySelector(`[data-md="${n}"]`).getBoundingClientRect(); return r.top > 0; }, thing);
-    await p.evaluate(() => scrollTo(0, 1200));
-    await until(p, () => !document.querySelector("[data-md]"), null, LATER);
-    await until(p, (n) => { const e = document.querySelector(`[data-md="${n}"]`); if (!e) return false; const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }, thing, 40000);
-    assert.ok(await p.evaluate(() => scrollY > 600), "still scrolled");
-  }, { mode: "window", viewport: { width: 390, height: 800 }, cfg: cfg("sunny", phase), timeout: 90000 });
+  h.test("the second bunch: the two arm in arm beside the flowers in the jug", async (p) => {
+    await install(p);
+    await posed(p, "mother", "arms", 270000);
+    const w = await W(p);
+    assert.ok(w.things.includes("jugbunch"));
+    assert.equal(w.bare, 0);
+  }, { cfg: { ...cfg(NOON), test_minute: 600000 }, timeout: 300000 });
 
-  h.test("a scroll in the middle of the giving: the two go, and nothing of theirs stays in the air; then it plays again", async (p) => {
-    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="mother"] [data-look="flower"]'), null, LATER);
-    await p.evaluate(() => scrollBy(0, 200));
-    await until(p, () => !document.querySelector("#skyfolk-show [data-sf-actor], #skyfolk-show > [data-md]"), null, 3000);
-    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="child"] [data-look="card"]'), null, LATER);
-  }, { mode: "window", cfg: cfg("sunny", "morning"), timeout: 90000 });
+  h.test("small hours: he lies over his paper; she brings a pink flower", async (p) => {
+    await install(p);
+    await posed(p, "boy", "kneelShh");
+    const w = await W(p);
+    assert.ok(w.poses.boy.includes("sprawl") && w.poses.sister.includes("shh"));
+    assert.ok(w.things.includes("carnation") && w.things.includes("paper"));
+  }, { cfg: cfg(SMALL) });
+
+  h.test("dusk: the card on the shelf, the flower in the vase, the mother looking", async (p) => {
+    await install(p);
+    await posed(p, "mother", "chin");
+    const w = await W(p);
+    assert.deepEqual(w.vase, [1]);
+    assert.ok(w.card > 0 && w.bare === 0 && w.poses.mother.includes("finger"));
+  }, { cfg: cfg(DUSK) });
+
+  const bunchIn = (name, wx, check) => h.test(name, async (p) => {
+    await install(p);
+    await posed(p, "boy", "mouth", 120000);
+    check(await W(p));
+  }, { cfg: cfg({ ...NOON, ...wx }), timeout: 180000 });
+  bunchIn("rain: a wet hood, drops on the pane, no umbrella", { condition: "rainy" }, (w) => {
+    assert.ok(w.outfits.gran.includes("granRain") && w.outfits.gran.includes("gran"));
+    assert.deepEqual([w.falls, w.umbrella], [[0], 0]);
+  });
+  bunchIn("snow, -3: snow on the grandmother's hat, frost at the pane", { condition: "snowy", temperature: -3 }, (w) => {
+    assert.ok(w.outfits.gran.includes("granSnow"));
+    assert.ok(w.frost > 0 && w.sill > 0);
+  });
+
+  h.test("strong wind: a branch in the window", async (p) => {
+    await install(p);
+    await until(p, () => window.__w.branch > 0, null, 60000);
+  }, { cfg: cfg({ ...NOON, condition: "windy" }) });
+
+  h.test("28 degrees: the window open, short sleeves", async (p) => {
+    await install(p);
+    await posed(p, "sister", "fan");
+    const w = await W(p);
+    assert.ok(w.open > 0);
+    assert.deepEqual(w.outfits.mother, ["motherPinShort"]);
+  }, { cfg: cfg({ ...NOON, temperature: 28 }) });
+
+  h.test("no wide card: two children along the bottom with card and carnation", async (p) => {
+    await install(p);
+    await until(p, () => window.__w.things.includes("boy") && window.__w.things.includes("sister"), null, 30000);
+    assert.equal(await p.evaluate(() => T.decor("md-room").length), 0);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-actor] [data-look="card"], [data-sf-actor] [data-look="carnation"]').length), 2);
+  }, { cfg: cfg(MORNING), viewport: PHONE, query: { cols: "4", stack: "0" } });
+
+  h.test("stopped halfway (scroll, then hidden): no error, nothing left", async (p) => {
+    await install(p);
+    await posed(p, "boy", "give");
+    await p.evaluate(() => window.scrollBy(0, 40));
+    await p.waitForTimeout(1500);
+    await p.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+    await p.waitForTimeout(1500);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-sf-actor]").length), 0);
+    assert.deepEqual(p.errs, []);
+  }, { cfg: cfg(MORNING) });
 });

@@ -1,19 +1,16 @@
-morning: a teacher and a child carry the sapling in, three dig in turns with the tall spade, two pairs of hands set it in, all gather round | arbor-day-us:day,sunny,morning,16
-morning, windy: the sapling held, then tied to a stake | arbor-day-us:day,windy,morning,14
-morning, rain: hooded raincoats, drops on the leaves, nobody waters | arbor-day-us:day,rainy,morning,10
-morning, snow: hard earth, chips from the spade, a blanket of leaves, snow on heads | arbor-day-us:day,snowy,morning,freezing,-3
-morning, frost under a clear sky: a blanket of leaves, no water | arbor-day-us:day,sunny,morning,freezing,-2
-morning, hot: the watering can comes twice | arbor-day-us:day,sunny,morning,hot,33
-morning, fog: a soft glow | arbor-day-us:day,fog,morning,9
-morning, storm: hooded raincoats, a quicker step, the sapling tied | arbor-day-us:day,lightning-rainy,morning,14
-afternoon: a reader with a sheet of paper, a tree planted, a seedling handed to a child; every other time a poem read to the tree | arbor-day-us:day,sunny,afternoon,18
-afternoon, rain: hooded raincoats, no water | arbor-day-us:day,rainy,afternoon,11
-afternoon, windy: the tree tied | arbor-day-us:day,windy,afternoon,15
-dusk: the seedling planted by the doorstep under the lamp | arbor-day-us:day,sunny,dusk,15
-dusk, snow: snow on the eave, hard earth, leaves round the seedling | arbor-day-us:day,snowy,dusk,freezing,-3
-evening: the new tree alone, asleep, a bird tries the top twig | arbor-day-us:day,clear-night,night,rising:0,11
-dawn: the new tree glad, the bird settles | arbor-day-us:day,sunny,dawn,rising,8
-small hours, rain: the tree alone with drops | arbor-day-us:day,rainy,night,rising,8
-dawn, windy: the tree tied to its stake | arbor-day-us:day,windy,dawn,rising,10
-evening, snow: the blanket of leaves round the stem | arbor-day-us:day,snowy,night,rising:0,freezing,-4
-evening, hot: the watering can set down beside it | arbor-day-us:day,clear-night,night,rising:0,hot,32
+Morning, second sequence, plant: the girl with the bow standing with both feet on a spade taller than herself | arbor-day-us:day,sunny,morning,rising:1,14,2027-04-30
+Morning, second sequence, plant: the tree askew, the smallest girl's head tilted the same way | arbor-day-us:day,partlycloudy,morning,rising:1,14,2027-04-30
+Morning, second sequence, plant: the tree upright and smiling, the children clapping | arbor-day-us:day,sunny,morning,rising:1,15,2027-04-30
+Morning, first sequence, carry: the root ball in the teacher's arms, a boy with two fingers at the top | arbor-day-us:day,sunny,morning,rising:1,13,2027-04-30
+Afternoon, first sequence, read: a sheet of paper turned towards a leaning tree | arbor-day-us:day,sunny,afternoon,rising:0,15,2027-04-30
+Afternoon, second sequence, seedlings: a small pot held up to the tree | arbor-day-us:day,sunny,afternoon,rising:0,14,2027-04-30
+Dusk, home: a girl flat on her belly before a seedling | arbor-day-us:day,partlycloudy,dusk,rising:0,13,2027-04-30
+Night, nest: a bird with a straw, the tree holding still | arbor-day-us:day,clear-night,night,rising:0,12,2027-04-30
+Dawn, wait: the sapling looks at the spade from the corner of its eye | arbor-day-us:day,sunny,dawn,rising:1,10,2027-04-30
+Morning, rain: hoods, the tree's face up, no umbrella | arbor-day-us:day,rainy,morning,rising:1,13,2027-04-30
+Morning, storm: a stake and a cloth band | arbor-day-us:day,lightning-rainy,morning,rising:1,13,2027-04-30
+Morning, snow, -3 degrees: dark earth in the snow, breath | arbor-day-us:day,snowy,morning,rising:1,freezing,-3,2027-04-30
+Morning, strong wind: two arms round the stem | arbor-day-us:day,windy,morning,rising:1,13,2027-04-30
+Afternoon, 27 degrees: short sleeves, a can, lifted leaves | arbor-day-us:day,sunny,afternoon,rising:0,27,2027-04-30
+Morning, 390 px with no wide card: the sapling carried along the bottom | arbor-day-us:day,sunny,morning,rising:1,16,2027-04-30
+Afternoon: no office mark, no letters | arbor-day-us:day,cloudy,afternoon,rising:0,14,2027-04-30

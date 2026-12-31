@@ -1,16 +1,16 @@
-Afternoon: the red table and the grill with its platter of meat, the neighbour with a covered pot that stays on the table, the ball game | juneteenth-us:day,sunny,afternoon,27
-Morning: grandmother, parent and child at the two stones | juneteenth-us:day,sunny,morning,22
-Dusk: one reads from a sheet of paper to two elders and a child, the red table by | juneteenth-us:day,clear-night,dusk,22
-Night: lamps over the table, a neighbour comes by, the park festival far off | juneteenth-us:day,clear-night,night,rising:0,21
-Small hours: the cold grill, a parent with a lantern | juneteenth-us:day,clear-night,night,rising,17
-Dawn: a parent lays the cloth, then brings glasses and a bowl; what is laid stays | juneteenth-us:day,sunny,dawn,16
-Afternoon, rain: covers on the food, umbrellas in hand, no ball game | juneteenth-us:day,rainy,afternoon,18
-Dusk, rain: the reading under umbrellas | juneteenth-us:day,rainy,dusk,17
-Morning, rain: umbrellas at the stones | juneteenth-us:day,pouring,morning,16
-Afternoon, snow, freezing: covers on the food, snow on heads and things, breath, no ball game | juneteenth-us:day,snowy,afternoon,freezing,-3
-Afternoon, storm: covers, umbrellas, the tablecloth flutters, no ball game | juneteenth-us:day,lightning-rainy,afternoon,20
-Afternoon, hot: people sweat | juneteenth-us:day,sunny,afternoon,hot,35
-Afternoon, windy: the tablecloth flutters, the smoke drifts | juneteenth-us:day,windy,afternoon,22
-Night, fog: the lamps over the table | juneteenth-us:day,fog,night,rising:0,14
-Dusk, windy: the paper and the tablecloth flutter | juneteenth-us:day,windy,dusk,20
-Morning, snow, freezing: quiet at the stones, snow on heads and stones | juneteenth-us:day,snowy,morning,freezing,-3
+The raised tumblers of red tea over a full table under a tree | juneteenth-us:day,sunny,afternoon,rising:0,25,2027-06-19
+The neighbour with a covered pot, the dishes being moved | juneteenth-us:day,sunny,afternoon,rising:0,24,2027-06-19
+The game: two pairs of hands on one bat, the ball in a high bow | juneteenth-us:day,partlycloudy,afternoon,rising:0,23,2027-06-19
+The sleeping grandfather with the ball in his hand | juneteenth-us:day,sunny,afternoon,rising:0,22,2027-06-19
+Morning: a hand on an old stone, two children looking up | juneteenth-us:day,sunny,morning,rising:1,22,2027-06-19
+Dusk: the sheet handed from the grandmother to the girl | juneteenth-us:day,partlycloudy,dusk,rising:0,23,2027-06-19
+Night: the old couple dancing under lamps, the boy asleep under a jacket | juneteenth-us:day,clear-night,night,rising:0,21,2027-06-19
+Dawn: the white cloth full of air, the boy under the table | juneteenth-us:day,sunny,dawn,rising:1,18,2027-06-19
+Small hours: two men beside the shut grill | juneteenth-us:day,clear-night,night,rising:1,18,2027-06-19
+Afternoon, rain: the cloth roof, covered dishes, no umbrella, no game | juneteenth-us:day,rainy,afternoon,rising:0,20,2027-06-19
+Night, storm: the reading, not the dance | juneteenth-us:day,lightning-rainy,night,rising:0,20,2027-06-19
+Afternoon, strong wind: tablecloth and smoke to one side | juneteenth-us:day,windy,afternoon,rising:0,23,2027-06-19
+Afternoon, snow at -2: coats, breath, no snow on the food | juneteenth-us:day,snowy,afternoon,rising:0,freezing,-2,2027-06-19
+Afternoon, 32 degrees: the paper fan, ice in the jug | juneteenth-us:day,sunny,afternoon,rising:0,32,2027-06-19
+A screen with no wide card: the red cake and the bowl of strawberries along the bottom | juneteenth-us:day,sunny,afternoon,rising:0,26,2027-06-19
+Fog at dusk: the lamps lit | juneteenth-us:day,fog,dusk,rising:0,20,2027-06-19

@@ -67,7 +67,7 @@ function rivalOnView(card, names = NAMES.rivals) {
 }
 
 // The variables the sky sets on <html>, each with the values a sky (this
-// build's or the other's) gives it (_layer, _textVars, SF.headingText).
+// build's or the other's) gives it (_layer, _textVars, SF.shown).
 const SKY_OWN = {
   "--lovelace-background": ["transparent"],
   "--ha-panel-background": ["transparent"],
@@ -400,38 +400,50 @@ class SkyfolkCard extends HTMLElement {
     const cfg = this._config;
     // the sky's strengths: whole percents, already limited (cardSettings)
     const factor = (k) => wholeIn(cfg[k], CONFIG_DEFAULTS[k], ...SKY_PERCENT[k]) / 100;
-    const sky = SF.sky(family, band, phase, { bandStrength: factor("band_strength"), phaseStrength: factor("phase_strength") });
-    const intensity = factor("intensity");
+    const sky = SF.shown(SF.sky(family, band, phase, { bandStrength: factor("band_strength"), phaseStrength: factor("phase_strength") }), dark);
+    // tonight's moon: the phase from the date, its tilt from the home's place
+    if (sky.night) sky.moon = SF.moonAt(this._date ? this._date().getTime() : Date.now(), SF.homePlace(this._hass && this._hass.config));
     layer.dataset.key = key;
-    layer.style.background = sky.css;
     layer.className = `${sky.night ? "night" : "day"} ${phase}${band === "freezing" ? " frozen" : ""}`;
-    // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
-    const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
-    layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light top bar text. Headings: light or dark, whichever
-    // reads over this sky as drawn on this screen (SF.headingText), the
-    // previous choice kept while it still reads. While the sky is paused
-    // (VIEW_COVER), the theme's own.
-    const prev = SkyfolkCard._text && SkyfolkCard._text[1];
-    SkyfolkCard._sky = { sky, view: { condition, dark } };
-    SkyfolkCard._text = [sky.night, SF.headingText(sky, { condition, dark, vw: innerWidth, vh: innerHeight }, prev)];
+    SkyfolkCard._sky = { sky, condition, intensity: factor("intensity") };
+    // Night and storm skies, and the dark theme's: light top bar text at
+    // night; headings white or black, as the sky was held to (SF.shown).
+    // While the sky is paused (VIEW_COVER), the theme's own.
+    SkyfolkCard._text = [sky.night, sky.head];
     SkyfolkCard._cover();
   }
 
-  // The screen changed size (a phone turned, a window resized): the
-  // headings judged again over the sky painted last, on the new size, once
-  // the resizing has stopped for RESIZE_MS. The previous choice is kept
-  // while it still reads (SF.headingText), so a small resize changes
-  // nothing. Listened to only while the layer is up (_layer, _unsky).
+  // The sky of _sky drawn into the layer on the screen's size now. The same
+  // sky on the same screen is left as it is, still moving, and what was
+  // painted last is used again when the layer comes back with the same sky (a
+  // view without the card, and back). Nothing is painted while the sky is
+  // paused or the tab hidden: _cover and the tab coming back do it. A browser that
+  // cannot paint (no canvas) keeps the plain gradient, with the night's stars.
+  static _draw(layer) {
+    if (!layer || !SkyfolkCard._sky || VIEW_COVER.on || document.hidden) return;
+    const { sky, condition, intensity } = SkyfolkCard._sky, vw = innerWidth, vh = innerHeight, behind = nightHtml(sky);
+    const same = JSON.stringify([condition, intensity, vw, vh, sky.css, sky.phase, sky.band, behind]);
+    const was = SkyfolkCard._drawn;
+    if (was && was.layer === layer && was.same === same) return;
+    const els = was && was.same === same ? was.els : safely(() => SKY_PAINTER.paint({ sky, condition, intensity, vw, vh })) || [];
+    SkyfolkCard._drawn = { layer, same, vw, vh, els };
+    layer.style.background = sky.css;
+    layer.innerHTML = behind;
+    for (const el of els) layer.appendChild(el);
+  }
+
+  // The screen changed size (a phone turned, a window resized): the sky
+  // painted again for it once the resizing has stopped for RESIZE_MS; until
+  // then the picture stretches. A browser's bar sliding in or out (a few
+  // px of height) repaints nothing. Listened to only while the layer is up
+  // (_layer, _unsky).
   static _resized() {
     clearTimeout(SkyfolkCard._resizeT);
     SkyfolkCard._resizeT = setTimeout(() => {
-      const s = SkyfolkCard._sky, t = SkyfolkCard._text;
-      if (!s || !t || !document.getElementById(LAYER_ID)) return;
-      const head = SF.headingText(s.sky, { ...s.view, vw: innerWidth, vh: innerHeight }, t[1]);
-      if (head === t[1]) return;
-      SkyfolkCard._text = [t[0], head];
-      SkyfolkCard._cover();
+      const layer = document.getElementById(LAYER_ID), was = SkyfolkCard._drawn;
+      if (!SkyfolkCard._sky || !layer || !was) return;
+      if (was.vw === innerWidth && Math.abs(was.vh - innerHeight) < 0.15 * was.vh) return;
+      SkyfolkCard._draw(layer);
     }, SkyfolkCard.RESIZE_MS);
   }
 
@@ -443,6 +455,7 @@ class SkyfolkCard extends HTMLElement {
     const el = document.getElementById(LAYER_ID);
     if (!el) return;
     el.hidden = VIEW_COVER.on;
+    SkyfolkCard._draw(el);
     const [light, head] = (!VIEW_COVER.on && SkyfolkCard._text) || [false, null];
     SkyfolkCard._textVars(light, head);
   }
@@ -582,14 +595,17 @@ SkyfolkCard._live = new Set();
 SkyfolkCard._prior = null;
 // The text colours of the sky painted last ([light, head], _paint), set while it is not paused.
 SkyfolkCard._text = null;
-// The sky painted last and what its headings were judged with ({ sky, view }), for a resize (_resized).
+// The sky painted last ({ sky, condition, intensity }), for a resize (_resized), and what was painted of it, kept for the next layer (_draw).
 SkyfolkCard._sky = null;
+SkyfolkCard._drawn = null;
 SkyfolkCard._resizeT = 0;
 SkyfolkCard.RESIZE_MS = 300;
 // Dev build: the cards running _check; the tab coming back checks them.
 SkyfolkCard._watched = new Set();
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) for (const c of SkyfolkCard._watched) c._check();
+  if (document.hidden) return;
+  SkyfolkCard._draw(document.getElementById(LAYER_ID));
+  for (const c of SkyfolkCard._watched) c._check();
 });
 SkyfolkCard.version = VERSION;
 // Exposed for dev/preview.html; SEASONS for adding or testing seasons (dev/DEVELOPER.md).

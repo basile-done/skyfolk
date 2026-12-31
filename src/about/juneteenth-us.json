@@ -1,41 +1,57 @@
 {
   "id": "juneteenth-us",
-  "summary": "Juneteenth, on 19 June, remembers the day in 1865 when the order ending slavery reached Texas. African American communities have kept it since 1866, and it has been a federal holiday since 2021. Families and neighbours gather outdoors for barbecue and for red food and drink; there are parades and festivals in parks, games, readings and visits to family graves.",
+  "summary": "Juneteenth, on 19 June, remembers the day in 1865 when the order ending slavery reached Texas. African American communities have kept it since 1866 and it has been a federal holiday since 2021. Families and neighbours gather outdoors for barbecue and for red food and drink, such as watermelon, strawberries and hibiscus tea; there are parades in parks, games, readings and visits to family graves.",
   "days": [
     {
-      "match": { "part": "day" },
+      "match": {
+        "part": "day"
+      },
       "title": "19 June: Juneteenth",
       "phases": {
-        "small": "rest",
-        "dawn": "setup",
-        "morning": "graves",
-        "afternoon": "cookout",
+        "small": "embers",
+        "dawn": "lay",
+        "morning": "stones",
+        "afternoon": [
+          "table",
+          "game"
+        ],
         "dusk": "reading",
-        "night": "lamps"
+        "night": "dance"
       }
     }
   ],
   "scenes": {
-    "rest": "A round grill stands cold with its lid closed, and a parent comes by with a lantern. This quiet moment before the day is the show's own.",
-    "setup": "A parent lays the cloth on the bare table, then comes again with glasses and with a bowl, and smooths the cloth. Setting out early in the morning is the show's own quiet scene.",
-    "graves": "A grandmother, a parent and a child come up beside two plain stones; they stand while she tells, then go back the way they came. Many families visit the graves of their forebears on Juneteenth and tell their stories.",
-    "cookout": "Two elders sit at a table with strawberries, a red velvet cake and a jug of red hibiscus tea; beside a closed grill the cook sees to a platter of barbecued meat, a neighbour brings a covered pot, which stays on the table, and a child plays ball. Barbecue is the centre of the meal and red food belongs on the table: the red stands for the blood shed by enslaved people and for their resilience. Baseball has been part of the day since its early times.",
-    "reading": "One of the family reads aloud from a sheet of paper while two elders and a child listen, with the red table close by. Readings belong to the day; by one account the Emancipation Proclamation and works by African American writers are read aloud, and songs are sung. The show does not act out their words.",
-    "lamps": "Lamps hang over the table where two elders still sit, a neighbour comes by, and far off there is a small festival in a park. Towns hold Juneteenth parades and festivals, most often in a park; the lamps and the late visit are the show's own."
+    "embers": "Before daybreak two men wait beside a shut grill; one lifts the lid, smells and nods, and they bump fists. One source says the cooking was traditionally an all-night task. This scene is the show's own.",
+    "lay": "A long white cloth is thrown over a table under a tree, a child crawls beneath it, and the tumblers are set in a row. The meal outdoors is the heart of the day; how this family lays its table is the show's own.",
+    "stones": "A grandmother takes two children to two old stones and tells them who lies there. Many families visit the graves of their forebears on Juneteenth and tell their stories.",
+    "table": "Three generations stand round a table of red cake, strawberries and hibiscus tea, and a neighbour brings one more covered dish. Barbecue and red food and drink are kept on this day; the red stands for the blood and the endurance of those who were enslaved.",
+    "game": "A ball is thrown and a child learns to bat, and a sleeping grandfather catches it. Baseball games have been part of Juneteenth since its early days. The family and the catch are the show's own.",
+    "reading": "Under lamps a grandmother reads from a sheet of paper and hands it to a girl, who reads on. Readings are part of the day, among them the public reading of the Emancipation Proclamation.",
+    "dance": "Couples dance slowly under lamps to music from the end of the garden while a small boy sleeps on two chairs. Music and concerts belong to Juneteenth; this dance is the show's own."
   },
   "weather": {
-    "rain": "In rain people are under umbrellas and there is no ball game; where food is out, clear covers go over it.",
-    "storm": "In a storm people are under umbrellas and there is no ball game; where food is out, it is covered and the tablecloth flutters.",
-    "snow": "In snow it settles on heads and things and there is no ball game; where food is out, it is covered.",
-    "fog": "In fog the lamps over the table are lit in the afternoon too.",
-    "hot": "In the heat the people sweat.",
-    "freezing": "When it is freezing, the people's breath shows."
+    "rain": "In rain a cloth roof is stretched from the tree, the dishes are covered, who comes wears a rain coat, and there is no ball game. There are no umbrellas.",
+    "storm": "In a storm the cloth roof flaps and two hold its corners, and at night there is a reading instead of the dance.",
+    "snow": "In snow everybody wears a coat over the good clothes, snow lies on the roof cloth and the tree, and there is no ball game.",
+    "freezing": "When it is freezing they wear coats, their breath shows and the pot and the tea steam.",
+    "fog": "In fog the lamps are lit by day.",
+    "hot": "In the heat the grandmother fans herself, the father wipes his brow and there is ice in the jug."
   },
   "sources": [
-    { "publisher": "Wikipedia", "title": "Juneteenth", "url": "https://en.wikipedia.org/wiki/Juneteenth" },
-    { "publisher": "Library of Congress", "title": "Today in History, June 19: Juneteenth", "url": "https://www.loc.gov/item/today-in-history/june-19/" },
-    { "publisher": "History.com", "title": "What Are Juneteenth Traditions?", "url": "https://www.history.com/articles/juneteenth-foods-traditions" },
-    { "publisher": "National Geographic", "title": "The symbolism behind traditional Juneteenth foods, from barbecue to hibiscus", "url": "https://www.nationalgeographic.com/history/article/juneteenth-food-history" },
-    { "publisher": "Smithsonian Magazine", "title": "Why Juneteenth Celebrates the New Birth of Freedom", "url": "https://www.smithsonianmag.com/smithsonian-institution/juneteenth-a-new-birth-of-freedom-9572263/" }
+    {
+      "publisher": "Library of Congress",
+      "title": "Today in History, June 19: Juneteenth",
+      "url": "https://www.loc.gov/item/today-in-history/june-19/"
+    },
+    {
+      "publisher": "Smithsonian Magazine",
+      "title": "Why Juneteenth Celebrates the New Birth of Freedom",
+      "url": "https://www.smithsonianmag.com/smithsonian-institution/juneteenth-a-new-birth-of-freedom-9572263/"
+    },
+    {
+      "publisher": "National Geographic",
+      "title": "The symbolism behind traditional Juneteenth foods, from barbecue to hibiscus",
+      "url": "https://www.nationalgeographic.com/history/article/juneteenth-food-history"
+    }
   ]
 }

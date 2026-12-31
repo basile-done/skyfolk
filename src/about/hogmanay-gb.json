@@ -1,7 +1,28 @@
 {
   "id": "hogmanay-gb",
-  "summary": "Hogmanay is Scotland's New Year, kept on the night of 31 December and through 1 and 2 January, both public holidays there. The house is cleaned before 'the bells' at midnight, when people join hands and sing Auld Lang Syne. Then friends go first-footing: the first visitor over the threshold in the new year, by tradition a dark-haired man, brings luck and gifts such as coal, shortbread and whisky.",
+  "summary": "Hogmanay is Scotland's New Year, kept on the night of 31 December and through 1 and 2 January, both public holidays there. The house is cleaned before 'the bells' at midnight, when people join hands and sing Auld Lang Syne. Then friends go first-footing: the first visitor over the threshold in the new year, by tradition a dark-haired man, brings luck and gifts such as coal, shortbread and whisky. Edinburgh opens its festival on 29 December with a Torchlight Procession.",
   "days": [
+    {
+      "match": { "part": "lead", "toDay": 2 },
+      "title": "29 December: Edinburgh's Torchlight Procession",
+      "phases": { "small": "home", "dawn": "home", "morning": "home", "afternoon": "collect", "dusk": "light", "night": "march" },
+      "weather": {
+        "rain": "In rain the torch-bearers have their hoods up, and the torches burn on. The weather here is the show's own.",
+        "storm": "In a storm the marchers hurry and the flames stream back. The real procession was called off for the weather in 2024.",
+        "snow": "From the afternoon snow lies on the marchers, and in the evening on the castle. The weather here is the show's own.",
+        "fog": "In fog the torches have a wider glow. The weather here is the show's own.",
+        "freezing": "In freezing weather the marchers' breath shows. The weather here is the show's own.",
+        "hot": "When it is hot the torch-bearers wear dark glasses. The weather here is the show's own."
+      }
+    },
+    {
+      "match": { "part": "lead", "toDay": 1 },
+      "title": "30 December",
+      "phases": { "all": "home" },
+      "weather": {
+        "freezing": "In freezing weather she rubs her hands. The weather here is the show's own."
+      }
+    },
     {
       "match": { "part": "day", "day": 0 },
       "title": "31 December: Hogmanay",
@@ -39,6 +60,10 @@
     }
   ],
   "scenes": {
+    "home": "On a card stands a house cut open, with its hearth and someone at home, who nods now and then. The fire burns, and day by day there is more dust on the floor, which is swept on 31 December. These quiet days are the show's own.",
+    "collect": "A steward in a yellow vest stands by a box of torches, and people come for one each. The organisers say that torches are handed out on the Meadows from the early afternoon. The steward's clothes are the show's own.",
+    "light": "People wait in a row with torches, and a steward lights one after another. The organisers have stewards light them just before the start; that it happens at dusk is the show's own.",
+    "march": "Vikings from Shetland and a piper, with more pipers and a drummer where there is room, lead people with burning torches from card to card to the foot of a castle, where the torches are put out. So the procession goes through Edinburgh's Old Town. The BBC says the torches are meant to drive off dark spirits and guide good ones into the new year.",
     "wait": "On a card stands a house cut open, with its hearth and someone at home. The house is quiet: now and then she nods, and at dawn she stands a broom by the door. The cut-open house and these quiet moments are the show's own.",
     "sweep": "She takes the broom and sweeps from the door across the floor. Cleaning the house before the bells clears out the old year, so that the new one starts clean. Once it is done she waits.",
     "ashes": "She takes the cold ash out of the hearth, sets the bucket out on the step and lays a new fire. Taking the ashes out is part of cleaning the house before the bells. Once it is done she waits.",
@@ -61,6 +86,9 @@
     { "publisher": "Scotland.org", "title": "Hogmanay", "url": "https://www.scotland.org/events/hogmanay" },
     { "publisher": "Scotland.org", "title": "Ten facts you might not know about Hogmanay", "url": "https://www.scotland.org/inspiration/hogmanay-top-facts" },
     { "publisher": "National Trust for Scotland", "title": "Hogmanay in the Highlands", "url": "https://www.nts.org.uk/stories/hogmanay-in-the-highlands" },
+    { "publisher": "BBC News", "title": "Vikings lead thousands in torchlight procession through Edinburgh", "url": "https://www.bbc.com/news/articles/c60rrzk1dlkno" },
+    { "publisher": "AFP", "title": "Viking dress, bagpipes as Scotland starts Hogmanay party", "url": "https://gulfnews.com/world/europe/viking-dress-bagpipes-as-scotland-starts-hogmanay-party-2-1.500394311" },
+    { "publisher": "Edinburgh's Hogmanay", "title": "Torchlight Procession information", "url": "https://edwinterfest.com/hogmanay/torchlight-procession-information" },
     { "publisher": "GOV.UK", "title": "UK bank holidays", "url": "https://www.gov.uk/bank-holidays" }
   ]
 }

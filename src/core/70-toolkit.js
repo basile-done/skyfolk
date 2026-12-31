@@ -13,9 +13,11 @@
 // drops flung up), the start held further from the zone and the floor by it.
 const PUFF_RISE = 16;
 // A particle on the stage: data-sf-fixed when its source is fixed to the screen.
+// Its animation places and shows it: without one it is not seen.
 function particle(fixed) {
   const p = document.createElement("div");
   p.className = "pt";
+  p.style.opacity = "0";
   if (fixed) p.dataset.sfFixed = "";
   return p;
 }

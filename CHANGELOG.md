@@ -1,5 +1,65 @@
 # Changelog
 
+## Unreleased
+
+- **The weather sky is painted anew**, by day, at dusk and at night. Clouds are
+  soft and layered, rain and snow fall in fine slanted lines and flakes, a storm
+  is nearly black, and fog is a veil with a pale sun behind it. A clear night is
+  darker, with stars of different depth, the moon in its real phase, and softer
+  northern lights where they already showed. It is still drawn by the card
+  itself, without picture files or a library: each sky is painted once and then
+  only moved, so less of the screen moves than before in every weather.
+- Headings over the sky are white all day in the dark theme, and in every storm.
+- **Edinburgh Fringe** (Scotland; the first Friday to the last Monday of
+  August): a new regional show of the United Kingdom calendar. A juggler on a
+  unicycle, a living statue that wakes for a coin and a chicken with flyers
+  play in the street; indoors a young comedian starts with a nearly empty room
+  and ends the month with a full one. On the last Sunday and Monday it takes
+  turns with the Notting Hill Carnival.
+- **Hogmanay** (Scotland) starts two days earlier, on 29 December, with
+  Edinburgh's Torchlight Procession: in the afternoon the torches are handed
+  out, at dusk one is lit from the next, and in the evening the marchers cross
+  the cards with pipes and drums, the castle behind them where there is room.
+  On 30 December the house is quiet.
+- Eighteen shows of the United States are drawn anew, closer to how each day is
+  kept:
+  - **Mummers Parade**: the band struts in matching feathers, a boy learns the
+    strut, and one costume fills the road.
+  - **New Year's pork and sauerkraut**: the pig ploughs its furrow forward, the
+    hen works backward, and the longest shred is looked for at the table.
+  - **Epiphany in Tarpon Springs**: the dove flies from a young woman's hands,
+    and the finder holds the cross up while the others swim to him.
+  - **Slaviq**: the star spins without stopping from house to house, and a
+    child carries it on the last evening.
+  - **Pączki Day**: the line round the block never gets shorter, and the jam
+    comes out at the wrong end.
+  - **Eid al-Fitr**: the new clothes hang ready overnight, and the children
+    find something in a closed hand.
+  - **St. Urho's Day**: one great shout blows a row of grasshoppers off the
+    vine.
+  - **Patriots' Day**: the rider trots from door to door, and out of each leans
+    somebody in a nightcap.
+  - **Arbor Day**: the sapling is carried, planted in turns and held until it
+    stands, and a bird moves in.
+  - **Boys' Day**: the carp are tied on one by one, the pole goes up, and the
+    rice cakes are unwrapped from their leaves.
+  - **Mother's Day**: breakfast is made in secret, and the hug squashes the
+    carnation.
+  - **Memorial Day**: the flag is raised and lowered by hand at its hours, and
+    everybody stands still for a minute.
+  - **Juneteenth**: the cloth is spread, every neighbour brings a dish, and the
+    lamps are lit for the dance.
+  - **Pioneer Day**: the whole family leans into the handcart, on the trail and
+    in the parade.
+  - **Mid-Autumn Festival**: lanterns are made by day and carried after dark,
+    and there is a wedge of mooncake in every hand.
+  - **Diwali**: the lamps are lit one from another, and a neighbour comes with a
+    candle and leaves with a box of sweets.
+  - **St. Lucia Day**: the crown is set on by the mother, the procession comes
+    out of the dark, and everybody gets a bun.
+  - **Kwanzaa**: each day has a scene for its word, and one more candle burns
+    every evening.
+
 ## 0.3.5
 
 - **1 Mai** (Romania, nationwide; 1 May): a new show, the first grill of the

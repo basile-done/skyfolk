@@ -1,4 +1,5 @@
-// Hogmanay: 31 December to 2 January (2027 to 2031 and the edge days), the
+// Hogmanay: 31 December to 2 January, its two days before (2027 to 2031 and
+// the edge days), the procession of 29 December, the
 // scene of every part and time of day, what stands in the house (never
 // undone, never going back from one hour to the next), no child after
 // midnight, the lengths, and the sprite rules.
@@ -15,16 +16,18 @@ const ctx = (day, cell, extra = {}) => ({ part: "day", dayIndex: day, phase: CEL
 const scenes = (day, st) => CELLS.map((c, k) => I.plan(ctx(day, k), st).scene);
 
 describe("Hogmanay on the calendar", () => {
-  test("31 December to 2 January 2027 to 2031 and into the next year; nothing on 30 December or 3 January", () => {
+  test("31 December to 2 January 2027 to 2031 and into the next year, the lead-up on 29 and 30 December; nothing on 28 December or 3 January", () => {
     for (let y = 2027; y <= 2031; y++) {
-      assert.equal(beat(y, 12, 30), null, `${y}`);
+      assert.equal(beat(y, 12, 28), null, `${y}`);
+      assert.deepEqual(beat(y, 12, 29), [ID, "lead", 0], `${y}`);
+      assert.deepEqual(beat(y, 12, 30), [ID, "lead", 1], `${y}`);
       assert.deepEqual(beat(y, 12, 31), [ID, "day", 0], `${y}`);
       assert.deepEqual(beat(y + 1, 1, 1), [ID, "day", 1], `${y}`);
       assert.deepEqual(beat(y + 1, 1, 2), [ID, "day", 2], `${y}`);
       assert.equal(beat(y + 1, 1, 3), null, `${y}`);
     }
   });
-  test("the lengths block and the facts the core reads agree: no lead-up, no afterglow", () => {
+  test("the lengths block and the facts the core reads agree: two days before, no afterglow", () => {
     const [m0, d0] = I.WHEN.from, [m1, d1] = I.WHEN.to;
     assert.deepEqual(S.date.how, ["fixed", m0, d0, m1, d1]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [I.WHEN.lead, I.WHEN.after]);
@@ -50,6 +53,74 @@ describe("the scene for every day and time of day", () => {
   });
   test("the ring, the only scene with a child, plays only on the evening of 31 December", () => {
     for (let d = 0; d < 3; d++) for (let k = 0; k < 6; k++) assert.equal(I.plan(ctx(d, k)).scene === "ring", d === 0 && k === 5, `${d} ${k}`);
+  });
+});
+
+describe("the two days before", () => {
+  const lead = (toDay, k, extra) => ({ ...ctx(0, k), part: "lead", dayIndex: 2 - toDay, daysToDay: toDay, ...extra });
+  const of = (toDay, extra) => CELLS.map((c, k) => I.plan(lead(toDay, k, extra)).scene);
+  test("29 December: a quiet house, torches handed out, lit at dusk, the procession in the evening; 30 December: the quiet house", () => {
+    assert.deepEqual(of(2), ["home", "home", "home", "collect", "light", "march"]);
+    assert.deepEqual(of(1), Array(6).fill("home"));
+  });
+  test("where no night comes the procession walks in the last light", () => {
+    assert.equal(of(2, { lastPhase: "dusk" })[4], "march");
+    assert.equal(of(2, { lastPhase: "afternoon" })[3], "march");
+    assert.deepEqual(of(1, { lastPhase: "dusk" }), Array(6).fill("home"));
+  });
+  test("the fire burns and the dust gathers day by day until it is swept on the 31st", () => {
+    const at = (toDay) => I.standOf(lead(toDay, 2));
+    assert.deepEqual([at(2).dust, at(1).dust, I.standOf(ctx(0, 2)).dust], [1, 2, 3]);
+    for (const n of [2, 1]) assert.deepEqual([at(n).grate, at(n).table, at(n).bucket], ["lit", false, false]);
+  });
+  test("every scene of a plan exists", () => {
+    for (const s of [...of(2), ...of(1), ...scenes(0, {}), ...scenes(1, {}), ...scenes(2, {})]) assert.equal(!!I.SCENES[s] !== !!I.MARCH[s], true, s);
+  });
+  test("Vikings lead, then pipers and a drummer, then the crowd, nobody closer than the one before", () => {
+    assert.deepEqual(I.lineUp(10).slice(0, 7), ["jarl", "viking", "piper", "piper", "drummer", "bearerA", "bearerB"]);
+    assert.deepEqual(I.lineUp(8).slice(0, 5), ["jarl", "viking", "piper", "drummer", "bearerA"]);
+    assert.deepEqual(I.lineUp(5), ["jarl", "viking", "piper", "bearerA", "bearerB"]);
+    for (let i = 1; i < 12; i++) assert.ok(I.behind(I.lineUp(12), i) - I.behind(I.lineUp(12), i - 1) >= 28, `${i}`);
+  });
+  test("the streets: the last has the castle and room for all; small cards only: no castle; none: null", () => {
+    const card = (l, top, width, room = 90) => ({ el: `${l},${top}`, l, r: l + width, left: l, width, top, room });
+    globalThis.innerHeight = globalThis.innerHeight || 800;
+    const S = I.streets([card(0, 200, 400), card(420, 500, 400), card(840, 400, 160)], false, 1);
+    assert.equal(S.castle, true);
+    const end = S.legs[S.legs.length - 1];
+    assert.ok(Math.abs(end.x1 - end.x0) - 124 >= I.behind(I.lineUp(S.n), S.n - 1), JSON.stringify([S.n, end]));
+    assert.equal(I.streets([card(0, 200, 180)], false, 1).castle, false);
+    assert.equal(I.streets([card(0, 200, 400, 30)], false, 1), null);
+  });
+  test("cards side by side are one street, the castle on the card at its end", () => {
+    const card = (l, top) => ({ el: `${l},${top}`, l, r: l + 180, left: l, width: 180, top, room: 90 });
+    const S = I.streets([card(0, 200), card(188, 200), card(0, 400), card(188, 400)], false, 1);
+    assert.deepEqual([S.castle, S.legs.length], [true, 2]);
+    const end = S.legs[1];
+    assert.deepEqual([end.c.l, end.x0, end.x1], [188, 14, 354]);
+    assert.equal(S.legs[0].x0 > S.legs[0].x1, true);
+  });
+  test("the castle keeps its card while there is room, and a street of 280 px is the shortest with one", () => {
+    const card = (l, top, width) => ({ el: `${l},${top}`, l, r: l + width, left: l, width, top, room: 90 });
+    const cards = [card(0, 200, 400), card(500, 500, 400)], last = (keep) => { const S = I.streets(cards, false, 1, (l) => l, keep); return S.legs[S.legs.length - 1].c.el; };
+    assert.deepEqual([last(null), last("500,500"), last("gone")], ["0,200", "500,500", "0,200"]);
+    for (const [w, castle] of [[279, false], [280, true]]) {
+      const S = I.streets([card(0, 200, w)], false, 1);
+      assert.equal(S.castle, castle, `${w}`);
+      if (castle) assert.ok(w - 28 - 124 >= I.behind(I.lineUp(S.n), S.n - 1), `${S.n}`);
+    }
+  });
+  test("in wind all streets go to the right, so that every flame streams back", () => {
+    const card = (l, top) => ({ el: `${l},${top}`, l, r: l + 400, left: l, width: 400, top, room: 90 });
+    for (const L of I.streets([card(0, 200), card(420, 500), card(840, 400)], true, 1).legs) assert.ok(L.x1 > L.x0);
+    assert.equal(I.marchLook({ family: "storm", condition: "lightning-rainy", band: "cool" }).lit, "Wind");
+    assert.equal(I.marchLook({ family: "clear", condition: "sunny", band: "cool" }).lit, "Lit");
+  });
+  test("a marcher's sheets are one size, so that a torch can be taken, lit and put out in place", () => {
+    for (const n of Object.keys(I.MARCHERS)) {
+      const own = Object.entries(I.ART_MARCH).filter(([k]) => k.startsWith(n) && !/Snow|Shades/.test(k)).map(([, a]) => a.frames);
+      for (const F of own) assert.deepEqual([F.length, F[0].length, F[0][0].length], [I.HIGH + 1, own[0][0].length, 18], n);
+    }
   });
 });
 

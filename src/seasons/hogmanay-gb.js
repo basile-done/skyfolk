@@ -1,4 +1,4 @@
-// hogmanay-gb: Hogmanay (31 Dec: the house is swept, the cold ash carried out and a new fire lit, and in the evening a ring of joined hands sings; 1 Jan: a dark-haired visitor comes over the doorstep with coal, shortbread, black bun and a bottle, later a steak pie; 2 Jan: the gifts on the table and a quiet fire)
+// hogmanay-gb: Hogmanay (29 Dec: Edinburgh's Torchlight Procession, torches handed out in the afternoon, lit at dusk, in the evening Vikings, pipers and torch-bearers wind over the cards to the castle; 30 Dec: a quiet house; 31 Dec: the house is swept, the cold ash carried out and a new fire lit, and in the evening a ring of joined hands sings; 1 Jan: a dark-haired visitor comes over the doorstep with coal, shortbread, black bun and a bottle, later a steak pie; 2 Jan: the gifts on the table and a quiet fire)
 //
 // A house cut open, standing on a card. Sources (the research entry's ids):
 // the house cleaned and the ash carried out before the bells, a new fire laid
@@ -7,7 +7,11 @@
 // first visitor over the threshold after midnight, by tradition a dark-haired
 // man, with coal, shortbread, black bun and whisky in a bottle, the coal put
 // on the fire (s31, s32, s97, s98, s99); steak pie for some families (s31,
-// one source). The show's own: the cut-open house, the quiet hours, 2 January,
+// one source). The procession on 29 December: the squad of Vikings from
+// Shetland, the pipes and drums and the crowd with torches, from the Meadows
+// through the Old Town to the foot of the castle (s160 to s163); torches
+// collected in the afternoon and lit by stewards before the start, put out
+// under the castle (s161). The show's own: the cut-open house, the quiet hours, 30 December, 2 January,
 // the guest staying for the pie, the next house, and all the weather.
 //
 // plan() decides the scene from the part, the day, the time of day and what
@@ -16,9 +20,9 @@
 // fire, the pie and each gift as it lands.
 
 // ---- the lengths, in one place (the core reads date and parts below; a unit test holds the two in step)
-const WHEN = { from: [12, 31], to: [1, 2], lead: 0, after: 0 };
+const WHEN = { from: [12, 31], to: [1, 2], lead: 2, after: 0 };
 // Scene lengths in ms.
-const TIMES = { wait: 7000, nod: 900, sweepStep: 2200, fill: 1400, light: 2400, toss: 700, give: 900, knock: 420, settle: 2500, stay: 2000, sway: 8000, cross: 6000, middle: 2600, wave: 1800 };
+const TIMES = { wait: 7000, nod: 900, sweepStep: 2200, fill: 1400, light: 2400, toss: 700, give: 900, knock: 420, settle: 2500, stay: 2000, sway: 8000, cross: 6000, middle: 2600, wave: 1800, hand: 1300, touch: 900, raise: 4200, out: 350 };
 
 // ---- art
 const HM_PAL = {
@@ -26,6 +30,9 @@ const HM_PAL = {
   X: "#454b5b", x: "#5d6577", t: "#9a958c", T: "#76716a", h: "#d9c3a0", H: "#c4ac88", W: "#3b4a63", J: "#ffe2a0",
   D: "#6f2f2a", G: "#2f5540", M: "#2c3e66", q: "#f28c28", z: "#b9b6b0", c: "#2f2a3a", i: "#4d8a5a", m: "#c9853a",
   f: "#e8c56a", F: "#b98a3a", p: "#f0d9a0", Q: "#5a3320", V: "#2a1b14", j: "#caa06a", E: "#7a4a2a",
+  I: "#c3cad2", K: "#6f7884", U: "#2f7d7a", C: "#8b90a0", R: "#b23a48", // the Vikings' iron, tunic and cloaks
+  L: "#3a5f4a", N: "#8e2f3a", // a tartan of the show's own
+  O: "#4f5b6b", P: "#7e4b8b", Y: "#e3d84a", S: "#4a4f58", Z: "#6b6f78", // coats, the steward's vest, the castle rock
 };
 
 // People, 12 wide, facing right. Rows: two free (snow), hair, the face, a
@@ -175,6 +182,108 @@ function ringFrame(f) {
 const RING = [0, 1, 2, 3].map(ringFrame);
 
 const art = (f, o) => ({ frames: f, pal: HM_PAL, ...o }), over = (f) => art(f, { ring: false });
+
+// ---- the procession of 29 December
+// A marcher on a grid of 18 columns: body() set 2 in and 9 down, so that the
+// torch and the pipes have room. Frames: walk 0-3, jump 4, stand 5, torch
+// high 6. torch: "cold" (not lit), "lit", "wind" (the flame streams back) or
+// null. The flame's frames differ by one pixel: a steady fire.
+const MW = 18, MX = 2, MY = 9, HIGH = 6;
+const MARCHERS = {
+  jarl: { A: "l", C: "f", ex: 2, helm: true, beard: true, cloak: "R", shield: true },
+  viking: { A: "a", C: "U", ex: 1, helm: true, beard: true, cloak: "C", shield: true },
+  piper: { A: "a", C: "c", ex: 1, kilt: true, plays: "pipes" },
+  drummer: { A: "k", C: "c", ex: 0, kilt: true, plays: "drum" },
+  bearerA: { A: "a", C: "r", ex: 0, long: true, hat: "y" },
+  bearerB: { A: "k", C: "M", ex: 1, hat: "O", S: "y" },
+  bearerC: { A: "l", C: "P", ex: 0, long: true, S: "w" },
+  bearerD: { A: "k", C: "i", ex: 0, hat: "d" },
+  steward: { A: "b", C: "Y", ex: 1, hat: "k" },
+};
+const BEARERS = ["bearerA", "bearerB", "bearerC", "bearerD"];
+ARMS.torch = [[8, 9], [9, 9], [10, 9], [11, 9, "s"]];
+ARMS.high = [[9, 8], [10, 7], [11, 6, "s"]];
+ARMS.none = [];
+function flame(g, x, y, wind, v) { // (x, y): the top of the torch
+  const [P, H] = pen(g);
+  if (wind) {
+    H(x - 1, x + 1, y - 1, "q"); H(x - 3, x + 1, y - 2, "q"); H(x - 5 - v, x, y - 3, "q"); H(x - 6, x - 3, y - 4, "q");
+    H(x - 1, x, y - 1, "J"); H(x - 2, x, y - 2, "J"); H(x - 3, x - 2, y - 3, "J");
+  } else {
+    H(x - 1, x + 1, y - 1, "q"); H(x - 2, x + 2, y - 2, "q"); H(x - 1, x + 1, y - 3, "q"); H(x - 1 + v, x + v, y - 4, "q"); P(x + v, y - 5, "q");
+    P(x, y - 1, "J"); H(x - 1, x + 1, y - 2, "J"); P(x, y - 3, "J"); P(x, y - 4, "y");
+  }
+}
+function marcher(k, o) {
+  const g = grid(MW, 20 + k.ex + MY), [P, H, V] = pen(g), end = 15 + k.ex, high = o.arm === "high";
+  const X = (x) => x + MX, Q = (y) => y + MY;
+  if (k.cloak) for (let y = 8; y <= end + 1; y++) { const f = o.torch === "wind" ? Math.round((y - 8) * 0.4) : y > 11 ? 1 : 0; H(Math.max(0, X(2) - f), X(3), Q(y), k.cloak); }
+  body(k, o.torch ? (high ? "high" : "torch") : o.arm || "none", o.legs).forEach((row, y) => [...row].forEach((c, x) => { if (c !== ".") P(X(x), Q(y), c); }));
+  if (k.kilt) {
+    for (let y = end - 3; y <= end; y++) for (let x = 2; x <= 9; x++) P(X(x), Q(y), (x + y) % 4 === 0 ? "N" : (x * y) % 3 === 0 ? "e" : "L");
+    for (let y = end + 1; y <= end + 4; y++) for (let x = 0; x < MW; x++) if (g[Q(y)][x] === "c") g[Q(y)][x] = y < end + 3 ? "s" : "w";
+  }
+  // on the head: a helmet, a hood in the rain, a hat or the pipers' cap
+  if (k.helm) { H(X(4), X(7), Q(1), "I"); H(X(3), X(8), Q(2), "I"); H(X(3), X(8), Q(3), "K"); V(X(3), Q(4), Q(5), "K"); }
+  else if (o.wet) { H(X(3), X(7), Q(1), "O"); H(X(2), X(8), Q(2), "O"); H(X(2), X(8), Q(3), "O"); V(X(2), Q(4), Q(7), "O"); V(X(3), Q(4), Q(7), "O"); }
+  else if (k.kilt) { H(X(3), X(8), Q(2), "k"); H(X(3), X(8), Q(1), "k"); P(X(3), Q(3), "N"); }
+  else if (k.hat) { H(X(4), X(7), Q(1), k.hat); H(X(3), X(8), Q(2), k.hat); H(X(3), X(8), Q(3), k.hat); }
+  if (k.beard) { H(X(5), X(8), Q(6), k.A); H(X(5), X(7), Q(7), k.A); P(X(8), Q(6), k.A); }
+  if (k === MARCHERS.steward) { H(X(3), X(8), Q(11), "w"); }
+  if (k.shield) {
+    [[3, 5], [2, 6], [1, 7], [1, 7], [1, 7], [2, 6], [3, 5]].forEach(([a, b], i) => { H(X(a), X(b), Q(9 + i), "j"); P(X(a), Q(9 + i), "E"); P(X(b), Q(9 + i), "E"); });
+    P(X(4), Q(12), "I"); P(X(4), Q(11), "K");
+  }
+  if (k.plays === "pipes") {
+    line(g, X(4), Q(9), X(-1), Q(1), "k"); line(g, X(4), Q(9), X(1), Q(-1), "k"); line(g, X(5), Q(9), X(3), Q(-2), "k");
+    P(X(-1), Q(1), "w"); P(X(1), Q(-1), "w"); P(X(3), Q(-2), "w");
+    for (let y = 9; y <= 12; y++) H(X(5), X(y === 9 || y === 12 ? 8 : 9), Q(y), (y % 2) ? "N" : "L");
+    line(g, X(9), Q(6), X(9), Q(9), "k"); line(g, X(10), Q(10), X(11), Q(14), "k"); P(X(10), Q(11), "s"); P(X(11), Q(13), "s");
+  }
+  if (k.plays === "drum") {
+    for (let y = 10; y <= 14; y++) H(X(7), X(13), Q(y), y === 10 || y === 14 ? "k" : y === 12 ? "w" : "N");
+    H(X(8), X(12), Q(10), "w");
+    const up = o.legs % 2; line(g, X(9), Q(9), X(12), Q(up ? 6 : 8), "a"); P(X(9), Q(9), "s"); P(X(8), Q(8), k.C);
+  }
+  if (o.torch) {
+    const x = X(12), y = Q(high ? 1 : 4);
+    V(x, y, y + 7, "E"); H(x - 1, x + 1, y + 3, "p"); P(x, y + (high ? 5 : 5), "s"); P(x, y, "k");
+    if (o.torch !== "cold") flame(g, x, y, o.torch === "wind", o.v || 0);
+  }
+  return out(g);
+}
+const marchFrames = (k, o) => [
+  ...[0, 1, 2, 3].map((l) => marcher(k, { ...o, legs: l, v: l > 1 ? 1 : 0 })), marcher(k, { ...o, legs: 4 }),
+  marcher(k, { ...o, legs: 5 }), marcher(k, { ...o, legs: 5, arm: o.torch ? "high" : "reach" }),
+];
+// The middle of the flame (css px in the unmirrored box, walking and standing).
+const FLAME_AT = [2 * (MX + 12 + 1) + 1, 2 * (MY + 4 - 2)];
+// A castle on its rock, the show's own: walls, a round battery, a hall, lit windows.
+const CASTLE = (() => {
+  const g = grid(60, 34), [P, H] = pen(g);
+  for (let y = 17; y <= 33; y++) { const i = Math.round(((33 - y) / 16) ** 1.4 * 7) + (y % 3 === 0 ? 1 : 0); for (let x = i; x <= 59 - Math.round(i * 0.7); x++) P(x, y, (x * 5 + y * 3) % 11 < 3 ? "Z" : "S"); }
+  const wall = (x0, x1, y0, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) P(x, y, (y % 3 === 0 && (x + y) % 4 === 0) ? "T" : "t"); for (let x = x0; x <= x1; x += 2) P(x, y0 - 1, "t"); };
+  wall(8, 53, 13, 18);
+  wall(32, 46, 6, 13);
+  for (let y = 2; y <= 5; y++) H(32 + (5 - y) * 2, 46 - (5 - y) * 2, y, "X");
+  wall(12, 24, 9, 14); wall(48, 53, 8, 13);
+  for (let y = 0; y <= 5; y++) P(39, y, "T");
+  for (const [x, y] of [[35, 9], [39, 9], [43, 9], [15, 11], [20, 11], [50, 10]]) { P(x, y, "J"); P(x, y + 1, "J"); }
+  return out(g);
+})();
+const CRATE = [["..q..q.q..".replace(/q/g, "p"), ".pEpEpEpE.", ".EEEEEEEE.", "jjjjjjjjjj", "jEEEEEEEEj", "jjjjjjjjjj", "jEEEEEEEEj", "jjjjjjjjjj"]];
+const sheetsOf = (n) => {
+  const k = MARCHERS[n], one = (o, wet) => art(marchFrames(k, { ...o, wet })), bare = marchFrames(k, {});
+  const S = { [`${n}Snow`]: art(snowTop(marchFrames({ ...k, plays: null }, {}), { rel: true }), { ring: false }) };
+  if (!k.helm) S[`${n}Shades`] = art(shadesOn(bare, shadesAt([], true)), { ring: false });
+  for (const w of ["", "Wet"]) {
+    if (k.helm && w) continue; // a helmet needs no hood
+    if (!k.cloak) S[`${n}${w}`] = one({}, !!w);
+    if (!k.plays) for (const t of ["Cold", "Lit", "Wind"]) S[`${n}${w}${t}`] = one({ torch: t.toLowerCase() }, !!w);
+  }
+  return S;
+};
+
 const ART = {
   ...Object.fromEntries(Object.entries(BODIES).map(([n, f]) => [n, art(f)])),
   footerSnow: over(snowTop(BODIES.footer, { rel: true })),
@@ -186,15 +295,24 @@ const ART = {
   pie: art(PIE), broom: art(BROOM), bucket: art(BUCKET), dust: art(DUST), smoke: art(SMOKE), ring: art(RING), note0: art([NOTE[0]]), note1: art([NOTE[1]]),
 };
 const sprites = lazyArt(ART);
+// The procession's sheets, painted only when it plays.
+const MARCH_ART = { ...Object.assign({}, ...Object.keys(MARCHERS).map(sheetsOf)), castle: art([CASTLE]), castleSnow: over(snowTop([CASTLE], { maxRow: 18 })), crate: art(CRATE) };
+const marchSprites = lazyArt(MARCH_ART);
 
 // ---- the story's choices (pure; unit-tested)
-// The day of the show (0: 31 Dec, 1: 1 Jan, 2: 2 Jan).
-const dayOf = (ctx) => Math.max(0, Math.min(2, ctx.dayIndex || 0));
+// The day of the show (0: 31 Dec and the two days before, 1: 1 Jan, 2: 2 Jan).
+const dayOf = (ctx) => isLead(ctx) ? 0 : Math.max(0, Math.min(2, ctx.dayIndex || 0));
+// The two days before (29 and 30 Dec), and how many days are still to go.
+const isLead = (ctx) => ctx.part === "lead", toDay = (ctx) => ctx.daysToDay || 1;
 // The scene. st: what the date has seen (dustGone, swept, ashUp, ashOut, ashes, lit, …).
 function plan(ctx, st = {}) {
   const day = dayOf(ctx), c = cell(ctx);
   let scene = "quiet";
-  if (day === 0) scene = c < 2 ? "wait" : c === 2 ? (st.swept ? "wait" : "sweep") : c === 3 ? (st.ashes ? "wait" : "ashes") : c === 4 ? (st.lit ? "wait" : "fire") : "ring";
+  if (isLead(ctx)) {
+    // 29 December; where no night comes, the procession walks in the last light
+    const last = c >= 3 && ctx.phase === ctx.lastPhase;
+    scene = toDay(ctx) < 2 || c < 3 ? "home" : c === 5 || last ? "march" : c === 4 ? "light" : "collect";
+  } else if (day === 0) scene = c < 2 ? "wait" : c === 2 ? (st.swept ? "wait" : "sweep") : c === 3 ? (st.ashes ? "wait" : "ashes") : c === 4 ? (st.lit ? "wait" : "fire") : "ring";
   else if (day === 1) scene = c < 4 ? "foot" : "pie";
   return { scene };
 }
@@ -209,6 +327,8 @@ const GLOW = { lit: 0.6, coal: 0.75 };
 function standOf(ctx, st = {}) {
   const day = dayOf(ctx), c = cell(ctx);
   const s = { dust: 0, grate: "lit", broom: false, bucket: false, pail: false, table: day > 0, g: 0, pie: false, guest: false, hx: HOST, door: 0 };
+  // the days before: the fire burns and the dust to be swept on the 31st gathers
+  if (isLead(ctx)) { s.dust = 3 - Math.min(2, toDay(ctx)); return s; }
   if (day === 0) {
     const early = c <= 2, out = !!(st.ashOut || st.ashes);
     s.dust = early && !st.swept ? 3 - Math.max(0, Math.min(3, st.dustGone || 0)) : 0;
@@ -457,7 +577,7 @@ const SCENES = {
     }
     if (ctx.band === "freezing") { hostSet(V, FR.rub); await $(C.wait(1200)); hostSet(V, FR.stand); }
     // at dawn the broom is stood by the door
-    if (dayOf(ctx) === 0 && cell(ctx) === 1 && !V.d.broom) {
+    if (!isLead(ctx) && dayOf(ctx) === 0 && cell(ctx) === 1 && !V.d.broom) {
       V.set({ held: "broom", hf: FR.broom });
       await hostWalk(C, V, 31);
       V.set({ held: null, broom: true, hf: FR.stand, hl: false });
@@ -465,6 +585,8 @@ const SCENES = {
       await hostWalk(C, V, HOST);
     }
   },
+  // 29 Dec until noon and 30 Dec: a quiet house.
+  home: (...a) => SCENES.wait(...a),
   // 31 Dec morning: the broom from beside the door, and the floor swept from
   // the door side; each heap is marked as it goes, so a halt keeps it gone.
   async sweep(C, V, g, ctx, D) {
@@ -667,11 +789,219 @@ const SCENES = {
   },
 };
 
+// ---- the scenes of the procession (C, g: the card they are on or null, d: the way they go)
+const NEED = 72, CASTLE_W = 124, FILE = 28; // px over a card for a torch; the castle's width; from one marcher to the next
+// The look of the procession in this weather. No umbrellas: hands are full
+// and hoods go up.
+function marchLook(ctx) {
+  const w = windOf(ctx), f = ctx.family, wet = f === "rain" || f === "storm";
+  return { wet, windy: w >= 2, lit: w >= 2 ? "Wind" : "Lit", glow: f === "fog" ? 62 : 46, speed: LOOKS.of(ctx).hurry ? 105 : 74 };
+}
+// Who walks, n of them: Vikings first, then pipes and drum, then the crowd.
+// A short line has one piper, the shortest no drummer, so that a crowd still follows.
+const lineUp = (n) => {
+  const first = n < 7 ? ["jarl", "viking", "piper"] : n < 9 ? ["jarl", "viking", "piper", "drummer"] : ["jarl", "viking", "piper", "piper", "drummer"];
+  return Array.from({ length: n }, (_, i) => first[i] || BEARERS[(i - first.length) % BEARERS.length]);
+};
+// How far marcher i is behind the first (px): more behind a piper, whose
+// drones lean back.
+const behind = (line, i) => i * FILE + 10 * line.slice(0, i).filter((k) => k === "piper").length;
+// The streets it winds through: cards side by side in a row (12 px apart at
+// most) are one street. From the lowest up, up to three and 1500 px in all; the
+// last one has the castle, on the card at its end. keep: the card the castle
+// is on already; rank: puts the cards with a blank spot first.
+// → { legs: [{ c, x0, x1, y }], castle (is there one), n (how many walk) }, or null without a card.
+function streets(cards, windy, side, rank = (l) => l, keep = null) {
+  const rows = [];
+  for (const c of upperCards(cards, 90, 0.95).filter((k) => k.room >= NEED).sort((a, b) => a.l - b.l)) {
+    const r = rows.find((q) => Math.abs(q.top - c.top) <= 2 && c.l - q.r <= 12 && c.l >= q.r - 2);
+    if (r) { r.cards.push(c); r.r = c.r; } else rows.push({ cards: [c], l: c.l, r: c.r, top: c.top });
+  }
+  const ok = byTop(rows.filter((r) => r.r - r.l >= 150).map((r) => ({ ...r, left: r.l })));
+  const last = (r, d) => r.cards[d > 0 ? r.cards.length - 1 : 0], can = (r) => r.r - r.l >= 280 && last(r, side).width >= CASTLE_W + 12;
+  const ends = ok.filter(can), pick = rank(ends.map((r) => last(r, side)));
+  const end = ends.find((r) => last(r, side).el === keep) || ends.find((r) => last(r, side) === pick[0]) || ok[0];
+  if (!end) return null;
+  const list = [end];
+  let long = end.r - end.l;
+  for (const r of ok.filter((q) => q !== end).reverse().sort((a, b) => (b.top > end.top) - (a.top > end.top))) {
+    if (list.length > 2 || long + r.r - r.l > 1500) continue;
+    list.splice(list.length - 1, 0, r);
+    long += r.r - r.l;
+  }
+  const legs = list.map((r, i) => {
+    const d = windy ? 1 : (list.length - 1 - i) % 2 ? -side : side, c = last(r, d);
+    return { c, x0: d > 0 ? r.l + 14 : r.r - 14, x1: d > 0 ? r.r - 14 : r.l + 14, y: cardLeg(c, d).y };
+  });
+  const castle = ends.includes(end), room = end.r - end.l - 28 - CASTLE_W;
+  return { legs, castle, n: castle ? Math.max(5, Math.min(12, Math.floor((room - 20) / FILE) + 1)) : 7 };
+}
+function marcherActor(C, ctx, n, state, name = n) {
+  const S = marchSprites(), L = marchLook(ctx), k = MARCHERS[n], look = LOOKS.of(ctx), run = C.run;
+  const sp = S[`${n}${L.wet && !k.helm ? "Wet" : ""}${state}`];
+  const a = C.actor(sp, name, { speed: L.speed, cycle: 560, dress: (el) => {
+    LOOKS.dress(run, el, { ...look, acc: look.acc === "umbrella" ? null : look.acc }, { strips: { snow: S[`${n}Snow`], shades: S[`${n}Shades`] }, brow: [3, 26], mouth: [6, 32] });
+    if (state === "Lit" || state === "Wind") torchGlow(run, el, L.glow, 0);
+  } });
+  a.kind = n;
+  a.el.style.opacity = "0";
+  return a;
+}
+// A torch's glow: held still. ms: it comes up over that time.
+function torchGlow(run, el, size, ms) {
+  el.fl.insertAdjacentHTML("afterbegin", `<div data-hm="torchglow" style="position:absolute;left:0;top:0">${steadyGlowHtml(size, FLAME_AT[0], FLAME_AT[1], { opacity: 0.8 })}</div>`);
+  if (ms) run.fx(el.fl.firstElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: ms });
+}
+const torchTo = (C, ctx, a, state) => {
+  const L = marchLook(ctx), glow = a.el.querySelector('[data-hm="torchglow"]');
+  C.swap(a, marchSprites()[`${a.kind}${L.wet && !MARCHERS[a.kind].helm ? "Wet" : ""}${state}`]);
+  if (state === "Lit" || state === "Wind") torchGlow(C.run, a.el, L.glow, 1200);
+  else if (glow) C.run.fx(glow, [{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }).finished.then(() => glow.remove(), () => glow.remove());
+};
+const fadeActor = async (C, a, from, to, ms = 400) => { await $(C.move(a.el, [{ opacity: from }, { opacity: to }], ms)); a.el.style.opacity = to; };
+// a stands at x and fades in, facing d.
+async function fadeInAt(C, a, x, y, d, f = FR.stand) {
+  C.place(a, x, y, d);
+  C.pose(a, f, d);
+  await fadeActor(C, a, 0, 1);
+}
+// The castle stands on the last street while the procession plays.
+function castleOn(run, c, right, snow) {
+  const W = run.hm, S = marchSprites();
+  if (W.castle && !W.castle.dead && W.castle.data.el === c.el && W.castle.data.right === right && W.castle.data.snow === snow) return;
+  noCastle(run);
+  W.castle = run.decorate({
+    id: "castle", zone: "centre-top", at: right ? 1 : 0, slide: false, // it is where the procession ends
+    pick: onCardEl(c.el), w: S.castle.w, h: S.castle.h, inset: 6, sink: 2, data: { el: c.el, right, snow }, grow: fadeIn, leave: fadeOut,
+    draw: (box) => { box.el.innerHTML = frameHtml(S.castle, 0, 0, 0, { flip: !right, attrs: 'data-hm="castle"' }) + (box.data.snow ? frameHtml(S.castleSnow, 0, 0, 0, { flip: !right }) : ""); },
+  });
+}
+function noCastle(run) {
+  const W = run.hm;
+  if (W.castle && !W.castle.dead) DECOR.retire(W.castle);
+  W.castle = null;
+}
+const MARCH = {
+  // Afternoon: a steward with a box of torches; three come and take one each.
+  async collect(C, ctx, legs, d) {
+    const S = marchSprites(), L = legs[0], mid = (L.x0 + L.x1) / 2, box = C.actor(S.crate, "crate");
+    box.el.style.opacity = "0";
+    box.el.style.zIndex = "1"; // who walks by passes behind it
+    const st = marcherActor(C, ctx, "steward", "");
+    await Promise.all([fadeInAt(C, box, mid + d * 26, L.y, d, 0), fadeInAt(C, st, mid + d * 48, L.y, -d)]);
+    const take = async (n, i) => {
+      await $(C.wait(i * 3600));
+      const a = marcherActor(C, ctx, n, "");
+      await fadeInAt(C, a, L.c ? L.x0 : L.x0 + d * 40, L.y, d);
+      await $(C.walk(a, L.c ? L : null, mid - d * 10));
+      C.pose(st, HIGH, -d);
+      C.pose(a, HIGH, d);
+      await $(C.wait(TIMES.hand / 2));
+      torchTo(C, ctx, a, "Cold");
+      C.pose(a, FR.stand, d);
+      await $(C.wait(TIMES.hand / 2));
+      C.pose(st, FR.stand, -d);
+      await $(C.walk(a, L.c ? L : null, L.c ? L.x1 : L.x1 - d * 40));
+      await fadeActor(C, a, 1, 0);
+    };
+    await Promise.all(BEARERS.slice(0, 3).map(take));
+    await $(C.wait(900));
+    await Promise.all([fadeActor(C, box, 1, 0), fadeActor(C, st, 1, 0)]);
+  },
+  // Dusk: a row of people with torches not yet lit; the steward lights one after
+  // another, and all go off with them.
+  async light(C, ctx, legs, d) {
+    const L = legs[0], lit = marchLook(ctx).lit, w = Math.abs(L.x1 - L.x0), g = L.c ? L : null;
+    const n = Math.max(2, Math.min(6, Math.floor((w - 90) / 58) + 1)), mid = (L.x0 + L.x1) / 2, at = (i) => mid + d * (((n - 1) / 2 - i) * 58 - 12);
+    const row = Array.from({ length: n }, (_, i) => marcherActor(C, ctx, BEARERS[i % 4], "Cold"));
+    await Promise.all(row.map((a, i) => fadeInAt(C, a, at(i), L.y, d)));
+    const st = marcherActor(C, ctx, "steward", lit);
+    await fadeInAt(C, st, at(0) + d * 30, L.y, -d);
+    // along the row, stopping before each, torch to torch
+    for (let i = 0; i < n; i++) {
+      await $(C.walk(st, g, at(i) + d * 30));
+      C.pose(st, FR.stand, -d);
+      await $(C.wait(TIMES.touch));
+      torchTo(C, ctx, row[i], lit);
+      await $(C.wait(TIMES.touch));
+    }
+    await $(C.walk(st, g, at(n - 1) - d * 30));
+    C.pose(st, FR.stand, d);
+    [st, ...row].forEach((a) => C.pose(a, HIGH, d));
+    await $(C.wait(TIMES.raise / 2));
+    // off they go, one behind the other
+    await Promise.all([...row, st].map(async (a) => {
+      await $(C.walk(a, g, L.c ? L.x1 : L.x1 - d * 40));
+      await fadeActor(C, a, 1, 0);
+    }));
+  },
+  // Evening: the procession winds from card to card, up to the castle.
+  async march(C, ctx, legs, d, P) {
+    const run = C.run, lit = marchLook(ctx).lit, hw = sprites();
+    const line = lineUp(P.n), M = line.map((n) => marcherActor(C, ctx, n, MARCHERS[n].plays ? "" : lit));
+    const speed = Math.max(M[0].speed, P.fixed ? Math.abs(legs[0].x1 - legs[0].x0) / 16 : 0);
+    M.forEach((a) => { a.speed = speed; });
+    const end = legs.length - 1, stop = (i) => (P.castle ? legs[end].x1 - legDir(legs[end]) * (CASTLE_W - 4 + behind(line, i)) : null);
+    let home = 0, k = 0;
+    const tune = (async () => { // notes over the pipers as they go
+      while (await C.wait(900)) {
+        const pipers = M.filter((m) => m.kind === "piper"), a = pipers[k % pipers.length];
+        if (shown(a.el)) rise(run, a.el, hw[`note${k % 2}`], a.w * 0.3, 8, { up: 16, ms: 1600 });
+        k++;
+        if (home < 0) return;
+      }
+    })();
+    await Promise.all(M.map(async (a, i) => {
+      await $(C.wait((behind(line, i) * 1000) / speed));
+      for (let j = 0; j <= end; j++) {
+        const L = legs[j], dir = legDir(L);
+        await fadeInAt(C, a, L.x0, L.y, dir);
+        await $(C.walk(a, L.c ? L : null, j === end && P.castle ? stop(i) : L.x1));
+        if (j < end || !P.castle) await fadeActor(C, a, 1, 0);
+      }
+      home++;
+    }));
+    if (P.castle) {
+      const dir = legDir(legs[end]);
+      M.forEach((a) => { if (!MARCHERS[a.kind].plays) C.pose(a, HIGH, dir); });
+      await $(C.wait(TIMES.raise));
+      // under the castle the torches are put out, one after another
+      for (const a of M) {
+        C.pose(a, FR.stand, dir);
+        if (MARCHERS[a.kind].plays) continue;
+        torchTo(C, ctx, a, "Cold");
+        await $(C.wait(TIMES.out));
+      }
+      await $(C.wait(1200));
+      await Promise.all(M.map((a) => fadeActor(C, a, 1, 0, 700)));
+    }
+    home = -1;
+    await tune;
+  },
+};
+async function playMarch(run, ctx, scene) {
+  // the house makes room for the street; the castle keeps its card and its side for the window
+  for (const [n, view] of run.hm.views) { run.hm.views.delete(n); view.drop(); }
+  const L = marchLook(ctx), W = run.hm, side = (W.side = W.side || (Math.random() < 0.5 ? -1 : 1)), d = L.windy ? 1 : side, cards = DECOR.forPass(run.owner);
+  const S = streets(cards, L.windy, d, (list) => blankFirst(list, { w: CASTLE_W, up: 70 }), W.castle && !W.castle.dead ? W.castle.data.el : null);
+  let P = { fixed: true, castle: false, n: 9 }, legs = null;
+  if (S) {
+    P = S;
+    // the other scenes stand still on one street, the longest
+    legs = scene === "march" ? S.legs : [S.legs.slice().sort((a, b) => Math.abs(b.x1 - b.x0) - Math.abs(a.x1 - a.x0))[0]];
+  }
+  if (scene === "march" && P.castle) castleOn(run, legs[legs.length - 1].c, legDir(legs[legs.length - 1]) > 0, ctx.family === "snow"); else noCastle(run);
+  await castPass(run, { side: d, legs, stand: FR.stand, speed: L.speed }, async (C) => MARCH[scene](C, ctx, legs || [edgeLeg(d, 0)], d, P));
+  await run.sleep(1200);
+}
+
 // ---- one sequence
 async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   run.hm = run.hm || { views: new Map() };
   const D = diaryOf(run, "hmDate", {}), P = plan(ctx, D.st), R = {};
+  if (MARCH[P.scene]) return playMarch(run, ctx, P.scene);
+  noCastle(run);
   let V = null, g = null;
   if (P.scene === "ring") {
     // the ring stands on a card without the house; with only one card, the ring alone
@@ -701,16 +1031,17 @@ defineSeason({
   id: "hogmanay-gb",
   name: "Hogmanay",
   since: "0.3.4",
+  version: 2,
   cultures: ["uk"],
   date: DATE.fixed(12, 31, 1, 2),
   region: "Scotland",
-  parts: { lead: { days: 0 }, after: { days: 0 } },
+  parts: { lead: { days: 2 }, after: { days: 0 } },
   play,
-  art: ART,
+  art: { ...ART, ...MARCH_ART },
   selftest: {
     part: "day",
     weather: { condition: "sunny", phase: "morning" },
     decor: { name: "the house", id: "hoose", min: 1 },
   },
-  internals: { ART, sprites, BODIES, FR, PEOPLE, WHEN, TIMES, plan, standOf, houseHtml, artX, GIFTS, ON_TABLE, HW, HH, HEARTH, HOST, BOXW, BOXH, MIN_W },
+  internals: { ART, ART_MARCH: MARCH_ART, sprites, BODIES, FR, PEOPLE, WHEN, TIMES, plan, standOf, houseHtml, artX, GIFTS, ON_TABLE, HW, HH, HEARTH, HOST, BOXW, BOXH, MIN_W, MARCHERS, BEARERS, HIGH, lineUp, behind, streets, marchLook, SCENES, MARCH },
 });

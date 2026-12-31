@@ -70,6 +70,7 @@ export function scenes() {
 export async function collect(page, list) {
   return page.evaluate((list) => {
     const out = [];
+    wb._date = () => new Date(Date.UTC(2026, 11, 31, 12)); // the moon's phase follows the date: always the same one
     for (const sc of list) {
       wb.setConfig({ entity: "weather.home", ...sc.cfg });
       const states = {};

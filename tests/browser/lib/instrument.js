@@ -127,7 +127,8 @@
     nodes: () => [...document.body.querySelectorAll("*")].filter((e) => !e.closest("#skyfolk-decor")).length,
     layerSnap: () => {
       const L = T.layer(), c = wb.shadowRoot;
-      return { key: L && L.dataset.key, cls: L && L.className, bg: L && L.style.background, html: L && L.innerHTML,
+      // the pictures of the rain and snow left out of the html: long, and their bytes are the browser's own
+      return { key: L && L.dataset.key, cls: L && L.className, bg: L && L.style.background, html: L && L.innerHTML.replace(/data:image\/png;base64,[^"&)]*/g, "data:"),
         t: c.querySelector(".t").textContent, s: c.querySelector(".s").textContent, icon: c.querySelector("ha-icon").getAttribute("icon"),
         tag: !c.querySelector(".p").hidden, rootStyle: document.documentElement.getAttribute("style") };
     },

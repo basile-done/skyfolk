@@ -1,13 +1,16 @@
-Small hours: the lamps wait in their basket, a grown-up looks out | diwali-us:day,clear-night,night,rising,12
-Dawn: the ground before the door is swept | diwali-us:day,sunny,dawn,rising,10
-Morning: the sweets box is filled and closed | diwali-us:day,sunny,morning,rising,14
-Afternoon: the floor pattern is laid ring by ring | diwali-us:day,sunny,afternoon,18
-Dusk: lamps set on the sill and step, then lit one by one | diwali-us:day,partlycloudy,dusk,rising:0,14
-Evening: the path lamps lit, then the sweets go to the neighbours | diwali-us:day,clear-night,night,rising:0,14
-Evening, rain: an awning over the path, umbrellas, the lamps lit | diwali-us:day,rainy,night,rising:0,8
-Evening, snow: snow on the roof and heads, the lamps lit | diwali-us:day,snowy,night,rising:0,freezing,-4
-Dusk, windy: the flames lean | diwali-us:day,windy,dusk,rising:0,10
-Evening, fog: a wider glow round each lamp | diwali-us:day,fog,night,rising:0,6
-Afternoon, hot: dark glasses while the pattern is laid | diwali-us:day,sunny,afternoon,hot,33
-Evening, storm: the figures hurry under umbrellas | diwali-us:day,lightning-rainy,night,rising:0,12
-Phone: the doorstep in the evening | diwali-us:day,clear-night,night,rising:0,10
+Dusk, light, beat 4: ten small flames on sill, step and path, the family close together (at 36 s) | diwali-us:day,partlycloudy,dusk,rising:0,15,2027-10-29
+Dusk, light, beat 2: one flame lit at another, lip to lip (at 10 s) | diwali-us:day,sunny,dusk,rising:0,15,2027-10-29
+Afternoon, petals, beat 2: two pairs of hands, a round flower of petals growing (at 10 s) | diwali-us:day,sunny,afternoon,rising:0,15,2027-10-29
+Afternoon, petals, beat 3: the boy stretched out, held by the back of his shirt (at 24 s) | diwali-us:day,cloudy,afternoon,rising:0,15,2027-10-29
+Night, second sequence, visit: the neighbour on tiptoe between the lamps, a box and a glass exchanged (at 28 s) | diwali-us:day,clear-night,night,rising:0,15,2027-10-29
+Night, first sequence, glow: the boy with round cheeks, a still flame (at 10 s) | diwali-us:day,partlycloudy,night,rising:0,15,2027-10-29
+Morning, sweets: orange spirals and pale squares, the boy with a full mouth | diwali-us:day,sunny,morning,rising:1,15,2027-10-29
+Dawn, sweep: the broom, one leaf on the clean step | diwali-us:day,sunny,dawn,rising:1,15,2027-10-29
+Small hours, count: nine lamps in a row, the tenth on a head (at 12 s) | diwali-us:day,clear-night,night,rising:1,15,2027-10-29
+Dusk, rain: lamps under a cloth roof, no umbrella | diwali-us:day,rainy,dusk,rising:0,12,2027-10-29
+Dusk, storm: lamps behind the glass and at the wall | diwali-us:day,lightning-rainy,dusk,rising:0,12,2027-10-29
+Dusk, strong wind: a hand round a flame, pebbles on the petals | diwali-us:day,windy,dusk,rising:0,15,2027-10-29
+Dusk, snow, -3 degrees: a swept place, breath | diwali-us:day,snowy,dusk,rising:0,freezing,-3,2027-10-29
+Afternoon, 28 degrees: bare feet, a jug | diwali-us:day,sunny,afternoon,rising:0,28,2027-10-29
+Dusk, 390 px with no wide card: two with a lit lamp on the hand along the bottom | diwali-us:day,partlycloudy,dusk,rising:0,14,2027-10-29
+No holy figure or sign, no crossed or hooked shape in the pattern, no firework (night) | diwali-us:day,clear-night,night,rising:0,10,2027-10-29

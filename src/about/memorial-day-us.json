@@ -1,71 +1,34 @@
 {
   "id": "memorial-day-us",
-  "summary": "Memorial Day, the last Monday in May, honours Americans who died in military service. It began after the Civil War as Decoration Day, when soldiers' graves were strewn with flowers. People visit cemeteries and set small flags and flowers on graves, the flag flies at half-staff until noon, towns hold parades and some wear a red poppy. The long weekend is also the unofficial start of summer. The show keeps to the quiet part of the day.",
+  "summary": "Memorial Day, the last Monday in May, honours Americans who died in military service. It began after the Civil War as Decoration Day, when soldiers' graves were strewn with flowers. People visit cemeteries and set small flags and flowers on graves, the flag flies at half-staff until noon, towns hold parades and some wear a red poppy. The long weekend is also the unofficial start of summer.",
   "days": [
     {
-      "match": {
-        "part": "day"
-      },
-      "title": "Memorial Day",
-      "phases": {
-        "small": "flowers",
-        "dawn": [
-          "lowering",
-          "visit"
-        ],
-        "morning": [
-          "tend",
-          "visit"
-        ],
-        "afternoon": [
-          "raise",
-          "pause"
-        ],
-        "dusk": [
-          "lower",
-          "visit"
-        ],
-        "night": "flowers"
-      },
-      "noon": "visit"
+      "match": { "part": "day" },
+      "title": "The last Monday in May: Memorial Day",
+      "phases": { "small": "bench", "dawn": "half", "morning": "stones", "afternoon": ["top", "pause", "visit"], "dusk": "lower", "night": "bench" },
+      "noon": "top"
     }
   ],
   "scenes": {
-    "lowering": "A visitor carries the flag to the pole, runs it quickly to the top and at once lowers it slowly to half-staff. By custom the flag is raised at sunrise in just this way and stays at half-staff until noon.",
-    "visit": "A visitor comes to the headstones, stands with head bowed and goes again. People visit cemeteries and memorials on this day and decorate graves with flowers and small flags. The plain stones, without a name or a sign, are the show's own.",
-    "tend": "A visitor plants a small flag upright by a headstone, lays flowers at its foot and pins a red paper poppy to the coat. What is laid stays there. Decorating graves is what the day began with: it was first called Decoration Day. The poppy is a sign of remembrance taken from a poem about poppies among soldiers' graves.",
-    "raise": "In the hour after the sun is at its highest, a visitor raises the flag from half-staff to the top of the pole. By custom it flies at half-staff only until noon and then at the top for the rest of the day, so later in the afternoon it already stands there, and a page opened in that hour finds it raised. Once it is raised, visitors come to the graves one at a time until the hour is over.",
-    "pause": "One visitor is bending to the flowers and another is walking up when both stop, stand quiet with bowed heads and then go on. At three in the afternoon people are asked to pause for a national moment of remembrance. The show keeps it once in the afternoon, not at that hour exactly. For the rest of the afternoon visitors come one at a time and stand with bowed heads.",
-    "lower": "A visitor lowers the flag into their hands and carries it away without letting it touch the ground. By custom it flies at the top from noon until sunset; the show takes it down at dusk. The visitors who come afterwards find the pole bare.",
-    "flowers": "There is no flag and no visitor now, only the headstones and the flowers already laid. The show's own quiet night."
+    "half": "At sunrise an old man runs the flag to the top of its pole and at once lowers it to half-staff, where it stays until noon. So the day begins with mourning for those who died in service.",
+    "stones": "A woman and her son set a small flag and flowers at plain white stones, one stone each time, and she pins on a red paper poppy. Decorating graves is the first purpose of the day. The people are the show's own.",
+    "top": "At noon the old man raises the flag from half-staff to the top of the pole, where it stays until sunset, and the woman and the boy look up after it.",
+    "pause": "At three in the afternoon people are asked to stop for a moment of remembrance. A young woman sets down her bag and the three stand still. The show has no clock, so the pause may come at any time in the afternoon.",
+    "visit": "A young woman lays one flower at a stone and sits for a while on the bench; the old man passes and they greet each other quietly. This visit is the show's own.",
+    "lower": "In the evening the old man takes the flag down, the boy catches it so that it does not touch the ground, and they fold it together. The evening is the show's own; the flag stays up until sunset.",
+    "bench": "At night the pole is bare. The old man sits by a small lantern, looks along the stones and straightens his poppy. This quiet watch is the show's own."
   },
   "weather": {
-    "rain": "Any visitor carries an umbrella and, standing at a grave with flowers, holds it over them. Any flag shown is still.",
-    "storm": "Any visitor carries an umbrella and, standing at a grave with flowers, holds it over them. Any flag shown waves hard.",
-    "snow": "Snow settles on the headstones and on the head of anyone visiting.",
-    "freezing": "Any visitor's breath shows in the frost.",
-    "hot": "In dry heat any visitor wears dark glasses."
+    "rain": "Dark coats with hoods, no umbrella; the flag hangs wet and still and drops run down the stones.",
+    "storm": "Hooded coats and the flag blow hard, and still nobody hurries.",
+    "snow": "Snow lies on the stones and shoulders; the woman brushes a stone before she lays her flowers.",
+    "fog": "The top of the pole is pale and the far stones are lost in the fog.",
+    "freezing": "Coats and gloves, and a quiet breath in the air.",
+    "hot": "The old man carries his jacket over his arm, his poppy on his shirt, and the flag hangs still."
   },
   "sources": [
-    {
-      "publisher": "Library of Congress",
-      "title": "Today in History, May 30: Memorial Day",
-      "url": "https://www.loc.gov/item/today-in-history/may-30/"
-    },
-    {
-      "publisher": "Wikipedia",
-      "title": "Memorial Day",
-      "url": "https://en.wikipedia.org/wiki/Memorial_Day"
-    },
-    {
-      "publisher": "History.com",
-      "title": "Memorial Day",
-      "url": "https://www.history.com/articles/memorial-day-history"
-    },
-    {
-      "publisher": "AARP",
-      "title": "Memorial Day facts",
-      "url": "https://www.aarp.org/events-history/memorial-day-facts/"
-    }
+    { "publisher": "Library of Congress", "title": "Today in History, May 30: Memorial Day", "url": "https://www.loc.gov/item/today-in-history/may-30/" },
+    { "publisher": "History.com", "title": "Memorial Day", "url": "https://www.history.com/articles/memorial-day-history" },
+    { "publisher": "Wikipedia", "title": "Memorial Day", "url": "https://en.wikipedia.org/wiki/Memorial_Day" }
   ]
 }

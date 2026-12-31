@@ -49,7 +49,7 @@ describe("dev build next to the release build", () => {
     await until(p, ({ id }) => { const s = document.getElementById(id); return s && s.querySelector(":scope > .a"); }, { id: REL.show }, LATER);
     let s = await state(p);
     assert.ok(s.rel.layer && s.rel.show && s.rel.actors > 0, JSON.stringify(s.rel));
-    assert.equal(s.rel.anim, "sf-snow");
+    assert.equal(s.rel.anim, "sf-fall");
     assert.deepEqual(s.dev, gone);
     assert.equal(s.bg, "transparent");
 
@@ -61,7 +61,7 @@ describe("dev build next to the release build", () => {
     }, { dev: DEV, rel: REL }, 15000);
     s = await state(p);
     assert.ok(s.dev.layer && s.dev.style && s.dev.show && s.dev.actors > 0, JSON.stringify(s.dev));
-    assert.equal(s.dev.anim, "sf-dev-snow", "its own keyframes");
+    assert.equal(s.dev.anim, "sf-dev-fall", "its own keyframes");
     assert.deepEqual(s.rel, gone);
     assert.equal(s.bg, "transparent");
     assert.equal(await strip(p, "wbView2"), "Snowy", "the dev strip shows the weather, not the notice");
@@ -107,7 +107,7 @@ describe("dev build next to the release build", () => {
     assert.equal(await strip(p, "wb2"), "Snowy");
     s = await state(p);
     assert.equal(s.bg, "transparent");
-    assert.equal(s.dev.anim, "sf-dev-snow");
+    assert.equal(s.dev.anim, "sf-dev-fall");
 
     // A release card is added to the view again: the dev card stops and leaves
     // the page to it; the release card draws as usual.

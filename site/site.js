@@ -27,7 +27,8 @@ const SCENES = [
   { show: "thanksgiving-us:day", name: "Thanksgiving", where: "United States · November", wx: "cloudy", phase: "afternoon", t: 8, sky: "Cloudy afternoon", about: "The great American family meal, on the fourth Thursday of November." },
   { show: "christmas-us:day", name: "Christmas", where: "United States · 25 December", wx: "snowy", phase: "night", rising: false, t: -8, sky: "Snowy night", about: "Coloured lights along the eaves, and snow on every card." },
 ];
-const DARK = (s) => s.phase === "night" || s.wx === "lightning-rainy" || s.wx === "pouring";
+// as the card draws it: dark at night, in a storm and all day in the dark theme
+const DARK = (s) => dark.matches || s.phase === "night" || s.wx === "lightning-rainy";
 const SUN = { night: -20, dawn: 3, morning: 35, afternoon: 35, dusk: 3 };
 const RUN = 30; // seconds each holiday stays up while the page plays by itself
 
@@ -179,6 +180,6 @@ const start = (() => {
 })();
 show(start);
 arrows();
-dark.addEventListener("change", () => weather(SCENES[at]));
+dark.addEventListener("change", () => { root.dataset.tone = DARK(SCENES[at]) ? "dark" : "light"; weather(SCENES[at]); });
 still.addEventListener("change", () => { $("motion-note").hidden = !still.matches; show(at); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(timer); else show(at); });

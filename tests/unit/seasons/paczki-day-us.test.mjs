@@ -1,124 +1,113 @@
-// Pączki Day (Polish American communities of the Midwest; Shrove Tuesday,
-// one day): the dates 2027 to 2031, the facts, one scene for each time of
-// day, what the date remembers, the queue in every weather, and the sprite
-// rules (a filled doughnut with a pale stripe and no hole, no red and white
-// front, scarves off when mild).
+// Pączki Day: Shrove Tuesday 2027 to 2031, one scene for each time of day,
+// the box from the record, the weather, the stage and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card } from "../env.mjs";
+import { T } from "../env.mjs";
 
 const ID = "paczki-day-us";
 const S = T.season(ID);
 const I = S.internals;
-const FAMILIES = { clear: "sunny", partly: "partlycloudy", cloudy: "cloudy", rain: "rainy", storm: "lightning-rainy", snow: "snowy", fog: "fog", exceptional: "exceptional" };
-const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
-const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "cold", phase: "morning", rising: true, ...extra });
-// the small hours, dawn, morning, afternoon, dusk, the night
+const DATES = { 2027: [2, 9], 2028: [2, 29], 2029: [2, 13], 2030: [3, 5], 2031: [2, 25] };
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const cells = (extra = {}) => CELLS.map(([phase, rising]) => ctx({ phase, rising, ...extra }));
-const text = (rows) => rows.join("");
+const ctx = (i, extra = {}) => ({ part: "day", family: "clear", condition: "sunny", band: "cool", phase: CELLS[i][0], rising: CELLS[i][1], ...extra });
 
-describe("Pączki Day on the calendar", () => {
-  test("2027 to 2031: Shrove Tuesday, nothing before and nothing after", () => {
-    for (const [y, m, d] of [[2027, 2, 9], [2028, 2, 29], [2029, 2, 13], [2030, 3, 5], [2031, 2, 25]]) {
-      const n = T.DAY.num(y, m, d), at = (k) => { const b = T.resolveDate(n + k, [S]); return b && [b.id, b.part, b.dayIndex]; };
-      assert.deepEqual(at(0), [ID, "day", 0], `${y}`);
-      assert.equal(at(-1), null, `${y}: no lead-up`);
-      assert.equal(at(1), null, `${y}: no afterglow`);
-      assert.equal(new Date(y, m - 1, d).getDay(), 2, `${y}: a Tuesday`);
+describe("the calendar", () => {
+  test("Shrove Tuesday only, 2027 to 2031", () => {
+    for (const [y, [m, d]] of Object.entries(DATES)) {
+      const n = T.DAY.num(+y, m, d), at = (k) => { const b = T.resolveDate(n + k, [S]); return b && [b.id, b.part]; };
+      assert.deepEqual([at(-1), at(0), at(1)], [null, [ID, "day"], null], y);
+      assert.equal(new Date(+y, m - 1, d).getDay(), 2, `${y}: a Tuesday`);
     }
   });
   test("the facts", () => {
-    assert.equal(S.name, "Pączki Day");
-    assert.deepEqual(S.date.how, ["westernEaster", -47, 1]);
+    assert.deepEqual(S.date.how.slice(0, 2), ["westernEaster", -47]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
-    assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Polish American communities, Midwest"]);
-    assert.equal(S.since, "0.3.4");
-    assert.equal(S.aka, undefined);
-    const b = T.seasonFor(card({ seasonal_preview: `${ID}:day`, preview: { date: "2026-06-01" } }));
-    assert.deepEqual([b.id, b.part], [ID, "day"]);
-  });
-  test("takes turns with the other two Shrove Tuesday shows", () => {
-    const list = [S, T.season("fastnacht-day-us"), T.season("mardi-gras-us")];
-    assert.deepEqual(T.resolveAll(T.DAY.num(2027, 2, 9), list).map((b) => b.id).sort(), ["fastnacht-day-us", "mardi-gras-us", ID]);
+    assert.deepEqual([S.name, S.since, S.version], ["Pączki Day", "0.3.4", 3]);
   });
 });
 
 describe("the story", () => {
-  test("a scene for every time of day: the street until noon, then the table", () => {
-    assert.deepEqual(cells().map((c) => I.plan(c).scene), ["early", "line", "doors", "box", "crumbs", "empty"]);
-    assert.deepEqual(cells().map((c) => I.plan(c).set), ["street", "street", "street", "table", "table", "table"]);
-    assert.deepEqual(cells().map((c) => I.plan(c).open), [false, false, true, false, false, false]);
-    assert.equal(I.plan(cells()[0], {}).lit, false, "the window dark before the first comers are seen");
-    assert.equal(I.plan(cells()[0], { lit: true }).lit, true);
+  test("one scene for each time of day; the morning takes turns", () => {
+    assert.deepEqual(CELLS.map((_, i) => I.planOf(ctx(i)).scene), ["oven", "line", "box", "bite", "last", "sugar"]);
+    assert.equal(I.planOf(ctx(2), { morning: 1 }).scene, "line");
+    assert.equal(I.planOf(ctx(2), { morning: 2 }).scene, "box");
+    for (const k of I.SCENE_AT) assert.equal(typeof I.SCENES[k], "function", k);
   });
-  test("the line: it grows before the door opens and keeps what the date saw", () => {
-    assert.deepEqual([I.lineAtStart("early", {}, 6), I.lineAtStart("early", { early: true }, 6)], [2, 3]);
-    assert.deepEqual([I.lineAtStart("line", {}, 6), I.lineAtStart("line", { gathered: true }, 6), I.lineAtStart("doors", {}, 6)], [5, 6, 6]);
-    assert.deepEqual([100, 200, 260, 370, 900].map(I.fullLine), [2, 4, 6, 6, 6]);
-    const kinds = Array.from({ length: 6 }, (_, i) => I.kindAt(i));
-    assert.equal(I.lineAtStart("early", { early: true }, 2), 2, "a narrow card holds two");
-    for (let n = 2; n <= 6; n++) for (const early of [false, true]) {
-      const at = (scene, st) => I.lineAtStart(scene, st, n), seen = [at("early", { early }), at("line", { early }), at("line", { early, gathered: true }), at("doors", { early })];
-      assert.ok(seen.every((k, i) => !i || k >= seen[i - 1]) && seen.at(-1) === n, `a card for ${n}: never shorter from one time of day to the next: ${seen}`);
+  test("six pączki when opened, three the second time, one at dusk, none at night", () => {
+    assert.equal(I.planOf(ctx(3)).pz, 6);
+    assert.equal(I.planOf(ctx(3), { bites: true }).pz, 3);
+    assert.equal(I.planOf(ctx(4)).pz, 1);
+    assert.equal(I.planOf(ctx(5)).pz, 0);
+  });
+  test("the weather rows, the upper one winning", () => {
+    const w = (o) => I.planOf(ctx(1, o)).weather;
+    assert.equal(w({ family: "rain", condition: "rainy" }), "rain");
+    assert.equal(w({ family: "storm", condition: "lightning-rainy" }), "storm");
+    assert.equal(w({ condition: "windy", family: "partly" }), "wind");
+    assert.equal(w({ family: "snow", condition: "snowy" }), "snow");
+    assert.equal(w({ band: "hot" }), "hot");
+    assert.equal(w({ band: "hot", family: "rain", condition: "rainy" }), "rain");
+    assert.equal(I.planOf(ctx(1, { band: "freezing" })).cold, true);
+    assert.equal(I.planOf(ctx(1, { family: "fog", condition: "fog" })).fog, true);
+  });
+  test("the line: five from 260 px, two from 200, none narrower", () => {
+    assert.equal(I.lineOn(199), null);
+    assert.equal(I.lineOn(230).n, 2);
+    for (const w of [260, 374, 600]) {
+      const L = I.lineOn(w);
+      assert.equal(L.n, 5);
+      L.spots.forEach((x, i) => i && assert.ok(x - L.spots[i - 1] >= 26, `${w}: apart`));
+      assert.ok(L.spots[4] <= w - 14, `${w}: on the card`);
     }
-    assert.equal(kinds.filter((k) => k === I.KID).length, 1, "one child in six");
-  });
-  test("the box: shut, then four down to one, empty from dusk", () => {
-    assert.deepEqual([{}, { opened: true }, { opened: true, taken: 2 }, { opened: true, taken: 9 }].map((st) => I.boxAtStart("box", st)), [0, 1, 3, 6], "after the third, the last one and the bitten one put back");
-    assert.deepEqual([I.boxAtStart("crumbs", {}), I.boxAtStart("empty", { opened: true })], [5, 5]);
-  });
-  test("every weather: umbrellas, snow, scarves, breath; the line is never shorter for it", () => {
-    for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const c of cells({ family, condition, band })) {
-      const p = I.plan(c), w = p.wx, chilly = ["freezing", "cold", "cool"].includes(band);
-      assert.ok(I.SCENES.includes(p.scene));
-      assert.equal(w.wet, family === "rain" || family === "storm");
-      assert.equal(w.snow, family === "snow");
-      assert.deepEqual([w.scarf > 0, w.breath, w.stamp], [chilly, chilly, chilly], `${family} ${band}: scarves off when mild`);
-      assert.equal(I.lineAtStart("doors", {}, 6), 6);
-    }
-    assert.equal(I.weatherOf(ctx({ condition: "windy", family: "partly" })).scarf, 2, "scarf ends stream back");
-    for (const [i, sheets] of I.STREET.entries()) for (const f of [0, 6]) assert.notDeepEqual(sheets[2][f], sheets[1][f], `${i}: drawn so`);
-    for (const phase of ["dawn", "morning"]) assert.deepEqual(["fog", "cloudy"].map((family) => I.plan(ctx({ phase, family })).lamp), [true, false], "the window glows in fog");
-    assert.deepEqual(cells({ family: "fog" }).slice(3).map((c) => I.plan(c).lamp), [false, true, true], "the lamp over the table from dusk, whatever the weather");
+    assert.deepEqual(I.lineOf(5, "line"), ["oldman", "mother", "boy", "woman", "young"]);
+    assert.deepEqual([I.lineOf(2, "line").length, I.lineOf(2, "box")], [2, ["oldman", "boy"]]);
+    assert.ok(I.lineOn(374).spots[1] < 76 + 124, "the first two under the awning");
   });
 });
 
-describe("the pictures", () => {
-  test("the doughnut: round, filled, no hole; a paler stripe curved round it, sugar over the top", () => {
-    const d = I.DOUGHNUT, bare = (r) => r.replace(/^\.+|\.+$/g, "");
-    for (const r of d) assert.doesNotMatch(bare(r), /\./, "no hole");
-    assert.ok(bare(d[0]).length < d[0].length - 4 && bare(d.at(-1)).length < d[0].length - 2, "rounded above and below");
-    const width = (y) => (d[y].match(/E/g) || []).length, ends = d.map((r) => r.indexOf("E"));
-    assert.deepEqual(d.map((r, y) => y).filter(width), [4, 5, 6], "one stripe round the middle, curved, with dough above and below it");
-    assert.ok(ends[4] < ends[5] && ends[5] < ends[6] && width(6) < d[6].length, "never a straight band from edge to edge");
-    for (let x = 1; x < 10; x++) assert.ok(d.filter((r) => r[x] === "E").length >= (x > 2 && x < 8 ? 2 : 1), `${x}: thick enough to see at real size`);
-    assert.ok([3, 4, 7, 8].every((y) => d[y].includes("qqq")), "the same brown above and below it");
-    assert.ok(text(d.slice(1, 4)).split(/[np]/).length > 7 && !/[np]/.test(text(d.slice(4))), "a soft patch of sugar over the top, not two or three dots");
-    assert.ok(!text(d).includes("j") && text(I.BITTEN).split("j").length > 5, "the jam shows only once bitten");
-    assert.ok(I.MINI.some((r) => /^qD+Q$/.test(r)), "striped in the window too");
-    assert.doesNotMatch(text(I.MINI), /[pn]/, "no pale dots, which make eyes there");
+describe("the sprites", () => {
+  test("five coats of five colours", () => {
+    const coats = I.ORDER.map((k) => I.PEOPLE[k].coat);
+    assert.equal(new Set(coats).size, 5);
+    assert.ok(!coats.includes(I.PEOPLE.newcomer.coat));
   });
-  test("the box counts its doughnuts", () => {
-    const stripes = (f) => I.BOXES[f].map((r) => r.match(/qE{9}q/g)?.length || 0).reduce((a, b) => a + b);
-    assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(stripes), [0, 4, 3, 2, 1, 0, 1]);
-    assert.deepEqual([4, 5, 6].map((f) => text(I.BOXES[f]).includes("j")), [false, false, true], "the bitten one, put back");
-    assert.ok(text(I.BOXES[5].slice(9, 16)).split("n").length > 30, "sugar left in the empty one");
-    assert.ok(I.TABLES[1].slice(1, 5).every((r) => /n{2}/.test(r.slice(0, 8))) && !text(I.TABLES[0]).includes("n"), "a heap of sugar on the table, beside the box");
+  const rows = (name, f) => I.ART[name].frames[f].join("\n");
+  test("feet on the last row, hoods in rain, snow and short sleeves", () => {
+    for (const who of I.ORDER) {
+      const dry = I.ART[`${who}_`].frames[I.F.stand];
+      assert.ok(/B|h/.test(dry[dry.length - 2]), `${who}: boots`);
+      assert.notEqual(rows(`${who}_rain`, 0), rows(`${who}_`, 0));
+      assert.notEqual(rows(`${who}_snow2`, 0), rows(`${who}_snow1`, 0));
+      assert.notEqual(rows(`${who}_hot`, 0), rows(`${who}_`, 0));
+    }
   });
-  test("the people: eight frames in the street, nine at home; scarves and snow", () => {
-    for (const [i, sheets] of I.STREET.entries()) for (const f of sheets) assert.equal(f.length, 8, `${i}`);
-    assert.equal(I.GROWN.length, 9);
-    assert.equal(I.CHILD.length, 9);
-    const [off, on] = I.STREET[0];
-    assert.ok(!text(off[6]).includes("e") && text(on[6]).includes("e"), "the first one's scarf");
-    assert.ok(text(I.SNOW_ON[0][6]).includes("n"));
+  test("no umbrella, no letters; jam only where the dough, chin or cut is", () => {
+    const has = (name) => I.ART[name].frames.map((f) => f.join("").includes("J"));
+    for (const name of ["kitchen", "house", "box", "awning"]) assert.ok(!has(name).some(Boolean), `${name}: no jam`);
+    assert.deepEqual(has("tableBox").map((v, i) => (v ? i : null)).filter((v) => v != null), [I.TB.cut, I.TB.two]);
+    assert.ok(has("homeMother")[I.T.jam]);
   });
-  test("the bakery: six frames, lit and dark, snow; no white on the awning but in snow", () => {
-    assert.equal(I.BAKERY.length, 6);
-    assert.ok(!text(I.BAKERY[0]).includes("L") && text(I.BAKERY[1]).includes("L"));
-    for (const f of I.BAKERY.slice(0, 3)) assert.doesNotMatch(text(f.slice(5, 11)), /[nwr]/, "a plain teal awning");
+  test("her arms alone come over the box; the trays in the window add up", () => {
+    assert.equal(I.ART.homeArms.frames.length, I.ARMS.length);
+    I.ARMS.forEach((k, i) => assert.ok(rows("homeMother", I.T[k]) !== rows("homeArms", i), k));
+    const pz = (f) => rows("houseLit", f).split("EEEEEE").length;
+    assert.ok(pz(I.HK.full) > pz(I.HK.bake + 2) && pz(I.HK.bake + 2) > pz(I.HK.bake));
+  });
+  test("the coat stays on the arm in the heat", () => {
+    for (const who of ["mother", "woman", "young"]) {
+      const coat = I.PEOPLE[who].coat;
+      for (const f of [I.F.stand, I.F.lean, I.F.sigh]) assert.ok(rows(`${who}_hot`, f).includes(coat.repeat(2)), `${who} ${f}`);
+    }
+  });
+  test("a pączek is wider than high and narrower than a head", () => {
+    const g = rows("tableBox", I.TB.one).split("\n"), band = g.find((r) => r.includes("EEEEEE"));
+    assert.equal(/E+/.exec(band)[0].length, 6);
+    assert.equal(g.filter((r) => /[DEF]{4}|nnnn/.test(r)).length, 4);
+  });
+  test("a pączek has its pale stripe and sugar, and no hole", () => {
+    const six = rows("tableBox", I.TB.six);
+    assert.ok(six.includes("EEEEEE") && six.includes("FDDDDF") && six.includes("nnnn"));
   });
 });

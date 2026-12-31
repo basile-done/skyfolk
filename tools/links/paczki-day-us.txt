@@ -1,14 +1,15 @@
-Small hours: two at the dark door, the window lights, a third joins | paczki-day-us:day,clear-night,night,rising,cold,0
-Dawn: the queue grows at the shut door | paczki-day-us:day,cloudy,dawn,cold,-1
-Morning: the door open, one comes out with a white box, the line steps up | paczki-day-us:day,sunny,morning,cool,4
-Afternoon: the box opened on striped doughnuts, a bite where the jam went in | paczki-day-us:day,partlycloudy,afternoon,cool,6
-Dusk: the empty box, sugar on the table | paczki-day-us:day,cloudy,dusk,cool,5
-Night: the child peeks into the empty box | paczki-day-us:day,clear-night,night,rising:0,cold,1
-Snow: snow on the hats, the line as long as ever | paczki-day-us:day,snowy,morning,freezing,-4
-Rain: umbrellas over the queue | paczki-day-us:day,rainy,morning,cool,7
-Mild: scarves off, no breath | paczki-day-us:day,sunny,morning,mild,16
-Hot: sunglasses in the queue | paczki-day-us:day,sunny,morning,hot,31
-Wind: scarf ends stream back | paczki-day-us:day,windy,dawn,cool,6
-Storm: umbrellas, the one leaving hurries | paczki-day-us:day,lightning-rainy,morning,cool,8
-Fog: the window glows | paczki-day-us:day,fog,dawn,cold,2
-Phone: the queue and the bakery on one card | paczki-day-us:day,sunny,morning,cold,1
+Dawn: five coats of five colours before the bakery | paczki-day-us:day,sunny,dawn,rising:1,7,2027-02-09
+Dawn: the boy's face between his mother's coat buttons | paczki-day-us:day,sunny,dawn,rising:1,7,2027-02-09
+Morning: the white box carried past turned heads | paczki-day-us:day,sunny,morning,rising:1,7,2027-02-09
+Morning: the lid open, the boy smells | paczki-day-us:day,sunny,morning,rising:1,7,2027-02-09
+Afternoon: golden pączki with a pale stripe | paczki-day-us:day,sunny,afternoon,rising:0,7,2027-02-09
+Afternoon: jam on a chin, the old man nods | paczki-day-us:day,sunny,afternoon,rising:0,7,2027-02-09
+Dusk: one pączek in three, three hands | paczki-day-us:day,partlycloudy,dusk,rising:0,7,2027-02-09
+Night: two fingers in the sugar | paczki-day-us:day,clear-night,night,rising:0,7,2027-02-09
+Small hours: the lit window, a man asleep on his chair | paczki-day-us:day,clear-night,night,rising:1,7,2027-02-09
+Rain: hoods, two under the awning | paczki-day-us:day,rainy,dawn,rising:1,7,2027-02-09
+Snow: snow on hats, big breath | paczki-day-us:day,snowy,dawn,rising:1,freezing,-8,2027-02-09
+Wind: scarves to one side | paczki-day-us:day,windy,dawn,rising:1,7,2027-02-09
+Heat: short sleeves, coats over the arm | paczki-day-us:day,sunny,dawn,rising:1,27,2027-02-09
+Phone with no wide card: a box along the bottom, a nose behind it | paczki-day-us:day,sunny,morning,rising:1,7,2027-02-09
+No letters, no ring doughnut | paczki-day-us:day,sunny,afternoon,rising:0,7,2027-02-09

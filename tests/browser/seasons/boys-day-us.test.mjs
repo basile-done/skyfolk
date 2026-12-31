@@ -1,6 +1,5 @@
-// Boys' Day on the mock dashboard: the pole with its carp and the family by
-// it at each time of day, the pole tipped and raised in the morning, the
-// rice cakes in the afternoon, the carp by the weather, one row and no cards.
+// Boys' Day on the mock dashboard: the review links, a scene each. Scrolling,
+// dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -8,146 +7,123 @@ import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "boys-day-us";
-const ON = { ...only(ID), shows: { cultures: ["usa"], holidays: { [ID]: true } } };
-const cfg = (wx) => ({ ...ON, seasonal_preview: `${ID}:day`, preview: { date: "2026-10-01", temperature: 22, ...wx } });
+const cfg = (wx) => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { date: "2027-05-05", temperature: 23, condition: "sunny", phase: "afternoon", rising: false, ...wx } });
+const view = { mode: "window", viewport: PHONE, timeout: 150000 };
+// A recorder, every 100 ms: the carp, the pole and everybody on screen.
 const install = (p) => p.evaluate(() => {
-  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor${name ? `="${name}"` : ""}]`)].filter((a) => {
-    const r = __rect(a);
-    return +getComputedStyle(a).opacity > 0.5 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
-  });
-  window.__pole = () => (T.decor("carp-pole")[0] || document.querySelector("[data-bd-fixed]") || null);
-  window.__carp = () => (__pole() ? [...__pole().querySelectorAll(".bd-carp")] : []);
-  // the frame each carp shows, top one first
-  window.__frames = () => __carp().slice().sort((a, b) => a.dataset.k - b.dataset.k).map((c) => {
-    const img = c.querySelector("img"), m = /matrix\(1, 0, 0, 1, (-?[\d.]+), 0\)/.exec(getComputedStyle(img).transform);
-    return m ? Math.round(-m[1] / parseFloat(img.parentNode.parentNode.style.width)) : 0;
-  });
-  window.__tilt = () => { const t = __pole() && __pole().querySelector(".bd-tilt"); if (!t) return 0; const m = new DOMMatrix(getComputedStyle(t).transform); return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI); };
-  // the figures seen, nearest the pole first
-  window.__order = () => { const q = __rect(__pole().querySelector(".bd-tilt > div")), x = (q.left + q.right) / 2; return __seen().map((a) => { const r = __rect(a); return [Math.abs((r.left + r.right) / 2 - x), a.dataset.sfActor]; }).sort((a, b) => a[0] - b[0]).map((e) => e[1]); };
-  // the basket's frame in the mother's hands (0 full, 1 empty), or -1
-  window.__basket = () => { const b = __seen("mother")[0]?.querySelector('[data-look="basket"]'); if (!b) return -1; const img = b.querySelector("img"), m = /matrix\(1, 0, 0, 1, (-?[\d.]+), 0\)/.exec(getComputedStyle(img).transform); return m ? Math.abs(Math.round(m[1] / parseFloat(b.style.width))) : 0; };
-  window.__cakes = (name) => __seen(name).filter((a) => a.querySelector('[data-look="cake"]')).length;
-  // figures that stand on the pole or on one another
-  window.__overlaps = () => {
-    const boxes = __seen().map((a) => __rect(a)), out = [];
-    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 6) out.push("figures"); }));
-    const pole = __pole() && __pole().querySelector(".bd-tilt > div");
-    if (pole) { const q = __rect(pole); for (const a of boxes) if (Math.min(a.right, q.right) - Math.max(a.left, q.left) > 4) out.push("pole"); }
-    return out;
-  };
+  window.__rec = [];
+  setInterval(() => {
+    const show = document.querySelector("#skyfolk-show"), decor = document.querySelector('[data-sf-decor="bd-scene"]');
+    const seen = (e) => +getComputedStyle(e).opacity > 0.5;
+    const actors = show ? [...show.querySelectorAll("[data-sf-actor]")].filter(seen) : [];
+    const carp = decor ? [...decor.querySelectorAll('[data-bd="carp"]')] : [];
+    const pole = decor && decor.querySelector('[data-bd="pole"]');
+    __rec.push({
+      carp: carp.map((c) => ({ i: +c.dataset.i, pose: c.dataset.pose, snow: "snow" in c.dataset, w: c.querySelector("img").naturalWidth, top: c.getBoundingClientRect().top, filter: c.style.filter })),
+      pole: pole ? pole.style.transform : null,
+      who: actors.map((a) => ({ n: a.dataset.sfActor, pose: a.dataset.pose, doing: a.dataset.doing || "", v: a.dataset.v, x: a.getBoundingClientRect().left, looks: [...a.querySelectorAll("[data-look]")].map((e) => e.dataset.look), lean: (a.querySelector(".sq") || a).style.transform, cake: a.querySelector('[data-look="cake"], [data-look="hers"]')?.querySelector("img").style.transform || "" })),
+      drops: decor ? decor.querySelectorAll('[data-bd="drop"]').length : 0, shade: !!(decor && decor.querySelector('[data-bd="shade"]')), shadeAt: decor?.querySelector('[data-bd="shade"]')?.style.left || "", flat: !!(decor && decor.querySelector('[data-bd="flat"]')),
+      umbrella: !!document.querySelector('[data-look="umbrella"]'), puffs: show ? show.querySelectorAll("img:not(.st)").length : 0,
+    });
+  }, 100);
 });
-const at = (phase, extra = {}) => cfg({ condition: "sunny", phase, rising: phase === "dawn" || phase === "morning", ...extra });
+const who = (s, n) => s.who.find((a) => a.n === n);
+const wait = (p, fn, ms = 60000) => until(p, fn, null, ms);
+const rec = (p) => p.evaluate(() => __rec);
+// the scene plays to its end, everybody is gone, and the next one starts
+const next = (p) => wait(p, () => { const a = __rec.findIndex((s) => s.who.length), b = a < 0 ? -1 : __rec.findIndex((s, i) => i > a && !s.who.length); return b >= 0 && __rec.slice(b).some((s) => s.who.length); }, 120000);
 
 describe("Boys' Day", () => {
-  h.test("small hours: the father alone with a lantern, one carp that fills and swims", async (p) => {
+  h.test("morning: the slanting pole, the blue carp handed up, the pole up, the boy blows, black, red and blue fill", async (p) => {
     await install(p);
-    await until(p, () => __seen("father").length === 1 && __carp().length === 1, null, 20000);
-    assert.equal(await p.evaluate(() => __seen().length), 1);
-    assert.equal(await p.evaluate(() => __seen("father")[0].querySelectorAll('[data-look="lantern"]').length), 1);
-    assert.equal(await p.evaluate(() => !!__pole().querySelector('[data-look="basket"]')), false);
-    await until(p, () => __frames()[0] >= 2, null, 20000);
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
-
-  h.test("dawn: one carp, the mother with the basket, and the elder boy", async (p) => {
+    await wait(p, () => __rec.some((s) => s.who.some((a) => a.n === "carp") && s.who.some((a) => a.n === "small boy" && a.pose === "reach")), 60000);
+    await wait(p, () => __rec.some((s) => s.carp.length === 3 && s.carp.every((c) => c.pose === "swim")), 60000);
+    const r = await rec(p);
+    assert.ok(r.some((s) => s.pole === "rotate(76deg)"), "the pole lies slanting");
+    assert.ok(r.some((s) => s.carp.length === 3 && s.carp.every((c) => c.pose === "hang") && s.pole === "rotate(0deg)"), "it stands, the carp hang");
+    const first = (i) => r.findIndex((s) => s.carp.some((c) => c.i === i && c.pose === "swim"));
+    assert.ok(first(0) < first(1) && first(1) < first(2), "black, red, blue");
+    const blow = r.findIndex((s) => who(s, "small boy")?.pose === "blow");
+    assert.ok(blow >= 0 && blow < first(0));
+    await next(p);
+  }, { ...view, cfg: cfg({ phase: "morning", rising: true }) });
+  h.test("afternoon: three swim below the carp, then a cake in a leaf and a leaf on the boy's head", async (p) => {
     await install(p);
-    await until(p, () => __seen("mother").length === 1 && __seen("elder").length === 1 && !!__seen("mother")[0].querySelector('[data-look="basket"]'), null, 20000);
-    assert.equal(await p.evaluate(() => __carp().length), 1);
-    assert.equal(await p.evaluate(() => __seen("little").length), 0);
-  }, { mode: "window", cfg: at("dawn"), timeout: 90000 });
-
-  h.test("morning: the mother beside the father hands the two carp up from her basket; the pole is tipped away from the family where the card has room beyond it, else not; it stands again and the three swim; nobody on the pole or on another", async (p) => {
+    await wait(p, () => __rec.some((s) => ["small boy", "older boy", "father"].every((n) => s.who.some((a) => a.n === n && a.doing))), 40000);
+    await wait(p, () => __rec.some((s) => s.who.some((a) => a.n === "small boy" && a.looks.includes("leaf"))), 90000);
+    const r = await rec(p);
+    assert.ok(r.some((s) => who(s, "grandmother")?.looks.includes("plate")));
+    assert.ok(r.some((s) => who(s, "small boy")?.looks.includes("cake")) && r.some((s) => who(s, "father")?.looks.includes("cake")) && r.some((s) => who(s, "older boy")?.looks.includes("cake")));
+    // hers opens first (closed, half, flat), then his; a frame is 36 px wide
+    const at = (n, f) => r.findIndex((s) => who(s, n)?.cake === `translateX(${-36 * f}px)`);
+    const order = [at("grandmother", 1), at("grandmother", 2), at("small boy", 1), at("small boy", 2)];
+    assert.ok(order[0] >= 0 && order.every((v, i) => !i || v > order[i - 1]), String(order));
+    const c = r.find((s) => s.carp.length === 3);
+    assert.ok(c.carp[0].w > c.carp[1].w && c.carp[1].w > c.carp[2].w, "the largest");
+    assert.ok(c.carp[0].top < c.carp[1].top && c.carp[1].top < c.carp[2].top, "on top");
+    await next(p);
+  }, { ...view, cfg: cfg() });
+  h.test("dawn: the basket, and two faces at the two ends of the red carp", async (p) => {
     await install(p);
-    await until(p, () => __seen().length === 4 && __carp().length === 1, null, 20000);
-    assert.deepEqual(await p.evaluate(() => __overlaps()), []);
-    assert.deepEqual((await p.evaluate(() => __order())).slice(0, 2), ["father", "mother"]);
-    assert.equal(await p.evaluate(() => __basket()), 0, "the basket full");
-    // the largest tilt seen, sampled in the page from here on, and how far
-    // the tipped pole's middle then lies from its foot, towards the carp side
-    // (away from the family: positive)
-    await p.evaluate(() => {
-      window.__most = 0; window.__lean = null;
-      const t = setInterval(() => {
-        const k = Math.abs(__tilt()), s = sfTest.SHOW.run.bd.data.s;
-        if (k > __most) {
-          __most = k;
-          const q = __rect(__pole().querySelector(".bd-tilt > div")), b = __rect(__pole());
-          __lean = Math.round(((q.left + q.right) / 2 - (s > 0 ? b.left + 3 : b.right - 3)) * s);
-        }
-        if (__carp().length === 3 && k === 0 && __most) clearInterval(t);
-      }, 50);
-    });
-    await until(p, () => __carp().length === 3, null, 20000);
-    assert.equal(await p.evaluate(() => __basket()), 1, "the basket empty as the carp go on");
-    await until(p, () => __tilt() === 0 && __frames().every((f) => f >= 2), null, 20000);
-    const r = await p.evaluate(() => {
-      const bd = sfTest.SHOW.run.bd, q = __rect(__pole()), c = __rect(bd.cardEl);
-      // the room on the carp side of the pole's box
-      return { tipped: bd.tipped, most: __most, lean: __lean, beyond: bd.data.s > 0 ? c.right - q.right : q.left - c.left, raised: sfTest.SHOW.run.owner.bdDate.st.raised };
-    });
-    assert.equal(r.tipped, r.beyond >= 50, JSON.stringify(r));
-    assert.ok(r.tipped ? r.most >= 30 && r.lean >= 15 : r.most === 0, JSON.stringify(r));
-    assert.equal(r.raised, true);
-  }, { mode: "window", query: { demo: "home" }, cfg: at("morning"), timeout: 120000 });
-
-  h.test("afternoon: a rice cake to each boy, and marked", async (p) => {
+    await wait(p, () => __rec.some((s) => s.who.some((a) => a.n === "carp") && s.who.some((a) => a.n === "small boy" && a.pose === "peek") && s.who.some((a) => a.n === "older boy" && a.pose === "peek")));
+    const r = await rec(p);
+    assert.ok(r.some((s) => who(s, "basket")));
+    assert.ok(r.every((s) => s.carp.length === 0), "none on the pole yet");
+    await next(p);
+  }, { ...view, cfg: cfg({ phase: "dawn", rising: true }) });
+  h.test("small hours: the boy lies down beside the flat carp", async (p) => {
     await install(p);
-    await until(p, () => __seen("mother").length === 1 && __carp().length === 3, null, 20000);
-    assert.equal(await p.evaluate(() => __cakes("elder") + __cakes("little")), 0);
-    await until(p, () => __cakes("elder") === 1, null, 20000);
-    await until(p, () => __cakes("little") === 1, null, 20000);
-    const st = await p.evaluate(() => sfTest.SHOW.run.owner.bdDate.st);
-    assert.deepEqual([st.cakeElder, st.cakeLittle], [true, true]);
-  }, { mode: "window", cfg: at("afternoon"), timeout: 120000 });
-
-  h.test("dusk: the family of four, the boys with their cakes, the lamp lit", async (p) => {
+    await wait(p, () => __rec.some((s) => s.flat && s.who.some((a) => a.n === "small boy lying")));
+    await next(p);
+  }, { ...view, cfg: cfg({ condition: "clear-night", phase: "night", rising: true }) });
+  h.test("night: a lantern held up to the blue carp, the boy asleep on the father's arm", async (p) => {
     await install(p);
-    await until(p, () => __seen().length === 4 && !!__pole().querySelector(".bd-lamp"), null, 20000);
-    assert.equal(await p.evaluate(() => __cakes("elder") + __cakes("little")), 2);
-  }, { mode: "window", cfg: at("dusk"), timeout: 90000 });
-
-  h.test("evening: the four look up at three carp, then go", async (p) => {
+    await wait(p, () => __rec.some((s) => s.carp.some((c) => c.i === 2 && c.filter.includes("1.15")) && s.who.some((a) => a.n === "father" && a.pose === "ln0")));
+    assert.ok((await rec(p)).some((s) => who(s, "father")?.pose === "ln1"));
+    await next(p);
+  }, { ...view, cfg: cfg({ condition: "clear-night", phase: "night" }) });
+  h.test("rain: the carp hang and drip, capes, no umbrella", async (p) => {
     await install(p);
-    await until(p, () => __seen().length === 4 && __carp().length === 3, null, 20000);
-    await until(p, () => __seen().length === 0, null, 40000);
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
-
-  h.test("windy: the carp stream out from the start", async (p) => {
+    await wait(p, () => __rec.some((s) => s.drops && s.who.some((a) => a.n === "small boy" && a.pose === "awe")));
+    const r = await rec(p);
+    assert.ok(r.every((s) => !s.umbrella && s.carp.every((c) => c.pose === "rain") && s.who.every((a) => a.v === undefined || a.v === "rain")));
+    await next(p);
+  }, { ...view, cfg: cfg({ condition: "rainy" }) });
+  h.test("storm: the father's arms round the pole, the boys holding", async (p) => {
     await install(p);
-    await until(p, () => __carp().length === 3, null, 20000);
-    assert.ok((await p.evaluate(() => __frames())).every((f) => f === 2 || f === 3), "streaming when first seen");
-    await until(p, () => __seen().length >= 2, null, 20000);
-    assert.ok((await p.evaluate(() => __frames())).every((f) => f === 2 || f === 3), "still streaming with the family there");
-  }, { mode: "window", cfg: at("afternoon", { condition: "windy" }), timeout: 90000 });
-
-  h.test("rain: the carp hang wet, umbrellas over the family", async (p) => {
+    await wait(p, () => __rec.some((s) => s.who.some((a) => a.n === "father" && a.pose === "pole") && s.who.filter((a) => a.pose === "cling").length === 2));
+    assert.ok((await rec(p)).some((s) => s.carp.every((c) => c.pose === "jerk") && s.carp.length === 3));
+    await next(p);
+  }, { ...view, cfg: cfg({ condition: "lightning-rainy" }) });
+  h.test("strong wind: the carp straight out, the small boy leaning into it", async (p) => {
     await install(p);
-    await until(p, () => __seen().length >= 2 && __carp().length === 3, null, 20000);
-    assert.deepEqual(await p.evaluate(() => __frames()), [4, 4, 4]);
-    // the smaller carp painted over the larger, so each head shows down the pole
-    assert.deepEqual(await p.evaluate(() => __carp().map((c) => +c.dataset.k)), [0, 1, 2]);
-    assert.ok(await p.evaluate(() => __seen().every((a) => a.querySelector('[data-look="umbrella"]'))));
-  }, { mode: "window", cfg: at("afternoon", { condition: "rainy" }), timeout: 90000 });
-
-  h.test("phone: the pole and the family, apart", async (p) => {
+    await wait(p, () => __rec.some((s) => s.carp.length === 3 && s.carp.every((c) => c.pose === "straight") && s.who.some((a) => a.n === "small boy" && a.lean.includes("rotate(-24deg)"))));
+    await next(p);
+  }, { ...view, cfg: cfg({ condition: "windy" }) });
+  h.test("snow at -2: white lines on the carp, breath, the boys' mouths open", async (p) => {
     await install(p);
-    await until(p, () => __pole() && __seen().length >= 2, null, 20000);
-    assert.deepEqual(await p.evaluate(() => __overlaps()), []);
-  }, { mode: "window", cfg: at("dusk"), viewport: PHONE, timeout: 90000 });
-
-  for (const [name, query] of [["one row of cards", { sections: "4", tiles: "2", stack: "0" }], ["no cards", { tiles: "0", stack: "0" }]]) {
-    h.test(`${name}: the pole and the family along the bottom edge, apart`, async (p) => {
-      await install(p);
-      await until(p, () => !!document.querySelector("[data-bd-fixed]") && __seen().length === 4, null, 25000);
-      const r = await p.evaluate(() => ({ ih: innerHeight, pole: __rect(__pole()).bottom, feet: __seen().map((a) => __rect(a).bottom), boxes: T.decor("carp-pole").length }));
-      assert.equal(r.boxes, 0, "no pole on a card");
-      assert.ok(r.pole > r.ih - 10 && r.feet.every((y) => y > r.ih - 20), JSON.stringify(r));
-      await until(p, () => __overlaps().length === 0, null, 10000);
-    }, { mode: "window", query, cfg: at("dusk"), timeout: 90000 });
-  }
-
-  h.test("on its real date, with the show switched on", async (p) => {
+    await wait(p, () => __rec.some((s) => s.who.some((a) => a.n === "small boy" && a.pose === "awe" && a.v === "frost") && s.puffs));
+    assert.ok((await rec(p)).some((s) => s.carp.length === 3 && s.carp.every((c) => c.snow)));
+    await next(p);
+  }, { ...view, cfg: cfg({ condition: "snowy", temperature: -2 }) });
+  h.test("30 degrees: bare feet, the boys in the carp's shade", async (p) => {
     await install(p);
-    await until(p, () => __seen("mother").length === 1 && __carp().length === 3, null, 30000);
-  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-05-05", condition: "sunny", phase: "afternoon" } }, timeout: 60000 });
+    await wait(p, () => __rec.some((s) => s.shade && s.who.some((a) => a.n === "older boy" && a.pose === "look" && a.v === "hot")));
+    await wait(p, () => new Set(__rec.filter((s) => s.shadeAt).map((s) => s.shadeAt)).size >= 3);
+    await next(p);
+  }, { ...view, cfg: cfg({ temperature: 30 }) });
+  h.test("stopped halfway (a scroll while the pole goes up): everybody hops out, no error", async (p) => {
+    await install(p);
+    await wait(p, () => __rec.some((s) => s.who.some((a) => a.n === "father" && /^push/.test(a.pose))));
+    await p.evaluate(() => { (document.scrollingElement || document.body).scrollBy(0, 240); window.dispatchEvent(new Event("scroll")); });
+    await wait(p, () => __rec.length && !__rec[__rec.length - 1].who.length, 10000);
+    await p.waitForTimeout(2500);
+  }, { ...view, cfg: cfg({ phase: "morning", rising: true }) });
+  h.test("no wide card: father and small boy along the bottom, a carp each", async (p) => {
+    await install(p);
+    await wait(p, () => __rec.some((s) => s.who.length === 2 && s.who.every((a) => a.looks.includes("carp"))));
+    const r = await rec(p);
+    assert.ok(r.every((s) => !s.pole && s.who.every((a) => a.n === "father" || a.n === "small boy")));
+    await next(p);
+  }, { ...view, cfg: cfg(), query: { cols: 4, stack: "0" } });
 });

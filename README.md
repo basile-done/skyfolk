@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 235 small pixel-art shows
+- **Holidays come to life.** Around holidays, 236 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. There is also a snowman for snowy days, and fireflies for clear,
@@ -31,7 +31,7 @@ here? Go to the [Quick start](#quick-start).
 | France (`france`) | 31 | 17 |
 | Portugal (`portugal`) | 23 | 14 |
 | Serbia (`serbia`) | 27 | 10 |
-| United Kingdom (`uk`) | 14 | 10 |
+| United Kingdom (`uk`) | 15 | 11 |
 
 "Regional shows" are the holiday shows that are customs of one region or
 community. Any show of any calendar can be turned on, wherever you live:
@@ -157,14 +157,14 @@ update, then reload the browser.
 <p align="center"><img src="docs/images/sf-ilie-storm.webp" width="100%" alt="A summer thunderstorm on the Outside view: rain over the sky and the cards while Sf. Ilie's chariot of fire crosses the dashboard"></p>
 
 <p align="center">
-  <img src="docs/images/phone-koningsdag.png" width="32%" alt="King's Day on a phone: a street market in orange on the card tops">
-  <img src="docs/images/phone-halloween.png" width="32%" alt="Halloween at dusk on a phone: children in costume go from jack-o'-lantern to jack-o'-lantern">
+  <img src="docs/images/phone-koningsdag.webp" width="32%" alt="King's Day on a phone: a street market in orange on the card tops">
+  <img src="docs/images/phone-halloween.webp" width="32%" alt="Halloween at dusk on a phone: children in costume go from jack-o'-lantern to jack-o'-lantern">
   <img src="docs/images/phone-martinstag.webp" width="32%" alt="Martinstag night on a phone: St Martin on the white horse leads the lantern walk across the cards, a goose in front">
 </p>
 
 <p align="center">
-  <img src="docs/images/new-year-midnight.png" width="49%" alt="New Year's Eve at midnight: neighbours in paper hats on a card top by the lit ball, a firework bursting over the next card">
-  <img src="docs/images/junii-ride.png" width="49%" alt="The Junii of Brașov ride past a small gate along the card tops, a banner at their head">
+  <img src="docs/images/new-year-midnight.webp" width="49%" alt="New Year's Eve at midnight: neighbours in paper hats on a card top by the lit ball, confetti and a gold firework over the cards, northern lights behind">
+  <img src="docs/images/junii-ride.webp" width="49%" alt="The Junii of Brașov ride past a small gate along the card tops, a banner at their head">
 </p>
 
 The pictures come from the project's demo dashboard (an invented home with drawn camera pictures), at 1920×1080 on a desktop and 390×844 on a phone; the moving ones are short loops.
