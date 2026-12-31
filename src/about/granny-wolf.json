@@ -1,0 +1,14 @@
+{
+  "id": "granny-wolf",
+  "summary": "Granny, what big ears is an everyday show, not a holiday. In the evening or at night, under clouds, a clear sky, fog or rain, when no holiday show is on, a wolf in a nightcap and nightgown shuffles along the top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a quiet evening",
+      "phases": { "small": "shuffle", "dawn": null, "morning": null, "afternoon": null, "dusk": "shuffle", "night": "shuffle" }
+    }
+  ],
+  "scenes": {
+    "shuffle": "A grey wolf in a big frilled nightcap and a long nightgown shuffles in on tiny steps. It looks left and right, pats its cap straight and is very pleased with the disguise. Its bushy tail starts to wag, so the wolf stuffs it under the gown. A few steps later the tail is out again. Once in a while a little old lady comes after it with her basket, and the wolf bows and carries it for her."
+  }
+}

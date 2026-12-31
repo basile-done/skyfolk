@@ -1,0 +1,3 @@
+Cloudy dusk: the wolf shuffles in, looks round, pats its cap, stuffs its tail away, and the tail comes out again | granny-wolf,cloudy,dusk,mild,18
+Pouring night: the same act | granny-wolf,pouring,night,mild,18
+Sunny afternoon (should not play) | granny-wolf,sunny,afternoon,mild,18
