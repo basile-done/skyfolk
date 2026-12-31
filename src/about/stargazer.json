@@ -1,0 +1,14 @@
+{
+  "id": "stargazer",
+  "summary": "The stargazer is an everyday show, not a holiday. On a clear, cool to freezing evening or night, when no holiday show is on, a child sets up a telescope on top of one of the cards and finds somebody looking back. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a clear cold night",
+      "phases": { "small": "look", "dawn": null, "morning": null, "afternoon": null, "dusk": "look", "night": "look" }
+    }
+  ],
+  "scenes": {
+    "look": "A child in a bobble hat sets up a telescope and aims it at the stars. An owl glides down and sits on the far end of it. Looking through again, the child finds one huge eye that blinks, but looking along the telescope the owl is gazing the other way. In the end they wave to each other, and the owl rides home on the telescope. Once in a while the owl takes a turn at the telescope and the child gets the seat at the far end."
+  }
+}

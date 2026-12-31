@@ -1,0 +1,3 @@
+Cold dusk: a child sets up a telescope, an owl sits on the end, the child sees a huge eye, they wave, the owl rides home | stargazer,clear-night,dusk,cold,2
+Freezing night: the same act | stargazer,clear-night,night,freezing,-5
+Cloudy night (should not play) | stargazer,cloudy,night,cold,2
