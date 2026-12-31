@@ -1,0 +1,15 @@
+Afternoon, first sequence, bake: the open iron, a round golden waffle with a grid, three open mouths | vaffeldagen-se:day,sunny,afternoon,rising:0,5,2027-03-25
+Afternoon, first sequence, bake, the wait: three bent over the shut iron, the boy's ear on the table | vaffeldagen-se:day,partlycloudy,afternoon,rising:0,5,2027-03-25
+Afternoon, second sequence, eat: a white and a red spot on a waffle | vaffeldagen-se:day,sunny,afternoon,rising:0,7,2027-03-25
+Afternoon, second sequence, eat: cream on the table, the boy looking at it | vaffeldagen-se:day,sunny,afternoon,rising:0,9,2027-03-25
+Dawn, batter: the boy's chin on the bowl's edge | vaffeldagen-se:day,sunny,dawn,rising,3,2027-03-25
+Night, second sequence, sneak: a chewing man in the dark, a boy in spotted pyjamas | vaffeldagen-se:day,clear-night,night,rising:0,3,2027-03-25
+Dusk, first sequence: a stack of five | vaffeldagen-se:day,partlycloudy,dusk,rising:0,5,2027-03-25
+Afternoon, second sequence, snow: a white roof, the boy pointing | vaffeldagen-se:day,snowy,afternoon,rising:0,-1,2027-03-25
+Afternoon, rain: a dark wet roof, no umbrella | vaffeldagen-se:day,rainy,afternoon,rising:0,6,2027-03-25
+Afternoon, storm: a branch behind the panes | vaffeldagen-se:day,lightning-rainy,afternoon,rising:0,6,2027-03-25
+Afternoon, clear, -5 degrees: a bare roof, frost flowers, no breath indoors | vaffeldagen-se:day,sunny,afternoon,rising:0,freezing,-5,2027-03-25
+Afternoon, second sequence, 27 degrees: an open window, the cream leaning | vaffeldagen-se:day,sunny,afternoon,rising:0,27,2027-03-25
+Afternoon on a narrow card (shoot at phone width with two columns): iron, stack, father and boy | vaffeldagen-se:day,sunny,afternoon,rising:0,11,2027-03-25
+Afternoon on a phone without a wide card: the boy with his plate along the bottom | vaffeldagen-se:day,sunny,afternoon,rising:0,13,2027-03-25
+Every part: nothing of a church | vaffeldagen-se:day,cloudy,morning,5,2027-03-25
