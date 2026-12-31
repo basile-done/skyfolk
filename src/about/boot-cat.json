@@ -1,0 +1,14 @@
+{
+  "id": "boot-cat",
+  "summary": "The cat in too much boot is an everyday show, not a holiday. In rain, sleet or hail by day, when no holiday show is on, a grey cat walks along the top of one of the cards in boots that reach its chin. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a wet day",
+      "phases": { "small": null, "dawn": "stride", "morning": "stride", "afternoon": "stride", "dusk": "stride", "night": null }
+    }
+  ],
+  "scenes": {
+    "stride": "A plain grey cat strides along a card in splendid boots up to its chin. One boot sticks and stays behind. The cat goes on two steps, looks back, then looks at you with its chin up, as if it was meant so. It hops back, puts its foot in, stamps twice and strides off. Once in a while the boots walk by on their own, with the cat running after them. If the rain stops in the middle, it takes the boots off, tips out the water and runs off with them under its arms."
+  }
+}
