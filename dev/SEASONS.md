@@ -26,7 +26,8 @@ by hand.
 src/
   header.js                 the header comment of the core ({{SEASONS}} = the list of show ids)
   core/00-version.js        VERSION (the only place the version is written)
-  core/10-sky.js            sky colours and layers (SF, layersFor)
+  core/10-sky.js            sky colours, stars and moon (SF)
+  core/11-sky-painter.js    the painted sky: clouds, sun, fog, rain, snow
   core/20-art.js            pixel art: PAL, fr, paint, lazyArt, UMBRELLA, frame building
   core/30-calendar.js       DAY, DATE rules, Easter, the resolver
   core/40-cards.js          card measurement (perches), ancestors, route planning

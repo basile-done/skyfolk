@@ -30,15 +30,18 @@ describe("rendering", () => {
     const fails = await p.evaluate((conds) => {
       const fam = customElements.get("skyfolk-card").SF.FAMILY, out = [];
       const expect = (f, phase, band) => {
-        const e = [], night = phase === "night", low = phase === "dawn" || phase === "dusk";
-        if (f === "clear" || f === "partly") e.push(night ? "stars" : low ? "glow" : "sun");
-        if (["partly", "cloudy", "rain", "storm", "snow"].includes(f)) e.push("cloud");
+        // the clouds, the sun by day, frost and haze are in the painted picture ("still"); a clear night has none
+        const e = [], night = phase === "night", fair = f === "clear" || f === "partly";
+        if (!(night && f === "clear")) e.push("still");
+        if (night && fair) e.push("stars", "moon");
+        if (f === "clear" && phase === "afternoon") e.push("sun");
+        if (["partly", "cloudy", "rain", "storm", "snow", "fog"].includes(f)) e.push("cloud");
         if (f === "rain" || f === "storm") e.push("rain");
         if (f === "storm") e.push("flash");
         if (f === "snow") e.push("snow");
-        if (f === "fog") e.push("fog");
-        if (band === "freezing") e.push("frost");
-        if (band === "hot") { e.push("haze"); if (!night && f !== "rain" && f !== "storm") e.push("shimmer"); }
+        if (night && f === "clear" && band === "freezing") e.push("frost", "aurora");
+        if (night && f === "clear" && band === "hot") e.push("haze");
+        if (band === "hot" && !night && f !== "rain" && f !== "storm") e.push("shimmer");
         return e;
       };
       for (const c of conds) for (const phase of ["night", "dawn", "afternoon"]) for (const band of ["freezing", "cool", "hot"]) {
@@ -71,7 +74,7 @@ describe("rendering", () => {
     }
   }, { mode: "window", query: { tiles: "0" }, cfg: { seasonal: false } });
 
-  // The headings are light or dark by the sky as drawn (SF.headingText, #118):
+  // The headings are light or dark with the sky (SF.shown, #118):
   // set by day too, dark over a sunny afternoon.
   h.test("night skies switch the header to light text; day removes it; the headings follow the sky", async (p) => {
     const r = await p.evaluate(() => {
@@ -82,7 +85,7 @@ describe("rendering", () => {
       return { night, nightHead, day: [v("--app-header-text-color"), v("--app-header-background-color")], dayHead: [v("--ha-heading-card-title-color"), v("--ha-heading-card-subtitle-color")], lovelace: v("--lovelace-background"), panel: v("--ha-panel-background") };
     });
     assert.deepEqual(r.night, ["#f2f5f8", "rgba(10,16,26,.35)"]);
-    assert.ok([["#ffffff", "#ffffff"], ["#000000", "#000000"]].some((c) => c.join() === r.nightHead.join()), r.nightHead.join());
+    assert.deepEqual(r.nightHead, ["#ffffff", "#ffffff"]);
     assert.deepEqual(r.day, ["", ""]);
     assert.deepEqual(r.dayHead, ["#000000", "#000000"]);
     assert.equal(r.lovelace, "transparent");

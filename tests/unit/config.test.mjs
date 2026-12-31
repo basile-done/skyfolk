@@ -109,16 +109,14 @@ describe("clamps", () => {
     assert.deepEqual(read({ intensity: "x", band_strength: null, phase_strength: true, ...V2 }), [100, 100, 100], "not a number: the default");
   });
   test("the card's factors: the percent over 100", () => {
-    const sky = (b, ph) => T.SF.sky("clear", "hot", "dusk", { bandStrength: b, phaseStrength: ph }).css;
+    const sky = (b, ph) => T.SF.shown(T.SF.sky("clear", "hot", "dusk", { bandStrength: b, phaseStrength: ph }), false).css;
     assert.equal(paint({ band_strength: 80 }, SUNNY).bg, sky(0.8, 1));
     assert.equal(paint({ phase_strength: 130 }, SUNNY).bg, sky(1, 1.3));
     assert.equal(paint({}, SUNNY).bg, sky(1, 1));
-    const fam = T.SF.FAMILY.rainy, wet = T.SF.sky(fam, "cool", "afternoon", { bandStrength: 1, phaseStrength: 1 });
-    assert.ok(paint({ intensity: 80 }, KEY).html.startsWith(T.layersFor("rainy", fam, wet, "cool", 0.8)), "intensity 80: the layers at 0.8");
-    assert.ok(paint({}, KEY).html.startsWith(T.layersFor("rainy", fam, wet, "cool", 1)));
-    assert.notDeepEqual(paint({ intensity: 120 }, KEY), paint({}, KEY));
+    const speed = (cfg) => { paint(cfg, KEY); return T.SkyfolkCard._sky.intensity; };
+    assert.deepEqual([speed({ intensity: 80 }), speed({}), speed({ intensity: 120 })], [0.8, 1, 1.2]);
     // _paint limits again what it is given (cardSettings did already)
-    assert.deepEqual(paint({ intensity: 900 }, KEY), paint({ intensity: 150 }, KEY));
+    assert.equal(speed({ intensity: 900 }), speed({ intensity: 150 }));
     assert.deepEqual(paint({ band_strength: 5 }, SUNNY), paint({ band_strength: 50 }, SUNNY));
     assert.deepEqual(paint({ phase_strength: "x" }, SUNNY), paint({ phase_strength: 100 }, SUNNY));
   });

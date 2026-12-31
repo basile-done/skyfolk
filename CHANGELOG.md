@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The weather sky is painted anew**, by day, at dusk and at night. Clouds are
+  soft and layered, rain and snow fall in fine slanted lines and flakes, a storm
+  is nearly black, and fog is a veil with a pale sun behind it. A clear night is
+  darker, with stars of different depth, the moon in its real phase, and softer
+  northern lights where they already showed. It is still drawn by the card
+  itself, without picture files or a library: each sky is painted once and then
+  only moved, so less of the screen moves than before in every weather.
+- Headings over the sky are white all day in the dark theme, and in every storm.
 - **Edinburgh Fringe** (Scotland; the first Friday to the last Monday of
   August): a new regional show of the United Kingdom calendar. A juggler on a
   unicycle, a living statue that wakes for a coin and a chicken with flyers

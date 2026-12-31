@@ -1,11 +1,11 @@
 /*
- * Skyfolk – a Home Assistant dashboard card that paints a light, CSS-only
- * animated sky behind the whole dashboard, matching the current weather, the
+ * Skyfolk – a Home Assistant dashboard card that paints a light, animated
+ * sky behind the whole dashboard, matching the current weather, the
  * temperature (how it feels) and the time of day, and plays small pixel-art
- * shows on the dashboard cards around holidays. No video, no images, no
- * backend work: the host only serves this file and its show files; the
- * animation runs in the browser (transform / opacity only, so it is
- * GPU-composited and cheap on phones). MIT licence.
+ * shows on the dashboard cards around holidays. No video, no picture files,
+ * no backend work: the host only serves this file and its show files; the sky
+ * is painted once in the browser and then only moved (transform / opacity
+ * only, so it is GPU-composited and cheap on phones). MIT licence.
  *
  * BUILT FILE: assembled by `npm run build` from src/
  * (dev/SEASONS.md). Do not edit it by hand; edit the sources and rebuild.

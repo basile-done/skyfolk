@@ -1,5 +1,5 @@
 // Pure sky logic: feels-like, wind units, bands + hysteresis, phases,
-// condition families, colour mixing, sky() and layersFor().
+// condition families, colour mixing, sky(). What is drawn of it: sky-painter.test.mjs.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, hass, paint } from "./env.mjs";
@@ -370,39 +370,5 @@ describe("sky()", () => {
     const a = SF.sky("clear", "hot", "afternoon", { bandStrength: 1 }).stops, b = SF.sky("clear", "hot", "afternoon", { bandStrength: 1.6 }).stops;
     assert.notDeepEqual(a, b);
     assert.deepEqual(SF.sky("clear", "hot", "afternoon", { bandStrength: 100 }).stops, SF.sky("clear", "hot", "afternoon", { bandStrength: 1e6 }).stops);
-  });
-});
-
-describe("layersFor()", () => {
-  const kinds = (cond, phase, band) => {
-    const f = SF.FAMILY[cond] || "cloudy";
-    return [...T.layersFor(cond, f, SF.sky(f, band, phase), band, 1).matchAll(/class="l ([\w-]+)/g)].map((m) => m[1]);
-  };
-  test("expected layers per family, phase and band", () => {
-    for (const c of Object.keys(SF.FAMILY)) for (const phase of ["night", "dawn", "afternoon"]) for (const band of ["freezing", "cool", "hot"]) {
-      const f = SF.FAMILY[c], have = kinds(c, phase, band), night = phase === "night", low = phase === "dawn";
-      const want = [];
-      if (f === "clear" || f === "partly") want.push(night ? "stars" : low ? "glow" : "sun");
-      if (night && (f === "clear" || f === "partly")) want.push("moon");
-      if (low && f !== "clear" && f !== "partly") want.push("glow");
-      if (["partly", "cloudy", "rain", "storm", "snow"].includes(f)) want.push("cloud");
-      if (f === "rain" || f === "storm") want.push("rain");
-      if (f === "storm") want.push("flash");
-      if (f === "snow" || c === "snowy-rainy" || c === "hail" || ((f === "rain" || f === "storm") && band === "freezing")) want.push("snow");
-      if (f === "fog") want.push("fog");
-      if (band === "freezing") want.push("frost");
-      if (band === "hot") want.push("haze");
-      if (band === "hot" && !night && f !== "rain" && f !== "storm") want.push("shimmer");
-      assert.deepEqual([...new Set(have)].sort(), [...new Set(want)].sort(), `${c} ${phase} ${band}`);
-    }
-  });
-  test("intensity speeds up the precipitation; windy clouds drift faster", () => {
-    const f = "rain", sky = SF.sky(f, "cool", "afternoon");
-    const fall = (i) => Number(/--sf-fall:([\d.]+)s/.exec(T.layersFor("rainy", f, sky, "cool", i))[1]);
-    assert.equal(fall(1), 1.2);
-    near(fall(1.5), 0.8, 0.005);
-    const drift = (c) => /--sf-drift:([\d.]+)s/.exec(T.layersFor(c, "partly", SF.sky("partly", "cool", "afternoon"), "cool", 1))[1];
-    assert.equal(drift("windy"), "35.00");
-    assert.equal(drift("partlycloudy"), "90.00");
   });
 });
