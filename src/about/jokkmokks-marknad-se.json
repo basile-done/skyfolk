@@ -1,0 +1,30 @@
+{
+  "id": "jokkmokks-marknad-se",
+  "summary": "Jokkmokks marknad fills the small town of Jokkmokk in Swedish Lappland for three days from the first Thursday of February. The first of these winter markets was held in 1605. Travelling traders put up their stalls in the snow, Sámi and local handicraft is sold, and Sámi from near and far come here to meet. It can be bitterly cold.",
+  "days": [
+    { "match": { "part": "day", "day": 0 }, "title": "Thursday", "phases": { "small": "shut", "dawn": "open", "morning": "market", "afternoon": ["market", "warm"], "dusk": "market", "night": "shut" } },
+    { "match": { "part": "day", "day": 1 }, "title": "Friday", "phases": { "small": "shut", "dawn": "open", "morning": "market", "afternoon": ["market", "warm"], "dusk": "market", "night": "shut" } },
+    { "match": { "part": "day", "day": 2 }, "title": "Saturday", "phases": { "small": "shut", "dawn": "open", "morning": "market", "afternoon": ["market", "warm"], "dusk": "market", "night": ["pack", "shut"] } }
+  ],
+  "scenes": {
+    "shut": "The stalls stand behind their cloths. A man in a thin coat walks past with his collar up and looks in at a lit window. He is the show's own.",
+    "open": "Two traders roll up their cloths, clap their hands to warm them and find that they clap in time. The traders and their goods are the show's own.",
+    "market": "Visitors wrapped up to the nose buy loaves and mittens. A man who came in a thin coat gets one warm thing more each day, and a child with only the eyes showing shakes hands with him. Stalls in the snow and the wrapping up are the market's own; the man, the two traders and the goods are the show's.",
+    "warm": "An old couple goes in to get warm and comes out again rosy, and holds the door for the man in the thin coat. Going in to get warm is told by one source.",
+    "pack": "On Saturday night the goods go into boxes and the cloths come down. The last pair of mittens goes to the baker. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "Hoods and rain coats go over everything and drops fall from the roofs.",
+    "storm": "The roof cloths beat, the hanging mittens stand straight out and everybody walks bent. Nobody has an umbrella.",
+    "snow": "Snow settles on the roofs, the hats and the shoulders.",
+    "fog": "The lit window and the striped roofs show first, then the people.",
+    "freezing": "Large clouds of breath and, in the hardest frost, white eyebrows, beards and scarves. The organiser recalls minus forty degrees in 2012.",
+    "hot": "No snow, and coats hang over arms: this is not Jokkmokk's weather."
+  },
+  "sources": [
+    { "publisher": "Jokkmokks marknad (Jokkmokks kommun)", "title": "Vanliga frågor", "url": "https://jokkmokksmarknad.se/vanliga-fragor/" },
+    { "publisher": "Jokkmokks marknad (Jokkmokks kommun)", "title": "Jokkmokks marknad, 4 to 6 February 2027", "url": "https://jokkmokksmarknad.se/" },
+    { "publisher": "Samiskt informationscentrum (samer.se)", "title": "Året i Sápmi - februari", "url": "https://samer.se/februari" },
+    { "publisher": "Wikipedia (Swedish)", "title": "Jokkmokks marknad", "url": "https://sv.wikipedia.org/wiki/Jokkmokks_marknad" }
+  ]
+}
