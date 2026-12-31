@@ -1,0 +1,3 @@
+Warm afternoon: the tortoise plods up to a skateboard, thinks, climbs on and shoots off | skateboard-tortoise,sunny,afternoon,warm,32
+Partly cloudy dusk, hot: the same act | skateboard-tortoise,partlycloudy,dusk,hot,32
+Rain (should not play) | skateboard-tortoise,rainy,afternoon,warm,18

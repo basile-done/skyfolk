@@ -1,0 +1,14 @@
+{
+  "id": "skateboard-tortoise",
+  "summary": "The tortoise with a skateboard is an everyday show, not a holiday. On a warm or hot day with sun or a few clouds, when no holiday show is on, a tortoise plods along one of the cards, finds a skateboard and is suddenly quite fast. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a warm day",
+      "phases": { "small": null, "dawn": null, "morning": "ride", "afternoon": "ride", "dusk": "ride", "night": null }
+    }
+  ],
+  "scenes": {
+    "ride": "A tortoise plods in and stops in front of a skateboard. It looks at it for a very long time, with one slow blink. Then it puts one foot on, then the other, and is on. After a pause it shoots off with its neck stretched out, leaving a trail of small dust puffs. Once in a while it comes back, rolling backwards and looking quite calm."
+  }
+}
