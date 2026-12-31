@@ -1,0 +1,3 @@
+Sunny dawn: the cockerel sleeps, the chick pecks it awake, it crows far too late | late-cockerel,sunny,dawn,mild,18
+Windy dawn: the same act | late-cockerel,windy,dawn,cool,9
+Sunny morning (should not play) | late-cockerel,sunny,morning,mild,18

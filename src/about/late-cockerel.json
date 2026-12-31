@@ -1,0 +1,14 @@
+{
+  "id": "late-cockerel",
+  "summary": "The cockerel who overslept is an everyday show, not a holiday. At dawn in dry weather, sunny, cloudy or windy, when no holiday show is on, a cockerel sleeps through the sunrise on top of one of the cards until a chick wakes it. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "At dawn",
+      "phases": { "small": null, "dawn": "crow", "morning": null, "afternoon": null, "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "crow": "A cockerel sleeps on one leg while the sun comes up. A chick walks in and pecks it on the leg, once and then twice more. The cockerel starts, looks about, puffs out its chest and crows with great dignity, far too late. The chick looks at the sky, and the cockerel looks the other way and nods off again. Once in a while the chick gives up and does the crowing itself, and the cockerel sleeps on."
+  }
+}
