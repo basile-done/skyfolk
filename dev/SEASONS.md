@@ -182,14 +182,15 @@ decides, in this order:
    days. They alternate windows, round and round by id. The first
    window after the page opens plays one of them chosen at random, so
    short visits see each show; then the next one (the scheduler keeps
-   whose turn it is in memory; nothing is stored). Only holidays take
-   turns; everyday shows never do: when the conditions of two everyday
-   shows hold at once, the first id alphabetically plays. A window
+   whose turn it is in memory; nothing is stored). Weather moments
+   whose conditions hold at once take turns the same way, on a date
+   without a holiday. A window
    of one of them stays due while its show is among those due, whoever's
    turn it is.
    A show whose part may not play in the phase of the day now (its
    `phases`) is passed over for that window; so is one whose file could
-   not be loaded. Every show taking turns has its file loaded.
+   not be loaded. Every holiday taking turns has its file loaded; of the
+   weather moments only the one whose turn it is, and the next.
 
 The result does not depend on the order of the seasons. A main day is never
 lost: on each of its main days a show plays, alone or taking turns (the
@@ -242,7 +243,8 @@ the mild, warm or hot band. A condition may name weather states
 (`condition`) where a family is too wide: the fireflies name `clear-night`,
 `sunny` and `partlycloudy`, because the partly cloudy family also holds
 `windy` and `windy-variant`. They are stateless: they play while the
-condition holds; nothing is remembered.
+condition holds; nothing is remembered. Most are one small act on a card
+(`seasons/grasshopper.js` is the model; "A small act on a card" below).
 
 ## Product rules (the tests enforce most)
 
@@ -759,8 +761,8 @@ the sleigh"), **midnight** (`midnightBeat`, `clockOn`, `clockHands`,
 (`eggArt`, `eggSpots`, `eggsOn`, `eggSet`, `eggHunt`, `eggSense`,
 `basketArt`, `basketOn`, `basketFill`, `hareArt`, `harePass`: "Eggs and
 the hare"), **props** (`propLive`, `propSet`, `propLeg`, `propDrop`:
-"Props") and **diary** (`diaryOf`, `diaryMark`: "What the date has
-seen"). You use them the same way: the build sees the names and your
+"Props"), **skit** (`skit`: "A small act on a card") and **diary**
+(`diaryOf`, `diaryMark`: "What the date has seen"). You use them the same way: the build sees the names and your
 show file names the family. Call a helper inside your `play` (or a function
 it calls), never at your file's top level: there the build's facts sandbox
 has only stand-ins for helper names.
@@ -1152,6 +1154,41 @@ the story goes), and what a figure carries.
 | `propSet(run, d, f, dip)` | frame `f` (or an object of data fields, `{ open: 2, lit: 1 }`, set at once) and a redraw, with a 300 ms dip of its opacity so the change reads; `dip: false` for none (something counted down many times a minute). Nothing when `d` is gone or shows it already |
 | `propLeg(run, d, h)` | a leg along the card `d` stands on (26 px in), when it has `h` px of room over it; else along the widest card with that room, 120 px wide at least. → `{ leg, box (d's box there, or null) }` or `null` |
 | `propDrop(a, look)` | actor `a` puts down what it carries: the picture pinned with `run.wear(…, look)` (`look` "prop" by default) is taken off, with a short fade where it is seen |
+
+### A small act on a card
+
+Helper family `skit`: the stage of the small everyday shows. `play` is one
+call: `play(run) { return skit(run, o, async (S) => { … }); }`. The act gets
+a stretch of one card's top edge, from one end to the other (the ends taken
+in turn, another card for the next act when there is one); without a card,
+the bottom edge of the screen. What is outside the stretch or under the
+edge is not seen, so figures walk in at one end and out at the other, and
+things come up out of the card and sink into it.
+
+`o`: `w` (the least width it needs, 150), `h` (its tallest figure in screen
+px, 34), `max` (the widest stretch, 520), `stand` (the standing frame, 0),
+`jump` (the jumping frame), `speed`, `cycle` (as `castPass`), `leave(S)`
+(how it ends when its weather goes in the middle; without one everything
+fades where it is).
+
+`S` is the stage manager of `castPass` (`walk`, `jump`, `hold`, `wait`,
+`toss`, `drop`, `pose`, `wear`, `land`, `exit`, `place`, `move`, …) and:
+
+| Member | Does |
+| --- | --- |
+| `S.go(p)` | waits for a step and ends the act when it was stopped or its weather went. **Every step goes through it:** `await S.go(S.wait(400))` |
+| `S.X(u)` | the x at `u` of the stretch: `0` the end the act comes from, `1` the other. `S.y`: the edge; `S.d`: `1` or `-1`, the way the act goes; `S.wide`: the stretch in px |
+| `S.add(sp, name, ao)` | an actor, waiting outside the end it comes from |
+| `S.come(a, u, speed)` | walks in to `S.X(u)` |
+| `S.off(a, d, speed)` | walks out at the end it faces (`d`: `S.d` or `-S.d`) |
+| `S.up(a, u, ms, px)`, `S.down(a, ms)` | comes up out of the card at `S.X(u)` (only `px` of it, when given), sinks into it |
+| `S.slide(a, x, ms, easing)` | moves along the edge without steps |
+| `S.mark(a, name, o)` | a mark over its head: `bang`, `ask`, `heart`, `zed`, `note`, `drop` |
+| `S.rare` | this act has the rare ending (about one in ten; `SKIT.rare` forces it in the tests) |
+| `S.n`, `S.ctx` | the number of the act in this window from 0; the weather as it began |
+| `S.leg`, `S.floor` | the leg for `S.walk(a, S.leg, x)`; the element the act's own pictures go into |
+
+The browser tests watch an act with `watchAct` (`tests/browser/lib/helpers.mjs`).
 
 ### What the date has seen
 

@@ -1,0 +1,14 @@
+{
+  "id": "grasshopper",
+  "summary": "The grasshopper is an everyday show, not a holiday. On a mild, warm or hot day with sun or a few clouds, when no holiday show is on, a grasshopper gets ready for the greatest jump of its life on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a fine day",
+      "phases": { "small": null, "dawn": null, "morning": "jump", "afternoon": "jump", "dusk": "jump", "night": null }
+    }
+  ],
+  "scenes": {
+    "jump": "A grasshopper walks along a card, stretches its legs, measures the distance, winds right up and shakes with effort. Then it jumps, and lands two pixels further on. It takes a bow all the same. Once in a while the jump goes so well that it is not seen again."
+  }
+}

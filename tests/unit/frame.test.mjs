@@ -12,14 +12,13 @@ const html = document.documentElement;
 const frame = (on) => { if (on) html.setAttribute(T.names.frame, ""); else delete html.attrs[T.names.frame]; };
 
 describe("the preview frame's page", () => {
-  const PLAY = T.SHOW.play, OWNER = T.SHOW.owner, EVERYDAY = T.LOADER.everyday, MINUTE = T.SHOW.MINUTE, MM = window.matchMedia;
+  const PLAY = T.SHOW.play, OWNER = T.SHOW.owner, MINUTE = T.SHOW.MINUTE, MM = window.matchMedia;
   afterEach(() => {
     frame(false);
     Object.assign(T.SHOW, { play: PLAY, owner: OWNER, force: false, MINUTE });
     T.SHOW.stop();
     clearTimeout(T.SHOW.timer); // a look armed here must not keep the file running
     T.SHOW.timer = 0;
-    T.LOADER.everyday = EVERYDAY;
     window.matchMedia = MM;
   });
 
@@ -40,19 +39,6 @@ describe("the preview frame's page", () => {
     frame(false);
     T.SHOW.arm(60000);
     assert.notEqual(T.SHOW.timer, 0, "armed on a dashboard");
-  });
-
-  test("no everyday show file loaded ahead there", async () => {
-    const el = card({ ...only("snowman") }, hass("snowy", { temperature: -2 }));
-    let asked = 0;
-    T.SHOW.MINUTE = 50; // two windows play to their end below: not two real minutes
-    T.LOADER.everyday = () => { asked++; return null; };
-    frame(true);
-    assert.equal(await T.SHOW.play(undefined, el), true, "a window played");
-    assert.equal(asked, 0);
-    frame(false);
-    assert.equal(await T.SHOW.play(undefined, el), true, "a window played");
-    assert.equal(asked, 1);
   });
 
   test("framePlay: only in the frame; motion forced for its window, also with reduced motion, then not", async () => {

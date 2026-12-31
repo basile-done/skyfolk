@@ -250,7 +250,7 @@ preview:                      # force any subset of the inputs
 
 - About 1.8 s after the card appears, an **active window** starts for the
   season the calendar resolves (dev/SEASONS.md: `day` > `lead` > `after`,
-  then the nearer main day; else a weather moment whose weather holds). Within it,
+  then the nearer main day; else the weather moments whose weather holds). Within it,
   the season's sequence loops for one minute (with `breaks: true`, for
   `play_minutes`, default 1, a whole number from 1 to 99), with a
   2–3 s breather between sequences. Christmas's sequence is a Santa pass,
@@ -307,8 +307,8 @@ preview:                      # force any subset of the inputs
   after the page opens one chosen at random (`TURN.rng`, `Math.random`; the
   tests give their own), kept in `TURN.at`, then the next after the one the
   last window played (`TURN.at` in core/80-seasons.js; in memory, never
-  stored; a window cut short passes the turn on too). Only holidays take
-  turns: everyday shows are never in the rotation. A show whose phase
+  stored; a window cut short passes the turn on too). On a date without a
+  holiday the everyday shows whose weather holds do the same. A show whose phase
   gate is closed, or whose file is not here, is passed over for that
   window; a running window goes on while its show is among those due
   (`dueOwn`), whoever's turn it is. The turn passing on is not a change of
@@ -382,9 +382,10 @@ preview:                      # force any subset of the inputs
     lead-up, day and afterglow are one file), so a dashboard left open gets
     a newly due show without a reload; then the painted sprites of every
     other show are released (painted again on their next use);
-  - everyday shows (weather moments: the snowman, the fireflies), if switched on:
-    at the first look after the card appears (`LOADER.everyday`), not waited
-    for; their weather condition is in the calendar facts, so the core knows
+  - everyday shows (weather moments) switched on whose weather holds: only the
+    one whose turn it is, before its window (`LOADER.forPick`; when its file
+    does not come, the next ones, one after another), and the next one at the
+    end of a window; their weather condition is in the calendar facts, so the core knows
     when one is due (and puts the snow caps up) before its file is here;
   - `sf_preview`, `seasonal_preview`, `playSeasonal(id)` and the self-test:
     the show they name, first;

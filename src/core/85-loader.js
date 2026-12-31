@@ -3,13 +3,15 @@
 // NAMES.showFile), loaded with import() only when it is needed
 // (docs/DECISIONS.md, "Show files"):
 //   - before a window: the scheduler waits for the due show's file (for
-//     shows that take turns on a day: all of their files);
+//     holidays that take turns on a day: all of their files; for everyday
+//     shows, which can be a dozen at once, only the one whose turn it is);
 //   - at the end of a window: the show due at the next look and the one due
 //     after the next (solar) midnight (a holiday's lead-up, day and afterglow are one
 //     file), every one of them when shows take turns, so a dashboard left
 //     open gets a newly due show without a reload;
-//   - everyday shows (weather moments): once, at the first look after the
-//     card appears, if switched on;
+//   - everyday shows (weather moments): the one whose turn it is, when its
+//     weather holds, and the next one at the end of its window; one whose
+//     weather never comes is never loaded;
 //   - sf_preview, seasonal_preview, playSeasonal(id) and the self-test: the
 //     show they name, first.
 // An entry (docs/DECISIONS.md, "Entries") has no file: asking for it loads
@@ -192,17 +194,26 @@ const LOADER = {
       .finally(() => { st.p = null; });
     return st.p;
   },
-  // The weather moments switched on for this card and not here yet (at the
-  // first look; a failed one again at later looks, as load() allows) → a
-  // Promise while some are loading, else null.
-  everyday(o) {
-    if (!this.wanted(o) || SHOW.deviceReduced()) return null; // never for the editor preview's forced motion
-    const todo = SEASONS.filter((s) => s.kind === "weather" && !s.loaded && !this.st(s.id).off && seasonOn(s, o._config));
-    return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
+  // The files a pick (seasonFor's beat) needs before its window → true when
+  // its own is here. Holidays taking turns: all of them at once, waited for
+  // when the pick's fails. Everyday shows: the pick's only; when it fails,
+  // the next ones in turn, one after another, until one is here.
+  async forPick(pick) {
+    const turns = pick.turns || [];
+    if (!isEveryday(pick.season)) {
+      const others = turns.filter((x) => x !== pick.id).map((x) => this.load(x));
+      if (await this.load(pick.id)) return true;
+      await Promise.all(others);
+      return false;
+    }
+    if (await this.load(pick.id)) return true;
+    const k = turns.indexOf(pick.id);
+    for (const x of [...turns.slice(k + 1), ...turns.slice(0, Math.max(0, k))]) if (await this.load(x)) break;
+    return false;
   },
   // At the end of a window: the shows due at the next look and after the
   // next midnight (the effective date's: solar midnight, card _date()),
-  // all of those that take turns.
+  // all of the holidays that take turns, the everyday show whose turn is next.
   // Then the painted art of every other show is let go.
   ahead(o) {
     if (!this.wanted(o) || SHOW.deviceReduced()) return Promise.resolve(); // never for the editor preview's forced motion
@@ -210,8 +221,9 @@ const LOADER = {
     const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
     const due = [...new Set([...resolveAll(next, on), ...resolveAll(midnight, on)].map((b) => b.id))]; // every show taking turns
     const cur = seasonFor(o);
-    this.release(new Set([...due, ...(cur ? [cur.id, ...(cur.turns || [])] : [])]));
-    return Promise.all(due.map((id) => this.load(id)));
+    const moment = !!cur && isEveryday(cur.season);
+    this.release(new Set([...due, ...(cur ? [cur.id, ...(moment ? [] : cur.turns || [])] : [])]));
+    return Promise.all([...due, ...(moment ? [cur.id] : [])].map((id) => this.load(id)));
   },
   // Release the painted sprites of every show not in keep (ids; an entry
   // keeps its show's: the art is the show's own).

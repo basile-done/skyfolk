@@ -135,18 +135,19 @@ function aboutHtml(view, w) {
   const p = (t, cls) => (t ? `<p${cls ? ` class="${cls}"` : ""}>${esc(t)}</p>` : "");
   let h = `<div class="ab"><h3>${esc(tt("about"))}</h3>${w.shows.length ? "" : p(tt("free"))}`;
   if (w.turns) h += p(tt("turns", { list: andOf(view.shows.map((s) => s.name)) }));
+  const brief = !w.shows.length && view.shows.length > EVERYDAY_LIST; // many everyday shows: a line or two each
   for (const s of view.shows) {
     const at = s.title ? (s.where ? `${s.where}. ${s.title}` : s.title) : s.where;
-    h += `<section class="show" data-show="${esc(s.id)}"><p><b>${esc(s.name)}.</b>${s.summary ? ` ${esc(s.summary)}` : ""}</p>${at ? `<p class="where"><b>${esc(at)}</b></p>` : ""}${p(s.plays)}`;
-    for (const g of s.groups || []) h += `<section data-cells="${g.cells.join(" ")}"><h4${g.now ? ' class="now"' : ""}>${esc(g.title)}</h4>${g.texts.map((t) => p(t)).join("")}</section>`;
+    h += `<section class="show" data-show="${esc(s.id)}"><p><b>${esc(s.name)}.</b>${s.summary ? ` ${esc(s.summary)}` : ""}</p>${at && !brief ? `<p class="where"><b>${esc(at)}</b></p>` : ""}${p(s.plays)}`;
+    for (const g of brief ? [] : s.groups || []) h += `<section data-cells="${g.cells.join(" ")}"><h4${g.now ? ' class="now"' : ""}>${esc(g.title)}</h4>${g.texts.map((t) => p(t)).join("")}</section>`;
     h += "</section>";
   }
   // the weather now once, after the blocks: with one show its sentence
   // follows on the line; with several, each show's under the line, named
   const one = view.shows.length === 1;
-  if (view.weather) h += p(one ? [view.weather, view.shows[0].weather].filter(Boolean).join(" ") : view.weather, "wx") + (one ? "" : view.shows.map((s) => (s.weather ? `<p class="wx"><b>${esc(s.name)}.</b> ${esc(s.weather)}</p>` : "")).join(""));
+  if (view.weather) h += p(one ? [view.weather, view.shows[0].weather].filter(Boolean).join(" ") : view.weather, "wx") + (one || brief ? "" : view.shows.map((s) => (s.weather ? `<p class="wx"><b>${esc(s.name)}.</b> ${esc(s.weather)}</p>` : "")).join(""));
   const ph = w.phases.find((x) => x.now);
-  if (!w.shows.length && ph && w.now.family && ph.everyday.length) h += p(ph.fits ? tt("fitsNow", { show: ph.fits.name }) : tt("fitsNot"));
+  if (!w.shows.length && ph && w.now.family && ph.everyday.length) h += p(fitsText(ph.fits));
   if (view.hidden.length) h += p(hiddenText(view.hidden)) + view.hidden.map((b) => (b.summary ? `<p><b>${esc(b.name)}.</b> ${esc(b.summary)}</p>` : "")).join("");
   return `${h}</div>`;
 }

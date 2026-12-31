@@ -140,15 +140,12 @@ const SHOW = {
       if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
       if (late) break;
     }
-    if (!id && !framedPage()) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
-    // Shows that take turns: all their files are loaded, the pick's waited
-    // for (the others too when it fails); the turn passes over one whose
+    // Shows that take turns: LOADER.forPick; the turn passes over one whose
     // file is not here (it is tried again at later looks).
     let pick = seasonFor(owner, id);
     for (let i = 0; i < 3 && pick && !LOADER.ready(pick.season) && LOADER.wanted(owner); i++) {
-      const others = (pick.turns || []).filter((x) => x !== pick.id).map((x) => LOADER.load(x));
-      if (!(await LOADER.load(pick.id))) await Promise.all(others);
+      await LOADER.forPick(pick);
       if (!fresh()) return false; // stopped, or a newer play() (which arms if it does not start)
       owner = given || this.owner();
       if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;

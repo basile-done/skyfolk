@@ -268,26 +268,53 @@ describe("when show files are asked for", () => {
     try {
       assert.equal(LOADER.wanted(owner(on, NOON(2026, 9, 6))), true, "the preview's own file may load");
       await LOADER.ahead(owner(on, NOON(2026, 9, 6)));
-      assert.equal(LOADER.everyday(owner(on, NOON(2026, 9, 6))), null);
       assert.equal(calls.length, 0, "no other show's file at the window's end");
     } finally {
       T.SHOW.force = false;
       window.matchMedia = mm;
     }
   });
-  test("everyday shows: the weather moments switched on and not here yet", async () => {
-    SEASONS.push(T.fromFacts({ ...FACTS, id: "zz-moment", date: undefined, weather: { family: ["snow"] }, parts: { lead: { days: 0 }, day: {}, after: { days: 0 } } }));
+  // Everyday shows for the tests below: three weather moments of the snow.
+  const MOMENTS = ["zz-a", "zz-b", "zz-c"];
+  const withMoments = async (run) => {
+    for (const id of MOMENTS) SEASONS.push(T.fromFacts({ ...FACTS, id, date: undefined, weather: { family: ["snow"] }, parts: { lead: { days: 0 }, day: {}, after: { days: 0 } } }));
     try {
-      fakeImport(async () => { throw new Error("404"); });
-      const on = { seasons: { "zz-moment": true } };
-      assert.equal(LOADER.everyday(owner({ seasonal: false, ...on }, NOON(2026, 9, 1))), null, "nothing with seasonal: false");
-      await LOADER.everyday(owner(on, NOON(2026, 9, 1)));
-      assert.deepEqual(calls.map((u) => u.split("/").pop()), ["skyfolk-show-zz-moment.js"]);
-      assert.equal(LOADER.everyday(owner({ seasons: { "zz-moment": false } }, NOON(2026, 9, 1))), null, "switched off: not asked for");
+      await run({ seasons: Object.fromEntries(SEASONS.map((s) => [s.id, MOMENTS.includes(s.id)])) });
     } finally {
-      SEASONS.splice(SEASONS.findIndex((s) => s.id === "zz-moment"), 1);
-      LOADER.state.delete("zz-moment");
+      for (const id of MOMENTS) { SEASONS.splice(SEASONS.findIndex((s) => s.id === id), 1); LOADER.state.delete(id); }
     }
+  };
+  const asked = () => calls.map((u) => /skyfolk-show-([a-z-]+)\.js/.exec(u)[1]);
+  const snowy = (cfg) => ({ ...owner(cfg, NOON(2026, 9, 1)), _sc: { family: "snow", condition: "snowy", band: "cold", phase: "afternoon" } });
+  test("everyday shows whose weather holds take turns, and only the one whose turn it is is loaded", async () => {
+    await withMoments(async (on) => {
+      fakeImport(async (url) => { const id = /skyfolk-show-([a-z-]+)\.js/.exec(url)[1]; return { version: WANT, id, default: (K) => { const { date, ...spec } = SPEC(K, { id, name: "ZZ", weather: { family: ["snow"] } }); K.defineSeason(spec); } }; });
+      const pick = T.seasonFor(snowy(on));
+      assert.ok(MOMENTS.includes(pick.id));
+      assert.deepEqual([...pick.turns].sort(), MOMENTS);
+      assert.equal(await LOADER.forPick(pick), true);
+      assert.deepEqual(asked(), [pick.id]);
+      assert.equal(T.seasonFor({ ...snowy(on), _sc: { family: "rain", condition: "rainy", band: "cool", phase: "afternoon" } }), null, "another weather: none of them");
+    });
+  });
+  test("an everyday show whose file does not come: the next ones in turn, one after another", async () => {
+    await withMoments(async (on) => {
+      fakeImport(async () => { throw new Error("404"); });
+      const pick = T.seasonFor(snowy(on));
+      assert.equal(await LOADER.forPick(pick), false);
+      const k = pick.turns.indexOf(pick.id);
+      assert.deepEqual([...new Set(asked())], [...pick.turns.slice(k), ...pick.turns.slice(0, k)]);
+    });
+  });
+  test("at the end of a window in an everyday show's weather: only the one whose turn is next", async () => {
+    await withMoments(async (on) => {
+      fakeImport(async () => { throw new Error("404"); });
+      await LOADER.ahead(snowy(on));
+      assert.equal(new Set(asked()).size, 1);
+      calls = [];
+      await LOADER.ahead(owner(on, NOON(2026, 9, 1)));
+      assert.equal(calls.length, 0, "no weather known: none");
+    });
   });
   test("at the end of a window: the show due at the next look and the one due after midnight", async () => {
     fakeImport(good());

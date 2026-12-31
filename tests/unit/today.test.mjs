@@ -90,16 +90,25 @@ describe("what each phase explains", () => {
     assert.deepEqual(lines(w, "dusk"), ["Eve: the day itself."]);
     assert.deepEqual(w.everyday, []);
   });
+  // The everyday shows of the tests below: these two, however many the build has.
+  const TWO = T.SEASONS.filter((s) => s.kind !== "weather" || ["snowman", "fireflies"].includes(s.id));
   test("no show: the everyday shows that may come, and whether the weather fits now (the weather word)", () => {
-    const w = whatsOn(DAY.num(2026, 7, 1), {}, SNOW);
+    const w = whatsOn(DAY.num(2026, 7, 1), {}, SNOW, TWO);
     assert.equal(summaryText(w), "No holiday today");
     assert.deepEqual(lines(w, "morning"), ["No holiday today.", "If the weather fits: Snowman while it snows."]);
     assert.deepEqual(lines(w, "afternoon"), ["No holiday today.", "If the weather fits: Snowman while it snows.", "Weather now: snow, feels freezing.", "The weather fits now: Snowman plays."]);
-    const dry = whatsOn(DAY.num(2026, 7, 1), {}, { phase: "afternoon", family: "rain", band: "cool", condition: "rainy" });
+    const dry = whatsOn(DAY.num(2026, 7, 1), {}, { phase: "afternoon", family: "rain", band: "cool", condition: "rainy" }, TWO);
     assert.deepEqual(lines(dry, "afternoon").slice(2), ["Weather now: rain, feels cool.", "The weather does not fit any everyday show now."]);
     assert.match(lines(w, "night")[1], /^If the weather fits: Fireflies while the weather is clear night, sunny or partly cloudy, when it feels mild, warm or hot and Snowman while it snows\.$/);
-    const none = whatsOn(DAY.num(2026, 7, 1), { shows: { everyday: { snowman: false, fireflies: false } } }, SNOW);
+    const none = whatsOn(DAY.num(2026, 7, 1), { shows: { everyday: { snowman: false, fireflies: false } } }, SNOW, TWO);
     assert.deepEqual(lines(none, "dawn"), ["No holiday today.", "No holiday and no everyday show at this time of day: only the sky."]);
+  });
+  test("many everyday shows: a few named and how many more; those that fit now take turns; the about view shows those only", () => {
+    const many = [1, 2, 3, 4, 5].map((i) => makeSeason({ id: `test-m${i}`, name: `M${i}`, weather: { family: i < 3 ? "snow" : "rain" } }));
+    const w = whatsOn(DAY.num(2026, 7, 1), {}, SNOW, many);
+    assert.deepEqual(lines(w, "afternoon").slice(1), ["If the weather fits: 5 everyday shows can come, M1, M2, M3 and 2 more.", "Weather now: snow, feels freezing.", "The weather fits now: M1 and M2 take turns, one run each."]);
+    assert.deepEqual(api.pure.aboutIds(w), ["test-m1", "test-m2"]);
+    assert.deepEqual(api.pure.aboutIds(whatsOn(DAY.num(2026, 7, 1), {}, { ...SNOW, family: "clear", condition: "sunny" }, many)), [], "none fits: none described");
   });
   test("on a holiday the weather now is named only in the phase now, as its family and band", () => {
     const w = whatsOn(DAY.num(2026, 12, 6), {}, { ...SNOW, phase: "dusk" });
@@ -121,7 +130,7 @@ describe("the today card as the front of Skyfolk", () => {
     assert.deepEqual(api.pure.aboutIds(w), ["mos-nicolae-ro"]);
     const turns = whatsOn(DAY.num(2026, 3, 8), {}, SNOW);
     assert.deepEqual(turns.shows.map((a) => a.name), ["Mărțișor", "8 Martie"]);
-    const free = whatsOn(DAY.num(2026, 7, 1), {}, SNOW);
+    const free = whatsOn(DAY.num(2026, 7, 1), {}, SNOW, T.SEASONS.filter((s) => s.kind !== "weather" || ["snowman", "fireflies"].includes(s.id)));
     assert.deepEqual(api.pure.aboutIds(free).sort(), ["fireflies", "snowman"], "a day without a holiday: the everyday shows");
     const none = whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [] } }, SNOW);
     assert.equal(none.noCountry, true);

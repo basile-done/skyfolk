@@ -514,7 +514,8 @@ function showsClear(cfg) {
 
 // The beats due for a card on its effective date, by id, among the seasons
 // switched on: what the calendar resolves (several when they take turns),
-// else a weather moment whose condition holds, else [].
+// else every weather moment whose condition holds (they take turns too),
+// else [].
 function dueBeats(o) {
   const cfg = o._config || {}, n = DAY.of(o._date());
   const on = SEASONS.filter((s) => seasonOn(s, cfg));
@@ -522,16 +523,17 @@ function dueBeats(o) {
   if (list.length) return list;
   const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
   if (!moments.length) return [];
-  const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
-  return s ? [forcedBeat(s, n)] : [];
+  const ctx = seasonCtx(o);
+  return moments.filter((m) => safely(() => m.weather(ctx))).map((m) => forcedBeat(m, n));
 }
-// Holidays that take turns (docs/DECISIONS.md, "Calendar"): whose turn it
+// Shows that take turns (docs/DECISIONS.md, "Calendar"): whose turn it
 // is, page-wide and in memory only (nothing stored): the first id at or
 // after TURN.at, round to the start. Null (a page just opened): a random one
 // of them (TURN.rng, Math.random; the tests give their own), kept in
 // TURN.at, so short visits see each show and then they go round in a fixed
 // order. The scheduler moves it on after each window that played one of
-// them. Everyday shows never take turns (one at a time, by the weather).
+// them. The everyday shows whose weather holds take turns the same way, on a
+// date without a holiday; who is among them changes with the weather.
 const TURN = { at: null, rng: Math.random };
 const firstTurn = (list) => list[Math.min(list.length - 1, Math.floor(Math.max(0, Number(TURN.rng()) || 0) * list.length))].id;
 // The beat whose turn it is among `list` (dueBeats), for card o: from

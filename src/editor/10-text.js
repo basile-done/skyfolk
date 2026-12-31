@@ -176,6 +176,7 @@ const TEXT = {
   upNone: "No holiday in the next {n} days.",
   upEveryday: "Everyday shows ({list}) can play on the {n} days left free, when their weather comes.",
   upEveryday1: "Everyday shows ({list}) can play on the 1 day left free, when their weather comes.",
+  upMore: "{n} more",
   upEverydayNone: "No day is left free for the everyday shows.",
   upNoEveryday: "No everyday show is on: the {n} days left free have the sky alone.",
   upOff: "Shows are switched off. The sky stays.",

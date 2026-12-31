@@ -40,7 +40,9 @@ const TODAY_TEXT = {
   offLineNoSky: "Shows are switched off on this card, and the sky too: only the weather strip shows.",
   free: "No holiday today.",
   maybe: "If the weather fits: {list}.",
+  maybeMany: "If the weather fits: {n} everyday shows can come, {list} and {more} more.",
   fitsNow: "The weather fits now: {show} plays.",
+  fitsTurns: "The weather fits now: {list} take turns, one run each.",
   fitsNot: "The weather does not fit any everyday show now.",
   bare: "No holiday and no everyday show at this time of day: only the sky.",
   bareNoSky: "No holiday and no everyday show at this time of day.",
@@ -110,7 +112,10 @@ const andOf = joinWith("and"), orOf = joinWith("or");
 // without a holiday, the everyday shows switched on (phases: their
 // condition's, or null); per phase, plays: the shows due whose part may
 // play in it; waiting: those that do not; everyday: those whose condition
-// allows it; fits (the phase now only): the one the weather now brings.
+// allows it; fits (the phase now only): the ones the weather now brings
+// (several take turns). With more than EVERYDAY_LIST everyday shows on, the
+// view's own list (everyday) keeps the ones that fit now.
+const EVERYDAY_LIST = 3;
 function whatsOn(n, cfg, now = {}, seasons = SEASONS) {
   const off = !!cfg && cfg.seasonal === false;
   const on = off ? [] : seasons.filter((s) => seasonOn(s, cfg));
@@ -123,13 +128,14 @@ function whatsOn(n, cfg, now = {}, seasons = SEASONS) {
     const plays = shows.filter((b) => !b.phases || b.phases.includes(phase));
     const ev = everyday.filter((s) => !(s.when && s.when.phase) || s.when.phase.includes(phase));
     const isNow = phase === now.phase;
-    const fit = isNow ? ev.find((s) => { try { return s.weather({ ...now, phase }); } catch (e) { return false; } }) : null;
-    return { phase, now: isNow, plays, turns: plays.length > 1, waiting: shows.filter((b) => !plays.includes(b)), everyday: ev.map((s) => ({ ...named(s), when: s.when || {} })), fits: fit ? named(fit) : null };
+    const fit = isNow ? ev.filter((s) => { try { return s.weather({ ...now, phase }); } catch (e) { return false; } }) : [];
+    return { phase, now: isNow, plays, turns: plays.length > 1, waiting: shows.filter((b) => !plays.includes(b)), everyday: ev.map((s) => ({ ...named(s), when: s.when || {} })), fits: fit.map(named) };
   });
+  const fitNow = (phases.find((p) => p.now) || { fits: [] }).fits, few = everyday.length <= EVERYDAY_LIST ? everyday : everyday.filter((s) => fitNow.some((f) => f.id === s.id));
   // no country chosen: no group followed and no holiday ticked by hand
   const groups = followedGroups(cfg || {}), noCountry = !off && !Object.values(groups).some((g) => g.national || g.regional) && !on.some((s) => !isEveryday(s));
   const bool = (v) => (typeof v === "boolean" ? v : null);
-  return { day: n, off, sky: !(cfg && cfg.sky === false), noCountry, shows, turns: d.turns, hidden, everyday: everyday.map((s) => ({ ...named(s), phases: s.when && s.when.phase ? [...s.when.phase] : null })), now: { family: now.family || null, band: now.band || null, phase: now.phase || null, rising: bool(now.rising), noon: bool(now.noon) }, phases };
+  return { day: n, off, sky: !(cfg && cfg.sky === false), noCountry, shows, turns: d.turns, hidden, everyday: few.map((s) => ({ ...named(s), phases: s.when && s.when.phase ? [...s.when.phase] : null })), now: { family: now.family || null, band: now.band || null, phase: now.phase || null, rising: bool(now.rising), noon: bool(now.noon) }, phases };
 }
 const pick = (b) => ({ part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay, which: b.which == null ? null : b.which, phases: b.phases ? [...b.phases] : null });
 
@@ -153,6 +159,8 @@ function whenText(when) {
   if ((when.band || []).length) out.push(tt("when.band", { list: orOf(when.band) }));
   return out.join(", ");
 }
+// Which everyday shows the weather brings now, in words.
+const fitsText = (fits) => (fits.length > 1 ? tt("fitsTurns", { list: andOf(fits.map((s) => s.name)) }) : fits.length ? tt("fitsNow", { show: fits[0].name }) : tt("fitsNot"));
 // The lines of each phase: [{ phase, title, now, lines }].
 function phaseLines(w) {
   return w.phases.map((p) => {
@@ -166,11 +174,13 @@ function phaseLines(w) {
       if (p.now && w.now.family) lines.push(`${weatherLine(w.now)} ${tt("weatherHoliday")}`);
     } else {
       lines.push(tt("free"));
-      if (p.everyday.length) lines.push(tt("maybe", { list: andOf(p.everyday.map((s) => [s.name, whenText(s.when)].filter(Boolean).join(" "))) }));
+      const many = p.everyday.length - EVERYDAY_LIST;
+      if (many > 0) lines.push(tt("maybeMany", { n: p.everyday.length, list: p.everyday.slice(0, EVERYDAY_LIST).map((s) => s.name).join(", "), more: many }));
+      else if (p.everyday.length) lines.push(tt("maybe", { list: andOf(p.everyday.map((s) => [s.name, whenText(s.when)].filter(Boolean).join(" "))) }));
       else lines.push(tt(`bare${ns}`));
       if (p.now && w.now.family) {
         lines.push(weatherLine(w.now));
-        if (p.everyday.length) lines.push(p.fits ? tt("fitsNow", { show: p.fits.name }) : tt("fitsNot"));
+        if (p.everyday.length) lines.push(fitsText(p.fits));
       }
     }
     const title = tt(`phase.${p.phase}`);

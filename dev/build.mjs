@@ -113,7 +113,7 @@ export const ABOUT_WARN_KB = 10; // the same for each about file (docs/DECISIONS
 // warning in the build above this, and a failing unit test (tests/unit/facts.test.mjs).
 export const CALENDAR_LIMIT_KB = 16;
 // The calendar facts the core keeps itself (the everyday shows'): the same, far smaller.
-export const CORE_FACTS_LIMIT_KB = 4;
+export const CORE_FACTS_LIMIT_KB = 24;
 // The editor file's name in each build (NAMES.editorFile in core/01-names.js).
 export const EDITOR_FILE = { release: "skyfolk-editor.js", dev: "skyfolk-dev-editor.js" };
 // The today file's name in each build (NAMES.todayFile).

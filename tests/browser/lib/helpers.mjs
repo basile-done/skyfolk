@@ -135,3 +135,41 @@ export const umbrellas = (p, ms = 60000) => p.evaluate(async (ms) => {
   }
   return r;
 }, ms);
+
+// One act of a show built on skit (helpers/skit.js), watched from its start:
+// the page's window plays by itself (mode "window"); every 50 ms where each
+// actor is and which frame it shows, until the act is over. o: rare (true or
+// false: with or without the rare ending; false unless given), stop (a
+// weather to set, as wb.setPreview takes it, once an actor has stood on the
+// card for `after` ms, default 2000), timeout.
+// → { l, r, y (the stretch and its edge), ms (how long the act took),
+//   left (ms from `stop` to its end), actors: { name: [{ t, x (middle), b
+//   (feet), f (frame), up (px of it above the edge) }] }, marks (names seen
+//   of S.mark: how many marks rose) }.
+export const watchAct = (p, o = {}) => p.evaluate(async (o) => {
+  const skit = () => sfTest.LOADER.helpers.get("skit"), box = () => document.querySelector("#skyfolk-show [data-skit]");
+  const force = () => { const h = skit(); if (h) h.SKIT.rare = !!o.rare; };
+  const timer = setInterval(force, 5), t0 = performance.now(), limit = o.timeout || 90000;
+  const late = () => { if (performance.now() - t0 > limit) throw new Error("the act did not come, or did not end, in time"); };
+  while (!box() || !box().querySelector("[data-sf-actor]")) { late(); await T.sleep(20); }
+  const el = box(), b = el.getBoundingClientRect(), start = performance.now(), y = b.bottom - 2;
+  const out = { l: b.left, r: b.right, y, ms: 0, left: null, actors: {}, marks: 0 }, seen = new WeakSet();
+  let stood = null, stopped = null;
+  while (el.isConnected) {
+    late();
+    const t = performance.now() - start;
+    for (const a of el.querySelectorAll("[data-sf-actor]")) {
+      const q = a.getBoundingClientRect(), img = a.querySelector("img.st");
+      const f = img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / a.offsetWidth) : 0;
+      (out.actors[a.dataset.sfActor] ||= []).push({ t: Math.round(t), x: q.left + q.width / 2, b: q.bottom - 2, f, up: Math.max(0, Math.min(q.height, y - q.top)) });
+      if (stood === null && q.left > b.left && q.right < b.right) stood = t;
+    }
+    for (const m of el.querySelectorAll("canvas, img")) if (!m.closest("[data-sf-actor]") && !seen.has(m)) { seen.add(m); out.marks++; }
+    if (o.stop && stopped === null && stood !== null && t - stood > (o.after == null ? 2000 : o.after)) { stopped = t; wb.setPreview(o.stop); }
+    await T.sleep(50);
+  }
+  clearInterval(timer);
+  out.ms = Math.round(performance.now() - start);
+  if (stopped !== null) out.left = Math.round(out.ms - stopped);
+  return out;
+}, o);

@@ -611,7 +611,8 @@ function everydayLine(st) {
   if (st.off) return skyTr("upOff", {}, ns);
   if (!st.everyday.length) return skyTr("upNoEveryday", { n: st.free }, ns);
   if (!st.free) return tr("upEverydayNone");
-  return tr(st.free === 1 ? "upEveryday1" : "upEveryday", { list: andList(st.everyday), n: st.free });
+  const many = st.everyday.length - 5; // a long list: the first five and how many more
+  return tr(st.free === 1 ? "upEveryday1" : "upEveryday", { list: many > 1 ? andList([...st.everyday.slice(0, 5), tr("upMore", { n: many })]) : andList(st.everyday), n: st.free });
 }
 // An everyday show's weather condition in words (its weather facts).
 function conditionWords(when) {
