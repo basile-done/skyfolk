@@ -284,6 +284,42 @@ test("factsOf names every rule kept as data, and refuses DATE.custom", () => {
   assert.throws(() => factsOf(fake("zz-custom", DATE.custom("x", (y) => [[y, 1, 1]]))), /weekdaysBefore, hebrew, lunarNewYear, midAutumn, diwali or islamic/);
 });
 
+// The dates of Sweden's holidays that move (docs/DECISIONS.md, "The Sweden
+// calendar"): the first main day of each year as the research gives it, 2027
+// to 2031.
+describe("Sweden's dates", () => {
+  const DATES = [
+    ["Fettisdagen", DATE.westernEaster(-47), "02-09 02-29 02-13 03-05 02-25"],
+    ["Jokkmokks marknad", DATE.nthWeekday(2, 4, 1, 3), "02-04 02-03 02-01 02-07 02-06", 3],
+    ["Påsk", DATE.westernEaster(-1, 3), "03-27 04-15 03-31 04-20 04-12", 3],
+    ["Kristi himmelsfärdsdag", DATE.westernEaster(39), "05-06 05-25 05-10 05-30 05-22"],
+    ["Midsommar", DATE.weekdayOnOrAfter(6, 19, 5, 2), "06-25 06-23 06-22 06-21 06-20", 2],
+    ["Kräftskiva", DATE.nthWeekday(8, 3, 1), "08-04 08-02 08-01 08-07 08-06"],
+    ["Medeltidsveckan", DATE.weekdayOnOrAfter(8, 2, 0, 8), "08-08 08-06 08-05 08-04 08-03", 8],
+    ["Surströmmingspremiär", DATE.nthWeekday(8, 4, 3), "08-19 08-17 08-16 08-15 08-21"],
+    ["Alla helgons dag", DATE.weekdayOnOrAfter(10, 31, 6), "11-06 11-04 11-03 11-02 11-01"],
+    ["Gävlebocken", DATE.weekdaysBefore(12, 25, 0, [4]), "11-28 12-03 12-02 12-01 11-30"],
+  ];
+  for (const [name, r, want, days = 1] of DATES) test(`${name}: 2027 to 2031, kept as data`, () => {
+    want.split(" ").forEach((d, i) => {
+      const occ = r.occ(2027 + i);
+      assert.deepEqual(occ.map((o) => iso(o.start)), [`${2027 + i}-${d}`]);
+      assert.equal(occ[0].end - occ[0].start + 1, days);
+    });
+    asData(r, [2027, 2028, 2030]);
+  });
+  test("Advent: the four Sundays of each year, the first one Gävlebocken's day", () => {
+    const four = DATE.weekdaysBefore(12, 25, 0, [4, 3, 2, 1]), first = DATES.find((x) => x[0] === "Gävlebocken")[1];
+    for (let y = 2027; y <= 2031; y++) {
+      const occ = four.occ(y);
+      assert.deepEqual(occ.map((o) => o.which), [4, 3, 2, 1]);
+      assert.deepEqual(occ.map((o) => o.start - occ[0].start), [0, 7, 14, 21]);
+      assert.equal(occ[0].start, first.occ(y)[0].start);
+    }
+    asData(four, [2027, 2028, 2030]);
+  });
+});
+
 // The dates of the United Kingdom's holidays that move (docs/DECISIONS.md,
 // "The United Kingdom calendar"): the first main day of each year as the
 // research gives it, 2027 to 2031.

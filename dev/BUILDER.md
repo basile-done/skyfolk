@@ -78,7 +78,7 @@ holidays.
 
 From [DECISIONS.md, "Calendar"](../docs/DECISIONS.md#calendar):
 
-- **A holiday's id is its own name plus its country's code** (decided 4 December 2026): `<name>-<country>`, the name as people in that country call the day, in their language, and the country's two-letter ISO code in lower case (`fr`, `de`, `nl`, `us`, `rs`, `ro`, `pt`, `gb`: `koningsdag-nl`, `halloween-us`, `bozic-rs`, `christmas-us`, `noel-fr`, `weihnachten-de`, `vaskrs-rs`). Ids are global: one registry for every calendar. The rule, for every country:
+- **A holiday's id is its own name plus its country's code** (decided 4 December 2026): `<name>-<country>`, the name as people in that country call the day, in their language, and the country's two-letter ISO code in lower case (`fr`, `de`, `nl`, `us`, `rs`, `ro`, `pt`, `gb`, `se`: `koningsdag-nl`, `halloween-us`, `bozic-rs`, `christmas-us`, `noel-fr`, `weihnachten-de`, `vaskrs-rs`). Ids are global: one registry for every calendar. The rule, for every country:
   1. The suffix is always there, not only when two ids clash: Austria and Switzerland also say Weihnachten, Belgium and Canada say Noël, and Canada has a Thanksgiving on another date. A suffix added only at the second country would leave the first one odd for good.
   2. Lower-case ASCII letters and digits, words joined by hyphens, starting with a letter. Accents are dropped (`paques`, `bozic`, `fete-de-la-musique`); where the language has its own plain spelling it is used (`siebenschlaefer` for ä, `djurdjevdan` for đ). Numbers are written as words (`quatorze-juillet`, `unu-iunie-ro`). Leading articles are left out.
   3. A regional holiday carries its country's code too, never a region's; the region stays the `region` fact.

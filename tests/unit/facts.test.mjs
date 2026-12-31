@@ -74,11 +74,11 @@ describe("calendar facts", () => {
     // facts left out): the core it writes names it in EMPTY_CALENDARS, so
     // the core's lists leave it out, and it has no calendar file
     const shutFiles = buildFiles({ keepFact: (f) => !(f.cultures || []).includes("uk") });
-    assert.deepEqual(emptyIn(shutFiles[0].text), [...empty, "uk"]);
+    assert.deepEqual(emptyIn(shutFiles[0].text), Object.keys(all.CULTURES).filter((c) => c === "uk" || empty.includes(c)));
     assert.ok(!shutFiles.some((f) => f.calendar === "uk"), "no calendar file");
     assert.deepEqual(shutFiles.filter((f) => f.calendar).map((f) => f.calendar), CAL_FILES.map((f) => f.calendar).filter((c) => c !== "uk"));
     const built = core(emptyIn(shutFiles[0].text));
-    assert.deepEqual(built.CALENDAR_ORDER, all.CALENDAR_ORDER.filter((c) => c !== "uk"));
+    assert.deepEqual(built.CALENDAR_ORDER, all.CALENDAR_ORDER.filter((c) => c !== "uk" && !empty.includes(c)));
     assert.ok(!built.CALENDAR_ORDER.includes("uk") && !Object.keys(built.CULTURES).includes("uk") && !Object.keys(built.CULTURE_COUNTRY).includes("uk"), "the core's lists leave it out");
     assert.deepEqual(built.gb, [null, [], "GB", []], "a British home has no calendar in that build");
     // the United Kingdom as it was before its first show (this build's shows
