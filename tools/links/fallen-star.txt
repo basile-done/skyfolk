@@ -1,0 +1,3 @@
+Clear night: a streak comes down, the star lies there, dusts itself off, tries twice, and a beetle gives it a leg up | fallen-star,clear-night,night,mild,18
+Partly cloudy night: the same act | fallen-star,partlycloudy,night,mild,18
+Rain at night (should not play) | fallen-star,rainy,night,mild,18

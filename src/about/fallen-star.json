@@ -1,0 +1,14 @@
+{
+  "id": "fallen-star",
+  "summary": "The star that fell off is an everyday show, not a holiday. On a clear or partly cloudy night, when no holiday show is on, a small star sits on one of the cards and tries to get back up, and a beetle gives it a hand. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a clear night",
+      "phases": { "small": "star", "dawn": null, "morning": null, "afternoon": null, "dusk": null, "night": "star" }
+    }
+  ],
+  "scenes": {
+    "star": "A bright streak comes down, and a small star lies where it fell, on top of a card. It gets up, dusts itself off and tries twice to jump back up. A beetle walks in and offers its back. The star steps up, jumps, rises slowly and fades out high above the card, and the beetle waves and walks on. Once in a while the star sits down beside the beetle instead and stays."
+  }
+}
