@@ -767,6 +767,7 @@ The sections of [SEASONS.md, "The toolkit"](SEASONS.md#the-toolkit):
 - [Decorations on the cards: `run.decorate(spec)`](SEASONS.md#decorations-on-the-cards-rundecoratespec)
 - [Things in a hand](SEASONS.md#things-in-a-hand)
 - [Props](SEASONS.md#props)
+- [A small act on a card](SEASONS.md#a-small-act-on-a-card)
 - [What the date has seen](SEASONS.md#what-the-date-has-seen)
 - [The keep-clear zone](SEASONS.md#the-keep-clear-zone)
 - [Drawing pictures: frames, pins, small effects](SEASONS.md#drawing-pictures-frames-pins-small-effects)

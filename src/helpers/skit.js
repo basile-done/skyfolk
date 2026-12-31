@@ -18,7 +18,7 @@ function skitCard(run, w, h, last = null) {
 // The marks over a head, painted on first use: "!", "?", a heart, a "z", a note, a drop.
 const SKIT_ART = lazyArt({
   bang: { frames: [["rr", "rr", "rr", "..", "rr"]], pal: PAL },
-  ask: { frames: [[".uu.", "u..u", "..u.", "....", "..u."]], pal: PAL },
+  ask: { frames: [[".yy.", "y..y", "..y.", "....", "..y."]], pal: PAL },
   heart: { frames: [[".r.r.", "rrrrr", "rrrrr", ".rrr.", "..r.."]], pal: PAL },
   zed: { frames: [["uuuu", "..u.", ".u..", "uuuu"]], pal: PAL },
   note: { frames: [["..kk", "..k.", "..k.", "kkk.", "kkk."]], pal: PAL },
@@ -48,6 +48,7 @@ const skitMark = (S, a, name, o = {}) => rise(S.run, S.floor, SKIT_ART()[name], 
 //     faces (d: 1 or -1, the other way)
 //   S.up(a, u, ms, px): comes up out of the edge at X(u) (px: only so much of it);
 //     S.down(a, ms): sinks into it; S.slide(a, x, ms): moves without steps
+//   S.fade(a, from, to, ms): its opacity
 //   S.mark(a, name, o): "bang", "ask", "heart", "zed", "note", "drop" over its head
 //   S.floor: where the act's own elements go (it is at the stage's origin)
 // → true when the act was played to its end.
@@ -75,9 +76,18 @@ async function skit(run, o, script) {
       let left = false;
       S.X = (u) => leg.x0 + (leg.x1 - leg.x0) * u;
       S.go = async (p) => {
-        const v = await $(p);
-        if (!left && !skitFits(run)) throw SKIT_OVER;
-        return v;
+        // with a leave of its own the step under way ends first; a fade need not wait for it
+        let on = true;
+        const gone = async () => { while (on && await run.sleep(400)) if (on && !skitFits(run)) return SKIT_OVER; return new Promise(() => {}); };
+        const step = $(Promise.resolve(p).then((v) => v === undefined || v)); // a step that says nothing went well
+        try {
+          const v = await (left || o.leave ? step : Promise.race([step, gone()]));
+          if (v === SKIT_OVER) { step.catch(() => {}); throw SKIT_OVER; }
+          if (!left && !skitFits(run)) throw SKIT_OVER;
+          return v;
+        } finally {
+          on = false;
+        }
       };
       const past = (a, e) => e * (a.w / 2 + 2 + trailing(a.el));
       S.add = (sp, name, ao) => {
@@ -93,6 +103,7 @@ async function skit(run, o, script) {
       const lift = (a, y1, ms, easing) => { const y0 = a.y; a.y = y1; return C.move(a.el, [C.at(a, a.x, y0), C.at(a, a.x, y1)], ms, easing); };
       S.up = (a, u, ms = 500, px = a.h) => { if (u != null) C.place(a, S.X(u), y + a.h); return lift(a, y + a.h - Math.min(a.h, px), ms, "ease-out"); };
       S.down = (a, ms = 500) => lift(a, y + a.h, ms, "ease-in");
+      S.fade = (a, from, to, ms = 600) => C.move(a.el, [{ opacity: from }, { opacity: to }], ms);
       S.mark = (a, name, m) => skitMark(S, a, name, m);
       try {
         await script(S);

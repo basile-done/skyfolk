@@ -278,7 +278,8 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
       // a flyby may be the fireworks family's rocket (fixed to the screen, on the show's stage)
       if (k === "flyby" && st[k].select === '[data-fw="rocket"]') { assert.ok(/\bfw(Rocket|Volley)\(/.test(src), "flyby: the season sends up the fireworks family's rockets"); continue; }
       assert.match(st[k].select, /^\[data-sf-actor="[a-z0-9-]+"\]$/, `${k}.select`);
-      assert.ok(src.includes(`name: "${/"([a-z0-9-]+)"/.exec(st[k].select)[1]}"`), `${k}: the season names an actor "${st[k].select}"`);
+      const actor = /"([a-z0-9-]+)"/.exec(st[k].select)[1]; // named in an actor's options, or as the second argument of a small act's S.add
+      assert.ok(src.includes(`name: "${actor}"`) || new RegExp(`\\bS\\.add\\([^;]*?, "${actor}"`).test(src), `${k}: the season names an actor "${st[k].select}"`);
     }
     if (st.decor) { assert.match(st.decor.id, /^[a-z0-9-]+$/); assert.ok(src.includes(`id: "${st.decor.id}"`), `decor: the season registers "${st.decor.id}"`); }
     if (st.caps) assert.ok(s.snowCaps && st.weather && SF.FAMILY[st.weather.condition] === "snow", "caps: needs snowCaps and snowy weather");

@@ -1183,6 +1183,7 @@ fades where it is).
 | `S.off(a, d, speed)` | walks out at the end it faces (`d`: `S.d` or `-S.d`) |
 | `S.up(a, u, ms, px)`, `S.down(a, ms)` | comes up out of the card at `S.X(u)` (only `px` of it, when given), sinks into it |
 | `S.slide(a, x, ms, easing)` | moves along the edge without steps |
+| `S.fade(a, from, to, ms)` | its opacity (600 ms) |
 | `S.mark(a, name, o)` | a mark over its head: `bang`, `ask`, `heart`, `zed`, `note`, `drop` |
 | `S.rare` | this act has the rare ending (about one in ten; `SKIT.rare` forces it in the tests) |
 | `S.n`, `S.ctx` | the number of the act in this window from 0; the weather as it began |
