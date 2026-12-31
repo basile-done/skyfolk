@@ -1,0 +1,3 @@
+Clear night: a fence comes up, three sheep hop over it, the fourth goes to sleep in front of it, the fifth jumps over both | sheep-jump,clear-night,night,mild,18
+Foggy night, cold: the same act | sheep-jump,fog,night,cold,3
+Rain (should not play) | sheep-jump,rainy,night,mild,18
