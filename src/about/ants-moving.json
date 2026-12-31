@@ -1,0 +1,14 @@
+{
+  "id": "ants-moving",
+  "summary": "Ants moving house is an everyday show, not a holiday. On a mild, warm or hot morning, afternoon or dusk, with sun or clouds and no holiday show on, a line of ants carries its things along the top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a dry day",
+      "phases": { "small": null, "dawn": null, "morning": "move", "afternoon": "move", "dusk": "move", "night": null }
+    }
+  ],
+  "scenes": {
+    "move": "Ants walk along a card in one line. Two carry a crumb each, two share a biscuit, one has a small lamp, and four carry a red sofa. On the sofa one more ant is fast asleep. Once in a while the sleeper slides off, a late ant finds it and runs to tell the others, and the sofa has to come back for it."
+  }
+}
