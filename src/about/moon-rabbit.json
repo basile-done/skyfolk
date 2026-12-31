@@ -1,0 +1,14 @@
+{
+  "id": "moon-rabbit",
+  "summary": "The rabbit from the moon is an everyday show, not a holiday. On a clear or partly cloudy night, when no holiday show is on, a white rabbit pounds rice cake on top of one of the cards, as the rabbit seen in the moon does in Japan and Korea. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a clear night",
+      "phases": { "small": "pound", "dawn": null, "morning": null, "afternoon": null, "dusk": null, "night": "pound" }
+    }
+  ],
+  "scenes": {
+    "pound": "A white rabbit pounds rice cake in a wooden mortar with a long mallet, very seriously. The dough sticks and lifts the rabbit off its feet. It dangles, looks at you, lands again, straightens its ears and goes on. In the end it takes out one small round rice cake and carries it off. Once in a while something else climbs out of the dough."
+  }
+}

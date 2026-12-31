@@ -1,0 +1,3 @@
+Clear night: it pounds, the dough sticks and lifts it, it lands and goes on | moon-rabbit,clear-night,night,mild,18
+Partly cloudy night: the same act | moon-rabbit,partlycloudy,night,mild,18
+Rain (should not play) | moon-rabbit,rainy,night,mild,18
