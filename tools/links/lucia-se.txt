@@ -1,0 +1,15 @@
+Morning, procession, beat 2: a figure in white with a red ribbon and five lights in a dark doorway | lucia-se:day,sunny,morning,rising,-2,2027-12-13
+Morning, procession, beat 4: five in file before a table, mouths open, notes | lucia-se:day,partlycloudy,morning,rising,-2,2027-12-13
+Morning, procession, beat 5: the smallest first, the lantern high, Lucia last | lucia-se:day,cloudy,morning,rising,-2,2027-12-13
+Small hours, wait: an old man asleep, a line of light under the door | lucia-se:day,clear-night,night,rising,-2,2027-12-13
+Afternoon, fika, beat 3: a child looking at a bun with no raisins | lucia-se:day,sunny,afternoon,-2,2027-12-13
+Afternoon, fika, beat 4: a raisin from an old hand to a small one | lucia-se:day,partlycloudy,afternoon,-2,2027-12-13
+Night, second sequence, lights: a lantern on the sill, the red cap on the table | lucia-se:day,clear-night,night,-2,2027-12-13
+Morning, rain: drops on the panes, no umbrella | lucia-se:day,rainy,morning,rising,4,2027-12-13
+Morning, storm: a branch behind the panes, upright flames | lucia-se:day,lightning-rainy,morning,rising,4,2027-12-13
+Morning, snow, -5 degrees: flakes and frost flowers at the window | lucia-se:day,snowy,morning,rising,freezing,-5,2027-12-13
+Morning, fog: a still disc round each light | lucia-se:day,fog,morning,rising,4,2027-12-13
+Morning, 27 degrees: the window open, bare feet | lucia-se:day,sunny,morning,rising,hot,27,2027-12-13
+Morning, a 240 px card: Lucia, one attendant, the small one, the old man (shoot with --phone) | lucia-se:day,sunny,morning,rising,3,2027-12-13
+Morning, 390 px with no wide card: three in file along the bottom (shoot with --phone) | lucia-se:day,windy,morning,rising,4,2027-12-13
+Every link: no veil, no flicker, no cup lifted | lucia-se:day,sunny,dusk,-2,2027-12-13
