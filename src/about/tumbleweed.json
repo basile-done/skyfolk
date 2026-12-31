@@ -1,0 +1,14 @@
+{
+  "id": "tumbleweed",
+  "summary": "Hitching a tumbleweed is an everyday show, not a holiday. On a windy day that is not freezing, when no holiday show is on, a little beetle thumbs a lift on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a windy day",
+      "phases": { "small": null, "dawn": "lift", "morning": "lift", "afternoon": "lift", "dusk": "lift", "night": null }
+    }
+  ],
+  "scenes": {
+    "lift": "A beetle stands at the side of the way with its thumb up. A tumbleweed rolls past in a little dust, then another, and the beetle's arm sinks a little. The third one slows down and stops. The beetle climbs in and off they roll, the beetle going round and round inside. Once in a while the tumbleweed gets up on little feet and walks off with it."
+  }
+}
