@@ -1,0 +1,4 @@
+Cloudy dawn, mild: mushrooms grow, one woodlouse curls up, the other aims, pushes and misses | woodlouse-bowls,cloudy,dawn,mild,18
+Foggy dusk, cool: the same game | woodlouse-bowls,fog,dusk,cool,10
+Partly cloudy night, mild: the same game | woodlouse-bowls,partlycloudy,night,mild,18
+Rain (should not play) | woodlouse-bowls,rainy,dusk,mild,18

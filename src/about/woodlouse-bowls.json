@@ -1,0 +1,14 @@
+{
+  "id": "woodlouse-bowls",
+  "summary": "Woodlouse bowls is an everyday show, not a holiday. On a cool or mild cloudy, partly cloudy or foggy dawn, dusk or night, when no holiday show is on, two woodlice have a game of bowls on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a grey dawn, evening or night",
+      "phases": { "small": "bowls", "dawn": "bowls", "morning": null, "afternoon": null, "dusk": "bowls", "night": "bowls" }
+    }
+  ],
+  "scenes": {
+    "bowls": "Three small mushrooms grow at one end of a card and two woodlice walk in. One curls into a ball, the other takes careful aim and pushes it at the mushrooms. It stops just short of them, uncurls and gives the nearest one a hopeful poke, and nothing falls. Once in a while it goes straight at them, and each mushroom hops to let it roll under. Pill woodlice really do roll into a ball."
+  }
+}
