@@ -1,0 +1,30 @@
+{
+  "id": "tjugondag-knut-se",
+  "summary": "With Tjugondag Knut, 13 January, Christmas is over in Sweden. Children have one more dance round the tree at a party called a julgransplundring, the plundering of the tree: the decorations come off, the sweets in it are eaten, and out goes the tree. Middle-class families began holding such parties in the 1800s.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "13 January: Christmas is danced out",
+      "phases": { "small": "last-look", "dawn": "last-look", "morning": "dance", "afternoon": "plunder", "dusk": ["out", "swept"], "night": "swept" }
+    }
+  ],
+  "scenes": {
+    "last-look": "While the others sleep, the grandmother comes in, looks at the tree, straightens a bauble and takes one sweet from the back. A moment of the show's own.",
+    "dance": "The family and two guests join hands and dance round the tree one last time: Christmas is danced out. The slipper left on the floor is the show's own.",
+    "plunder": "The julgransplundring, the plundering of the tree: the children eat the sweets that hung in it, and the baubles, lights and star go into the box.",
+    "out": "The bare spruce is carried out of the door, sticks in it and goes out all at once; everybody comes back in with needles in their hair and looks at the empty place. To throw out the tree is kasta ut granen.",
+    "swept": "A guest sweeps up the needles, and the grandmother hangs the last bauble on the boy's finger where the tree stood. A moment of the show's own."
+  },
+  "weather": {
+    "rain": "Drops run on the panes and in the doorway, and everybody comes in with wet hair.",
+    "storm": "A branch lashes behind the panes and two push the door shut; in a strong wind needles blow back in through the open door.",
+    "snow": "Flakes fall behind the panes, everybody comes in with snow in their hair, and the tree lies outside half white.",
+    "fog": "The panes are pale and the tree goes out into grey.",
+    "freezing": "Frost flowers grow on the panes and breath shows in the open door.",
+    "warm": "In heat the window stands open, sleeves are rolled up and the tree drops needles where it stands."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Tjugondag Knut", "url": "https://www.nordiskamuseet.se/utforska/hogtider/tjugondag-knut/" },
+    { "publisher": "Wikipedia (sv)", "title": "Tjugondedag jul", "url": "https://sv.wikipedia.org/wiki/Tjugondedag_jul" }
+  ]
+}
