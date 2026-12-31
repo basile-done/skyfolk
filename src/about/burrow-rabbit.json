@@ -1,0 +1,14 @@
+{
+  "id": "burrow-rabbit",
+  "summary": "Sit it out is an everyday show, not a holiday. In exceptional weather, when no holiday show is on, a rabbit looks out of its burrow on one of the cards and decides to stay at home. It is calm on purpose, because this weather may be a real warning.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "In exceptional weather",
+      "phases": { "small": "home", "dawn": "home", "morning": "home", "afternoon": "home", "dusk": "home", "night": "home" }
+    }
+  ],
+  "scenes": {
+    "home": "A small mound of earth with a round dark hole and a wooden post grow out of a card. Two brown ears come up and twitch. A rabbit looks left and right, thinks about it and goes back in. A paw hangs a wooden sign with a sleeping rabbit on the post beside it, and now and then a z rises out of the hole. Once in a while the ears come up again, with two very small ones beside them."
+  }
+}
