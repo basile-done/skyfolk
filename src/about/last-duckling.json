@@ -1,0 +1,14 @@
+{
+  "id": "last-duckling",
+  "summary": "The last duckling is an everyday show, not a holiday. On a cool, mild or warm day, dry or rainy, from dawn through the afternoon, when no holiday show is on, a duck leads four ducklings along the top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a day for ducks",
+      "phases": { "small": null, "dawn": "row", "morning": "row", "afternoon": "row", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "row": "A duck walks along a card with four ducklings behind her in a neat row. Halfway, the last one turns round and walks the other way. Then it stops, looks round, and gets a fright. The mother waits and looks back while it runs as fast as its small feet go to the end of the row again. Once in a while the mother turns round too, and the whole family goes out the way it came."
+  }
+}
