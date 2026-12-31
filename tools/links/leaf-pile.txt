@@ -1,0 +1,3 @@
+Windy, cold afternoon: the child rakes a round pile, lays the last leaf on top, the pile sneezes out a hedgehog | leaf-pile,windy,afternoon,cold,3
+Cloudy, cool morning: the same act | leaf-pile,cloudy,morning,cool,10
+Sunny (should not play) | leaf-pile,sunny,afternoon,cold,3
