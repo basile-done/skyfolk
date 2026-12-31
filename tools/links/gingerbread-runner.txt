@@ -1,0 +1,3 @@
+Freezing afternoon: he runs looking back, stops, looks, sinks and runs on | gingerbread-runner,sunny,afternoon,freezing,28
+Snowy dawn: the same act on snow caps | gingerbread-runner,snowy,dawn,freezing,28
+Warm afternoon (should not play) | gingerbread-runner,sunny,afternoon,warm,18

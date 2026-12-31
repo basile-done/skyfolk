@@ -1,0 +1,14 @@
+{
+  "id": "gingerbread-runner",
+  "summary": "The gingerbread runner is an everyday show, not a holiday. On a freezing, cold or cool day that is sunny, cloudy or snowy, when no holiday show is on, a gingerbread man sprints across one of the cards, very pleased that nobody can catch him. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a chilly day",
+      "phases": { "small": null, "dawn": "run", "morning": "run", "afternoon": "run", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "run": "A gingerbread man runs along a card, pumping his arms and grinning back over his shoulder. Then he slows, turns round and looks with a hand over his eyes, and leans out and looks again. Nobody is chasing him. His shoulders sink, and he runs on, looking back once more just in case. Once in a while a pancake rolls past him, and he runs after it."
+  }
+}
