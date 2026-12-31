@@ -1,0 +1,14 @@
+{
+  "id": "hamster-ball",
+  "summary": "The hamster ball is an everyday show, not a holiday. On a dry morning or afternoon, sunny, cloudy or windy, when no holiday show is on, a hamster rolls along on top of one of the cards in its see-through ball. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a dry day",
+      "phases": { "small": null, "dawn": null, "morning": "roll", "afternoon": "roll", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "roll": "A hamster rolls along a card in its ball with its head held high. It hits the end with a small bounce and rolls back, upside down and upright inside. It sits a while, dizzy, shakes its head and rolls off. Once in a while the ball rolls past empty, with the hamster running after it."
+  }
+}
