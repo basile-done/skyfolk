@@ -1,0 +1,14 @@
+{
+  "id": "dust-bunnies",
+  "summary": "The dust bunnies is an everyday show, not a holiday. On a grey, foggy or wet day, when no holiday show is on, three balls of fluff with rabbit ears come to play on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a grey day",
+      "phases": { "small": null, "dawn": null, "morning": "hum", "afternoon": "hum", "dusk": "hum", "night": null }
+    }
+  ],
+  "scenes": {
+    "hum": "Three balls of grey fluff with rabbit ears hop in and jump over one another. Something hums. At once the ears and feet are gone, and there is only some dust lying on a card. After a while one ear comes up and listens, then all of them, and they hop on. Once in a while a robot vacuum drives by while they hold still, with a fourth bunny riding on it."
+  }
+}
