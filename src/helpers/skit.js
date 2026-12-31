@@ -17,8 +17,8 @@ function skitCard(run, w, h, last = null) {
 }
 // The marks over a head, painted on first use: "!", "?", a heart, a "z", a note, a drop.
 const SKIT_ART = lazyArt({
-  bang: { frames: [["yy", "yy", "yy", "yy", "yy", "..", "..", "yy"]], pal: PAL },
-  ask: { frames: [[".yyy.", "yy.yy", "...yy", "..yy.", "..yy.", ".....", ".....", "..yy."]], pal: PAL },
+  bang: { frames: [["ww", "ww", "ww", "ww", "ww", "..", "..", "ww"]], pal: PAL },
+  ask: { frames: [[".www.", "ww.ww", "...ww", "..ww.", "..ww.", ".....", ".....", "..ww."]], pal: PAL },
   heart: { frames: [[".q.q.", "qqqqq", "qqqqq", ".qqq.", "..q.."]], pal: { ...PAL, q: "#ff7088" } },
   zed: { frames: [["vvvvv", "...v.", "..v..", ".v...", "vvvvv"]], pal: PAL, ring: false },
   note: { frames: [["..yy", "..y.", "..y.", "yyy.", "yyy."]], pal: PAL },
