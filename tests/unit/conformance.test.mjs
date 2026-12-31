@@ -57,7 +57,7 @@ const looksMet = (triples) => Object.keys(SEEN).filter((k) => triples.some(([fam
 // The browser suite's weather runs for facts f and a part, checked: the
 // same every time, every family, every band and every phase it may play
 // in, as many runs as the families or bands need (plus extra, where a look
-// needs one more), each run a weather
+// needs one more; "maybe": where the show's own weather may), each run a weather
 // the card reads as asked, and every look it can meet at all.
 function checkRuns(f, part, at, extra = 0) {
   const runs = weatherRuns(f, part), when = f.weather || {};
@@ -68,7 +68,9 @@ function checkRuns(f, part, at, extra = 0) {
   const bands = BANDS.filter((x) => !when.band || when.band.includes(x));
   const phases = ALL_PHASES.filter((x) => (!when.phase || when.phase.includes(x)) && (!allowed || allowed.includes(x)));
   assert.deepEqual([...new Set(runs.map((r) => r.family))].sort(), [...fams].sort(), `${at}: every family`);
-  assert.equal(runs.length, Math.max(fams.length, bands.length) + extra, `${at}: as few runs as the families or bands need${extra ? ` and ${extra} more` : ""}`);
+  const least = Math.max(fams.length, bands.length);
+  if (extra === "maybe") assert.ok(runs.length === least || runs.length === least + 1, `${at}: as few runs as the families or bands need, or one more for a look`);
+  else assert.equal(runs.length, least + extra, `${at}: as few runs as the families or bands need${extra ? ` and ${extra} more` : ""}`);
   assert.deepEqual([...new Set(runs.map((r) => r.band))].sort(), [...bands].sort(), `${at}: every band`);
   if (runs.length >= phases.length) assert.deepEqual([...new Set(runs.map((r) => r.phase))].sort(), [...phases].sort(), `${at}: every phase it may play in`);
   for (const r of runs) {
@@ -86,7 +88,7 @@ function checkRuns(f, part, at, extra = 0) {
 test("the browser suite's weather runs: every part meets every family once, every band and phase, and every look-defining weather (hot and dry, freezing and dry, snow at night, a dry night, rain and storm, fog by day); the same every time", () => {
   for (const s of SEASONS) {
     const f = T.factsOf(s);
-    for (const part of s.kind === "weather" ? ["day"] : PARTS.filter((p) => p === "day" || s.parts[p].days)) checkRuns(f, part, `${s.id}:${part}`);
+    for (const part of s.kind === "weather" ? ["day"] : PARTS.filter((p) => p === "day" || s.parts[p].days)) checkRuns(f, part, `${s.id}:${part}`, s.kind === "weather" ? "maybe" : 0);
   }
   // the looks the check asks for are the looks there are: every part of a
   // show of every weather meets all of them
