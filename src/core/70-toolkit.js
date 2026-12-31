@@ -534,7 +534,8 @@ const glowHtml = (size, x, y, bg) => `<div class="glow" style="width:${size}px;h
 const steadyGlowHtml = (size, x, y, o = {}) => `<div class="glow"${o.attrs ? ` ${o.attrs}` : ""} style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px;animation:none${o.opacity != null ? `;opacity:${o.opacity}` : ""}${o.bg ? `;background:${o.bg}` : ""}"></div>`;
 // A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
 // up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
-// fullest), clear (held low enough that it never rises into the keep-clear
+// fullest), hold (0.25 to 1: it stays at the fullest up to that part of its
+// way; none), clear (held low enough that it never rises into the keep-clear
 // zone: for a parent fixed at the stage's origin). In a decoration (its
 // group, a box, or something nested in a box) it never shows over the
 // keep-clear line: it starts with its top under the line and rises no
@@ -557,7 +558,7 @@ function rise(run, parent, sp, x, y, o = {}) {
   if (parent === run.stage && y > KEEP.floor + 2) el.dataset.sfFixed = "";
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0px,0px) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,${-up}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0px,0px) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, ...(o.hold ? [{ opacity: o.op != null ? o.op : 1, offset: o.hold }] : []), { transform: `translate(${dx}px,${-up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 

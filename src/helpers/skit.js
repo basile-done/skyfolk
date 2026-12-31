@@ -25,7 +25,7 @@ const SKIT_ART = lazyArt({
   drop: { frames: [[".v.", "vvv", "vvv", ".v."]], pal: PAL },
 });
 // Mark `name` rises over actor a's head and fades (rise's options in o).
-const skitMark = (S, a, name, o = {}) => rise(S.run, S.floor, SKIT_ART()[name], a.x + (o.at || 0) * a.d, a.y - a.h - 1, { up: 7, ms: 1500, dx: 0, ...o });
+const skitMark = (S, a, name, o = {}) => rise(S.run, S.floor, SKIT_ART()[name], a.x + (o.at || 0) * a.d, a.y - a.h - 1, { up: 7, ms: 1500, dx: 0, hold: 0.75, ...o });
 
 // One act: script(S) on a stretch of a card's top edge (o.max px, SKIT.MAX, or up to
 // SKIT.MORE more to fill the card; it touches an end of the card), from one end to the other, the ends taken in turn; without a
