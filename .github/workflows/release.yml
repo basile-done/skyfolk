@@ -46,7 +46,8 @@
 # To release X.Y.Z: there is no pull request for the version alone. The last
 # pull request with work for X.Y.Z carries steps 1 to 3 itself, so its one run
 # tests exactly the files that are tagged (docs/DECISIONS.md, "Names, files
-# and release").
+# and release"). Unclear which version, or which is the last: ask the
+# maintainer before opening it.
 #   1. in that pull request, set the version in src/core/00-version.js and package.json
 #      (npm version X.Y.Z --no-git-tag-version also updates package-lock.json)
 #   2. close the CHANGELOG: "## Unreleased" becomes "## X.Y.Z"
