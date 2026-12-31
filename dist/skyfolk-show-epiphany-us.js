@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, show file "epiphany-us": built from src/seasons/epiphany-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, show file "epiphany-us": built from src/seasons/epiphany-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const id = "epiphany-us";
 export const helpers = ["diary"];
 export default function (K) {

@@ -1,6 +1,6 @@
 # Backlog
 
-Open work for the card and its 238 shows (236 holidays in eight calendars, and two everyday shows): all released in 0.3.5 (December 2026) but the Edinburgh Fringe, which is for 0.3.6. Decisions and rules are in `DECISIONS.md`.
+Open work for the card and its 238 shows (236 holidays in eight calendars, and two everyday shows): all released in 0.3.6 (December 2026). Decisions and rules are in `DECISIONS.md`.
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 

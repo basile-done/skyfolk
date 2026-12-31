@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, show file "unu-mai-ro": built from src/seasons/unu-mai-ro.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, show file "unu-mai-ro": built from src/seasons/unu-mai-ro.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const id = "unu-mai-ro";
 export const helpers = ["props","route","sea","tiles"];
 export default function (K) {
