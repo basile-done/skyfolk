@@ -1,0 +1,14 @@
+{
+  "id": "conga",
+  "summary": "The caterpillar conga is an everyday show, not a holiday. On a mild or warm day with sun or a few clouds, when no holiday show is on, six green caterpillars walk nose to tail along one of the cards and cannot work out where to go at the end. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a fine day",
+      "phases": { "small": null, "dawn": null, "morning": "conga", "afternoon": "conga", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "conga": "Six green caterpillars dance along a card nose to tail, three steps and a hop. The leader, with a red bow, stops at the end, looks over, turns back, climbs over the others and joins the end of its own line. The next one in front does just the same. Then they all give up, turn round and walk out the way they came. Once in a while the one in front curls up at the end instead, comes out as an orange butterfly and flies on."
+  }
+}
