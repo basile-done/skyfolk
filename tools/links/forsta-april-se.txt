@@ -1,0 +1,14 @@
+1 Apr, morning: the errand; a tall man, a girl in a hop with a paper herring (about 30 s) | forsta-april-se:day,sunny,morning,rising:1,6,2027-04-01
+1 Apr, morning: two empty hands before his door (about 22 s) | forsta-april-se:day,sunny,morning,rising:1,8,2027-04-01
+1 Apr, morning: the shopkeeper shows a size with her hands (about 15 s) | forsta-april-se:day,partlycloudy,morning,rising:1,8,2027-04-01
+1 Apr, dawn: a foot at the gap under the door | forsta-april-se:day,sunny,dawn,rising:1,6,2027-04-01
+1 Apr, afternoon: he has the herring and hops | forsta-april-se:day,sunny,afternoon,rising:0,6,2027-04-01
+1 Apr, dusk: two on tiptoe with a new note | forsta-april-se:day,partlycloudy,dusk,rising:0,6,2027-04-01
+1 Apr, morning, rain: the note read under a hat's brim | forsta-april-se:day,rainy,morning,rising:1,6,2027-04-01
+1 Apr, morning, storm: he leans into the wind | forsta-april-se:day,lightning-rainy,morning,rising:1,6,2027-04-01
+1 Apr, morning, snow, -2 degrees: footprints and breath | forsta-april-se:day,snowy,morning,rising:1,freezing,-2,2027-04-01
+1 Apr, morning, strong wind: the herring lies in the wind | forsta-april-se:day,windy,morning,rising:1,6,2027-04-01
+1 Apr, morning, 27 degrees: the note as a fan | forsta-april-se:day,sunny,morning,rising:1,27,2027-04-01
+1 Apr, morning, a single 230 px card: the house alone, he leaves and returns | forsta-april-se:day,sunny,morning,rising:1,6,2027-04-01
+1 Apr, morning, 390 px with no wide card: along the bottom | forsta-april-se:day,sunny,morning,rising:1,6,2027-04-01
+1 Apr, evening: no fish on a back, no false alert | forsta-april-se:day,clear-night,night,rising:0,6,2027-04-01
