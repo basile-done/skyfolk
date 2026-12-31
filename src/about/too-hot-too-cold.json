@@ -1,0 +1,14 @@
+{
+  "id": "too-hot-too-cold",
+  "summary": "Too hot, too cold is an everyday show, not a holiday. At dawn on a cool to freezing day, when no holiday show is on, a small bear tries to have its porridge on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a chilly morning",
+      "phases": { "small": null, "dawn": "porridge", "morning": null, "afternoon": null, "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "porridge": "A small brown bear carries a bowl of porridge onto a card and sits down in front of it. The first spoonful is too hot, so it blows on the bowl until the steam is gone. Then it is too cold. The bear warms the bowl patiently between its paws, tastes again, and it is too hot. It looks at you, picks up the bowl and carries it home. Once in a while the third spoonful is just right. Then the bear eats it all up, drinks the last drop and wears the empty bowl home as a hat."
+  }
+}

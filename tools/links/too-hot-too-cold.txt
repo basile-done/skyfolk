@@ -1,0 +1,3 @@
+Cold cloudy dawn: the bear finds its porridge too hot, blows it too cold, warms it and finds it too hot again | too-hot-too-cold,cloudy,dawn,freezing,-5
+Snowy dawn: the same act | too-hot-too-cold,snowy,dawn,cold,2
+Afternoon (should not play) | too-hot-too-cold,cloudy,afternoon,cold,2
