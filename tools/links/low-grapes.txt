@@ -1,0 +1,3 @@
+Warm afternoon: the fox licks its lips at the grapes, stretches up, takes a long run-up, jumps right over them and walks off nose in the air | low-grapes,sunny,afternoon,warm,24
+Partly cloudy morning, mild: the same act | low-grapes,partlycloudy,morning,mild,18
+Rain (should not play) | low-grapes,rainy,afternoon,mild,18
