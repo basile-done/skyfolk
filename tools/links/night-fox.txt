@@ -1,0 +1,3 @@
+Clear night: the fox tiptoes in, steps over the sleeping mouse, brushes it, freezes, tucks the leaf back and tiptoes out | night-fox,clear-night,night,mild,18
+Foggy night: the same act | night-fox,fog,night,mild,12
+Rain at night (should not play) | night-fox,rainy,night,mild,18
