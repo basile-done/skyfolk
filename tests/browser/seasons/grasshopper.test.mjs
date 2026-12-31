@@ -9,14 +9,15 @@ import { only, watchAct } from "../lib/helpers.mjs";
 const h = harness();
 const FINE = { date: "2026-07-01", condition: "sunny", phase: "afternoon", temperature: 24 };
 const cfg = { ...only("grasshopper"), preview: FINE };
-const F = { CROUCH: 2, LEAP: 4, BOW: 5 };
+const F = { CROUCH: 2, LEAP: 4, BOW: 5, BACK: 7, TALL: 8 };
 
 describe("grasshopper", () => {
   h.test("it walks in, winds up, lands a few pixels further on, bows and walks out at the far end", async (p) => {
     const act = await watchAct(p), g = act.actors.grasshopper;
     const crouch = g.filter((s) => s.f === F.CROUCH).pop(), bow = g.find((s) => s.f === F.BOW);
     assert.ok(crouch && bow, "it winds up, and bows");
-    assert.ok(g.some((s) => s.f === F.LEAP), "it leaps");
+    const after = g.slice(g.findLastIndex((s) => s.f === F.LEAP) + 1).map((s) => s.f).filter((v, i, l) => v >= F.BOW && v !== l[i - 1]);
+    assert.deepEqual(after, [F.BACK, F.TALL, F.BOW, F.TALL, F.BOW, F.TALL], "it leaps, looks back, stands up tall and bows twice");
     const jump = Math.abs(bow.x - crouch.x);
     assert.ok(jump >= 2 && jump <= 8, `the great jump: ${jump} px`);
     assert.ok(g.every((s) => s.b <= act.y + 3), "never below the edge");

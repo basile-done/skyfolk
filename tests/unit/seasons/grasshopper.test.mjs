@@ -21,10 +21,12 @@ describe("grasshopper: when", () => {
 });
 
 describe("grasshopper: art", () => {
-  test("every frame 20 × 10; wound up it is lower than standing, stretched and leaping longer behind", () => {
-    for (const f of HOPPER) { assert.equal(f.length, 10); for (const r of f) assert.equal(r.length, 20); }
+  test("every frame 26 × 14; wound up it is lower than standing, stretched and leaping longer behind", () => {
+    for (const f of HOPPER) { assert.equal(f.length, 14); for (const r of f) assert.equal(r.length, 26); }
     const top = (f) => f.findIndex((r) => /[hj]/.test(r));
     assert.ok(top(HOPPER[F.CROUCH]) > top(HOPPER[F.STAND]));
-    assert.match(HOPPER[F.LEAP][9], /^\.+$/, "off the ground");
+    const rear = (f, ch) => Math.min(...f.map((r) => r.search(ch)).filter((i) => i >= 0));
+    for (const i of [F.STRETCH, F.LEAP]) assert.ok(rear(HOPPER[i], /j/) <= rear(HOPPER[i], /h/) - 4, "the leg reaches out behind the body");
+    assert.match(HOPPER[F.LEAP][13], /^\.+$/, "off the ground");
   });
 });
