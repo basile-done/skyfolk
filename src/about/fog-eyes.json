@@ -1,0 +1,14 @@
+{
+  "id": "fog-eyes",
+  "summary": "Eyes in the fog is an everyday show, not a holiday. On a foggy day or night that is not freezing, when no holiday show is on, pairs of eyes on stalks come slowly out of the fog on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "In the fog",
+      "phases": { "small": "eyes", "dawn": "eyes", "morning": "eyes", "afternoon": "eyes", "dusk": "eyes", "night": "eyes" }
+    }
+  ],
+  "scenes": {
+    "eyes": "Two pairs of eyes on stalks appear in the fog, side by side. They creep along a little, look one way and then the other, and blink, one pair after the other. Then the rest of them shows: two snails on a walk. They look at each other, one gives a small nod, and they go on into the fog. Once in a while there is a third pair, on a very small snail."
+  }
+}
