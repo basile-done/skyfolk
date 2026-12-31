@@ -1,0 +1,3 @@
+Evening: donkey, dog, cat and cockerel walk in, the dog climbs on the lying donkey, two sneezes, they walk on | bremen-tower,sunny,dusk,mild,18
+Windy night: the same act | bremen-tower,windy-variant,night,mild,18
+Rain (should not play) | bremen-tower,rainy,dusk,mild,18
