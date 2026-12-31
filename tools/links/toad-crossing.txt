@@ -1,0 +1,3 @@
+Rainy dusk: the snail holds up a red sign, the beetle waits, four toads hop over, one with a little one, then the sign turns green | toad-crossing,rainy,dusk,mild,18
+Foggy cool night: the same crossing | toad-crossing,fog,night,cool,10
+Sunny afternoon (should not play) | toad-crossing,sunny,afternoon,mild,18
