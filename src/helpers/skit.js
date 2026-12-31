@@ -18,7 +18,7 @@ function skitCard(run, w, h, last = null) {
 // The marks over a head, painted on first use: "!", "?", a heart, a "z", a note, a drop.
 const SKIT_ART = lazyArt({
   bang: { frames: [["rr", "rr", "rr", "..", "rr"]], pal: PAL },
-  ask: { frames: [[".yy.", "y..y", "..y.", "....", "..y."]], pal: PAL },
+  ask: { frames: [[".yyy.", "yy.yy", "...yy", "..yy.", "..y..", ".....", ".....", "..yy."]], pal: PAL },
   heart: { frames: [[".r.r.", "rrrrr", "rrrrr", ".rrr.", "..r.."]], pal: PAL },
   zed: { frames: [["uuuu", "..u.", ".u..", "uuuu"]], pal: PAL },
   note: { frames: [["..kk", "..k.", "..k.", "kkk.", "kkk."]], pal: PAL },
@@ -92,6 +92,7 @@ async function skit(run, o, script) {
       const past = (a, e) => e * (a.w / 2 + 2 + trailing(a.el));
       S.add = (sp, name, ao) => {
         const a = C.actor(sp, name, ao);
+        a.el.fr.style.clipPath = "inset(0 .6px)"; // no hairline of the neighbouring frame while it moves
         floor.appendChild(a.el);
         C.place(a, leg.x0 - past(a, d), y, d);
         C.pose(a, stand, d);
