@@ -1,0 +1,3 @@
+Windy afternoon: three houses with a pig each, the straw one sails off with its pig waving, the stick pig holds its roof, the brick pig drinks, the pigs come out and nod | big-breath,windy,afternoon,mild,18
+Thundery dusk: the same act | big-breath,lightning-rainy,dusk,mild,18
+Sunny (should not play) | big-breath,sunny,afternoon,mild,18

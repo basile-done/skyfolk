@@ -1,0 +1,14 @@
+{
+  "id": "big-breath",
+  "summary": "The big bad breath is an everyday show, not a holiday. On a windy or thundery day, when no holiday show is on, three pigs look out of three small houses on top of one of the cards while the wind does its worst. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a windy day",
+      "phases": { "small": null, "dawn": "blow", "morning": "blow", "afternoon": "blow", "dusk": "blow", "night": null }
+    }
+  ],
+  "scenes": {
+    "blow": "Three houses of straw, sticks and brick stand on a card, a pig looking out of each. The wind lifts the straw house and sails it away, its pig waving from the window. The stick pig holds on to its roof as a few twigs fly off, and the brick pig has a drink. Then the pigs come out, look up and nod, and the houses sink into the card. Once in a while the straw house comes sailing back and lands in its old place."
+  }
+}
