@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, show file "labor-day-carnival-us": built from src/seasons/labor-day-carnival-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, show file "labor-day-carnival-us": built from src/seasons/labor-day-carnival-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const id = "labor-day-carnival-us";
 export const helpers = ["diary","props","route","spots","wind"];
 export default function (K) {

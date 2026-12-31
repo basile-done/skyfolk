@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, show file "sainte-catherine-fr": built from src/seasons/sainte-catherine-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, show file "sainte-catherine-fr": built from src/seasons/sainte-catherine-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const id = "sainte-catherine-fr";
 export const helpers = ["diary","route"];
 export default function (K) {
