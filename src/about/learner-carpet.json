@@ -1,0 +1,14 @@
+{
+  "id": "learner-carpet",
+  "summary": "The learner carpet is an everyday show, not a holiday. On a mild, warm or hot evening or night that is clear, partly cloudy or windy, when no holiday show is on, a small flying carpet practises on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a mild evening",
+      "phases": { "small": "practice", "dawn": null, "morning": null, "afternoon": null, "dusk": "practice", "night": "practice" }
+    }
+  ],
+  "scenes": {
+    "practice": "A small red carpet unrolls on a card. It lifts its front end, then all of itself, glides a little way and lands on its nose. It stands up, dabs its bent fringe straight with a corner, gives itself a shake and tries again, and this time it flies further and higher, out of sight. Once in a while it meets a little doormat that is trying to hop, and the two hop along together."
+  }
+}
