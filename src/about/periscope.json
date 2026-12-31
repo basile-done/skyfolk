@@ -1,0 +1,14 @@
+{
+  "id": "periscope",
+  "summary": "The periscope is an everyday show, not a holiday. On a rainy, cloudy or foggy day, from dawn to dusk, when no holiday show is on, a periscope comes up out of one of the cards to have a look around. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a grey day",
+      "phases": { "small": null, "dawn": "look", "morning": "look", "afternoon": "look", "dusk": "look", "night": null }
+    }
+  ],
+  "scenes": {
+    "look": "A periscope rises from a card, looks left, looks right and then looks straight at you, with an eye in its round glass. It sinks at once. A yellow rubber duck bobs up in the same spot, looks at you, looks away, blushes and bobs off. Once in a while a second periscope comes up beside the first, the two look at each other, and both go down."
+  }
+}
