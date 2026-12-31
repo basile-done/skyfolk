@@ -1,0 +1,14 @@
+Dusk, second sequence, fire: a full fire, four singers with open mouths, two white caps with black peaks | valborg-se:day,partlycloudy,dusk,rising:0,9,2027-04-30
+Dusk, second sequence, fire: the neighbours with their backs to the fire | valborg-se:day,partlycloudy,dusk,rising:0,9,2027-04-30
+Dusk, first sequence, light: a woman bending with a burning twig, everybody else two body widths away | valborg-se:day,partlycloudy,dusk,rising:0,9,2027-04-30
+Morning, pile: a big branch and a tiny twig, dragged with the same effort | valborg-se:day,sunny,morning,rising:1,9,2027-04-30
+Afternoon, first sequence, caps: a cap turned round on a head by another's hand | valborg-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Night, fourth sequence, embers: a red heap, a sleeping boy on a shoulder | valborg-se:day,clear-night,night,rising:0,9,2027-04-30
+Small hours, walk: a man with a branch on his shoulder | valborg-se:day,clear-night,night,rising:1,9,2027-04-30
+Afternoon as the last light, second sequence: light | valborg-se:day,sunny,afternoon,last:afternoon,rising:0,9,2027-04-30
+Dusk, second sequence, rain: hoods under the caps, a lower fire, no umbrella | valborg-se:day,rainy,dusk,rising:0,9,2027-04-30
+Dusk, second sequence, storm: flat flames, everybody on one side, the choir arm in arm | valborg-se:day,lightning-rainy,dusk,rising:0,9,2027-04-30
+Dusk, second sequence, snow, -2 degrees: snow on caps, none on the fire, breath | valborg-se:day,snowy,dusk,rising:0,freezing,-2,2027-04-30
+Dusk, second sequence, 27 degrees: coats over the arm | valborg-se:day,partlycloudy,dusk,rising:0,27,2027-04-30
+Dusk, second sequence, a 230 px card: a low fire, two singers in caps, the old neighbour and the boy | valborg-se:day,partlycloudy,dusk,rising:0,9,2027-04-30
+Dusk, 390 px with no wide card: four singers along the bottom | valborg-se:day,partlycloudy,dusk,rising:0,9,2027-04-30
