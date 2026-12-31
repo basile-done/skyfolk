@@ -1,0 +1,14 @@
+{
+  "id": "small-turnip",
+  "summary": "The very small turnip is an everyday show, not a holiday. On a cold, cool or mild morning or afternoon with clouds or wind, when no holiday show is on, a dog, a cat and a mouse pull up a turnip on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a grey or windy day",
+      "phases": { "small": null, "dawn": null, "morning": "pull", "afternoon": "pull", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "pull": "A huge tuft of leaves grows on a card. A dog takes hold and pulls. A cat takes hold of the dog, a mouse takes hold of the cat, and they all pull together. Out comes a very small turnip and all three fall over. They sit and look at it, and then the dog carries it home. Once in a while the turnip pulls back, so hard that they let go and leave it alone."
+  }
+}
