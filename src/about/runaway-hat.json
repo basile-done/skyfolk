@@ -1,0 +1,14 @@
+{
+  "id": "runaway-hat",
+  "summary": "The runaway hat is an everyday show, not a holiday. On a windy day, when no holiday show is on, a walker in a long coat loses a hat on top of one of the cards. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a windy day",
+      "phases": { "small": null, "dawn": "chase", "morning": "chase", "afternoon": "chase", "dusk": "chase", "night": null }
+    }
+  ],
+  "scenes": {
+    "chase": "A walker in a long coat walks into the wind, one hand on a round hat. A gust takes the hat. Every time the walker bends down for it, it hops one step further, until the walker tiptoes up and throws themself on it, and the hat hops back on by itself. The walker pats the ground all around for it before feeling it on top. Once in a while the wind keeps the hat, and a dog brings a flowery one instead."
+  }
+}
