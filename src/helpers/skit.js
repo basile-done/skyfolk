@@ -3,7 +3,7 @@
 
 // rare: null, the rare ending comes about one act in ten; true or false
 // forces it (the tests and the review films only; nothing is stored).
-const SKIT = { rare: null, rng: Math.random, PART: 0.1, MAX: 520, MORE: 80, UP: 90, SOFT: 12 };
+const SKIT = { rare: null, rng: Math.random, PART: 0.1, MAX: 520, MORE: 110, UP: 90, SOFT: 12 };
 const SKIT_OVER = Object.freeze({ over: true }); // thrown inside an act whose weather went
 
 // Do the weather and the time of day still fit the show (its own condition)?
