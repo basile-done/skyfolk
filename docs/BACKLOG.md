@@ -17,6 +17,7 @@ What the automated tests cannot cover: a real Home Assistant, its dashboards and
 
 ## Next
 
+- **Everyday shows** (the maintainer, 31 December 2026; for 0.3.7): about eighty small acts for the days without a holiday, built twenty at a time. The first twenty are in; the rest follow in the same way (`dev/SEASONS.md`, "A small act on a card"). They are the exception to the pause below.
 - **No new shows for now** (the maintainer, 26 December 2026). Building new holidays is paused, the first Mexican shows included; the lists of next shows under each calendar keep their order for later. Shows that are out are still corrected. One exception: the Edinburgh Fringe (the maintainer, 30 December 2026).
   - The 22 holidays whose sources are thin or whose subject is sensitive (Burns Night and Bonfire Night among them) are parked: neither accepted nor turned down.
   - On 6 January Korinđanje (`korindjanje-rs`) keeps replacing Badnji dan for those who follow both: the two do not share the day.
@@ -44,6 +45,7 @@ Each is built one way today and waits for a yes or a change.
 
 ## Technical debt
 
+- **A hairline beside a walking sprite:** now and then the edge of the neighbouring frame shows for a moment, half a pixel wide, while a figure moves (seen in the everyday shows). Best fixed once where the frames are drawn, for example with an empty column between them.
 - **Left from the first four shows corrected** (26 December 2026; #179, #189, #194, #197), small and outside their issues: on a phone, Junii Brașovului's night rest can put a dozing horse on the rocks, and a dancer of the hora stands over the table's end; in Sâmbra oilor the shepherd covers a card's value while he lights and feeds the fire.
 - **Left from the other 18 shows corrected** (December 2026; #180 to #200), small and outside their issues:
   - Easter in Britain: on Good Friday both toasts leave the toaster in one step while the buttered halves fade in.

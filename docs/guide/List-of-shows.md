@@ -353,5 +353,25 @@ ones when you save.
 | --- | --- | --- |
 | `snowman` | A snowman, built step by step on a card | While it snows on a date without a holiday |
 | `fireflies` | Fireflies, and a cat that watches them | On a clear or partly cloudy night that feels warmer than 16 °C, on a date without a holiday |
+| `sausage-dog` | A dog so long that its back half arrives much later | By day in dry weather, storms and snow excepted, on a date without a holiday |
+| `vacuum-rodeo` | A kitten rides a robot vacuum like a king | By day when it is cloudy, windy, wet or stormy, on a date without a holiday |
+| `the-fin` | A shark's fin cuts along the wet card, worn by a goldfish | In rain or sleet, unless it is freezing, on a date without a holiday |
+| `last-duckling` | Ducklings in a row, and the last one goes the wrong way | On a cool to warm day until dusk, in sun, clouds or rain, on a date without a holiday |
+| `odd-sock` | A lost sock looks for its pair and finds another one | On a cloudy or windy day, until dusk, on a date without a holiday |
+| `night-slippers` | Two slippers go to fetch a biscuit, with nobody in them | At night, in any weather, on a date without a holiday |
+| `private-cloud` | A snail with a small rain cloud of its own | On a fine cool to hot day, on a date without a holiday |
+| `wrong-hole` | A mole with a map comes up in the wrong place, twice | On a cold to mild, cloudy or foggy day, on a date without a holiday |
+| `pebble-thieves` | Two penguins steal each other's pebbles | On a freezing day, dry or snowy, on a date without a holiday |
+| `tumbleweed` | A beetle thumbs a lift from a tumbleweed | On a windy day, unless it is freezing, on a date without a holiday |
+| `crow-lid` | A crow sledges on a jar lid, again and again | While it snows, until dusk, on a date without a holiday |
+| `carrot-thief` | A mouse makes off with a carrot bigger than itself | While it snows, day and night, on a date without a holiday |
+| `walking-teacup` | Two teacups on small feet bump into each other and apologise | In thunder, hail or pouring rain, on a date without a holiday |
+| `fog-eyes` | Eyes come out of the fog; it is two snails on a walk | In fog, unless it is freezing, on a date without a holiday |
+| `hamster-ball` | A hamster rolls along in its ball, and all the way back | By day in dry weather, on a date without a holiday |
+| `periscope` | A periscope looks around; under it is a rubber duck | By day in rain, clouds or fog, unless it is freezing, on a date without a holiday |
+| `snow-bump` | A hare travels under the snow and comes up in the wrong place | While it snows, by day, on a date without a holiday |
+| `breakfast` | A slice of toast runs for it, a fried egg slides after it | At dawn, in any weather, on a date without a holiday |
+| `fallen-star` | A small star has fallen off the sky and wants back up | On a clear or partly cloudy night, on a date without a holiday |
+| `grasshopper` | A grasshopper gets ready for the jump of its life | On a fine, mild to hot day, until dusk, on a date without a holiday |
 
 </details>

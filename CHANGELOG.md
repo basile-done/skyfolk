@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Twenty small everyday shows**, for the days without a holiday: a sausage
+  dog whose back half arrives much later, a shark's fin worn by a goldfish, two
+  penguins stealing each other's pebbles, a mole with a map in the wrong place,
+  slippers that fetch a biscuit at night, and fifteen more. Each plays only in
+  the weather, the warmth and the time of day it was made for, is over in half
+  a minute, and now and then ends in another way.
+- **Everyday shows take turns.** Where several fit the weather, another one
+  plays in each window; before, the first in the alphabet always won. Only the
+  show whose turn it is is loaded. The "what's on today" card and the editor
+  say that they take turns.
 - **The weather sky is painted anew**, by day, at dusk and at night. Clouds are
   soft and layered, rain and snow fall in fine slanted lines and flakes, a storm
   is nearly black, and fog is a veil with a pale sun behind it. A clear night is
