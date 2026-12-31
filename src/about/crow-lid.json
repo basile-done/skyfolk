@@ -1,0 +1,14 @@
+{
+  "id": "crow-lid",
+  "summary": "The crow on a lid is an everyday show, not a holiday. On a snowy dawn, morning or afternoon, when no holiday show is on, a crow goes sledging along one of the cards on the lid of a jar, and then carries it back for another go. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a snowy day",
+      "phases": { "small": null, "dawn": "slide", "morning": "slide", "afternoon": "slide", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "slide": "A crow walks in with a jar lid in its beak, puts it down on the snow, steps on and slides along the card, faster and faster. Then it hops off, carries the lid back and does it again, three rides in all, before it leaves with the lid. Once in a while the lid sets off without the crow, which has to run after it."
+  }
+}

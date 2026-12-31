@@ -1,0 +1,4 @@
+Snowy morning: the crow slides on a jar lid, carries it back and does it again | crow-lid,snowy,morning,freezing,-5
+Snowy afternoon, around zero: the same act | crow-lid,snowy,afternoon,cold,1
+Snowy dawn: the same act | crow-lid,snowy,dawn,freezing,-8
+Sunny (should not play) | crow-lid,sunny,morning,cold,2
