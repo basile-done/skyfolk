@@ -1,0 +1,3 @@
+Warm afternoon: the child fills the pool in two goes and sits in it, the dog takes a run-up and jumps in, shakes itself, and walks off wearing the pool | paddling-pool,sunny,afternoon,warm,25
+Partly cloudy morning, warm: the same act | paddling-pool,partlycloudy,morning,warm,25
+Rain (should not play) | paddling-pool,rainy,afternoon,warm,25

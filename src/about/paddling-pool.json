@@ -1,0 +1,14 @@
+{
+  "id": "paddling-pool",
+  "summary": "The paddling pool is an everyday show, not a holiday. On a warm or hot morning or afternoon with sun or a few clouds, when no holiday show is on, a child fills a tiny paddling pool on top of one of the cards, and a big shaggy dog takes a run-up. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a warm day",
+      "phases": { "small": null, "dawn": null, "morning": "pool", "afternoon": "pool", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "pool": "A small paddling pool comes up out of a card. A child in a sun hat and a striped bathing suit fills it with a watering can, tries the water with one toe and sits down in it. A big shaggy dog sees the pool, wags, takes a run-up and jumps. The dog now fills the pool and the child sits beside it, dripping. The dog shakes itself, the child begins again, and the dog walks off wearing the pool. Once in a while a duck comes."
+  }
+}
