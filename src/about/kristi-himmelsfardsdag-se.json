@@ -1,0 +1,66 @@
+{
+  "id": "kristi-himmelsfardsdag-se",
+  "summary": "Kristi himmelsfärdsdag, Ascension Day, is the sixth Thursday after Easter Day and a public holiday in Sweden. In the old farming year it was the first day of summer. One custom of the day is the gökotta: going out at dawn with a picnic to hear the cuckoo.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Ascension Day: the gökotta",
+      "phases": {
+        "small": "walk",
+        "dawn": "cuckoo",
+        "morning": [
+          "coffee",
+          "cuckoo"
+        ],
+        "afternoon": [
+          "fishing",
+          "stroll"
+        ],
+        "dusk": "stroll",
+        "night": "still"
+      }
+    }
+  ],
+  "scenes": {
+    "walk": "Before sunrise three people walk out in single file with a basket and come to a birch. The girl yawns, then the father, and at last the grandmother, whose idea it was. The walk out in the dark is the show's own; the word gökotta joins gök, the cuckoo, with otta, the early morning.",
+    "cuckoo": "The three stand quite still under the birch with a hand behind an ear while a cuckoo sits above them and says nothing. Then it calls, and the girl counts seven calls on her fingers. A gökotta is a walk at dawn to hear the cuckoo, known in southern and central Sweden; the calls were once read as omens, by one source. The number seven is the show's own.",
+    "coffee": "A checked blanket goes down over the basket, the grandmother fetches the flask from under it, and the girl leaves a crumb on a stone for the bird. Coffee and something to eat belong to the outing; the crumb is the show's own.",
+    "fishing": "An old woman in a sun hat fishes from a stone, lifts an empty hook, raises her hat to whatever got the bait and casts again. One source, a museum, says summer fishing started around this day; the woman herself is the show's own.",
+    "stroll": "On the way home the girl calls like a cuckoo behind her hands, and the two in front stop to listen. This is the show's own.",
+    "still": "Night: the birch stands alone, the cuckoo sleeps on its branch and one small leaf opens. This is the show's own."
+  },
+  "weather": {
+    "rain": "The three wear rain coats with the hoods pushed back from one ear, and coffee is taken standing.",
+    "storm": "The father and grandmother hold on to the birch and the calls are blown sideways.",
+    "snow": "Snow lies on the birch, and the cuckoo shakes some onto the father's nose.",
+    "fog": "The cuckoo is only a grey shape in the fog.",
+    "mild": "From 15 degrees the jackets are tied round the waist: one source says bare arms came with this day.",
+    "warm": "Jackets tied round the waist; from 25 degrees sun hats too.",
+    "hot": "Jackets tied round the waist and sun hats.",
+    "freezing": "Breath shows, and hands close round the cups."
+  },
+  "sources": [
+    {
+      "publisher": "Nordiska museet",
+      "title": "Kristi himmelsfärdsdag",
+      "url": "https://www.nordiskamuseet.se/utforska/hogtider/kristi-himmelsfardsdag/"
+    },
+    {
+      "publisher": "Wikipedia (sv)",
+      "title": "Gökotta",
+      "url": "https://sv.wikipedia.org/wiki/G%C3%B6kotta"
+    },
+    {
+      "publisher": "Wikipedia (sv)",
+      "title": "Kristi himmelsfärdsdag",
+      "url": "https://sv.wikipedia.org/wiki/Kristi_himmelsf%C3%A4rdsdag"
+    },
+    {
+      "publisher": "lagen.nu (Svensk författningssamling)",
+      "title": "Lag (1989:253) om allmänna helgdagar",
+      "url": "https://lagen.nu/1989:253"
+    }
+  ]
+}
