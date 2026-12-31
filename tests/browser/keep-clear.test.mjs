@@ -69,6 +69,23 @@ describe("the keep-clear zone", () => {
     assert.deepEqual(r.decorGlow, ["probe-decor glow:decor:zone"], "a glow in a decoration, up in the top bar");
   }, { mode: "window", cfg: XMAS });
 
+  h.test("a particle whose animation has yet to start is where it will start, not at the screen's corner; one without an animation is not seen", async (p) => {
+    await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
+    const r = await p.evaluate(async () => {
+      const run = sfTest.SHOW.run, had = new Set(document.querySelectorAll("#skyfolk-show .pt"));
+      sfTest.TOOLKIT.puff(run, 400, 500, { n: 3, ms: 5000 });
+      const own = [...document.querySelectorAll("#skyfolk-show .pt")].filter((e) => !had.has(e));
+      // a busy page: the start time lies ahead of the page's own clock
+      for (const e of own) e.getAnimations()[0].startTime = document.timeline.currentTime + 60000;
+      const at = own.map((e) => { const b = __rect(e); return [Math.round(b.left), Math.round(b.top)]; });
+      const lone = own.map((e) => { const c = e.cloneNode(); run.stage.appendChild(c); const o = +getComputedStyle(c).opacity; c.remove(); return o; });
+      own.forEach((e) => e.remove());
+      return { at, lone };
+    });
+    assert.deepEqual(r.at, [[399, 498], [399, 498], [399, 498]]);
+    assert.deepEqual(r.lone, [0, 0, 0]);
+  }, { mode: "window", cfg: XMAS });
+
   h.test("a particle that grows about its centre (a firework's flash) is held clear as a whole, not only its corner", async (p) => {
     await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
     const r = await p.evaluate(async () => {
