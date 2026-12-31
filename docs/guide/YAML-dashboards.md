@@ -15,7 +15,7 @@ and, in step 1, the resource list.
 - Every setting goes on the `custom:skyfolk-card` entry. The today card
   takes no options and reads the Skyfolk card on the same view.
 - Calendars for `shows: cultures:` are `romania`, `france`, `germany`,
-  `netherlands`, `portugal`, `serbia`, `uk`, `usa`, or one half of one, such as
+  `netherlands`, `portugal`, `serbia`, `sweden`, `uk`, `usa`, or one half of one, such as
   `romania/national` or `romania/regional`. Without `shows: cultures:` the
   card follows the calendar of the home's country (Home Assistant's
   Settings → System → General) when Skyfolk has one, else none (none

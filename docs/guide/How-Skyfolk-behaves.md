@@ -192,8 +192,8 @@ and closes one dialog, the weather entity's. Details in
 - **Dates follow the browser's clock:** a dashboard viewed from a time zone
   far from the home's may show the neighbouring date's show for a few hours
   around the change of date.
-- **Eight calendars** so far (the Netherlands, Germany, the United States,
-  Romania, France, Portugal, Serbia, the United Kingdom). A card that names no calendars (no
+- **Nine calendars** so far (the Netherlands, Germany, the United States,
+  Romania, France, Portugal, Serbia, the United Kingdom, Sweden). A card that names no calendars (no
   `shows: cultures:`, as a card added from the card picker) follows the
   calendar of the home's country (Settings, System, General) when Skyfolk
   has one, or none otherwise (none either when no country is set); pick

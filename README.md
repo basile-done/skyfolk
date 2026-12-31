@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 236 small pixel-art shows
+- **Holidays come to life.** Around holidays, 261 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. On the days in between, 79 small everyday shows take turns, each
@@ -33,6 +33,7 @@ here? Go to the [Quick start](#quick-start).
 | Portugal (`portugal`) | 23 | 14 |
 | Serbia (`serbia`) | 27 | 10 |
 | United Kingdom (`uk`) | 15 | 11 |
+| Sweden (`sweden`) | 25 | 9 |
 
 "Regional shows" are the holiday shows that are customs of one region or
 community. Any show of any calendar can be turned on, wherever you live:

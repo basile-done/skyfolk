@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+A new calendar, **Sweden** (`sweden`), opens with twenty-five shows:
+
+- **In the whole country:** Nyår, Tjugondag Knut, Fettisdagen, Våffeldagen,
+  Påsk, Första april, Valborg, Kristi himmelsfärdsdag, Midsommar,
+  Fruntimmersveckan, Kräftskiva, Kanelbullens dag, Alla helgons dag, Advent,
+  Lucia and Jul.
+- **In one region:** Knutmasso and Sista april (Uppland), Jokkmokks marknad
+  (Lappland), Samernas nationaldag (the north), Cortègen (Göteborg),
+  Medeltidsveckan (Gotland), Surströmmingspremiär (Norrland), Mårtensafton
+  (Skåne) and Gävlebocken (Gästrikland).
+
+Also new:
+
 - **77 small everyday shows**, for the days without a holiday: a sausage dog
   whose back half arrives much later, a shark's fin worn by a goldfish, a frog
   in a crown who waits for a kiss, a fox who finds the grapes hanging too low,
