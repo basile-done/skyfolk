@@ -1,0 +1,14 @@
+{
+  "id": "alarm-clock-hunt",
+  "summary": "Five more minutes is an everyday show, not a holiday. At dawn, in any weather and when no holiday show is on, a sleepy person goes after a ringing alarm clock with a hammer that is far too big. It takes turns with the other everyday shows that fit the hour.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Early in the morning",
+      "phases": { "small": null, "dawn": "hunt", "morning": null, "afternoon": null, "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "hunt": "An alarm clock runs onto a card and rings. A sleepy person in striped pyjamas drags up an enormous hammer, heaves it over their head and strikes three times. The clock hops aside, then over the hammer, then right on top of it. The person gives up and falls asleep against the hammer head, and the clock leans in beside them. Then it rings once more and the chase is on. Once in a while the clock comes back with a tiny hammer of its own, and the person is the one who runs."
+  }
+}
