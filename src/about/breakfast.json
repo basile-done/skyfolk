@@ -1,0 +1,14 @@
+{
+  "id": "breakfast",
+  "summary": "Breakfast escapes is an everyday show, not a holiday. At dawn, when no holiday show is on, a slice of toast makes a run for it along the top of one of the cards, and a fried egg slides after it. Nobody is eaten. It takes turns with the other everyday shows that fit.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "At dawn",
+      "phases": { "small": null, "dawn": "escape", "morning": null, "afternoon": null, "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "escape": "A slice of toast runs in on thin legs, arms pumping, looking back. A fried egg slides after it, getting slower and flatter. The toast stops for breath and waits, until the egg pulls itself together and the chase goes on. Both leave at the far end, the toast first. Once in a while the toast has butter on one side, trips, and lands butter side down, and the egg slides up beside it, climbs on top and sits there."
+  }
+}

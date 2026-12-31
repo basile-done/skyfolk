@@ -1,0 +1,3 @@
+Dawn: the toast runs, the egg slides after it and spreads, they leave at the far end | breakfast,sunny,dawn,mild,18
+A rainy dawn: the same chase | breakfast,rainy,dawn,cool,9
+Morning (should not play) | breakfast,sunny,morning,mild,18
