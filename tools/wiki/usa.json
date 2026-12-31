@@ -155,5 +155,11 @@
     "sukkot-us/a1": "Families build a booth for the week of Sukkot; its roof of branches must give shade and still let the stars show.",
     "st-josephs-day-us/a1": "A St. Joseph altar has three tiers of breads, sweets and fruit with the saint at the top. It is built to ask a favour or to give thanks, and opened to everyone on his day.",
     "st-urhos-day/a2": "St. Urho is the hero of a tall tale made up by Finnish Americans in Minnesota in the 1950s: with a great shout he drove the grasshoppers out of Finland and saved the grapes."
-  }
+  },
+  "no_show": [
+    "labor-day",
+    "courir-de-mardi-gras",
+    "cinco-de-mayo",
+    "kamehameha-day"
+  ]
 }

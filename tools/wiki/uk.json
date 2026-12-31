@@ -1,5 +1,6 @@
 {
   "intro": "Bank holidays differ between the four nations. All four have 1 January, Good Friday, the Early May bank holiday, Christmas Day and Boxing Day. Easter Monday is a bank holiday in England, Wales and Northern Ireland but not in Scotland, which has 2 January and St Andrew's Day, while Northern Ireland has St Patrick's Day.",
+  "allow": ["edinburgh-fringe-gb/a3"],
   "when": {
     "pancake-day-gb": "Shrove Tuesday, the day before Ash Wednesday, 47 days before Easter Sunday; it falls between 3 February and 9 March. Not a day off.",
     "mothering-sunday-gb": "The fourth Sunday in Lent, three weeks before Easter Sunday. Not the American date in May.",
@@ -59,6 +60,7 @@
     }
   ],
   "public_text": {
+    "edinburgh-fringe-gb/a4": "Comedians play to small rooms all over the city, some of them in bars or in shipping containers, and many go on late into the night.",
     "christmas-gb/a3": "The Christmas pudding is topped with a sprig of holly, doused in warm brandy, lit and carried to the table in flames.",
     "st-andrews-day-gb/a1": "A ceilidh is an evening of traditional Scottish dancing at which the band talks everyone through the steps.",
     "mari-lwyd-gb/a1": "The Mari Lwyd is a horse's skull decorated with ribbons, carried on a pole by a man hidden under a white sheet."

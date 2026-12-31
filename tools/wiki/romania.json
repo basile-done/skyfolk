@@ -1,0 +1,365 @@
+{
+  "intro": "Among the days listed here, these are days off by law: 1 and 2 January, 6 and 7 January, 1 May, Easter from Good Friday to Easter Monday, 1 June, Rusalii Sunday and Monday, 15 August, 30 November, 1 December and 25 and 26 December. Easter and Rusalii follow the Orthodox date. A day off that falls at a weekend is not moved.",
+  "public_holiday": {
+    "boboteaza-ro": true,
+    "anul-nou-ro": true,
+    "iordanitul-ro": "Yes, as Saint John's day",
+    "udatul-ionilor-ro": "Yes, as Saint John's day",
+    "bozic-ro": "Yes, as Saint John's day",
+    "craciunul-batran-ro": "Yes, as Saint John's day",
+    "udatul-ro": "Yes, as Easter Monday",
+    "plugarul-ro": "Yes, as Easter Monday",
+    "udatoriul-ro": "Yes, as Easter Monday",
+    "statul-la-vase-ro": "Yes, as Easter Monday",
+    "armindeni-ro": "Yes, as Labour Day",
+    "maiblasen-ro": "Yes, as Labour Day",
+    "boul-instrutat-ro": "Yes, as Rusalii"
+  },
+  "when": {
+    "sangeorz-ro": "23 April. When 23 April falls before Easter in Holy Week, the Orthodox Church keeps the saint on the second day of Easter instead (in 2022 it fell on Holy Saturday and was kept on Easter Monday). Within 2027 to 2031 this happens in 2030: 23 April is the Tuesday of Holy Week and the church feast moves to Monday 29 April. The dates below are 23 April.",
+    "ispas-ro": "The Thursday of the sixth week after Orthodox Easter, forty days after Easter counting Easter day: 29 May 2025 and 21 May 2026. Since 2003 the same day is by law Heroes' Day, a national day that is not a day off.",
+    "rusalii-ro": "Rusalii is the fiftieth day of Orthodox Easter, counting Easter day, a Sunday, with the Monday after it; both are days off by law. In the countryside the feast is kept three days. The Saturday before is Moșii de vară, a day of the dead.",
+    "craciunul-batran-ro": "7 January, which is 25 December on the Julian calendar; the eve, with the fasting supper and the children's carolling, is 6 January. The 13-day gap holds until 2100. Ukraine itself moved Christmas to 25 December in 2023; in Romania the Ukrainian villages of Tulcea county were still preparing for 7 January in 2025.",
+    "urzelnlauf-ro": "The last Sunday of January. The organiser, the association Breasla Lolelor, announces the day each year; one source says \"the last Sunday of January or the first of February\". The dates below are an estimate.",
+    "farsangtemetes-ro": "The first Saturday of March. The organisers announce the day each year, so the dates below are an estimate.",
+    "ramazan-bayram-ro": "The first three days of Shawwal, the month after the fast of Ramazan. In Romania the Muftiate in Constanța announces the day, which can differ by a day from a calculated date. Kept: 21 to 23 April 2023. The dates for 2027 to 2030 are those listed on Wikipedia, not the Muftiate's; 2031 is an estimate.",
+    "husvet-ro": "Western Easter Sunday and Monday, the date the Roman Catholic and Protestant churches keep; in Romania it is called Catholic Easter. The sprinkling is on the Monday. In 2028 and 2031 it falls on the same day as Orthodox Easter.",
+    "sambra-oilor-ro": "The public Sâmbra oilor on the hill at Huta Certeze is set each year by its organisers. Their own texts say \"the first Sunday of May\". When that was Orthodox Easter, in 2013 and 2024, the festival moved a week; in 2025 it was held on the second Sunday. Household sâmbre are held on other days.",
+    "csiksomlyoi-bucsu-ro": "The Saturday before Western (Catholic) Pentecost, 48 days after Western Easter Sunday. In 2026 it was Saturday 23 May.",
+    "caloianul-ro": "The third Tuesday after Orthodox Easter to the Thursday. This is the best-attested timing, not the only one.",
+    "ezer-szekely-leany-napja-ro": "The first Saturday of July. The organisers announce the day each year, so the dates below are an estimate.",
+    "targul-de-fete-ro": "The Sunday nearest 20 July, Saint Elijah's day. The Saturday before opens the fair in the village. The county council runs it and could move it, so the dates below are an estimate.",
+    "craciun-ro": "24 December, the eve (Ajunul Crăciunului), when the carolling starts, the tree is decorated and the gift night falls; then the three days of Christmas, 25, 26 and 27 December. The legal days off are 25 and 26 December. Old-calendar communities keep the feast on 7 January.",
+    "dragobete-ro": "24 February, the church day of the Finding of the Head of Saint John the Baptist. Two sources say that some areas kept it on 28 February, 1 March or 25 March; 24 February is the most common date and the one kept today.",
+    "martisor-ro": "Mărțișor is 1 March. The nine main days are 1 to 9 March, the days of Baba Dochia (Babele); some count nine or twelve days. How long the thread is worn differs by area: two or three days to several weeks.",
+    "sf-maria-ro": "15 August, a legal day off. Navy Day is the same date by Law 382/2004; from 1954 to 1989 it was the first Sunday of August.",
+    "lasatul-secului-de-craciun-ro": "14 November every year, the last day before the Christmas fast of 15 November to 24 December. One source says that when the date falls on a Wednesday or Friday, the last meal with meat is a day earlier.",
+    "iordanitul-ro": "7 January, Saint John the Baptist's day, a legal day off. One source says the bands in Muntenia start the night before.",
+    "udatul-ionilor-ro": "7 January, Saint John the Baptist's day, a legal day off. It is kept on the 7th, whatever the weekday.",
+    "cucii-ro": "The first Monday of Lent, the day after Lăsata Secului (Orthodox Easter minus 48), for example on 19 February 2018 and 2 March 2020. Two sources say loosely \"on Lăsata Secului\".",
+    "plugarul-ro": "Easter Monday (Lunea Luminată), the second day of Orthodox Easter.",
+    "statul-la-vase-ro": "Easter Monday, the second day of Orthodox Easter. The county council and its culture centre organise it with the town hall and the church.",
+    "udatoriul-ro": "Easter Monday, the second day of Orthodox Easter; in 2011 it was on Monday 25 April. The commune's town hall organises it.",
+    "tanjaua-ro": "The Tânjaua at Hoteni is set each year by its organisers. It has been held on the first, second and third Sunday of May: for example on 15 May 2022, 7 May 2023, 11 May 2025 and 10 May 2026. The county heritage page says the custom belonged to St George's day (23 April) and was moved to the first or second week of May; a newspaper quoting ethnologists says the first ploughman was honoured on Easter Monday.",
+    "boul-instrutat-ro": "Rusalii Sunday, the fiftieth day of Orthodox Easter, counting Easter day: for example 4 June 2023 at Mintiu Gherlii, 12 June 2022 at Batin and Mintiu Gherlii, and 8 June 2014 at Figa. One source says Căianu Mic and Tăure hold it on the Monday, and another puts the old custom on the eve of Rusalii. The county culture centre says it is kept on the day of Rusalii at Mintiu Gherlii, Batin and Mănăstirea, and reports of June 2026 say it is still held.",
+    "kronenfest-ro": "29 June, the day of Saints Peter and Paul, on which the feast was kept in most Saxon villages before 1989. Today each village holds it on a Sunday of its own choosing around that day: Cârța always on the first Sunday after 24 June, Mălâncrav on 1 July 2012 and about two weeks after the day in 2014. The dates below are 29 June; a village's celebration can be up to a week before or two weeks after.",
+    "sachsentreffen-ro": "The third Saturday of September: the organiser, the German Forum of Transylvania, states this rule, and it held on 21 September 2019, 17 September 2022, 20 September 2025 and 19 September 2026. The 2018 gathering is dated 28 September on the Forum's page, and in 2024 a large gathering was held at Sibiu in August. The organiser sets the day, so the dates below are an estimate.",
+    "targul-de-la-negreni-ro": "The Saturday and Sunday that end with the second Sunday of October; the fair opens on the Thursday before. This fits 5 to 8 October 2017, 11 to 14 October 2018, 10 to 13 October 2024 and 8 to 11 October 2026. Sources word it differently: \"the second weekend of October\", \"the second Saturday\", \"the first week of October\". The organiser, Negreni town hall, sets the dates each year.",
+    "focul-lui-sumedru-ro": "The fire is lit on the evening of 25 October, the eve of Saint Demetrius; 26 October is Sâmedru, the day itself.",
+    "martinstag-ro": "11 November, the feast of St Martin of Tours. The lantern walks are held by each parish, school or kindergarten on an evening of its own within a few days of the feast: 12 and 13 November in 2018, 9 and 10 November in 2023. The dates below are the feast's own day.",
+    "betlehemezes-ro": "24 December, Christmas Eve on the Western calendar. Two sources place the round \"in the Christmas period\" without a day; a Székely paper dates the plays to the evening of 24 December, before the midnight mass. The dates below are that evening; the round may also be made on the days of Christmas.",
+    "ceata-de-feciori-ro": "Christmas Eve, 24 December: the evening on which the band carols the whole village. The band is formed on St Nicholas' day, 6 December, and breaks up on St John's day, 7 January.",
+    "jocul-ursilor-ro": "New Year's Eve, 31 December: three sources date the bear bands' house visits to that evening. At Comănești the bands also parade through the town at a festival whose day the organisers set.",
+    "paparuda-ro": "The third Thursday after Orthodox Easter (Easter plus 18), the traditional fixed day. Today the dance is done whenever a summer drought sets in, in June, July or August; the dates below follow the old fixed day."
+  },
+  "replace": [
+    {
+      "id": "husvet-ro",
+      "from": "the sprinkling, the watering Romanian, as on the pages read",
+      "to": "the sprinkling, the watering"
+    },
+    {
+      "id": "betlehemezes-ro",
+      "from": "Christmas Eve; the name is not on the pages read, which say \"december 24\" and \"karácsony este\"",
+      "to": "Christmas Eve"
+    },
+    {
+      "id": "santamaria-mica-ro",
+      "from": "nationwide (nationwide)",
+      "to": "nationwide"
+    },
+    {
+      "id": "lasatul-secului-de-craciun-ro",
+      "from": "nationwide (nationwide)",
+      "to": "nationwide"
+    },
+    {
+      "id": "boboteaza-ro",
+      "from": ", as in the built show",
+      "to": ""
+    },
+    {
+      "id": "anul-nou-ro",
+      "from": ", as the built show has them",
+      "to": ""
+    },
+    {
+      "id": "unu-mai-ro",
+      "from": ": that floats",
+      "to": ""
+    },
+    {
+      "id": "unu-iunie-ro",
+      "from": ": that floats",
+      "to": ""
+    },
+    {
+      "id": "paste-ro",
+      "from": ", which is another share's entry",
+      "to": ""
+    },
+    {
+      "id": "paparuda-ro",
+      "from": "Muntenia, Oltenia, Dobrogea",
+      "to": "In the south"
+    },
+    {
+      "id": "maslenita-ro",
+      "from": "Lipovan communities, Dobrogea",
+      "to": "Lipovan communities, Dobrogea, Brăila"
+    },
+    {
+      "id": "maslenita-ro",
+      "from": "the editions read were Sunday 14 March 2021 and the week ending 17 March 2024",
+      "to": "for example Sunday 14 March 2021 and the week ending 17 March 2024"
+    },
+    {
+      "id": "lasata-secului-ro",
+      "from": "Dated reports read:",
+      "to": "For example:"
+    },
+    {
+      "id": "santoader-ro",
+      "from": "Dated reports read:",
+      "to": "For example:"
+    },
+    {
+      "id": "mucenici-ro",
+      "from": " (see martisor-ro)",
+      "to": ""
+    },
+    {
+      "id": "armindeni-ro",
+      "from": " (see unu-mai-ro)",
+      "to": ""
+    },
+    {
+      "id": "armindeni-ro",
+      "from": "Two pages give",
+      "to": "Two sources give"
+    },
+    {
+      "id": "sf-ilie-ro",
+      "from": "they are other entries",
+      "to": "they are not covered here"
+    },
+    {
+      "id": "dragobete-ro",
+      "from": "One page adds that the flowers were kept by the icons and used in love charms.",
+      "to": "One source adds that the flowers were kept by the icons."
+    },
+    {
+      "id": "sanziene-ro",
+      "from": "lady's bedstraw Galium verum, a small yellow flower",
+      "to": "lady's bedstraw, Galium verum"
+    },
+    {
+      "id": "sanziene-ro",
+      "from": "One page says",
+      "to": "One source says"
+    },
+    {
+      "id": "sanziene-ro",
+      "from": "A wreath that stays on the roof is a good sign; for girls, a sign of marriage.",
+      "to": "For girls, a wreath that stays on the roof is a sign of marriage."
+    },
+    {
+      "id": "mos-nicolae-ro",
+      "from": "Digi24 says",
+      "to": "one source says"
+    },
+    {
+      "id": "mos-nicolae-ro",
+      "from": "; the old man is to find them clean",
+      "to": ""
+    },
+    {
+      "id": "ignat-ro",
+      "from": "away from the act",
+      "to": "away from the work"
+    },
+    {
+      "id": "ignat-ro",
+      "from": "the pig is cut on Christmas Eve instead",
+      "to": "the work is done on Christmas Eve instead"
+    },
+    {
+      "id": "craciun-ro",
+      "from": "A Western borrowing of fairly recent date; in older",
+      "to": "In older"
+    },
+    {
+      "id": "craciunul-batran-ro",
+      "from": "another one source",
+      "to": "another"
+    },
+    {
+      "id": "craciunul-batran-ro",
+      "from": "is how the Ukrainian villages of Maramureș and the Danube Delta keep Christmas by the old calendar, on 7 January.",
+      "to": "is Christmas by the old calendar, on 7 January, as kept in Ukrainian villages of Maramureș and the Danube Delta."
+    },
+    {
+      "id": "melanca-ro",
+      "from": "Melanca",
+      "to": "Malanca"
+    },
+    {
+      "id": "melanca-ro",
+      "from": "(name used in Tulcea county)",
+      "to": "(name used in Tulcea county; also written Melanca and Malanka)"
+    },
+    {
+      "id": "trifonul-viilor-ro",
+      "from": "One page gives",
+      "to": "One source gives"
+    },
+    {
+      "id": "farsangtemetes-ro",
+      "from": "the television report calls it",
+      "to": "another calls it"
+    },
+    {
+      "id": "farsangtemetes-ro",
+      "from": " The reasons differ (one source each).",
+      "to": ""
+    },
+    {
+      "id": "ramazan-bayram-ro",
+      "from": "Kept: 21 to 23 April 2023.",
+      "to": "In 2023 it was 21 to 23 April."
+    },
+    {
+      "id": "ramazan-bayram-ro",
+      "from": "are those listed on Wikipedia, not the Muftiate's",
+      "to": "come from Wikipedia, not from the Muftiate"
+    },
+    {
+      "id": "cucii-ro",
+      "from": "; the ethnologist reads the ritual blow as driving the bad out of the body",
+      "to": ""
+    },
+    {
+      "id": "husvet-ro",
+      "from": "the pages liken them",
+      "to": "the sources liken them"
+    },
+    {
+      "id": "aproszentek-ro",
+      "from": "the pages call it",
+      "to": "sources call it"
+    },
+    {
+      "id": "maiblasen-ro",
+      "from": ". Fixed.",
+      "to": "."
+    },
+    {
+      "id": "maiblasen-ro",
+      "from": "Cisnădioara (Michelsberg), where",
+      "to": "at Cisnădioara, or Michelsberg, where"
+    },
+    {
+      "id": "targul-de-fete-ro",
+      "from": "the women horn players of Avram Iancu",
+      "to": "the women horn players of the village of Avram Iancu"
+    },
+    {
+      "id": "sfanta-parascheva-ro",
+      "from": " for hours",
+      "to": ""
+    },
+    {
+      "id": "betlehemezes-ro",
+      "from": "on the Harghita pages",
+      "to": "used in Harghita"
+    },
+    {
+      "id": "hanuka-ro",
+      "from": ", by s1293",
+      "to": ""
+    },
+    {
+      "id": "sambra-oilor-ro",
+      "from": "Owners who put their sheep",
+      "to": "By custom, owners who put their sheep"
+    },
+    {
+      "id": "targul-de-fete-ro",
+      "from": "he women of Avram Iancu",
+      "to": "he women of the village of Avram Iancu"
+    },
+    {
+      "id": "mosoaiele-ro",
+      "from": "One page says",
+      "to": "One source says"
+    },
+    {
+      "id": "farsangtemetes-ro",
+      "from": "One publisher calls",
+      "to": "One source calls"
+    },
+    {
+      "id": "unu-iunie-ro",
+      "from": " (Romania)",
+      "to": ""
+    },
+    {
+      "id": "sanziene-ro",
+      "from": " (Romania)",
+      "to": ""
+    }
+  ],
+  "page": {
+    "melanca-ro": "Malanca"
+  },
+  "public_text": {
+    "mucenici-ro/a8": "Wine was shared on this day.",
+    "ignat-ro/a2": "On Ignat the men of the household see to the Christmas pig by daylight, as custom requires.",
+    "sf-maria-ro/a7": "Navy Day has the sailors' own celebrations; in its early years there were boat races under sail and oar.",
+    "rusalii-ro/a6": "The Mut is the silent masked member of the Căluș troupe, in a goat-skin mask with horns. He is rarely seen today.",
+    "santamaria-mica-ro/a4": "One source gives an old saying for the day: \"A trecut Sântămăria, să lepădăm pălăria!\" Saint Mary's is past, time to put away the straw hat.",
+    "lasatul-secului-de-craciun-ro/a1": "On the evening of 14 November families share a last rich meal before the forty-day Christmas fast, which begins the next day.",
+    "targul-de-la-negreni-ro/a4": "Sellers set out their goods along the Crișul Repede for the weekend.",
+    "sf-ilie-ro/a1": "The tale says Saint Elijah crosses the sky in a chariot of fire with a whip, and the thunder is the rumble of its wheels.",
+    "anul-nou-ro/a9": "One source says couples kiss under the mistletoe at midnight and that something red should be worn.",
+    "sambra-oilor-ro/a1": "By custom, owners who share one flock have their ewes milked and the milk measured before everyone, to settle how much cheese each will get by autumn.",
+    "sambra-oilor-ro/a2": "A priest is called to bless the flock before it leaves for the mountain.",
+    "sachsentreffen-ro/a1": "Groups in Saxon festive dress march through the centre of the host town."
+  },
+  "summary": {
+    "santamaria-mica-ro": "Sântămăria Mică, 8 September, is the folk name of the feast of the birth of the Virgin Mary and the folk calendar's border between summer and autumn. The swallows leave for the warm countries. The day opens the autumn work: walnuts are beaten down, the grape harvest begins and the autumn grain is sown; the autumn fairs start. At home a small oil lamp is kept burning all day by the icon of the Virgin."
+  },
+  "skip": {
+    "mucenici-ro/a10": "children jumping over fires is left out of the public text",
+    "buna-vestire-ro/a3": "belongs to the omens of bad luck, which are left out",
+    "focul-lui-sumedru-ro/a5": "jumping over the flames is left out",
+    "melanca-ro/a3": "names the leading figure of a group that is left out",
+    "husvet-ro/names/Húsvétvasárnap": "the Hungarian day name is not confirmed by the sources",
+    "husvet-ro/names/Húsvéthétfő": "the Hungarian day name is not confirmed by the sources",
+    "aproszentek-ro/names/Biciuirea fetelor": "reads as a beating",
+    "targul-de-la-negreni-ro/names/Târgul de la Negreni": "repeats the page's own name"
+  },
+  "no_why": {
+    "boboteaza-ro/a1": "repeats the custom",
+    "mucenici-ro/a3": "repeats the custom",
+    "mucenici-ro/a8": "the text keeps only that wine was shared",
+    "rusalii-ro/a2": "repeats the custom",
+    "rusalii-ro/a3": "repeats the custom",
+    "junii-brasovului-ro/a2": "it explains colours that the custom's text does not mention",
+    "trifonul-viilor-ro/a5": "repeats the first reason",
+    "bozic-ro/a3": "repeats the custom",
+    "farsangtemetes-ro/a2": "repeats the custom"
+  },
+  "no_show": [
+    "csiksomlyoi-bucsu-ro",
+    "unirea-principatelor-ro",
+    "betlehemezes-ro",
+    "statul-la-vase-ro",
+    "lasatul-secului-de-craciun-ro",
+    "santamaria-mica-ro",
+    "sachsentreffen-ro",
+    "sfanta-parascheva-ro",
+    "farsangtemetes-ro",
+    "ceata-de-feciori-ro"
+  ]
+}

@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, show file "bloemencorso-bollenstreek-nl": built from src/seasons/bloemencorso-bollenstreek-nl.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, show file "bloemencorso-bollenstreek-nl": built from src/seasons/bloemencorso-bollenstreek-nl.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const id = "bloemencorso-bollenstreek-nl";
 export const helpers = ["diary","props","route","spots","tiles"];
 export default function (K) {

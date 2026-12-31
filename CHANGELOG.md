@@ -12,6 +12,9 @@
   plays in each window; before, the first in the alphabet always won. Only the
   show whose turn it is is loaded. The "what's on today" card and the editor
   say that they take turns.
+
+## 0.3.6
+
 - **The weather sky is painted anew**, by day, at dusk and at night. Clouds are
   soft and layered, rain and snow fall in fine slanted lines and flakes, a storm
   is nearly black, and fog is a veil with a pale sun behind it. A clear night is
@@ -69,6 +72,10 @@
     out of the dark, and everybody gets a bun.
   - **Kwanzaa**: each day has a scene for its word, and one more candle burns
     every evening.
+- Manual install: two new files, the show and the about file of the Edinburgh
+  Fringe (`skyfolk-show-edinburgh-fringe-gb.js` and
+  `skyfolk-about-edinburgh-fringe-gb.js`). Copy every `.js` file of the
+  release, as always.
 
 ## 0.3.5
 

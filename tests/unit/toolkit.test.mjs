@@ -702,6 +702,13 @@ describe("toolkit: a scene's stop (STOP, $, safe)", () => {
     assert.equal(await K.castPass(run(), { cards: [], legs: null }, async () => { await K.$(false); }), true);
     await assert.rejects(K.castPass(run(), { cards: [], legs: null }, async () => { throw new Error("broken"); }), /broken/);
   });
+  test("castPass: a walk too short to see still ends where it was sent (a loop until the figure is there would never end)", async () => {
+    const run = { dead: false, halted: false, sleep: async () => true };
+    const a = { x: 100, y: 50, w: 20, h: 20, d: 1, n: 2, speed: 40, cycle: 600, walk: [], strips: [], el: { style: {}, fl: { style: {} } } };
+    await K.castPass(run, { cards: [], legs: null, stand: 0 }, async (C) => { assert.equal(await C.walk(a, null, 100.8), true); });
+    assert.equal(a.x, 100.8);
+    assert.match(a.el.style.transform, /^translate\(91px/);
+  });
   test("castPass: a halt of the run (a scroll) halts a card-tied scene in the same call, not on a timer that a busy page runs late", async () => {
     const run = { dead: false, halted: false, onHalt: new Set(), sleep: (ms) => new Promise((r) => setTimeout(() => r(true), ms)) };
     let during = null, halts = 0;

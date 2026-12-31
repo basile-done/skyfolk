@@ -38,5 +38,10 @@
   },
   "source_title": {
     "s5": "Statement on the Sinterklaas feast"
-  }
+  },
+  "no_show": [
+    "carbidschieten",
+    "oud-limburgs-schuttersfeest",
+    "palmpasen"
+  ]
 }

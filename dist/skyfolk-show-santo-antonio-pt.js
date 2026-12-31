@@ -1,6 +1,6 @@
-// Skyfolk 0.3.5, show file "santo-antonio-pt": built from src/seasons/santo-antonio-pt.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.6, show file "santo-antonio-pt": built from src/seasons/santo-antonio-pt.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.5";
+export const version = "0.3.6";
 export const id = "santo-antonio-pt";
 export const helpers = ["embers","props","route","spots","tiles","wind"];
 export default function (K) {
