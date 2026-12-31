@@ -1,0 +1,3 @@
+Warm afternoon: four hermit crabs queue beside an empty shell, everyone moves up one, the smallest puts on a bottle cap | one-size-up,sunny,afternoon,warm,25
+Partly cloudy dusk, hot: the same act | one-size-up,partlycloudy,dusk,hot,31
+Rain (should not play) | one-size-up,rainy,afternoon,warm,25

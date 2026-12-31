@@ -1,0 +1,14 @@
+{
+  "id": "one-size-up",
+  "summary": "One size up is an everyday show, not a holiday. On a warm or hot day with sun or a few clouds, when no holiday show is on, four hermit crabs queue on top of one of the cards to swap shells, as real hermit crabs do. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a warm day",
+      "phases": { "small": null, "dawn": null, "morning": "swap", "afternoon": "swap", "dusk": "swap", "night": null }
+    }
+  ],
+  "scenes": {
+    "swap": "Four hermit crabs walk in, sorted by size, and stop beside an empty shell. The biggest slips out of its own shell and into the empty one, and each of the others moves up one. The smallest finds a bottle cap, puts it on and turns round with delight, and they all walk off in their new homes. Once in a while the empty shell gets up and walks away first, and only the smallest leaves in something new."
+  }
+}
