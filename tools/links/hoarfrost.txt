@@ -1,0 +1,3 @@
+Freezing sunny dawn: frost ferns grow, a robin puffs itself into a ball, rolls to a fern, dozes, lets the air out and hops off | hoarfrost,sunny,dawn,freezing,-5
+Foggy morning, freezing: the same act | hoarfrost,fog,morning,freezing,-5
+Rain (should not play) | hoarfrost,rainy,dawn,freezing,-1

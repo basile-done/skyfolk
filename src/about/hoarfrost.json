@@ -1,0 +1,14 @@
+{
+  "id": "hoarfrost",
+  "summary": "The frost morning is an everyday show, not a holiday. On a freezing dawn or morning without rain, snow or wind, when no holiday show is on, frost grows on one of the cards and a robin finds its own way of keeping warm. It takes turns with the other everyday shows that fit the weather.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "On a freezing morning",
+      "phases": { "small": null, "dawn": "roll", "morning": "roll", "afternoon": null, "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "roll": "Pale frost ferns grow on the edge of a card. A robin hops in, shivers and puffs itself up, then again, and again, until it is a perfect ball. It sways, tips over and rolls along the card into a frost fern, which shakes a few flakes down on it, and there it closes its eyes. Then it lets the air out and hops off. Once in a while a second ball comes rolling from the other side."
+  }
+}
