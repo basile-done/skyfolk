@@ -1,19 +1,17 @@
-10 Nov, morning: dried rosette on its rock; a person at the front door pins the badge on | dan-primirja-rs:lead,sunny,morning,cool,8
-10 Nov, evening, first look: the badge pinned on in the lit doorway, the dried plant | dan-primirja-rs:lead,clear-night,night,rising:0,cold,2
-11 Nov, small hours, clear: still dried | dan-primirja-rs:day,clear-night,night,rising,cold,1
-11 Nov, dawn, clear: dew beads on the dried plant | dan-primirja-rs:day,sunny,dawn,cold,3
-11 Nov, morning, rain: water, and the rosette turns green | dan-primirja-rs:day,rainy,morning,cool,8
-11 Nov, morning, sun: still dried | dan-primirja-rs:day,sunny,morning,cool,8
-11 Nov, afternoon, cloudy: a cloud passes, green and in flower | dan-primirja-rs:day,cloudy,afternoon,mild,11
-11 Nov, afternoon, sun: a cloud's drops, dried to green | dan-primirja-rs:day,sunny,afternoon,mild,12
-11 Nov, dusk, sun: evening dew, flower, the person passes, pauses and goes on | dan-primirja-rs:day,sunny,dusk,cool,9
-11 Nov, dusk, rain: the person passes under an umbrella | dan-primirja-rs:day,rainy,dusk,cool,8
-11 Nov, evening, first look: dried to green and in flower, then the person passes once | dan-primirja-rs:day,clear-night,night,rising:0,cool,4
-11 Nov, morning, snow: dried under snow, the first leaves stirring as it melts | dan-primirja-rs:day,snowy,morning,freezing,-3
-11 Nov, afternoon, snow: green as the snow melts | dan-primirja-rs:day,snowy,afternoon,freezing,-2
-11 Nov, dawn, hard frost: rime on the dried leaves | dan-primirja-rs:day,sunny,dawn,freezing,-8
-11 Nov, morning, fog: wisps pass, half open | dan-primirja-rs:day,fog,morning,cool,4
-11 Nov, morning, wind: still dried | dan-primirja-rs:day,windy,morning,cool,7
-11 Nov, dusk, heat: the flower, the person in the warmth | dan-primirja-rs:day,sunny,dusk,hot,31
-11 Nov, afternoon, storm: green early | dan-primirja-rs:day,lightning-rainy,afternoon,mild,10
-10 Nov, morning, snow: the dried plant under snow; the badge at the front door | dan-primirja-rs:lead,snowy,morning,freezing,-3
+11 November, morning, water, beat 2: the girl pours a thin line of water beside the brown curl | dan-primirja-rs:day,sunny,morning,rising:1,8,2027-11-11
+11 November, morning, water, beat 5: one leaf green, her arm points, the old man holds his cap | dan-primirja-rs:day,partlycloudy,morning,rising:1,8,2027-11-11
+11 November, morning, second sequence, wait: two on a stone, a cup, the plant half open | dan-primirja-rs:day,sunny,morning,rising:1,9,2027-11-11
+11 November, afternoon, green, beat 3: the open rosette with three flowers, the girl points at it | dan-primirja-rs:day,sunny,afternoon,rising:0,8,2027-11-11
+11 November, afternoon, second sequence, street: two bow to each other | dan-primirja-rs:day,partlycloudy,afternoon,rising:0,8,2027-11-11
+11 November, dusk, down: the girl looks back at the plant in flower | dan-primirja-rs:day,partlycloudy,dusk,rising:0,8,2027-11-11
+11 November, night, lamp: the drawing with one purple flower against the pane | dan-primirja-rs:day,clear-night,night,rising:0,8,2027-11-11
+11 November, small hours, ledge: the brown curl and the small round bird | dan-primirja-rs:day,clear-night,night,rising:1,8,2027-11-11
+10 November, morning, pin, beat 2: the old man bends and pins a flower on the girl's coat | dan-primirja-rs:lead,sunny,morning,rising:1,8,2027-11-10
+10 November, afternoon, find, beat 4: two hands on the bare rock, one each side of the curl | dan-primirja-rs:lead,sunny,afternoon,rising:0,8,2027-11-10
+10 November, night, lamp: the sheet with a brown curl held up to the window | dan-primirja-rs:lead,clear-night,night,rising:0,8,2027-11-10
+11 November, morning, rain, water, beat 1: hoods, the flask under the dripping slab | dan-primirja-rs:day,rainy,morning,rising:1,7,2027-11-11
+11 November, morning, -3 degrees, water, beat 2: rime, breath, steam from the flask | dan-primirja-rs:day,sunny,morning,rising:1,freezing,-3,2027-11-11
+11 November, afternoon, snow, green, beat 4: the rosette under its slab, white all round | dan-primirja-rs:day,snowy,afternoon,rising:0,freezing,-2,2027-11-11
+11 November, morning, 26 degrees, water, beat 1: open coats, the cap in the old man's hand | dan-primirja-rs:day,sunny,morning,rising:1,26,2027-11-11
+11 November, morning, water on a narrow card: a small ledge between the two | dan-primirja-rs:day,cloudy,morning,rising:1,8,2027-11-11
+11 November, morning, no wide card: a small ledge at the bottom edge, the girl pours | dan-primirja-rs:day,fog,morning,rising:1,8,2027-11-11
