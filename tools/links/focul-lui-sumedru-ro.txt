@@ -1,0 +1,16 @@
+Night, clear, gifts: the basket held out, a ring on each wrist, the fire far off | focul-lui-sumedru-ro:day:0,clear-night,night,rising:0,9,2027-10-25
+Night, gifts: nuts poured into cupped hands, the other child biting an apple | focul-lui-sumedru-ro:day:0,clear-night,night,rising:0,8,2027-10-25
+Dusk, light: a burning stick at arm's length at the foot of the pile | focul-lui-sumedru-ro:day:0,partlycloudy,dusk,rising:0,9,2027-10-25
+Dusk, second sequence, call: cupped hands, marks in an arc, a child running out below | focul-lui-sumedru-ro:day:0,clear-night,dusk,rising:0,9,2027-10-25
+Night, fourth sequence, ember: a wooden scoop laying an ember in a little pot, then the lid | focul-lui-sumedru-ro:day:0,clear-night,night,rising:0,7,2027-10-25
+Night, fourth sequence, ember: the pot tipped out under the apple tree | focul-lui-sumedru-ro:day:0,clear-night,night,rising:0,6,2027-10-25
+Morning, gather: fir boughs and brushwood to a half-high pile | focul-lui-sumedru-ro:day:0,sunny,morning,rising:1,9,2027-10-25
+Dawn on the 26th: grey ash, thin smoke, a magpie | focul-lui-sumedru-ro:day:1,sunny,dawn,rising:1,9,2027-10-26
+Morning, the flock comes down: a shepherd, five sheep, a shepherd | focul-lui-sumedru-ro:day:1,sunny,morning,rising:1,9,2027-10-26
+Afternoon, second sequence, home: two sheep counted, a handshake | focul-lui-sumedru-ro:day:1,sunny,afternoon,rising:0,9,2027-10-26
+Dusk, coat: a sheep on the spread coat, two shepherds looking up | focul-lui-sumedru-ro:day:1,partlycloudy,dusk,rising:0,9,2027-10-26
+Night, fold, 2 degrees: huddled sheep, strong chimney smoke | focul-lui-sumedru-ro:day:1,clear-night,night,rising:0,2,2027-10-26
+Night, fold, 14 degrees: scattered sheep, no smoke | focul-lui-sumedru-ro:day:1,clear-night,night,rising:0,14,2027-10-26
+Night, rain, gifts: a low smoky fire, hoods, no umbrella | focul-lui-sumedru-ro:day:0,rainy,night,rising:0,9,2027-10-25
+Night, a narrow card: one old woman and one child | focul-lui-sumedru-ro:day:0,clear-night,night,rising:0,10,2027-10-25
+Night, phone with no wide card: the walk with two ring pretzels and a glowing pot | focul-lui-sumedru-ro:day:0,clear-night,night,rising:0,11,2027-10-25

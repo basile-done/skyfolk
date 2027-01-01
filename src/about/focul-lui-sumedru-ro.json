@@ -1,0 +1,45 @@
+{
+  "id": "focul-lui-sumedru-ro",
+  "summary": "Focul lui Sumedru, Sumedru's Fire, is lit on the evening of 25 October, the eve of Saint Demetrius, in the hill villages of Muntenia and Oltenia and around Bran in Transilvania. Young people build a great fire on a high place and call the village to it; women give the children ring pretzels, apples and nuts, and an ember goes home to the orchard. On 26 October, Sâmedru, the flocks come down and the summer's bargains are settled.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "25 October: Focul lui Sumedru",
+      "phases": { "small": "hill", "dawn": "gather", "morning": "gather", "afternoon": ["gather", "baskets-ready"], "dusk": ["light", "call"], "night": ["gifts", "call", "ember"] }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "26 October: Sâmedru",
+      "phases": { "small": "ember", "dawn": "ash", "morning": "down", "afternoon": ["down", "home"], "dusk": "coat", "night": "fold" },
+      "weather": {
+        "freezing": "From Sâmedru the cold comes and the stoves are lit: in the fold at night the sheep lie close and the chimney smokes.",
+        "cold": "From Sâmedru the cold comes and the stoves are lit: in the fold at night the sheep lie together and the chimney smokes."
+      }
+    }
+  ],
+  "scenes": {
+    "hill": "A fox crosses the bare rise in the night, stops at the top, looks round and trots away. The pile is not built yet. The quiet opening is the show's own.",
+    "gather": "A lad and a girl bring brushwood and a fir bough to the rise, and a child drags up a bundle of dry stalks. The young build the great pile of brushwood, straw and fir boughs; one account says cleared garden plants feed it.",
+    "baskets-ready": "At a house door an old woman threads ring pretzels onto a stick a child holds, then fills her basket and lays apples on top. The preparing of the baskets is the show's own.",
+    "light": "A lad lays a burning stick at the foot of the pile and steps well back, and the glow climbs slowly. The fire is lit on the eve of Saint Demetrius.",
+    "call": "A lad and a girl cup their hands and shout towards the houses, and a child and an old woman with her basket come out. The call is \"Hai la focul lui Sumedru!\", Come to Sumedru's fire.",
+    "gifts": "Old women hold out their baskets and give the children ring pretzels, apples and nuts, far from the fire. Ring pretzels, called covrigi, are worn here on the children's wrists, which is the show's own picture.",
+    "ember": "A lad lifts one ember with a wooden scoop into a small clay pot and lays a lid on it, and a child carries it to the orchard, where the lad tips it out. People take an ember home so that the fruit trees bear well. The scoop and the pot are the show's own, so that no child holds fire.",
+    "ash": "In the morning a grey heap smokes thinly on the rise and a magpie looks at it. This quiet scene is the show's own.",
+    "down": "Shepherds in long plain coats bring the flock down, one sheep of it black. On Sâmedru the shepherds come down from the mountain and the summer in the hills ends.",
+    "home": "An owner waits at his gate, counts two sheep, and shakes the shepherd's hand. On this day the sheep go back to their owners and the summer's bargains are settled.",
+    "coat": "A shepherd spreads his coat among the resting sheep and one lies down on it. Shepherds read the coming winter this way; the sign is told in opposite ways, so the show gives no reading.",
+    "fold": "The sheep lie in a yard at night beside a lit window, and one lays its chin on the next one's back. A one-source saying reads the winter from whether they huddle."
+  },
+  "weather": {
+    "clear": "By one saying, a clear night before Saint Demetrius means a mild winter; at the fire at night an old woman looks up at the stars.",
+    "rain": "The show's own response: hoods go up, no umbrella is used, and a fire burns low and smoky.",
+    "storm": "The show's own response: a fire lies low and flat, people hurry and the flock comes close together.",
+    "snow": "The show's own response: snow lies on shoulders, sheep and the rise, with a dark ring round a burning fire."
+  },
+  "sources": [
+    { "publisher": "Adevărul", "title": "Se aprinde Focul lui Sumedru, sărbătoare arhaică prin care oamenii vor să țină toamna în loc", "url": "https://adevarul.ro/stiri-locale/pitesti/se-aprinde-focul-lui-sumedru-sarbatoare-arhaica-2310698.html" },
+    { "publisher": "Institutul Național al Patrimoniului", "title": "Focul lui Sumedru, Moşii de toamnă", "url": "https://cimec.ro/etnografie2/sarbatori-si-obiceiuri-traditionale/sarbatori-si-obiceiuri-de-toamna/focul-lui-sumedru-mosii-de-toamna/" },
+    { "publisher": "TVR", "title": "În 26 şi 27 octombrie, sărbătorirea Sfinţilor Dimitrie şi Sâmedru", "url": "https://tvrinfo.ro/in-26-si-27-octombrie-sarbatorirea-sfintilor-dimitrie-si-samedru-patronul-iernii-pastorale_823756/" }
+  ]
+}
