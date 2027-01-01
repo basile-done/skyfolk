@@ -65,7 +65,7 @@ describe("Paște on the calendar", () => {
     assert.deepEqual(at("2027-05-01"), ["paste-ro", "lead", 2]);
     assert.equal(at("2027-05-02", { seasons: { ...only("paste-ro").seasons, "paste-ro": false } }), null);
   });
-  test("with the other Romanian shows the overlap rule decides: Holy Thursday and Good Friday yield only to Armindeni, whose eve is nearer its day; no other show's day is hidden", () => {
+  test("with the other Romanian shows the overlap rule decides: Holy Thursday and Good Friday yield only to another show's main day and to Armindeni, whose eve is nearer its day; no other show's day is hidden", () => {
     const RO = T.SEASONS.filter((x) => x.date && (x.cultures || []).includes("romania")), rest = RO.filter((x) => x !== S);
     const ids = (n, list) => T.resolveAll(n, list).map((b) => `${b.id}:${b.part}`);
     for (let y = 2026; y <= 2045; y++) {
@@ -78,7 +78,7 @@ describe("Paște on the calendar", () => {
       for (const k of [0, 1, 2]) assert.ok(ids(e + k, RO).includes("paste-ro:day"), `${y} ${k}: Easter plays`);
     }
     const e27 = T.CALENDAR.orthodoxEaster(2027);
-    assert.deepEqual([-3, -2, -1].map((k) => ids(e27 + k, RO)), [["paste-ro:lead"], ["armindeni-ro:lead"], ["armindeni-ro:day", "unu-mai-ro:day"]], "2027: Thursday 29 April is Paște's, then Armindeni, sharing 1 May with 1 Mai");
+    assert.deepEqual([-3, -2, -1].map((k) => ids(e27 + k, RO)), [["pesah-ro:day"], ["armindeni-ro:lead"], ["armindeni-ro:day", "maiblasen-ro:day", "unu-mai-ro:day"]], "2027: Thursday 29 April is the last day of Pesah, then Armindeni, sharing 1 May with Maiblasen and 1 Mai");
   });
   test("snow caps in a late snow (an April season that asks for them)", () => {
     assert.equal(S.snowCaps, true);
