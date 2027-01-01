@@ -1,0 +1,15 @@
+Night, clear, first shout: two fires far apart, a lad with cupped hands, marks in an arc | lasata-secului-ro:day:0,clear-night,night,rising:0,6,2027-03-14
+Night: marks flying back, the child mid hop | lasata-secului-ro:day:0,clear-night,night,rising:0,7,2027-03-14
+Dusk, light: a lad with a burning twig at arm's length to the pile | lasata-secului-ro:day:0,partlycloudy,dusk,rising:0,6,2027-03-14
+Dusk, light: the lad stepped back, a second glow on the far card | lasata-secului-ro:day:0,clear-night,dusk,rising:0,6,2027-03-14
+Night, second sequence: five in a half ring between the fires | lasata-secului-ro:day:0,clear-night,night,rising:0,8,2027-03-14
+Night, third sequence: the pie unwrapped, a wedge passing | lasata-secului-ro:day:0,clear-night,night,rising:0,9,2027-03-14
+Morning: a child laying a bundle of pale stalks on an unlit pile | lasata-secului-ro:day:0,sunny,morning,rising:1,6,2027-03-14
+Morning, second sequence: forgiveness asked at a door | lasata-secului-ro:day:0,partlycloudy,morning,rising:1,6,2027-03-14
+Afternoon: the pie on the table indoors | lasata-secului-ro:day:0,sunny,afternoon,rising:0,6,2027-03-14
+Night, seventh sequence: two low red heaps, a lad on a log | lasata-secului-ro:day:0,clear-night,night,rising:0,5,2027-03-14
+Night, wind: sparks and marks bent one way, a hand behind an ear | lasata-secului-ro:day:0,windy,night,rising:0,6,2027-03-14
+Night, rain: low smoky fires, hooded shouters | lasata-secului-ro:day:0,rainy,night,rising:0,6,2027-03-14
+Night, fog: the far fire a shapeless glow | lasata-secului-ro:day:0,fog,night,rising:0,6,2027-03-14
+Night, a narrow card: the shouter only | lasata-secului-ro:day:0,clear-night,night,rising:0,4,2027-03-14
+Night, no wide card: a lad and a girl along the bottom edge | lasata-secului-ro:day:0,clear-night,night,rising:0,3,2027-03-14

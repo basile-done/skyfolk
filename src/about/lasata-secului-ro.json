@@ -1,0 +1,41 @@
+{
+  "id": "lasata-secului-ro",
+  "summary": "Lăsata Secului is the last Sunday before the Easter fast, seven weeks before Orthodox Easter, the last day for dairy and eggs. Families share a last rich table with pies, and neighbours ask one another's forgiveness, to begin the fast at peace. At nightfall many villages light big fires on a hill or a crossroads, dance round them and shout teasing verses from fire to fire about who is courting whom. The fire is said to drive the bad away and burn what is left of winter.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Lăsata Secului: the last Sunday before the fast",
+      "phases": { "small": "hills", "dawn": "gather", "morning": ["gather", "forgive"], "afternoon": ["table", "gather"], "dusk": ["light", "shout"], "night": ["shout", "dance", "pie", "embers"] }
+    }
+  ],
+  "scenes": {
+    "hills": "Two hilltops wait in the dark with a bundle of corn stalks on each. An owl calls from one to the other and gets no answer. This quiet beginning is the show's own.",
+    "gather": "A child and a lad carry pale corn stalks in their arms to the pile, and it grows. Children and young people bring what the fire will burn.",
+    "forgive": "An old man takes off his cap before an old woman at her door, they speak and shake hands. On this day neighbours and relatives ask one another's forgiveness, to begin the fast at peace.",
+    "table": "A girl sets a big cheese pie on the table beside eggs and cheese and cuts a wedge for a child. It is the last rich table before the fast.",
+    "light": "A lad touches a burning twig to the foot of the pile and steps well back; the flames climb, and on a far card a second fire answers. Big fires are lit at nightfall.",
+    "shout": "A lad and a girl cup their hands and shout from one fire to the other, and the answer flies back. This is strigarea peste sat, the shouting over the village, in teasing verses about courting and marrying. The show draws the verses as marks and laughter.",
+    "dance": "Young and old join hands and step sideways in a half ring between the fires, with a fiddler where there is room. People sing and dance in a ring by the fire.",
+    "pie": "A girl brings a cheese pie in a white cloth, unties it and hands wedges round. Pies are carried out to the fire in cloths.",
+    "embers": "The fires have sunk to low red heaps and a lad sits watching them on a log. One account says the fire is watched all night; the scene is the show's own."
+  },
+  "weather": {
+    "rain": "The show's own response: the fires at nightfall burn low and smoke, and the callers go hooded and still cup their hands.",
+    "storm": "The show's own response: the flames at nightfall lie flat in the wind and the dancers close their ring.",
+    "exceptional": "The show's own response: the flames at nightfall lie flat in the wind and the dancers close their ring.",
+    "snow": "The show's own response: snow on the hills, caps and shoulders, and a dark melted ring round each fire once it is lit.",
+    "fog": "The show's own response: the far fire at nightfall is only a soft glow, and the calls vanish into the fog and come out again.",
+    "freezing": "The show's own response: breath shows in the frost, more of it in the calls, and people stamp their feet.",
+    "cold": "The show's own response: everyone goes in a closed winter coat.",
+    "cool": "The show's own response: everyone goes in a closed winter coat.",
+    "mild": "The show's own response: coats are worn open.",
+    "warm": "The show's own response: coats are worn open.",
+    "hot": "The show's own response: the coats are off."
+  },
+  "sources": [
+    { "publisher": "Alba24", "title": "Hodăița, Alimori, Feștelăul: ultimul joc înainte de Postul Mare. Sute de focuri aprinse pe dealurile din Alba", "url": "https://alba24.ro/video-hodaita-alimori-festelaul-ultimul-joc-inainte-de-postul-mare-sute-de-focuri-aprinse-pe-dealurile-din-alba-701430.html" },
+    { "publisher": "Puterea", "title": "„Prepeleagul” şi strigatul „peste sat”, tradiţii de la Lăsata Secului, păstrate în multe zone din Oltenia", "url": "https://www.puterea.ro/prepeleagul-si-strigatul-peste-sat-traditii-de-lasata-secului-pastrate-in-multe-zone-din-oltenia/" },
+    { "publisher": "Jurnalul", "title": "Poruncind răului să plece", "url": "https://jurnalul.ro/special-jurnalul/poruncind-raului-sa-plece-119120.html" },
+    { "publisher": "TVR", "title": "Tradiții și obiceiuri de Lăsata Secului", "url": "https://tvrinfo.ro/traditii-si-obiceiuri-de-lasata-secului-ce-este-bine-sa-faca-orice-credincios-inainte-de-postul-pastelui/" }
+  ]
+}
