@@ -198,7 +198,9 @@ describe("which season plays (seasonFor)", () => {
     assert.equal(id(T.seasonFor(owner({ seasons: { snowman: false } }, NOV, SNOW))), null);
     assert.equal(id(T.seasonFor(owner({ seasons: { "craciun-ro": true } }, DEC))), "craciun-ro");
     assert.equal(id(T.seasonFor(owner({ seasons: { "craciun-ro": false }, seasonal_preview: "craciun-ro" }, NOV))), "craciun-ro");
-    assert.equal(id(T.seasonFor({ _config: { seasons: null }, _date: () => DEC })), "craciun-ro", "junk means the defaults");
+    const junk = id(T.seasonFor({ _config: { seasons: null }, _date: () => DEC }));
+    assert.equal(junk, id(T.seasonFor({ _config: {}, _date: () => DEC })), "junk means the defaults");
+    assert.ok(["craciun-ro", "mosoaiele-ro", "pitarai-ro"].includes(junk), `one of the three Romanian shows that take turns on 24 December: ${junk}`);
   });
   test("defaultOn: every shipped season is on by default in its own calendar; false is off unless switched on", () => {
     for (const s of T.SEASONS) assert.equal(T.seasonOn(s, s.cultures ? { shows: { cultures: s.cultures } } : {}), true, s.id);
