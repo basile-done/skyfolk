@@ -344,6 +344,41 @@ ones when you save.
 
 </details>
 
+**Sweden** (`sweden`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `nyar-se` | Nyår: friends in party clothes arrive at the street door, squeeze onto a small balcony, count the last minute and raise their glasses at twelve; pizza on the first | 31 Dec – 1 Jan |
+| `knutmasso-se` | Knutmasso (Uppland): a mask built in secret by day, and at dusk four huge home-made heads walk along a card with a cart and are guessed at | 13 Jan |
+| `tjugondag-knut-se` | Tjugondag Knut: the family dances round the tree a last time, takes its sweets and carries the bare spruce out of the door | 13 Jan |
+| `jokkmokks-marknad-se` | Jokkmokks marknad (Lappland): two market stalls in the snow, people round as balls in their layers, and a man in a thin coat who gets one warm thing more each day | The first Thursday of February to the Saturday |
+| `samernas-nationaldag-se` | Samernas nationaldag (Sámi National Day; Lappland, Norrbotten, Västerbotten, Jämtland and Härjedalen): the Sámi flag goes up a white pole in the morning, is sung to, and is caught before it reaches the ground at dusk | 6 Feb |
+| `fettisdagen-se` | Fettisdagen: a baker fills semlor in a lit window, everybody gets cream on the nose, and an old woman eats hers in warm milk | Shrove Tuesday (Western Easter − 47) |
+| `vaffeldagen-se` | Våffeldagen: a father, a grandmother and a boy make waffles, amazed every time the iron opens | 25 Mar |
+| `pask-se` | Påsk: children dressed as Easter witches take drawings to a door and are given sweets for their coffee pot; Good Friday is still; feathers on birch twigs, painted eggs | Maundy Thursday to Easter Monday (days Easter Eve to Monday, Western date) |
+| `forsta-april-se` | Första april: a false note under the neighbour's door sends him to the shop for a thing that does not exist, and a girl jumps out with a paper herring | 1 Apr |
+| `sista-april-se` | Sista april (Uppland): home-built rafts over a weir in Uppsala, a crowd that puts on its white caps in one moment, a choir on the library steps | 30 Apr |
+| `valborg-se` | Valborg: the neighbours pile up the brush of the spring clearing, light it at dusk, a choir sings to the spring, and a fire warms only one side of you | 30 Apr |
+| `cortegen-se` | Cortègen (Västergötland): students in Göteborg roll by on home-built machines, a coffee pot, a rowing boat and a pedal bathtub that lacks a screw | 30 Apr |
+| `kristi-himmelsfardsdag-se` | Kristi himmelsfärdsdag: three people walk out before sunrise, stand still under a birch and count the cuckoo's calls, then have coffee on a blanket | Ascension Day (Western Easter + 39) |
+| `midsommar-se` | Midsommar: a pole bound with birch leaves is raised and danced round with a frog hop; new potatoes and strawberries, and seven flowers picked in silence | Midsummer Eve and Day (the Friday from 19 June and the Saturday) |
+| `fruntimmersveckan-se` | Fruntimmersveckan: each day the woman of that name steps into her garden with her hen and tries the week's rain saying | 19–24 July |
+| `medeltidsveckan-se` | Medeltidsveckan (Gotland): two knights ride at each other with blunt lances before the town wall, an archer shoots at straw, a market stall | Eight days from the Sunday on or after 2 August |
+| `kraftskiva-se` | Kräftskiva: friends in paper hats and bibs round a dish of red crayfish under dill on a long table in a garden | The first Wednesday of August |
+| `surstromming-se` | Surströmmingspremiär (Ångermanland, Medelpad, Hälsingland, Västerbotten, Norrbotten and Jämtland): the host opens a small tin, a green cloud comes out, and a polite guest leans away behind his flowers, takes a bite and likes it | The third Thursday of August |
+| `kanelbullens-dag-se` | Kanelbullens dag: the dough rises, is rolled, sliced and baked golden, and the smell brings a neighbour to the window | 4 Oct |
+| `alla-helgons-dag-se` | Alla helgons dag: visitors bring a small candle to a plain churchyard, stand a moment and go; the lights gather until evening | The Saturday from 31 October |
+| `martensafton-se` | Mårtensafton (Skåne): four geese who cannot keep a secret give a hiding boy away; in the evening dark soup, roast goose and apple cake | 10 Nov |
+| `gavlebocken-se` | Gävlebocken (Gästrikland): a straw goat as tall as a house; people come, tip their heads back, and he lifts his chin | The first Sunday of Advent |
+| `advent-se` | Advent (Sweden): four white candles in a row under a paper star in the window, one more lit each Sunday, until they stand like a staircase | The four Sundays before Christmas |
+| `lucia-se` | Lucia: a dark room waits, the door opens and Lucia leads her attendants, a star boy and a small child with a lantern in; saffron buns afterwards | 13 Dec |
+| `jul-se` | Jul: the spruce carried in and dressed, the julbord, a knock at the door when the father has just slipped out, porridge set out for the tomte, and the early service on the 25th | 23–26 Dec (days 24–26 Dec) |
+
+</details>
+
 **Everyday shows:**
 
 <details>
@@ -430,5 +465,6 @@ ones when you save.
 | `leaf-pile` | A child rakes a perfect pile of leaves | On a cold or cool day with wind or clouds, on a date without a holiday |
 | `bird-feeder` | A squirrel goes to great trouble to reach a bird feeder | On a freezing to cool, dry day, on a date without a holiday |
 | `toad-crossing` | Toads cross the card while a snail in a safety vest holds up the traffic | On a cool or mild evening or night with rain or fog, on a date without a holiday |
+| `alarm-clock-hunt` | A sleepy person hunts a ringing alarm clock with a hammer far too big | At dawn, in any weather, on a date without a holiday |
 
 </details>

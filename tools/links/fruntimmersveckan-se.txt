@@ -1,0 +1,15 @@
+19 July, afternoon, dry, sky, beat 2: a young woman in yellow, a flat hand, a hen looking up | fruntimmersveckan-se:day:0,sunny,afternoon,rising:0,20,2027-07-19
+19 July, afternoon, dry, sky, beat 3: a watering can over flowers that lift their heads | fruntimmersveckan-se:day:0,sunny,afternoon,rising:0,21,2027-07-19
+20 July, afternoon, rain: an old woman in blue under an umbrella, content | fruntimmersveckan-se:day:1,rainy,afternoon,rising:0,17,2027-07-20
+21 July, afternoon, dry: a tall woman with her ear at the barrel | fruntimmersveckan-se:day:2,sunny,afternoon,rising:0,20,2027-07-21
+22 July, afternoon, dry: hands on hips, waiting | fruntimmersveckan-se:day:3,sunny,afternoon,rising:0,20,2027-07-22
+23 July, afternoon, dry: a girl in a hop | fruntimmersveckan-se:day:4,sunny,afternoon,rising:0,20,2027-07-23
+24 July, afternoon, dry: a sixth stroke on the wall | fruntimmersveckan-se:day:5,sunny,afternoon,rising:0,20,2027-07-24
+19 July, morning, leaf: a yellow spot on the almanac, a finger at it | fruntimmersveckan-se:day:0,sunny,morning,rising:1,18,2027-07-19
+24 July, night, window: a grey head in a lit window, a sleeping hen on the sill | fruntimmersveckan-se:day:5,clear-night,night,rising:0,16,2027-07-24
+21 July, afternoon, rain: boots in a puddle | fruntimmersveckan-se:day:2,rainy,afternoon,rising:0,17,2027-07-21
+22 July, afternoon, storm: a rain coat, no umbrella, a hen between two boots | fruntimmersveckan-se:day:3,lightning-rainy,afternoon,rising:0,17,2027-07-22
+23 July, afternoon, snow: a flake on a palm | fruntimmersveckan-se:day:4,snowy,afternoon,rising:0,-2,2027-07-23
+24 July, afternoon, 30 degrees: a straw hat, water over the wrists | fruntimmersveckan-se:day:5,sunny,afternoon,rising:0,30,2027-07-24
+19 July, afternoon, a 230 px card: door, barrel, three flowers | fruntimmersveckan-se:day:0,sunny,afternoon,rising:0,19,2027-07-19
+19 July, afternoon, 390 px with no wide card: she and the hen along the bottom | fruntimmersveckan-se:day:0,sunny,afternoon,rising:0,22,2027-07-19

@@ -1,0 +1,29 @@
+{
+  "id": "alla-helgons-dag-se",
+  "summary": "Alla helgons dag is always a Saturday, 31 October at the earliest and 6 November at the latest, and on it Swedes remember their dead. Families bring flowers and a candle to the grave, and after dark the churchyards are full of small lights. Candles on this day became a general custom only after 1945.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "Alla helgons dag",
+      "phases": { "small": "empty", "dawn": "visit", "morning": "visit", "afternoon": "visit", "dusk": "visit", "night": ["glow", "visit"] }
+    }
+  ],
+  "scenes": {
+    "visit": "Visitors come to a small churchyard with a gravljus, a grave candle, some with flowers. They set the candle down, stand a moment and leave, and the light stays. The order of the visitors and the candle's white base are the show's own.",
+    "glow": "At night an old woman stands at the gate, looks over all the lights and nods. This moment is the show's own.",
+    "empty": "Before the day the churchyard is dark. A yellow leaf comes down and a man lays his hand on the wall as he passes. This moment is the show's own."
+  },
+  "weather": {
+    "rain": "Hoods are up, the stones are wet and each light shines in the wet ground. Nobody carries an umbrella.",
+    "storm": "The birch bends, and the candle is held close to the coat.",
+    "snow": "Snow lies on the stones and the wall, with a dark ring round each light.",
+    "fog": "Only the church windows show, and each light has a soft round halo.",
+    "freezing": "Scarves and gloves come out and breath shows.",
+    "hot": "Coats are open and hats are left at home."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Alla helgons dag", "url": "https://www.nordiskamuseet.se/utforska/hogtider/alla-helgons-dag/" },
+    { "publisher": "Swedish Institute (sweden.se)", "title": "All Saints' Day in Sweden", "url": "https://sweden.se/culture/celebrations/all-saints-day-in-sweden" },
+    { "publisher": "Wikipedia (Swedish)", "title": "Alla helgons dag", "url": "https://sv.wikipedia.org/wiki/Alla_helgons_dag" }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "id": "fruntimmersveckan-se",
+  "summary": "Fruntimmersveckan, the women's week, is 19 to 24 July, when the Swedish almanac has only women's names: Sara, Margareta, Johanna, Magdalena, Emma and Kristina. The week is said always to be rainy. Of the 20th, people used to say \"Margareta is crying\". \"Fruntimmer\" is an old word for women.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "19 July: Sara",
+      "phases": {
+        "small": "window",
+        "dawn": "leaf",
+        "morning": [
+          "leaf",
+          "sky"
+        ],
+        "afternoon": "sky",
+        "dusk": "sky",
+        "night": "window"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "20 July: Margareta",
+      "phases": {
+        "small": "window",
+        "dawn": "leaf",
+        "morning": [
+          "leaf",
+          "sky"
+        ],
+        "afternoon": "sky",
+        "dusk": "sky",
+        "night": "window"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "21 July: Johanna",
+      "phases": {
+        "small": "window",
+        "dawn": "leaf",
+        "morning": [
+          "leaf",
+          "sky"
+        ],
+        "afternoon": "sky",
+        "dusk": "sky",
+        "night": "window"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 3
+      },
+      "title": "22 July: Magdalena",
+      "phases": {
+        "small": "window",
+        "dawn": "leaf",
+        "morning": [
+          "leaf",
+          "sky"
+        ],
+        "afternoon": "sky",
+        "dusk": "sky",
+        "night": "window"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 4
+      },
+      "title": "23 July: Emma",
+      "phases": {
+        "small": "window",
+        "dawn": "leaf",
+        "morning": [
+          "leaf",
+          "sky"
+        ],
+        "afternoon": "sky",
+        "dusk": "sky",
+        "night": "window"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 5
+      },
+      "title": "24 July: Kristina",
+      "phases": {
+        "small": "window",
+        "dawn": "leaf",
+        "morning": [
+          "leaf",
+          "sky"
+        ],
+        "afternoon": "sky",
+        "dusk": "sky",
+        "night": "window"
+      }
+    }
+  ],
+  "scenes": {
+    "leaf": "The woman of the day steps out, tears yesterday's leaf off the little almanac on the wall and shows the hen the spot in her own colour. The names are the almanac's; the women in the garden, the hen and the coloured spots are Skyfolk's own.",
+    "sky": "She holds out a flat hand to try the saying that this week is rainy. In rain the saying holds right now, and she has her own way of greeting it. Dry, right now it does not: she does her own dry thing and waters the flowers. The scene is Skyfolk's own.",
+    "window": "At night she looks out of the window at the sky with a cup in her hands, while the hen sleeps outside with its head under its wing. It is Skyfolk's own quiet end to the day."
+  },
+  "weather": {
+    "rain": "Right now the saying holds: rain in the women's week. Late July is a wet time in much of Sweden anyway, and the fortnight that follows brings no less.",
+    "storm": "Right now the saying holds with force: she goes no further than the doorway. Of 20 July, one source says people called rain \"Margareta is crying\".",
+    "clear": "Right now the saying does not hold. One source, the weather service, says some of these weeks were dry.",
+    "cloudy": "Right now the saying does not hold, whatever the clouds promise.",
+    "fog": "Fog is not rain: right now the saying does not hold.",
+    "snow": "A flake lands on her palm, which is not what the almanac promised.",
+    "hot": "One source, the weather service, records 37.2 degrees in one of these weeks. She wears a straw hat.",
+    "freezing": "A thin plate of ice lies in the barrel, and she knocks through it."
+  },
+  "sources": [
+    {
+      "publisher": "Nordiska museet",
+      "title": "Fruntimmersveckan",
+      "url": "https://www.nordiskamuseet.se/utforska/hogtider/fruntimmersveckan/"
+    },
+    {
+      "publisher": "SMHI",
+      "title": "Fruntimmersveckan",
+      "url": "https://www.smhi.se/kunskapsbanken/meteorologi/kuriosa-om-vader/fruntimmersveckan"
+    },
+    {
+      "publisher": "Wikipedia (sv)",
+      "title": "Fruntimmersveckan",
+      "url": "https://sv.wikipedia.org/wiki/Fruntimmersveckan"
+    }
+  ]
+}

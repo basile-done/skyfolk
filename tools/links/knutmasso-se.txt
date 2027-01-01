@@ -1,0 +1,15 @@
+Dusk: hare, owl, troll and straw face in file, a cart with a paper sun | knutmasso-se:day,partlycloudy,dusk,rising:0,-2,2027-01-13
+Dusk, at 20 s: an old man in a fur hat pointing at a woman, a huge hare looking on | knutmasso-se:day,cloudy,dusk,rising:0,-2,2027-01-13
+Dusk, at 35 s: the troll lifts its long nose off the cart | knutmasso-se:day,sunny,dusk,rising:0,-2,2027-01-13
+Morning: an ear rises under a cloth, a woman looks at the ceiling | knutmasso-se:day,sunny,morning,rising:1,-2,2027-01-13
+Dawn: hands press an ear onto a hare's head with nobody inside | knutmasso-se:day,sunny,dawn,rising:1,-2,2027-01-13
+Night, third sequence: a kneeling hare, a child with a yellow rosette | knutmasso-se:day,clear-night,night,rising:0,-2,2027-01-13
+Dusk, rain: an owl in oilcloth, no umbrella | knutmasso-se:day,rainy,dusk,rising:0,4,2027-01-13
+Dusk, storm: hands on every head, all walking | knutmasso-se:day,lightning-rainy,dusk,rising:0,4,2027-01-13
+Dusk, snow, -8 degrees: four kinds of prints, breath at the onlookers only | knutmasso-se:day,snowy,dusk,rising:0,freezing,-8,2027-01-13
+Dusk, fog: two ears out of the grey | knutmasso-se:day,fog,dusk,rising:0,3,2027-01-13
+Morning, storm: a branch behind the panes, a hat held on | knutmasso-se:day,lightning-rainy,morning,rising:1,4,2027-01-13
+Dusk, 27 degrees: a cape used as a fan | knutmasso-se:day,partlycloudy,dusk,rising:0,27,2027-01-13
+Dusk, on a single card of 240 px: hare, owl and cart | knutmasso-se:day,partlycloudy,dusk,rising:0,-2,2027-01-13
+Dusk, 390 px with no wide card: three big heads along the bottom | knutmasso-se:day,partlycloudy,dusk,rising:0,-2,2027-01-13
+Dusk: no face under a mask, no human face painted dark | knutmasso-se:day,partlycloudy,dusk,rising:0,1,2027-01-13

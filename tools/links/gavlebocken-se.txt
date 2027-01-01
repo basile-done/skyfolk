@@ -1,0 +1,14 @@
+Morning, beat 2: the giant straw goat, chin up, four people with their heads back | gavlebocken-se:day,sunny,morning,rising:1,1,2027-11-28
+Morning, beat 3: the bearded man below the bearded goat, both beards from the side | gavlebocken-se:day,partlycloudy,morning,rising:1,1,2027-11-28
+Morning, beat 5: an empty square, chin level, the head turned a little | gavlebocken-se:day,cloudy,morning,rising:1,1,2027-11-28
+Afternoon, second sequence: a small girl with her chin straight up | gavlebocken-se:day,sunny,afternoon,rising:0,1,2027-11-28
+Dawn: four hands at a sheaf above the hoof, an eye looking down | gavlebocken-se:day,sunny,dawn,rising:1,1,2027-11-28
+Night: the watchman walking off, the goat with his eye shut | gavlebocken-se:day,clear-night,night,rising:0,1,2027-11-28
+Morning, third sequence in snow: three steps of snow on back, horns and nose | gavlebocken-se:day,snowy,morning,rising:1,freezing,-3,2027-11-28
+Morning, rain: hoods, a drop on the beard, no umbrella | gavlebocken-se:day,rainy,morning,rising:1,4,2027-11-28
+Morning, storm: a streaming beard, he stands still | gavlebocken-se:day,lightning-rainy,morning,rising:1,4,2027-11-28
+Morning, fog: legs and horns | gavlebocken-se:day,fog,morning,rising:1,4,2027-11-28
+Morning, -10 degrees: breath at the people, none at him | gavlebocken-se:day,sunny,morning,rising:1,freezing,-10,2027-11-28
+Morning, 27 degrees: people in his shade, their coats over their arms | gavlebocken-se:day,sunny,morning,rising:1,27,2027-11-28
+Morning, a 500 px window with 230 px cards: a smaller goat, whole, three people | gavlebocken-se:day,sunny,morning,rising:1,2,2027-11-28
+Morning, no wide card: a girl holding up a small straw goat | gavlebocken-se:day,sunny,morning,rising:1,0,2027-11-28

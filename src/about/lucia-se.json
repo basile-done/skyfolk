@@ -1,0 +1,52 @@
+{
+  "id": "lucia-se",
+  "summary": "On 13 December Lucia comes singing out of the dark in a white gown and a crown of candles. Behind her walk candle-bearers, star boys and often small children dressed as Christmas elves, and afterwards there are saffron buns and gingerbread. The name comes from a saint of Syracuse, but the custom itself has its roots in western Sweden; only since about the 1950s has the whole country kept it.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "13 December: Lucia",
+      "phases": {
+        "small": [
+          "wait",
+          "procession"
+        ],
+        "dawn": "procession",
+        "morning": "procession",
+        "afternoon": "fika",
+        "dusk": "fika",
+        "night": [
+          "fika",
+          "lights"
+        ]
+      }
+    }
+  ],
+  "scenes": {
+    "wait": "A dark room waits. The old man sleeps by the table while the last bun is laid on the tray; then light shows under the door, there is singing behind it, and he wakes. This scene is the show's own.",
+    "procession": "The door opens and Lucia walks in with a crown of lights and, as one source describes her, a red ribbon round her waist. Her attendants (tärnor) with candles, a star boy (stjärngosse) with a paper cone, and a very small child with a lantern follow. They sing, turn and go out again. Such a procession is called a luciatåg. The room and who leaves first are the show's own.",
+    "fika": "Later there are saffron buns (lussekatter), with gingerbread and coffee or glögg. The child eats the raisins first and gets one more from the old man; the raisins and the red cap are the show's own.",
+    "lights": "At night the lantern is set on the window sill and the red cap lies on the table. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "Drops run down the window panes.",
+    "storm": "A bare branch lashes behind the panes; the flames stand still.",
+    "snow": "Flakes fall behind the panes and snow lies on the sill.",
+    "fog": "The panes are pale and each light in the line has a small still disc round it.",
+    "freezing": "Frost flowers grow in the corners of the panes, with thick socks under the gowns.",
+    "hot": "The window stands open and the feet under the gowns are bare."
+  },
+  "sources": [
+    {
+      "publisher": "Nordiska museet",
+      "title": "Lucia",
+      "url": "https://www.nordiskamuseet.se/utforska/hogtider/lucia/"
+    },
+    {
+      "publisher": "Swedish Institute (sweden.se)",
+      "title": "Lucia in Sweden",
+      "url": "https://sweden.se/culture/celebrations/lucia-in-sweden"
+    }
+  ]
+}

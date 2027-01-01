@@ -1,0 +1,37 @@
+{
+  "id": "cortegen-se",
+  "summary": "On the evening of 30 April the students of Chalmers University of Technology send their carnival, Cortègen, through the streets of Göteborg. Some 1,500 of them take part, on floats and on odd machines of their own making, and the town stands along the route to watch.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "30 April: Cortègen",
+      "phases": {
+        "small": "dark",
+        "dawn": "build",
+        "morning": "build",
+        "afternoon": "parade",
+        "dusk": ["parade", "vote"],
+        "night": "home"
+      }
+    }
+  ],
+  "scenes": {
+    "dark": "A workshop with its door shut, light under it, and somebody in a white cap bent over something in the window. The workshop is the show's own.",
+    "build": "A bathtub on pram wheels is finished before the workshop door: a wheel, a spanner, a first try, and one screw left over. The tub is the show's own.",
+    "parade": "The parade passes in the early evening: a coffee pot on wheels, a rowing boat rowed through the air and a pedal bathtub that lacks a screw. The three floats are the show's own; the real ones change every year.",
+    "vote": "Spectators lift yellow discs for the float they like best, and a dog adds its voice. One source, the university, says that the crowd can vote.",
+    "home": "In the dark the builders push the bathtub home, its pedaller asleep in it. The way home is the show's own."
+  },
+  "weather": {
+    "rain": "Hoods come up under the white caps, the boat takes in water and only the man under the sunshade stays dry. Nobody has an umbrella.",
+    "storm": "The sunshade is folded, the rower bails with her cap and everything rolls more slowly.",
+    "snow": "Snow lies on the lid, the oars and the caps, and the wheels leave tracks.",
+    "fog": "White rings come out of the grey before the coffee pot does.",
+    "freezing": "Breath shows, and the pot puffs rings twice as big.",
+    "hot": "Sleeves are rolled up, the builders fan themselves and the dog lies in the bathtub's shade."
+  },
+  "sources": [
+    { "publisher": "Chalmers tekniska högskola", "title": "Chalmers Cortègen 2026", "url": "https://www.chalmers.se/aktuellt/kalender/chalmers-cortegen/" },
+    { "publisher": "Wikipedia (Swedish)", "title": "Cortègen", "url": "https://sv.wikipedia.org/wiki/Cort%C3%A8gen" }
+  ]
+}

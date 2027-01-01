@@ -1,0 +1,30 @@
+{
+  "id": "gavlebocken-se",
+  "summary": "Since 1966 the town of Gävle has had a julbock, a Yule goat of straw, in its centre from the first Sunday of Advent, and in most years a giant one. It is the largest straw goat in the world. It has often been destroyed by vandals, which is a crime, and the town guards it.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "The first Sunday of Advent",
+      "phases": { "small": "watch", "dawn": "last-straw", "morning": "gather", "afternoon": ["gather", "girl"], "dusk": "gather", "night": "watch" }
+    }
+  ],
+  "scenes": {
+    "gather": "People come to the foot of the great straw goat and tip their heads back. In Gävle they come from near and far to see him, and one account says that he loves to be admired. His lifted chin, his eye and his ear are the show's own.",
+    "girl": "A small girl stands alone at the fence and lifts her chin just as the goat lifts his, a little higher each time, until she looks straight up at the sky and sits down. This little game is the show's own.",
+    "last-straw": "An old couple bring one last sheaf and bind it on over a bare patch above his front hoof, and he looks down to see. The goat is built of straw on a frame, as one source has it; the last sheaf is the show's own.",
+    "watch": "At night a watchman walks slowly along the fence, looks up, nods and says good night. When he has gone the goat lets his head sink and shuts his eye. The town does guard the goat; this quiet round is the show's own."
+  },
+  "weather": {
+    "rain": "Rain coats have their hoods up and nobody holds an umbrella, for heads are tipped back; the straw is a shade darker and a drop hangs from his beard.",
+    "storm": "Beard and tail stream and people lean into the wind, a hand on the hood; the goat stands like a house.",
+    "snow": "Snow gathers on his back, horns and nose, a step more with each scene, and once he shakes a little of it off.",
+    "fog": "Only his four legs are seen, and high above them his two horns.",
+    "freezing": "The people's breath shows in the cold; the straw goat has none.",
+    "hot": "Coats go over the arm, the people stand in his shade and he makes himself a little wider."
+  },
+  "sources": [
+    { "publisher": "SVT Nyheter", "title": "Här svarar Gävlebocken på era frågor", "url": "https://www.svt.se/nyheter/lokalt/gavleborg/vem-ar-gavlebocken" },
+    { "publisher": "Wikipedia (Swedish)", "title": "Gävlebocken", "url": "https://sv.wikipedia.org/wiki/G%C3%A4vlebocken" },
+    { "publisher": "Wikipedia (Swedish)", "title": "Julbock", "url": "https://sv.wikipedia.org/wiki/Julbock" }
+  ]
+}

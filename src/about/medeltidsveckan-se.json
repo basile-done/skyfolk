@@ -1,0 +1,30 @@
+{
+  "id": "medeltidsveckan-se",
+  "summary": "Medeltidsveckan is a medieval festival on Gotland, held each August since 1984, mostly in the walled town of Visby. For eight days, from the Sunday of week 31, there are tournaments with knights on horseback, archery, and medieval markets, and many visitors come in medieval dress.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Medeltidsveckan, eight days in August",
+      "phases": { "small": "wall", "dawn": "set-up", "morning": ["market", "archery"], "afternoon": ["joust", "market", "archery"], "dusk": ["joust", "market"], "night": "wall" }
+    }
+  ],
+  "scenes": {
+    "wall": "An old man in a short tunic and a flat cap walks below a stretch of town wall and lays his palm on the stones. Visby is a walled town; the man, the night hour and the look of the wall here are the show's own.",
+    "set-up": "A stallholder spreads the roof cloth of his stall, ends up underneath it, finds the edge, sets out pots and polishes an apple. Medieval markets are part of the week; this scene is the show's own.",
+    "market": "Visitors stand at the stall while a boy tries on a hood far too big for him. There are medieval markets all week, and many visitors wear medieval dress; the garments drawn and the boy's mishap are the show's own.",
+    "archery": "An archer shoots three arrows into a straw target, the last one into the middle, and pulls them out again. Archery contests are part of the week; the archer and her clothes are the show's own.",
+    "joust": "Two knights ride at each other with blunt striped lances, one on each side of a rail, and nobody wins. Tournaments with knights on horseback, tornerspel, are part of the week. Their colours, the brown horse that wants an apple and the boy are the show's own."
+  },
+  "weather": {
+    "rain": "The organiser says many things go on in a drizzle: hoods and cloaks come up, the horses get oiled cloth over their backs, and nobody carries an umbrella (the show's own).",
+    "storm": "The organiser says tournaments pause when lightning threatens: the knights stand on foot by their horses, lances on the ground.",
+    "snow": "Snow lies on the wall, the stall roof and the helmets, and everything goes on (the show's own).",
+    "fog": "The hooves are heard first, and the lances come out of the grey before the riders (the show's own).",
+    "freezing": "The breath of people and horses shows in the cold (the show's own).",
+    "hot": "The organiser tells visitors to bring water and look for shade: here a cup of water goes round and the horses drink (the show's own way of showing it)."
+  },
+  "sources": [
+    { "publisher": "Medeltidsveckan på Gotland", "title": "About Medieval Week", "url": "https://www.medeltidsveckan.se/en/about-medieval-week/" },
+    { "publisher": "Wikipedia (sv)", "title": "Medeltidsveckan", "url": "https://sv.wikipedia.org/wiki/Medeltidsveckan" }
+  ]
+}

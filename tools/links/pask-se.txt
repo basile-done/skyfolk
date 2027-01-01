@@ -1,0 +1,17 @@
+Thursday afternoon, round, beat 1: three children in red, yellow and blue headscarves, long skirts and aprons, two red spots, a copper pot | pask-se:lead:0,sunny,afternoon,rising:0,9,2027-03-25
+Thursday afternoon, round, beat 2: a host with both hands at the face | pask-se:lead:0,partlycloudy,afternoon,rising:0,9,2027-03-25
+Thursday afternoon, round, beat 3: a drawing held upside down and admired | pask-se:lead:0,cloudy,afternoon,rising:0,9,2027-03-25
+Thursday morning, draw: a girl with a blue nose, no writing on the sheets | pask-se:lead:0,sunny,morning,rising:1,9,2027-03-25
+Thursday night, share: sweets in three rows and one before a sleeping man | pask-se:lead:0,clear-night,night,rising:0,6,2027-03-25
+Good Friday afternoon: one man walking past a quiet house; no child, no notes | pask-se:lead:1,sunny,afternoon,rising:0,9,2027-03-26
+Saturday morning, twigs: coloured feathers on bare twigs, one in the girl's hair | pask-se:day:0,sunny,morning,rising:1,9,2027-03-27
+Saturday afternoon, egg: a small girl behind a big yellow egg with a red rooster | pask-se:day:0,sunny,afternoon,rising:0,9,2027-03-27
+Saturday afternoon, second sequence, round: the three at a door again (wait for the second) | pask-se:day:0,partlycloudy,afternoon,rising:0,9,2027-03-27
+Sunday morning, hunt: a boy looking far away past an egg | pask-se:day:1,sunny,morning,rising:1,9,2027-03-28
+Monday afternoon, yard: a hen, three chicks, and a child on her haunches at the end | pask-se:day:2,sunny,afternoon,rising:0,9,2027-03-29
+Thursday afternoon, rain: oilcloth capes, no umbrella | pask-se:lead:0,rainy,afternoon,rising:0,9,2027-03-25
+Thursday afternoon, storm: the three close to the wall | pask-se:lead:0,lightning-rainy,afternoon,rising:0,9,2027-03-25
+Thursday afternoon, snow, -4 degrees: white headscarves, breath, mittens | pask-se:lead:0,snowy,afternoon,rising:0,freezing,-4,2027-03-25
+Thursday afternoon, 27 degrees: shawls round the waists | pask-se:lead:0,sunny,afternoon,rising:0,27,2027-03-25
+Thursday afternoon on a phone with no wide card: three in file along the bottom | pask-se:lead:0,sunny,afternoon,rising:0,9,2027-03-25
+Good Friday at night: no broom, no black, no pointed hat, no cross | pask-se:lead:1,clear-night,night,rising:0,5,2027-03-26

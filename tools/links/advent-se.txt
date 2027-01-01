@@ -1,0 +1,15 @@
+Second Sunday, dusk, light, beat 2: four white candles in a row, two lit, the first the shortest; a match in a hand; a lit star | advent-se:day:1,partlycloudy,dusk,rising:0,-1,2027-12-05
+Second Sunday, dusk, light, beat 3: the child's finger at the third candle, the father shaking his head | advent-se:day:1,sunny,dusk,rising:0,-1,2027-12-05
+First Sunday, dusk, second sequence: one lit, four of one height | advent-se:day:0,partlycloudy,dusk,rising:0,-1,2027-11-28
+Fourth Sunday, night, evening: four lit, a staircase; a guest with a biscuit | advent-se:day:3,clear-night,night,rising:0,-1,2027-12-19
+Third Sunday, morning, calendar: eleven doors open, a finger at the twelfth | advent-se:day:2,sunny,morning,rising:1,-1,2027-12-12
+First Sunday, morning, calendar: all doors shut, a sighing child on a stool | advent-se:day:0,sunny,morning,rising:1,-1,2027-11-28
+Second Sunday, afternoon, fika: a tower of biscuits, the lowest one being taken out | advent-se:day:1,sunny,afternoon,rising:0,-1,2027-12-05
+Second Sunday, night, third sequence, snuff: a snuffer on a flame, a wisp | advent-se:day:1,clear-night,night,rising:0,-1,2027-12-05
+Second Sunday, small hours, dark: a cat walking past four candles | advent-se:day:1,clear-night,night,rising:1,-1,2027-12-05
+Second Sunday, dusk, rain: drops with the star in them, no umbrella | advent-se:day:1,rainy,dusk,rising:0,-1,2027-12-05
+Second Sunday, dusk, snow, -5 degrees: frost flowers, a white sill | advent-se:day:1,snowy,dusk,rising:0,freezing,-5,2027-12-05
+Second Sunday, afternoon, fog: the star lit by day | advent-se:day:1,fog,afternoon,rising:0,-1,2027-12-05
+Second Sunday, afternoon, 27 degrees: an open window, a cat stretched out | advent-se:day:1,sunny,afternoon,rising:0,27,2027-12-05
+Second Sunday, dusk, a 230 px card (shoot at 500): window, star, candles, father and child | advent-se:day:1,partlycloudy,dusk,rising:0,-1,2027-12-05
+Second Sunday, 390 px with no wide card: a carried star, two fingers held up | advent-se:day:1,partlycloudy,dusk,rising:0,-1,2027-12-05

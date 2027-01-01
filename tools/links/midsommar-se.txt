@@ -1,0 +1,16 @@
+Eve, afternoon, second sequence: the ring, a leaf cross with two wreaths, three before it and three behind | midsommar-se:day:0,sunny,afternoon,rising:0,18,2027-06-25
+Eve, afternoon, second sequence: all squatting in the frog hop, the grandfather late | midsommar-se:day:0,sunny,afternoon,rising:0,18,2027-06-25
+Eve, afternoon, second sequence: two hands pull the grandfather up | midsommar-se:day:0,sunny,afternoon,rising:0,18,2027-06-25
+Eve, morning, first sequence: the pole on trestles, green at both ends, bare in the middle | midsommar-se:day:0,sunny,morning,rising:1,18,2027-06-25
+Eve, morning, second sequence: the slanting pole, the boy holding on by a leaf | midsommar-se:day:0,sunny,morning,rising:1,18,2027-06-25
+Eve, afternoon, first sequence: a small hand over the table's edge at the strawberries | midsommar-se:day:0,sunny,afternoon,rising:0,18,2027-06-25
+Eve, night: a finger on her lips, a boy with both hands on his mouth | midsommar-se:day:0,clear-night,night,rising:0,18,2027-06-25
+Eve, dawn: a heap of birch on two legs | midsommar-se:day:0,sunny,dawn,rising:1,18,2027-06-25
+Midsummer Day, morning: the small boy hops alone by the pole and the flag | midsommar-se:day:1,sunny,morning,rising:1,18,2027-06-26
+Eve, dusk as the last light, second sequence: the seven flowers | midsommar-se:day:0,partlycloudy,dusk,last:dusk,rising:0,18,2027-06-25
+Eve, afternoon, second sequence, rain: hoods, wreaths on them, a splash, no umbrella | midsommar-se:day:0,rainy,afternoon,rising:0,18,2027-06-25
+Eve, afternoon, second sequence, storm: a close ring, still dancing | midsommar-se:day:0,lightning-rainy,afternoon,rising:0,18,2027-06-25
+Midsummer Day, afternoon, strong wind: flag and wreaths to the same side | midsommar-se:day:1,windy,afternoon,rising:0,18,2027-06-26
+Eve, afternoon, second sequence, 27 degrees: a knotted handkerchief, bare feet | midsommar-se:day:0,sunny,afternoon,rising:0,27,2027-06-25
+Eve, afternoon, second sequence, narrow cards: a shorter pole, four dancers | midsommar-se:day:0,sunny,afternoon,rising:0,18,2027-06-25
+Eve, afternoon, phone with no wide card: three hand in hand hop along the bottom | midsommar-se:day:0,sunny,afternoon,rising:0,18,2027-06-25

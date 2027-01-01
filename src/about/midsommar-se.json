@@ -1,0 +1,73 @@
+{
+ "id": "midsommar-se",
+ "summary": "Midsommar is Sweden's summer feast, kept on Midsummer Eve, the Friday between 19 and 25 June, and the Saturday after. Many hands lift a pole green with leaves and bright with flowers, and young and old join hands and dance about it. Herring, new potatoes and strawberries are eaten. Flowers laid under the pillow are said to bring a dream of a future partner.",
+ "scenes": {
+  "twigs": "A heap of birch walks up on two legs: the father, with an armful so large that only his beard and legs show. He lays it down beside the bare midsummer pole and the small boy sits up among the twigs. The show's own.",
+  "dress": "Two bind birch leaves round the lying pole from both ends until they meet, two more hang a wreath from each end of the crossbar, and the boy sticks one daisy in very low down. The pole is dressed with leaves and wreaths; the daisy is the show's own.",
+  "raise": "Everyone takes hold and the leaf pole goes up in two slanting steps until it stands, the wreaths swinging. The boy helps by one leaf and lets go last. Raising the midsummer pole together is the start of the dancing.",
+  "dance": "Hand in hand they go round the pole, then squat and hop three times like frogs, as in the ring dance to the song Små grodorna. The grandfather hops late, stays down and is pulled up, and the ring turns the other way. His late hop is the show's own.",
+  "table": "At a laid table they share new potatoes and strawberries, while a small hand comes up over the edge for more. The midsummer meal is herring with new potatoes, soured cream and chives, then strawberries. Nobody drinks in the show.",
+  "flowers": "A girl picks seven flowers and puts a finger to her lips when the boy starts to speak. Seven or nine flowers are laid under the pillow to bring a dream of a future partner. Picking them in silence is told by one source.",
+  "rest": "On Midsummer Day the pole stands beside the Swedish flag, which is flown that day. Two women stroll past and the small boy, thinking nobody sees, does two frog hops on his own and runs after them. The stroll and the hops are the show's own."
+ },
+ "days": [
+  {
+   "match": {
+    "part": "day",
+    "day": 0
+   },
+   "title": "Midsummer Eve",
+   "phases": {
+    "small": "twigs",
+    "dawn": "twigs",
+    "morning": [
+     "dress",
+     "raise",
+     "dance"
+    ],
+    "afternoon": [
+     "table",
+     "dance"
+    ],
+    "dusk": "dance",
+    "night": "flowers"
+   }
+  },
+  {
+   "match": {
+    "part": "day",
+    "day": 1
+   },
+   "title": "Midsummer Day",
+   "phases": {
+    "small": "flowers",
+    "all": "rest"
+   }
+  }
+ ],
+ "weather": {
+  "rain": "They wear hooded rain coats with the wreaths on top, the hops splash, and the table stands under a white canopy.",
+  "storm": "Hooded rain coats, a closer and slower ring, and the girl holds the foot of the pole as it goes up.",
+  "snow": "Snow lies on the pole's bar and wreaths, and jackets go over the summer clothes.",
+  "fog": "The top of the pole fades into the grey and they come out of it hand in hand.",
+  "hot": "In real heat the grandfather wears a knotted handkerchief on his head and goes barefoot.",
+  "freezing": "Their breath shows and they dance in mittens."
+ },
+ "sources": [
+  {
+   "publisher": "Nordiska museet",
+   "title": "Midsommar",
+   "url": "https://www.nordiskamuseet.se/utforska/hogtider/midsommar/"
+  },
+  {
+   "publisher": "Swedish Institute",
+   "title": "Swedish Midsummer",
+   "url": "https://sweden.se/culture/celebrations/swedish-midsummer"
+  },
+  {
+   "publisher": "Wikipedia",
+   "title": "Midsommar i Sverige",
+   "url": "https://sv.wikipedia.org/wiki/Midsommar_i_Sverige"
+  }
+ ]
+}
