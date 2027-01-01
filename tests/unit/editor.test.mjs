@@ -821,7 +821,7 @@ describe("the rows", () => {
     const r = row("opt-martie-ro", 2027, 1, 1);
     assert.deepEqual(r.turns, ["martisor-ro"]);
     assert.equal(r.turnsText, "shares its day with Mărțișor: they take turns");
-    assert.deepEqual(row("martisor-ro", 2027, 1, 1).turns, ["opt-martie-ro"], "both rows say it");
+    assert.deepEqual(row("martisor-ro", 2027, 1, 1).turns, ["opt-martie-ro", "mucenici-ro", "ramazan-bayram-ro"], "both rows say it (9 March 2027 is also Mucenicii and the first day of Ramazan Bayram)");
     assert.deepEqual(row("junii-brasovului-ro", 2027, 1, 1).turns.sort(), ["sambra-oilor-ro", "tanjaua-ro"], "three on one day (Sunday after Easter 2027)");
     assert.match(row("junii-brasovului-ro", 2027, 1, 1).turnsText, /with Sâmbra oilor and Tânjaua de pe Mara: they take turns/);
     assert.deepEqual(row("opt-martie-ro", 2027, 1, 1, { shows: { holidays: { "martisor-ro": false } } }).turns, [], "only with a ticked show");
@@ -867,7 +867,7 @@ describe("the rows", () => {
   test("the filters: search (case and accents ignored, at most 64 characters, by name, country and region), Country, Kind, State; one group named offers its switch", () => {
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en");
     const ids = (f) => P.filterRows(rows, f).map((r) => r.id).sort();
-    assert.deepEqual(ids({ q: "MARAMURES" }), ["sambra-oilor-ro", "tanjaua-ro"], "a region's name, accents ignored");
+    assert.deepEqual(ids({ q: "MARAMURES" }), ["craciunul-batran-ro", "melanca-ro", "sambra-oilor-ro", "tanjaua-ro", "udatoriul-ro"], "a region's name, accents ignored");
     assert.deepEqual(ids({ q: "serbia" }).length, SEASONS.filter((s) => (s.cultures || []).includes("serbia")).length, "a country's name");
     assert.deepEqual(ids({ q: `${"x".repeat(64)}sanz` }), ids({ q: "x".repeat(64) }), "the search reads 64 characters at most");
     assert.deepEqual(ids({ country: "romania", kind: "regional" }), ROMANIA.filter((id) => T.holidayKind(T.season(id)) === "regional").sort());
@@ -898,14 +898,14 @@ describe("the rows", () => {
   test("the search finds a Romanian holiday by its id from before 0.3.0: \"christmas\" finds Crăciun (and Christmas in the US and the United Kingdom, and the Christmas Eve bonfires in the US), \"paste\" Paște", () => {
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en"), find = (q) => P.filterRows(rows, { q }).map((r) => r.id);
     assert.deepEqual(find("christmas").sort(), ["bonfires-on-the-levee-us", "christmas-gb", "christmas-us", "craciun-ro"]);
-    assert.deepEqual(find("paste"), ["paste-ro"]);
+    assert.deepEqual(find("paste").sort(), ["husvet-ro", "paste-ro", "pesah-ro"], "also the two that Romanian calls Paștele catolic and Paștele evreiesc");
     assert.deepEqual(find("mos-nicolae"), ["mos-nicolae-ro"]);
     assert.ok(!rows.find((r) => r.id === "christmas-us").hay.includes("craciun"), "an alias belongs to its own show only");
   });
   test("the search finds a holiday by its other names in its own language (aka): \"pasti\" finds Paște, \"revelion\" Anul Nou", () => {
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en"), find = (q) => P.filterRows(rows, { q }).map((r) => r.id);
-    assert.deepEqual(find("craciun"), ["craciun-ro"]);
-    assert.deepEqual(find("CRĂCIUN"), ["craciun-ro"], "case and accents ignored");
+    assert.deepEqual(find("craciun"), ["craciun-ro", "craciunul-batran-ro"]);
+    assert.deepEqual(find("CRĂCIUN"), ["craciun-ro", "craciunul-batran-ro"], "case and accents ignored");
     assert.deepEqual(find("pasti"), ["paste-ro"]);
     assert.deepEqual(find("weihnachten"), ["weihnachten-de"]);
     assert.deepEqual(find("fasching"), ["karneval-de"]);
@@ -918,7 +918,7 @@ describe("the rows", () => {
     assert.deepEqual(find("dragaica"), ["sanziene-ro"]);
     assert.deepEqual(find("heiligabend"), ["weihnachten-de"]);
     assert.deepEqual(find("magusto"), ["sao-martinho-pt"]);
-    assert.ok(find("craciunul").length === 0 && find("craciun").includes("craciun-ro"), "a longer form is not listed when a shorter one finds it");
+    assert.ok(!find("craciunul").includes("craciun-ro") && find("craciun").includes("craciun-ro"), "a longer form is not listed when a shorter one finds it");
     // a hyphen reads as a space, in the query and in what is searched
     assert.deepEqual(find("sao-martinho"), ["sao-martinho-pt"]);
     assert.deepEqual(find("sao martinho pt"), ["sao-martinho-pt"]);

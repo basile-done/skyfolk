@@ -21,7 +21,7 @@ describe("Purim on the calendar", () => {
     }
   });
   test("the fields of the show", () => {
-    assert.equal(S.name, "Purim");
+    assert.equal(S.name, "Purim (Romania)");
     assert.equal(S.since, "0.3.7");
     assert.deepEqual(S.cultures, ["romania"]);
     assert.deepEqual(S.region, ["București", "Transilvania"]);
