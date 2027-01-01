@@ -1,0 +1,75 @@
+{
+  "id": "ziua-ursului-ro",
+  "summary": "Ziua Ursului, the Bear's Day, falls on 2 February in the Romanian folk calendar. The day is also called Stretenia, when winter is said to meet spring. The bear, Old Martin (Moș Martin), leaves his den and looks for his shadow, and people read the day's weather the same way. It is the middle one of three \"winter Martins\".",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "2 February: the Bear's Day",
+      "phases": {
+        "small": [
+          "snore",
+          "roam"
+        ],
+        "dawn": "peek",
+        "morning": [
+          "shadow",
+          "out",
+          "shrug"
+        ],
+        "afternoon": [
+          "shadow",
+          "snore",
+          "out",
+          "dance",
+          "drink",
+          "shrug",
+          "roam"
+        ],
+        "dusk": [
+          "snore",
+          "out",
+          "drink",
+          "roam"
+        ],
+        "night": [
+          "snore",
+          "roam"
+        ]
+      }
+    }
+  ],
+  "scenes": {
+    "snore": "The bear's muzzle rests in the mouth of his den and he sleeps, with small sleep marks rising and an ear that twitches. In the dark the belief gives no forecast. This quiet scene is the show's own.",
+    "peek": "A nose comes out of the den, sniffs, and then a head, blinking. He looks to each side and up at the sky: on the Bear's Day he is said to come out and see what kind of day it is.",
+    "shadow": "On a clear day the bear steps out, finds his shadow, lifts a paw and watches the shadow lift one too, sighs and goes back in. A shadow means forty more days of winter. A man far off pulls his cap over his ears and leaves.",
+    "out": "On a grey day there is no shadow. The bear turns round to make sure, knocks down his den with two swipes of a paw and rises on his hind legs: spring is near. A man far off lifts his cap to him.",
+    "dance": "Beside the flattened den the bear dances a few clumsy steps of his own, front paws up, then shakes himself. The belief tells of this dance on a grey day.",
+    "drink": "The bear walks to the water, drinks, and looks along the river, as the belief says he does once he has left his den for good.",
+    "roam": "The bear walks along a card, stops to sniff the air and goes on, about the forest, as the belief has it once he stays out.",
+    "shrug": "The sun has come out after the den was knocked down. The bear looks at his shadow and at the heap, shrugs, and lies down in the sun with his chin on his paws. This scene is the show's own."
+  },
+  "weather": {
+    "clear": "The saying: a sunny 2 February shows the bear its shadow, so it goes back into its den and winter lasts forty days more.",
+    "partly": "The saying: a sunny 2 February shows the bear its shadow, so it goes back into its den and winter lasts forty days more.",
+    "cloudy": "The saying: on a grey 2 February there is no shadow, so the bear stays out, and spring is near.",
+    "rain": "The saying: on a grey 2 February there is no shadow, so the bear stays out, and spring is near.",
+    "storm": "The saying: on a grey 2 February there is no shadow, so the bear stays out, and spring is near.",
+    "snow": "The saying: on a grey 2 February there is no shadow, so the bear stays out, and spring is near.",
+    "fog": "The saying: on a grey 2 February there is no shadow, so the bear stays out, and spring is near.",
+    "exceptional": "The saying: on a grey 2 February there is no shadow, so the bear stays out, and spring is near."
+  },
+  "sources": [
+    {
+      "publisher": "Agerpres",
+      "title": "2 februarie - Ziua ursului și Ziua marmotei, în tradițiile populare",
+      "url": "https://agerpres.ro/documentare/2026/02/02/2-februarie---ziua-ursului-si-ziua-marmotei-in-traditiile-populare--1523974"
+    },
+    {
+      "publisher": "Alba24",
+      "title": "Întâmpinarea Domnului. Tradiţii şi ritualuri populare la început de februarie",
+      "url": "https://alba24.ro/intampinarea-domnului-traditii-si-ritualuri-populare-la-inceput-de-februarie-stretenia-tarcolitul-viilor-si-ziua-ursului-387271.html"
+    }
+  ]
+}
