@@ -1,0 +1,15 @@
+Afternoon: a doughnut in tongs, held out to a child | urzelnlauf-ro:day:0,sunny,afternoon,rising:0,1,2027-01-31
+Afternoon: the child bites, the mask tilts | urzelnlauf-ro:day:0,sunny,afternoon,rising:0,1,2027-01-31
+Morning: the whip cracked overhead | urzelnlauf-ro:day:0,sunny,morning,rising:1,1,2027-01-31
+Morning: the small one's first tries | urzelnlauf-ro:day:0,sunny,morning,rising:1,1,2027-01-31
+Morning, later: the parade with chest, bear and hoop | urzelnlauf-ro:day:0,sunny,morning,rising:1,1,2027-01-31
+Dusk: the visit, the verse and the tray | urzelnlauf-ro:day:0,partlycloudy,dusk,rising:0,1,2027-01-31
+Dusk: the small one cracks first | urzelnlauf-ro:day:0,sunny,dusk,rising:0,1,2027-01-31
+Dawn: doughnuts are fried | urzelnlauf-ro:day:0,sunny,dawn,rising:1,1,2027-01-31
+Night: mask and tail on the nail, the cat | urzelnlauf-ro:day:0,clear-night,night,rising:0,1,2027-01-31
+Snow: prints after the run | urzelnlauf-ro:day:0,snowy,morning,rising:1,freezing,-3,2027-01-31
+Rain: wet strips at the door | urzelnlauf-ro:day:0,rainy,afternoon,rising:0,4,2027-01-31
+Storm: no whip is cracked | urzelnlauf-ro:day:0,lightning-rainy,morning,rising:1,4,2027-01-31
+Mild: the mask's lower edge lifted | urzelnlauf-ro:day:0,sunny,morning,rising:1,10,2027-01-31
+Afternoon on a narrow card | urzelnlauf-ro:day:0,sunny,afternoon,rising:0,1,2027-01-31
+Morning on a phone: along the bottom edge | urzelnlauf-ro:day:0,sunny,morning,rising:1,1,2027-01-31

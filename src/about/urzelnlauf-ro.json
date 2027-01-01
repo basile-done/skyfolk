@@ -1,0 +1,40 @@
+{
+  "id": "urzelnlauf-ro",
+  "summary": "The Urzelnlauf is the winter run of Agnita (Agnetheln), a Saxon town in Transylvania, usually on the last Sunday of January; the organiser announces the day. Urzeln, called lole in Romanian, wear linen suits sewn with black cloth strips, a painted wire mask edged with fur and cowbells at the belt, and carry a long whip; with whips and bells they are said to drive out winter. First recorded in 1689, the run stopped when most Saxons emigrated and was revived in 2006.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "The last Sunday of January: the run of the Urzeln",
+      "phases": {
+        "small": "street",
+        "dawn": "fry",
+        "morning": ["run", "parade"],
+        "afternoon": ["doughnut", "visit"],
+        "dusk": "visit",
+        "night": "street"
+      }
+    }
+  ],
+  "scenes": {
+    "street": "A street front at night. A painted mask rimmed with fur hangs on a nail by a door and a cat looks up at it; after the day a hemp tail hangs beside it and the cat plays with its end. The show's own scene.",
+    "fry": "Behind an open door a woman lifts doughnuts out of a pot, dusts them white and gives a child one; a small strip suit hangs on the door. One source says the doughnuts are fried in the houses early that morning.",
+    "run": "Masked Urzeln run in over a card with cowbells at their hips, and one cracks the long whip in the air above its head, well away from everyone. A small Urzel learning to crack its whip is the show's own. Not all masks are alike, as one source says.",
+    "parade": "Two men carry a guild chest on poles, then come the bear with its keeper and a hoop swinger, with an Urzel running ahead. The Urzeln once escorted the chests to the new guild masters; a parade still shows the guilds through figures, among them a captain and a dancing little horse, which the show leaves out.",
+    "doughnut": "Urzeln walk up to a door and hand doughnuts from wooden tongs to a child, a woman and a man. After the parade the Urzeln go round in small bands, greet their friends and hand out doughnuts.",
+    "visit": "A band stands before a door and the tallest recites an old verse, then the householder brings a tray of doughnuts and a jug that nobody touches. The Urzeln greet their friends this way after the parade."
+  },
+  "weather": {
+    "snow": "In snow flakes lie on the black strips and the run leaves lines of prints.",
+    "rain": "In rain the strips hang wet and flat and the townspeople put up their hoods.",
+    "storm": "In a storm no whip is cracked, the Urzeln hurry and the parade keeps close together.",
+    "freezing": "When it is freezing breath shows through the masks.",
+    "mild": "When it is mild the tall Urzel lifts the lower edge of its mask to let air in.",
+    "hot": "When it is hot the townspeople wear their shirtsleeves and the householder fans an Urzel with the tray."
+  },
+  "sources": [
+    { "publisher": "traditionen.evang.ro", "url": "https://traditionen.evang.ro/braeuche/22-urzelnlauf" },
+    { "publisher": "kulturforum.info", "url": "https://kulturforum.info/de/kk-magazin/perspektiven/8946-der-urzellauf-in-agnetheln" },
+    { "publisher": "colinele-transilvaniei.ro", "url": "https://www.colinele-transilvaniei.ro/events-1/fuga-lolelor-urzellauf-2026" },
+    { "publisher": "novatv.ro", "url": "https://novatv.ro/2025/01/fuga-lolelor-la-agnita-traditie-de-la-sfarsitul-secolului-xvii-2/" }
+  ]
+}
