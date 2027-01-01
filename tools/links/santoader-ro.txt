@@ -1,0 +1,15 @@
+1 wash: hair in the basin, the jug raised, a horse behind the fence | santoader-ro:day,sunny,morning,mild,8,2027-03-20
+2 wash: the hair thrown back | santoader-ro:day,sunny,morning,mild,9,2027-03-20
+3 wash: the hair's end held out | santoader-ro:day,sunny,morning,mild,10,2027-03-20
+4 parade: three horses in file (second sequence) | santoader-ro:day,sunny,morning,mild,11,2027-03-20
+5 parting: comb, two plaits, ribbon (second sequence) | santoader-ro:day,sunny,afternoon,rising:0,8,2027-03-20
+6 best-horse: the red rosette (second sequence) | santoader-ro:day,partlycloudy,dusk,8,2027-03-20
+7 plaits: two sisters at the fence | santoader-ro:day,clear-night,night,rising:0,8,2027-03-20
+8 Friday dawn: the root lifted | santoader-ro:lead,sunny,dawn,8,2027-03-19
+9 Friday morning: the root into the jug | santoader-ro:lead,sunny,morning,8,2027-03-19
+10 Friday afternoon: the grooming | santoader-ro:lead,sunny,afternoon,rising:0,8,2027-03-19
+11 wash in rain: under the eaves, hoods | santoader-ro:day,rainy,morning,8,2027-03-20
+12 wash in frost: steam and breath | santoader-ro:day,sunny,morning,freezing,-4,2027-03-20
+13 best-horse in a storm at the stable door | santoader-ro:day,lightning-rainy,dusk,8,2027-03-20
+14 wash on a narrow card: basin and sister only | santoader-ro:day,sunny,morning,mild,12,2027-03-20
+15 the walk along the bottom edge | santoader-ro:day,sunny,morning,mild,13,2027-03-20

@@ -1,0 +1,82 @@
+{
+  "id": "santoader-ro",
+  "summary": "Sântoader is the first Saturday of the Easter fast, the day of Saint Theodore. In folk belief the saint keeps a herd of wonderful horses, and the first week of the fast is theirs. Girls wash their hair with the water of a herb dug before sunrise the day before, wishing for plaits as long as a mare's tail. In Oltenia horses are groomed and shown off. The church remembers the dead with coliva, a dish of boiled wheat.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "Sântoader's Friday",
+      "phases": {
+        "small": "stable",
+        "dawn": "dig",
+        "morning": "steep",
+        "afternoon": "groom",
+        "dusk": "groom",
+        "night": "stable"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "phases": {
+        "small": "stable",
+        "dawn": "groom",
+        "morning": [
+          "wash",
+          "parade"
+        ],
+        "afternoon": [
+          "parade",
+          "parting"
+        ],
+        "dusk": [
+          "wash",
+          "best-horse"
+        ],
+        "night": "plaits"
+      }
+    }
+  ],
+  "scenes": {
+    "stable": "Two horses look out over the half door of a stable at night, and one shakes its mane. In folk belief Sântoader keeps a herd of wonderful horses; the show draws them as real horses.",
+    "dig": "In the early light a girl kneels at the edge of a field, digs up the root of iarbă mare, a herb also called homan, and hurries off before the sun is up. The root is for washing her hair.",
+    "steep": "She drops the root into a jug of water and covers it with a cloth, and her younger sister wrinkles her nose at it. The steeping is the show's own way of getting the herb water.",
+    "groom": "One man brushes a brown horse while another plaits a grey's mane and ties a red tassel to its bridle. In Oltenia horses are groomed and shown in their best harness at Sântoader.",
+    "wash": "A girl washes her long hair over a basin with the herb water, throws it back, and holds its end out to wish for plaits as long as a mare's tail. Where there is room, a horse is led past behind the fence.",
+    "parade": "Two men on foot lead a brown horse, a grey with a small cart and a pony in file, then stand them square. In Oltenia the horses are shown through the village on this day.",
+    "parting": "A mother parts her younger daughter's hair in the middle, plaits it and ties a red ribbon. A girl of fourteen parts her hair so for the first time, the sign that she may join the village dance.",
+    "best-horse": "A man looks the horses over and pins a red rosette on the brown's bridle. In Oltenia the finest horse is chosen; the rosette is the show's own.",
+    "plaits": "At night the two sisters stand at the fence with two plaits each, turn once side by side and look at the stable, where the brown wears its rosette. This quiet end of the day is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the washing goes on under the eaves of the house, and the men pull up their hoods by their wet horses.",
+    "storm": "In a storm the horses go close together with heads low and manes streaming.",
+    "snow": "Snow lies on the fence and on the horses' backs, and the girl wraps her wet hair in a cloth.",
+    "freezing": "In the frost the herb water steams and the horses' breath shows.",
+    "hot": "In the heat the horses swish their tails."
+  },
+  "sources": [
+    {
+      "publisher": "Alba24",
+      "title": "Sâmbăta colivelor: ortodocșii îl sărbătoresc pe Sfântul Toader",
+      "url": "https://alba24.ro/sambata-colivelor-ortodocsii-il-sarbatoresc-pe-sfantul-toader-se-face-prima-coliva-din-postul-pastelui-834922.html"
+    },
+    {
+      "publisher": "Știrile ProTV",
+      "title": "Concurs de frumusețe pentru cai, în Olt",
+      "url": "https://stirileprotv.ro/divers/concurs-de-frumusete-pentru-cai-in-olt-incuratul-cailor-de-san-toader-este-un-vechi-obicei.html"
+    },
+    {
+      "publisher": "Jurnalul",
+      "title": "Sâmbăta Cailor",
+      "url": "https://jurnalul.ro/timp-liber/culinar/sambata-cailor-571116.html"
+    },
+    {
+      "publisher": "Puterea",
+      "title": "Crescători de animale la Sărbătoarea Încuratu' Cailor de Sân' Toader",
+      "url": "https://www.puterea.ro/reportaj-fotovideo-crescatori-de-animale-din-mai-multe-judete-la-sarbatoarea-incuratu-cailor-de-san-toader/"
+    }
+  ]
+}
