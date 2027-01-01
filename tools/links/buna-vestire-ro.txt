@@ -1,0 +1,13 @@
+Morning, clear, first call: a young woman facing a budding tree, a hand on her coat pocket; a grey long-tailed bird with an open beak and two call marks | buna-vestire-ro:day,sunny,morning,rising:1,10,2027-03-25
+Morning, second sequence, count: four fingers held up, a coin in the air between her and the tree | buna-vestire-ro:day,sunny,morning,rising:1,10,2027-03-25
+Afternoon, second sequence, ask: a lad with his cap in his hand beside her, a silent bird, both looking away, smiling | buna-vestire-ro:day,sunny,afternoon,rising:0,10,2027-03-25
+Afternoon, third sequence, fish: a whole golden fish on an oval plate carried to a table; no wine glass | buna-vestire-ro:day,sunny,afternoon,rising:0,10,2027-03-25
+Dusk, fish: half a fish, the sky in the window | buna-vestire-ro:day,partlycloudy,dusk,rising:0,10,2027-03-25
+Dawn, ready: at a house door, looking at a coin between two fingers | buna-vestire-ro:day,sunny,dawn,rising:1,10,2027-03-25
+Small hours, hawk: a brown hooked-beak bird on the branch | buna-vestire-ro:day,clear-night,night,rising:1,10,2027-03-25
+Morning, first sequence, beat 1: the hawk cross-fading to the cuckoo | buna-vestire-ro:day,sunny,morning,rising:1,10,2027-03-25
+Morning, second sequence, rain: a hood, no umbrella, one hand counting, the other on the pocket, the bird close to the trunk | buna-vestire-ro:day,rainy,morning,rising:1,10,2027-03-25
+Morning, second sequence, storm: leaning into the wind, a dipping branch, call marks | buna-vestire-ro:day,lightning-rainy,morning,rising:1,10,2027-03-25
+Morning, snow, -3 degrees: snow on the branch, a fluffed bird, buds on the tree | buna-vestire-ro:day,snowy,morning,rising:1,freezing,-3,2027-03-25
+Night, second sequence, perch: a grey bird asleep, its head sunk between its shoulders, a coin at the tree's foot | buna-vestire-ro:day,clear-night,night,rising:0,10,2027-03-25
+Morning, narrow screen, the walk along the bottom: three fingers up, call marks ahead of her | buna-vestire-ro:day,sunny,morning,rising:1,10,2027-03-25

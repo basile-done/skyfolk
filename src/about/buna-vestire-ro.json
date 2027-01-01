@@ -1,0 +1,66 @@
+{
+  "id": "buna-vestire-ro",
+  "summary": "Buna Vestire, the good news, on 25 March, is the feast of the Annunciation, also called Blagoveștenia. In the folk calendar it is the Day of the Cuckoo, which is said to sing for the first time then and to go on until midsummer. The feast falls in the fast, and fish is allowed that day. In Maramureș, yard rubbish is burnt in the evening, the Night of the Fires.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "25 March: Buna Vestire, the Day of the Cuckoo",
+      "phases": {
+        "small": "hawk",
+        "dawn": "ready",
+        "morning": [
+          "first-call",
+          "count"
+        ],
+        "afternoon": [
+          "count",
+          "ask",
+          "fish"
+        ],
+        "dusk": "fish",
+        "night": [
+          "fish",
+          "perch"
+        ]
+      }
+    }
+  ],
+  "scenes": {
+    "hawk": "A hawk sits in a bare tree with its first buds, ruffles its feathers, and for a moment has the outline of a cuckoo. The saying is that the cuckoo spends the rest of the year as a hawk and turns back into a cuckoo on this day.",
+    "ready": "At a house door a young woman in clean clothes brushes her sleeve, looks at a coin from her pocket and eats the bread she is handed. The first cuckoo call should find you cheerful, in clean clothes, fed and with money in your pocket.",
+    "first-call": "She walks up to the tree and the cuckoo calls from in front of her, which is the good side to hear it from; the right side is good too. She holds up a finger for each call, her other hand on the pocket.",
+    "count": "The cuckoo calls four times and she counts on her fingers: people count the calls to learn how many years lie ahead. Once she tosses a coin towards the tree, a custom found in one source.",
+    "ask": "A lad asks the cuckoo, cap in hand. It stays silent, and the two look at each other and away, smiling: the young ask how long until they marry, and silence means a wedding soon. One late call makes them laugh.",
+    "fish": "Indoors, a grandmother carries in a fried fish and the two eat it down to the bones. Fish is eaten on this day in the middle of the fast, to be healthy and lively all year, like a fish in water.",
+    "perch": "At night the cuckoo sleeps in the tree, its head sunk between its shoulders, one small call mark rising from its sleep, and a coin lies below. This quiet scene is the show's own."
+  },
+  "weather": {
+    "clear": "It is clear today, so, one saying goes, it will be on Easter Day.",
+    "partly": "It is partly cloudy today, so, one saying goes, it will be on Easter Day.",
+    "cloudy": "It is cloudy today, so, one saying goes, it will be on Easter Day.",
+    "rain": "It rains today: hoods and collars are up and the cuckoo keeps close to the trunk, so, one saying goes, it will be on Easter Day.",
+    "storm": "A storm today: she leans into the wind and the branch dips, so, one saying goes, it will be on Easter Day.",
+    "snow": "It snows today: snow lies on the branch and on her headscarf, so, one saying goes, it will be on Easter Day.",
+    "fog": "It is foggy today: the cuckoo is a faint shape, so, one saying goes, it will be on Easter Day.",
+    "exceptional": "The weather is wild today, so, one saying goes, it will be on Easter Day."
+  },
+  "sources": [
+    {
+      "publisher": "TVR",
+      "title": "25 martie, Buna Vestire, Blagoveştenia sau Ziua Cucului",
+      "url": "https://tvrinfo.ro/25-martie-buna-vestire-blagovestenia-sau-ziua-cucului-2/"
+    },
+    {
+      "publisher": "Alba24",
+      "title": "Buna Vestire, sărbătoare mare în Calendarul Ortodox",
+      "url": "https://alba24.ro/buna-vestire-sarbatoare-mare-in-calendarul-ortodox-semnificatii-obiceiuri-si-superstitii-de-ziua-cucului-1024105.html"
+    },
+    {
+      "publisher": "Jurnalul",
+      "title": "Poruncind răului să plece",
+      "url": "https://jurnalul.ro/special-jurnalul/poruncind-raului-sa-plece-119120.html"
+    }
+  ]
+}
