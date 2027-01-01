@@ -1,0 +1,15 @@
+Monday morning: sprinkle, the bottle above her head, three drops, caps in hands, the bucket on the ground, fir and ribbons on the gate | husvet-ro:day:1,sunny,morning,rising:1,11,2027-03-29
+Monday morning at 5 s: the girl's wagging finger, the bucket still in the tall boy's hands | husvet-ro:day:1,sunny,morning,rising:1,11,2027-03-29
+Monday morning: a red egg passing to each boy, a slice of bread to the small one | husvet-ro:day:1,sunny,morning,rising:1,11,2027-03-29
+Monday morning: the boys leave, the full bucket carried | husvet-ro:day:1,partlycloudy,morning,rising:1,11,2027-03-29
+Monday afternoon, second sequence: three boys on a wall, six eggs in a row, a sparrow at the bucket | husvet-ro:day:1,sunny,afternoon,rising:0,11,2027-03-29
+Monday night: the girl sniffs the end of her plait | husvet-ro:day:1,clear-night,night,rising:0,11,2027-03-29
+Monday dawn: a bucket under a pump, a bottle shown | husvet-ro:day:1,sunny,dawn,rising:1,11,2027-03-29
+Sunday morning: mother and girl at the dye pot, eggs on a plate | husvet-ro:day:0,sunny,morning,rising:1,11,2027-03-28
+Sunday afternoon: eight red eggs and a sliced loaf on a table by the door | husvet-ro:day:0,sunny,afternoon,rising:0,11,2027-03-28
+Sunday night: the dressed gate, a sparrow tugging at a ribbon | husvet-ro:day:0,clear-night,night,rising:0,11,2027-03-28
+Monday morning, rain: hooded capes, no umbrella, the bucket running over, the girl's hand held out | husvet-ro:day:1,rainy,morning,rising:1,11,2027-03-29
+Monday morning, -3 degrees: a knuckle on the bucket's ice | husvet-ro:day:1,sunny,morning,rising:1,freezing,-3,2027-03-29
+Every Monday scene: the bucket never tilted, no glass lifted (strong wind) | husvet-ro:day:1,windy,morning,rising:1,11,2027-03-29
+Monday morning on a 200 px card: the tall boy, the girl, the bucket | husvet-ro:day:1,sunny,morning,rising:1,11,2027-03-29
+Monday morning at 390 px with no wide card: three boys and a girl along the bottom edge | husvet-ro:day:1,sunny,morning,rising:1,11,2027-03-29

@@ -1,0 +1,80 @@
+{
+  "id": "husvet-ro",
+  "summary": "Húsvét is Easter as the Hungarians of Romania keep it, on the Western date, mostly in Transylvania and the north-west. On Easter Monday boys and men go from house to house, say a short rhyme asking leave to water a flower, and sprinkle girls and women with perfume, so that they stay fair and healthy all year. In villages it used to be a bucket of spring water. They are thanked with red eggs, sweet bread and cakes.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Easter Sunday",
+      "phases": {
+        "small": "gate",
+        "dawn": "gate",
+        "morning": "dye",
+        "afternoon": "plate",
+        "dusk": "plate",
+        "night": "gate"
+      },
+      "weather": {
+        "clear": "The plate of eggs waits in the sun for Monday.",
+        "rain": "It rains, and the plate of eggs waits by the door for Monday.",
+        "snow": "Snow falls, and the plate of eggs waits by the door for Monday.",
+        "cloudy": "Under clouds the plate of eggs waits for Monday."
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "Easter Monday: the sprinkling",
+      "phases": {
+        "small": "gate",
+        "dawn": "set-out",
+        "morning": "sprinkle",
+        "afternoon": [
+          "sprinkle",
+          "count"
+        ],
+        "dusk": "count",
+        "night": "scent"
+      }
+    }
+  ],
+  "scenes": {
+    "gate": "The gate stands dressed with two fir branches hung with paper ribbons, as in some villages of Transylvania at houses with unmarried girls. A sparrow hops along the top bar and tugs at a ribbon. The sparrow is the show's own.",
+    "dye": "A girl and her mother dye eggs red in the yard: the mother lifts them from the pot with a spoon, the girl dries each one and lays it on a plate. Eggs are the thanks for Monday's visitors; this Sunday preparation is the show's own.",
+    "plate": "The girl carries the plate of red eggs and a sliced sweet loaf to a small table by the door, counts the eggs and moves one to the front. The visitors will be thanked with them; this quiet scene is the show's own.",
+    "set-out": "Three boys in their Sunday clothes meet. The tall one fills a bucket at a pump and shows a little bottle of scent, another tidies his hair. In villages the sprinkling was once done with buckets of spring water. The meeting is the show's own.",
+    "sprinkle": "The boys come to the gate, and the girl laughs away the bucket, which is set down; that joke is the show's own. A rhyme, three drops of scent on her hair, and each boy gets a red egg. The drops stand for the wish that she stays fair and healthy all year.",
+    "count": "The boys sit on a low wall and lay out their eggs from two houses in a row, while one eats his sweet bread and a sparrow drinks from the bucket. Red eggs, sweet bread and cakes are the visitors' thanks; the rest is the show's own.",
+    "scent": "At night the girl sniffs the end of her plait, wrinkles her nose, laughs and goes indoors, and a window lights. One source says that the girls wash their hair after a day of mixed scents."
+  },
+  "weather": {
+    "clear": "The boys are on their round, three drops at each gate.",
+    "rain": "The boys go their round in hooded capes, and the girl says she is being watered already.",
+    "storm": "The boys hurry from gate to gate in hooded capes.",
+    "snow": "Snow lies on the fir by the gate, and the boys still go their round.",
+    "fog": "The boys go their round through the fog.",
+    "freezing": "A skin of ice covers the bucket, and the boy taps it with a knuckle.",
+    "hot": "In the heat the boys go their round without waistcoats."
+  },
+  "sources": [
+    {
+      "publisher": "Muzeul Etnografic „Anton Badea” Reghin",
+      "title": "Tradiții de Paștele catolic la maghiarii din satele mureșene",
+      "url": "https://www.muzeulreghin.ro/traditii-de-pastele-catolic-la-maghiarii-din-satele-muresene/"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Obiceiuri de Paştele catolic",
+      "url": "https://adevarul.ro/stiri-locale/satu-mare/obiceiuri-de-pastele-catolic-de-ce-le-stropesc-1613165.html"
+    },
+    {
+      "publisher": "Ziarul Unirea",
+      "title": "Obiceiuri în a doua zi de Paște",
+      "url": "https://ziarulunirea.ro/obiceiuri-in-a-doua-zi-de-paste-traditia-stropitului-fetelor-de-maritat-ori-a-nevestelor-este-pastrata-cu-sfintenie-in-unele-localitati-258895/"
+    }
+  ]
+}
