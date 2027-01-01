@@ -1,17 +1,18 @@
-Small hours: the mother carries the white dress out, hangs it on the porch and ties the red sash to it; the window lit | lazarice-rs:day,clear-night,night,rising,cool,6
-Dawn: the mother ties the red at her daughter's waist and puts on the headscarf; two friends come in at the gate; they go out | lazarice-rs:day,sunny,dawn,cool,8
-Morning: in at the gate, the song, the two small girls pass three times between the older two, eggs, sweets and coins, out again | lazarice-rs:day,sunny,morning,mild,14
-Afternoon: the round goes on, the basket fuller | lazarice-rs:day,partlycloudy,afternoon,mild,16
-Morning, rain: they sing under the porch; the older two shake out their scarves at the gate | lazarice-rs:day,rainy,morning,cool,10
-Morning, storm: a quicker walk, a short song, no passing, the window lit | lazarice-rs:day,lightning-rainy,morning,mild,14
-Morning, snow: snow on the roofs, the gate, the tree, the heads and the cards | lazarice-rs:day,snowy,morning,freezing,-2
-Morning, frost: breath before the singers | lazarice-rs:day,sunny,morning,freezing,-4
-Morning, wind: the red ends stream, petals blow | lazarice-rs:day,windy,morning,mild,15
-Morning, fog: the window lit | lazarice-rs:day,fog,morning,cool,7
-Morning, heat: a slower walk, sweat | lazarice-rs:day,sunny,morning,hot,31
-Morning, cloudy: the tree in leaf | lazarice-rs:day,cloudy,morning,cool,11
-Dusk: the mother waits, the eggs go into the bowl, the friends go and the daughter goes in | lazarice-rs:day,cloudy,dusk,cool,9
-Evening: the mother shuts the gate and lays the last plain eggs in the bowl | lazarice-rs:day,clear-night,night,rising:0,cool,6
-Dusk, rain: all apart at the bowl, the scarf shaken at the gate | lazarice-rs:day,rainy,dusk,cool,9
-Dawn, wind: every red end streams, the daughter's too once it is tied | lazarice-rs:day,windy,dawn,cool,9
-Morning, exceptional: a quicker walk, a short song, no passing | lazarice-rs:day,exceptional,morning,mild,14
+yard: four girls coming in at a gate | lazarice-rs:day:0,sunny,morning,rising:1,14,2027-04-24
+yard: a row singing, a hand on the heart | lazarice-rs:day:0,sunny,morning,rising:1,14,2027-04-24
+passing, second sequence: two small ones between two tall ones | lazarice-rs:day:0,sunny,morning,rising:1,14,2027-04-24
+passing: a small girl held, a hand on her head | lazarice-rs:day:0,sunny,morning,rising:1,14,2027-04-24
+son, third sequence: armful of wood, red face | lazarice-rs:day:0,sunny,morning,rising:1,14,2027-04-24
+son: a dish of sweets held down | lazarice-rs:day:0,sunny,morning,rising:1,14,2027-04-24
+gifts: eggs into the basket, the hen's long neck | lazarice-rs:day:0,sunny,afternoon,rising:0,14,2027-04-24
+gifts: a hen before a shut gate, spread arms | lazarice-rs:day:0,sunny,afternoon,rising:0,14,2027-04-24
+little: a small fist on a headscarf | lazarice-rs:day:0,sunny,afternoon,rising:0,14,2027-04-24
+dress: a girl on a stool with arms out | lazarice-rs:day:0,sunny,dawn,rising:1,14,2027-04-24
+bowl: a plain egg into a bowl with both hands | lazarice-rs:day:0,partlycloudy,dusk,rising:0,14,2027-04-24
+scarves: asleep on a bench | lazarice-rs:day:0,clear-night,night,rising:0,14,2027-04-24
+hum: a red scarf at an old woman's waist | lazarice-rs:day:0,clear-night,night,rising:0,14,2027-04-24
+roost: a hen asleep on a gate | lazarice-rs:day:0,clear-night,night,rising:1,14,2027-04-24
+morning, rain: capes, no umbrella | lazarice-rs:day:0,rainy,morning,rising:1,10,2027-04-24
+morning, snow and frost: breath, snow on the gate | lazarice-rs:day:0,snowy,morning,rising:1,freezing,-2,2027-04-24
+afternoon, 26 degrees: rolled sleeves, no cape | lazarice-rs:day:0,sunny,afternoon,rising:0,26,2027-04-24
+narrow card: three people | lazarice-rs:day:0,sunny,morning,rising:1,14,2027-04-24

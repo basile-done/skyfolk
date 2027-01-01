@@ -1,16 +1,18 @@
-18 Jan, small hours: two winds gather over the bare hill | bogojavljenje-rs:lead,clear-night,night,rising:1,cold,2
-18 Jan, morning, windy: the two winds wrestle, one wins, a bottle carried home | bogojavljenje-rs:lead,windy,morning,cold,3
-18 Jan, afternoon, calm: the wrestle ends in stillness | bogojavljenje-rs:lead,cloudy,afternoon,cool,9
-18 Jan, night, windy and frost: one wind drives the other off | bogojavljenje-rs:lead,windy,night,rising:0,freezing,-6
-19 Jan, small hours: a child at the window, the heavens said to open | bogojavljenje-rs:day,clear-night,night,rising:1,freezing,-7
-19 Jan, dawn, frost: the cross of ice on the river, breath steaming | bogojavljenje-rs:day,sunny,dawn,freezing,-9
-19 Jan, morning, snow: the swim to the cross of ice | bogojavljenje-rs:day,snowy,morning,freezing,-6
-19 Jan, morning, thaw: the swim to the wooden cross | bogojavljenje-rs:day,sunny,morning,cool,8
-19 Jan, morning, rain: the swim goes on | bogojavljenje-rs:day,rainy,morning,cold,4
-19 Jan, afternoon: water carried home | bogojavljenje-rs:day,sunny,afternoon,cold,3
-19 Jan, dusk: the river empty, the bank trodden | bogojavljenje-rs:day,cloudy,dusk,cold,2
-19 Jan, night, snow: the empty white bank | bogojavljenje-rs:day,snowy,night,rising:0,freezing,-5
-19 Jan, morning, heat (another hemisphere): the swim | bogojavljenje-rs:day,sunny,morning,hot,33
-19 Jan, small hours, rain: no stars, a small light and the wish | bogojavljenje-rs:day,rainy,night,rising:1,cold,3
-19 Jan, afternoon, storm: bottles in one hand, umbrellas in the other | bogojavljenje-rs:day,lightning-rainy,afternoon,cool,7
-18 Jan, morning, rain: the bottle in sight under the umbrella | bogojavljenje-rs:lead,rainy,morning,cold,4
+19 Jan, morning, swim: three swimmers, blankets, a small cross | bogojavljenje-rs:day:0,sunny,morning,rising:1,3,2027-01-19
+19 Jan, the cross held at its foot | bogojavljenje-rs:day:0,sunny,morning,rising:1,3,2027-01-19
+19 Jan, wading back, the cross stays | bogojavljenje-rs:day:0,sunny,morning,rising:1,3,2027-01-19
+19 Jan, blankets on the bank | bogojavljenje-rs:day:0,sunny,morning,rising:1,3,2027-01-19
+18 Jan, windy: leaves against straw | bogojavljenje-rs:lead:0,windy,morning,rising:1,4,2027-01-18
+18 Jan, cloudy: leaves and straw fall | bogojavljenje-rs:lead:0,cloudy,morning,rising:1,3,2027-01-18
+18 Jan, the hat lands on the girl | bogojavljenje-rs:lead:0,sunny,afternoon,rising:0,3,2027-01-18
+18 Jan, small hours: a hare | bogojavljenje-rs:lead:0,clear-night,night,rising:1,3,2027-01-18
+19 Jan, small hours: the opened sky | bogojavljenje-rs:day:0,clear-night,night,rising:1,3,2027-01-19
+19 Jan, dawn frost: a foot in the water | bogojavljenje-rs:day:0,sunny,dawn,rising:1,freezing,-6,2027-01-19
+19 Jan, the bottle carried home | bogojavljenje-rs:day:0,sunny,afternoon,rising:0,3,2027-01-19
+19 Jan, cloudy: ash on a boot | bogojavljenje-rs:day:0,cloudy,afternoon,rising:0,3,2027-01-19
+19 Jan, dusk: a duck in a cap | bogojavljenje-rs:day:0,partlycloudy,dusk,rising:0,3,2027-01-19
+19 Jan, night: the bottle on the shelf | bogojavljenje-rs:day:0,clear-night,night,rising:0,3,2027-01-19
+19 Jan, rain: hoods and rings | bogojavljenje-rs:day:0,rainy,morning,rising:1,5,2027-01-19
+19 Jan, 26 degrees: a wooden cross, no steam | bogojavljenje-rs:day:0,sunny,morning,rising:1,26,2027-01-19
+19 Jan, narrow card | bogojavljenje-rs:day:0,sunny,morning,rising:1,3,2027-01-19
+The cross is drawn in bank and swim only | bogojavljenje-rs:day:0,snowy,morning,rising:1,freezing,-5,2027-01-19

@@ -1,0 +1,12 @@
+four glasses raised on the balcony | nyar-se:day:1,clear-night,night,rising:1,-1,2028-01-01
+one burst, faces up, the bell | nyar-se:day:1,clear-night,night,rising:1,0,2028-01-01
+a streamer on his head | nyar-se:day:1,partlycloudy,night,rising:1,-1,2028-01-01
+the bow tie tied | nyar-se:day:0,partlycloudy,dusk,rising:0,-1,2027-12-31
+four close together, second sequence | nyar-se:day:0,clear-night,night,rising:0,-1,2027-12-31
+a glass to the empty sky, second sequence | nyar-se:day:1,clear-night,night,rising:1,1,2028-01-01
+the neighbour sweeps | nyar-se:day:1,sunny,morning,rising:1,-1,2028-01-01
+the pizza home | nyar-se:day:1,sunny,afternoon,rising:0,-1,2028-01-01
+rain, hoods | nyar-se:day:1,rainy,night,rising:1,4,2028-01-01
+storm, hands on the rail | nyar-se:day:1,lightning-rainy,night,rising:1,4,2028-01-01
+fog, soft discs | nyar-se:day:1,fog,night,rising:1,2,2028-01-01
+snow and breath | nyar-se:day:1,snowy,night,rising:1,freezing,-8,2028-01-01

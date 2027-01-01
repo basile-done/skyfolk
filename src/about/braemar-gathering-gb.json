@@ -1,33 +1,38 @@
 {
   "id": "braemar-gathering-gb",
   "summary": "The Braemar Gathering is held on the first Saturday of September in the Scottish village of Braemar. It is a day of Highland games: tossing the caber, throwing the hammer, piping, Highland dancing and a hill race, with massed pipe bands parading through the village.",
+  "scenes": {
+    "field": "The morning field: a judge pushes in a peg and a heavy athlete brings the caber on his shoulder; a small boy cannot move one end. The people, the plain tartans and this scene are the show's own.",
+    "march": "A small pipe band marches in step, one band standing for the massed pipe bands that parade through the village late in the morning and again in the afternoon. The houses and the small boy are the show's own.",
+    "hammer": "The athlete swings the hammer round his head and lets it go, one of the heavy events with putting the stone and tossing the caber. The judge and her peg are the show's own.",
+    "dancer": "A girl dances on her toes to one piper on a low wooden stage, Highland dancing being one of the competitions of the Gathering. The order of the events is the show's own.",
+    "caber": "Tossing the caber: the athlete stands a long trunk upright, runs, and heaves it so that it turns over and falls away from him. Said to have gone on in some form for nine hundred years, the Gathering is attended by the monarch.",
+    "hillrace": "Runners go up the hill and come down again, the last as loudly clapped as the first. A hill race is told of by one source only; the runners and their clothes are the show's own."
+  },
   "days": [
     {
       "match": { "part": "day" },
-      "title": "The first Saturday of September: the Braemar Gathering",
-      "phases": { "small": null, "dawn": null, "morning": "march", "afternoon": "games", "dusk": null, "night": null }
+      "title": "The first Saturday of September",
+      "phases": {
+        "small": null,
+        "dawn": null,
+        "morning": ["field", "march", "hammer", "dancer"],
+        "afternoon": ["caber", "march", "hillrace", "dancer"],
+        "dusk": null,
+        "night": null
+      }
     }
   ],
-  "scenes": {
-    "march": "Pipers and a drummer march in file over a card. Late in the morning the massed pipe bands parade through the village to the games park; the show's band is a small one. The grey house, the hill and the people watching are the show's own, and so is their dress.",
-    "games": "An athlete holds the caber upright and heaves it end over end; a dancer dances to a piper; runners set off and, where the hill stands, climb it. The heavy events are the heart of the games, Highland dancing is a solo dance to the bagpipes, and a hill race is run. The look of the caber, the hill and the plain check kilts are the show's own, as are the house and the onlookers."
-  },
   "weather": {
-    "rain": "The organisers say early September can be cold and wet and advise waterproofs: the onlookers wear them under umbrellas. How they look is the show's own.",
-    "storm": "The onlookers wear waterproofs and the figures step more quickly; the games go on (the show's own).",
-    "snow": "Snow lies on the hill, the roof and the heads, the onlookers wear coats and the climbers go more slowly (the show's own).",
-    "fog": "In the morning the first piper comes a little before the others; all day a soft glow lies on the onlookers, the band, the athlete, the dancer, the piper and the runners (the show's own).",
-    "exceptional": "The onlookers wear waterproofs and the figures step more quickly (the show's own).",
-    "clear": "The organisers say it may be very warm and sunny: in the sun the onlookers are in shirt sleeves, and in coats when it is cold (how they look is the show's own).",
-    "freezing": "The breath of the figures shows in the cold and the onlookers wear coats (the show's own).",
-    "cold": "The onlookers wear coats (the show's own).",
-    "hot": "The organisers say it may be very warm: the onlookers wear dark glasses (the show's own)."
+    "rain": "The onlookers and the judge wear hooded waterproofs, the band short capes, and a small tent roof covers the dancer. There are no umbrellas. All weather here is the show's own.",
+    "storm": "As in rain; the kilts are pressed to one side, the caber sways more, and onlookers hold the poles of the tent roof.",
+    "snow": "Snow lies on the hill and the houses, and the onlookers, the judge and the dancer wear coats until she bows.",
+    "fog": "The top of the hill is lost in grey, and the runners go up into it and come out again.",
+    "hot": "Shirt sleeves and sun hats, the pipers' jackets open, and a bucket and sponge stand beside the athlete."
   },
   "sources": [
     { "publisher": "Braemar Gathering", "title": "About Us", "url": "https://www.braemargathering.org/about-us" },
-    { "publisher": "Historic UK", "title": "Folklore Celebrations and Traditions in September in Britain", "url": "https://www.historic-uk.com/CultureUK/The-Folklore-Year-September/" },
     { "publisher": "Braemar Gathering", "title": "Competitions & Results", "url": "https://www.braemargathering.org/competitions-results" },
-    { "publisher": "Braemar Gathering", "title": "FAQ's", "url": "https://www.braemargathering.org/faqs" },
-    { "publisher": "Braemar Gathering", "title": "Visitor Information", "url": "https://www.braemargathering.org/visitors" }
+    { "publisher": "Historic UK", "title": "Folklore Celebrations and Traditions in September in Britain", "url": "https://www.historic-uk.com/CultureUK/The-Folklore-Year-September/" }
   ]
 }

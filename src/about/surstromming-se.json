@@ -1,0 +1,31 @@
+{
+  "id": "surstromming-se",
+  "summary": "The surströmmingspremiär, on the third Thursday of August, is the first day the year's surströmming is sold: Baltic herring fermented in barrels and tins, a speciality of northern Sweden. It is eaten on tunnbröd, thin flat bread, with almond potatoes and onion. The fixed day dates from 1940 and was meant to keep unfinished fish off the market.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "The third Thursday of August: the first day of sale",
+      "phases": { "small": "still", "dawn": "still", "morning": "fetch", "afternoon": "lay", "dusk": ["open", "eat"], "night": ["eat", "late"] }
+    }
+  ],
+  "scenes": {
+    "still": "The bare garden table stands waiting and an orange cat looks at the place where the tin will stand. The garden and the cat are the show's own.",
+    "fetch": "The host comes with a paper bag, takes out a small tin and looks at it with pleasure; the cat follows on tiptoe. The first day of sale is the third Thursday of August.",
+    "lay": "The cloth is spread, potatoes and a stack of thin bread are carried in, and a guest from the south arrives with flowers. The garden, the guest and his flowers are the show's own.",
+    "open": "The tin is opened at arm's length. A green-grey cloud comes out; an old woman breathes it in and the polite guest leans out behind his flowers. People are divided about the smell. Where there is no dusk on this date, the scene plays in the last light.",
+    "eat": "Fish, potato and onion are folded in thin bread into a klämma. The guest takes one polite bite, then another, and ends by liking it; later he folds his own, with too much onion. The guest's story is the show's own.",
+    "late": "The tin is empty. The guest folds the last klämma, breaks it for the old woman, and she pushes it back to him while the cat washes its face. This ending is the show's own."
+  },
+  "weather": {
+    "rain": "A plain white canopy on four posts stands over table and guests, and the cloud stays under it.",
+    "storm": "The canopy beats, elbows hold down the cloth, and one gust carries the cloud off past the guest.",
+    "snow": "Snow lies on the canopy and the grass, and coats are worn.",
+    "fog": "The cloud shows a shade greener than the fog.",
+    "freezing": "Breath shows, and the cloud comes slowly and low.",
+    "hot": "The cloud is a size larger and sleeves are rolled up, the neat shirt's too."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Surströmmings-premiär", "url": "https://www.nordiskamuseet.se/utforska/hogtider/surstrommings-premiar/" },
+    { "publisher": "Wikipedia (Swedish)", "title": "Surströmming", "url": "https://sv.wikipedia.org/wiki/Surstr%C3%B6mming" }
+  ]
+}

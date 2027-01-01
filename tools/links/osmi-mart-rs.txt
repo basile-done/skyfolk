@@ -1,12 +1,16 @@
-Small hours: the seller carries a bucket to the stall | osmi-mart-rs:day,clear-night,night,rising,mild,8
-Dawn: the last bucket and the first buyer | osmi-mart-rs:day,sunny,dawn,cool,9
-Morning: a bouquet is bought and carried home | osmi-mart-rs:day,sunny,morning,mild,18
-Afternoon: the fullest hour | osmi-mart-rs:day,sunny,afternoon,mild,18
-Dusk: the stall sells down under its lamp | osmi-mart-rs:day,sunny,dusk,mild,14
-Evening: the stall shut, the lit window | osmi-mart-rs:day,clear-night,night,rising:0,mild,10
-Rain: umbrellas and drops on the awning | osmi-mart-rs:day,rainy,afternoon,mild,12
-Snow and frost | osmi-mart-rs:day,snowy,morning,freezing,-8
-Wind: the awning flaps and petals drift | osmi-mart-rs:day,windy,afternoon,mild,18
-Heat: water over the buckets | osmi-mart-rs:day,sunny,afternoon,hot,33
-Fog: the lamp is lit | osmi-mart-rs:day,fog,morning,cool,6
-The real date | osmi-mart-rs,2027-03-08,sunny,morning,mild,18
+street: the tall woman takes roses, the boy behind her | osmi-mart-rs:day:0,sunny,afternoon,rising:0,12,2027-03-08
+coins: a very long cat held up | osmi-mart-rs:day:0,sunny,afternoon,rising:0,12,2027-03-08
+coins: the boy with one red carnation | osmi-mart-rs:day:0,sunny,afternoon,rising:0,12,2027-03-08
+grandmother: the carnation at her nose | osmi-mart-rs:day:0,sunny,afternoon,rising:0,12,2027-03-08
+last: the seller with a hand on her chest | osmi-mart-rs:day:0,partlycloudy,dusk,rising:0,12,2027-03-08
+home: the handcart, the cat, the carnation at her collar | osmi-mart-rs:day:0,clear-night,night,rising:0,12,2027-03-08
+window: one leaning carnation in a glass | osmi-mart-rs:day:0,clear-night,night,rising:0,12,2027-03-08
+choice: a hat over a bouquet, two long legs | osmi-mart-rs:day:0,sunny,morning,rising:1,12,2027-03-08
+friends: the same yellow tulips | osmi-mart-rs:day:0,sunny,morning,rising:1,12,2027-03-08
+setup: carnations round a cat | osmi-mart-rs:day:0,sunny,dawn,rising:1,12,2027-03-08
+bucket: two ears over a bucket | osmi-mart-rs:day:0,clear-night,night,rising:1,12,2027-03-08
+street in rain: hoods, drops, no umbrella | osmi-mart-rs:day:0,rainy,afternoon,rising:0,9,2027-03-08
+street in snow and frost | osmi-mart-rs:day:0,snowy,afternoon,rising:0,freezing,-3,2027-03-08
+street in the heat | osmi-mart-rs:day:0,sunny,afternoon,rising:0,27,2027-03-08
+coins on a 220 px card: half a stall | osmi-mart-rs:day:0,sunny,afternoon,rising:0,12,2027-03-08
+narrow screen: grandmother, boy and tall woman along the bottom | osmi-mart-rs:day:0,sunny,afternoon,rising:0,12,2027-03-08

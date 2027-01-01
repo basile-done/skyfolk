@@ -1,13 +1,16 @@
-Small hours: the gate shut, the householder with a lantern fills the bowl | korindjanje-rs:day:0,clear-night,night,rising:1,cold,1
-Afternoon: the children walk along the street to a gate, a short song | korindjanje-rs:day:0,sunny,afternoon,cool,5
-Dusk: the lit gate, the song, the bag held out | korindjanje-rs:day:0,partlycloudy,dusk,cold,3
-Evening: one more gate, then home, in at their own gate with the full bag | korindjanje-rs:day:0,clear-night,night,rising:0,cold,2
-Rain: umbrellas at the gate | korindjanje-rs:day:0,rainy,dusk,cool,6
-Snow: snow on hats and roofs | korindjanje-rs:day:0,snowy,dusk,freezing,-4
-Fog: the window lit in the afternoon | korindjanje-rs:day:0,fog,afternoon,cold,2
-Wind: scarf ends and notes stream the same way | korindjanje-rs:day:0,windy,afternoon,cool,7
-Storm: a hurry and a short song | korindjanje-rs:day:0,lightning-rainy,dusk,cool,8
-Exceptional weather: one gate | korindjanje-rs:day:0,exceptional,afternoon,cool,8
-Heat: the gate left open on the yard, sunglasses | korindjanje-rs:day:0,sunny,afternoon,hot,33
-Small hours in snow: a shawl over the householder's head | korindjanje-rs:day:0,snowy,night,rising:1,freezing,-3
-Small hours, warm: the householder at the first gate only, the other shut | korindjanje-rs:day:0,clear-night,night,rising:1,warm,22
+A1 dusk at the gate: an old woman in the lit gate, a bowl in one arm, a hand behind her ear | korindjanje-rs:day:0,partlycloudy,dusk,rising:0,2,2027-01-06
+A2 the smallest sings: one enormous note, the dog lying flat | korindjanje-rs:day:0,partlycloudy,dusk,rising:0,2,2027-01-06
+A3 walnuts into the round bag, one into a blue mitten | korindjanje-rs:day:0,partlycloudy,dusk,rising:0,3,2027-01-06
+A4 flats: two open doors, a girl in the middle with an open bag (second sequence) | korindjanje-rs:day:0,partlycloudy,dusk,rising:0,2,2027-01-06
+A5 flats: two small yellow legs over the rim of the bag (second sequence) | korindjanje-rs:day:0,partlycloudy,dusk,rising:0,4,2027-01-06
+A6 night, the last gate: a heavy bag between two, the smallest on his father's shoulders, a bowl turned over | korindjanje-rs:day:0,clear-night,night,rising:0,2,2027-01-06
+A7 home: asleep at the table, walnuts in heaps, the dog under the table (second sequence) | korindjanje-rs:day:0,clear-night,night,rising:0,3,2027-01-06
+A8 afternoon: the bag upside down, the smallest's mouth shut | korindjanje-rs:day:0,sunny,afternoon,rising:0,2,2027-01-06
+A9 afternoon at the gate: a flat hand held up before a man with a bowl (second sequence) | korindjanje-rs:day:0,sunny,afternoon,rising:0,3,2027-01-06
+A10 small hours: a shut gate, a dog with his nose to the sky, one small note | korindjanje-rs:day:0,clear-night,night,rising:1,2,2027-01-06
+A11 rain: hoods up, no umbrella | korindjanje-rs:day:0,rainy,dusk,rising:0,5,2027-01-06
+A12 snow, -4: snow on hats and roof, a big cloud of breath | korindjanje-rs:day:0,snowy,dusk,rising:0,freezing,-4,2027-01-06
+A13 storm: a close group, notes flying to one side | korindjanje-rs:day:0,lightning-rainy,dusk,rising:0,5,2027-01-06
+A14 26 degrees: open coats, a hood down | korindjanje-rs:day:0,partlycloudy,dusk,rising:0,26,2027-01-06
+A15 a 220 px card: the old woman, the smallest, the big girl with the bag, no window | korindjanje-rs:day:0,partlycloudy,dusk,rising:0,6,2027-01-06
+A16 a phone with no wide card: the children, one enormous note | korindjanje-rs:day:0,partlycloudy,dusk,rising:0,1,2027-01-06

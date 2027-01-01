@@ -1,61 +1,111 @@
 {
   "id": "duzijanca-rs",
-  "summary": "Dužijanca is the harvest thanksgiving of the Bunjevci and Croats of northern Bačka, kept in Subotica on 15 August. A young couple, the bandaš and bandašica, lead a procession in costume with horses and carriages and hand over a loaf baked from the new wheat; in the evening the bandašica leads a round dance on the square. In the old field custom she plaited a wheat wreath for his hat when the harvest was done.",
+  "summary": "Dužijanca is the harvest thanksgiving of the Bunjevci and Croats of northern Bačka, kept in Subotica on 15 August. A young couple, the bandaš (the lead reaper) and the bandašica (the girl who bound his sheaves), walk in a procession with horses and carriages and hand over a loaf of new wheat; in the evening the bandašica leads a round dance. It has been a public feast since 1911, through the priest Blaško Rajić.",
   "days": [
     {
-      "match": { "part": "lead", "toDay": 2 },
-      "title": "13 August",
-      "phases": { "all": "plait" },
-      "weather": {
-        "partly": "When the wind is up, the ears on the stooks shake. The show's own.",
-        "rain": "In the rain the girl plaits under a straw roof on two posts. The show's own.",
-        "storm": "In a storm the girl plaits under a straw roof on two posts and the stooks shake in the wind. The show's own.",
-        "snow": "Snow lies on the girl's hair and on the stooks. The show's own.",
-        "fog": "In fog a soft light glows round the girl as she works. The show's own.",
-        "hot": "In the heat the finished wreath shines as she holds it up. The show's own."
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "13 August: straw and stubble",
+      "phases": {
+        "small": "stooks",
+        "dawn": "stooks",
+        "morning": "straw",
+        "afternoon": [
+          "straw",
+          "pumpkin"
+        ],
+        "dusk": "pumpkin",
+        "night": "stooks"
       }
     },
     {
-      "match": { "part": "lead", "toDay": 1 },
-      "title": "14 August",
-      "phases": { "all": "cooling" },
-      "weather": {
-        "partly": "When the wind is up, the table cloth billows under the loaf. The show's own.",
-        "rain": "In the rain the loaf lies under a cloth and the girl holds an umbrella by it. The show's own.",
-        "storm": "In a storm the loaf lies under a cloth, the table cloth billows and the girl holds an umbrella by it. The show's own.",
-        "snow": "Snow lies on the girl's hair, the loaf and the table. The show's own.",
-        "fog": "In fog a warm lamp glows by the table. The show's own.",
-        "hot": "In the heat the wheat wreath shines on its peg. The show's own."
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "14 August: the new loaf and the wreath",
+      "phases": {
+        "small": "stooks",
+        "dawn": "stooks",
+        "morning": "bake",
+        "afternoon": "guard",
+        "dusk": "plait",
+        "night": "watch"
       }
     },
     {
-      "match": { "part": "day" },
-      "title": "Dužijanca Day",
-      "phases": { "small": "stable", "dawn": "peg", "morning": "wreath", "afternoon": "procession", "dusk": "handing", "night": "kolo" }
+      "match": {
+        "part": "day"
+      },
+      "title": "15 August: Dužijanca Day",
+      "phases": {
+        "small": "stable",
+        "dawn": "brush",
+        "morning": "hat",
+        "afternoon": [
+          "pins",
+          "procession"
+        ],
+        "dusk": [
+          "loaf",
+          "late"
+        ],
+        "night": [
+          "kolo",
+          "home",
+          "loaf"
+        ]
+      }
     }
   ],
   "scenes": {
-    "plait": "A girl stands among stooks of wheat and plaits a wreath of wheat ears. When the last field was cut, the bandašica plaited such a wreath and set it on the bandaš's hat: the sign that the harvest was done. The day and the scene are the show's own.",
-    "cooling": "A loaf of new flour cools on a cloth while a girl fans it, and the finished wreath hangs on its peg. A loaf baked from the new wheat is at the heart of the feast; this scene and its day are the show's own.",
-    "stable": "Before dawn an open carriage and its two horses wait, and a man with a lantern looks them over. Horses and open carriages pass in the day's procession; this quiet hour is the show's own.",
-    "peg": "Standing wheat, and the wreath of wheat ears hung on a peg; a girl comes to look at it. The wreath is from the old harvest custom; this dawn scene is the show's own.",
-    "wreath": "She sets the wheat wreath on the young man's hat, pins a straw ornament on his waistcoat and sets the matching one in her hair. The wreath meant that the harvest was finished. One source describes the costume: her dress white with a little gold stitching, black shoes and her hair in a plaited bun, bareheaded, and his waistcoat and hat; the show draws them so. The day itself begins with a Mass of thanksgiving at which the bread from the new flour is blessed; the Mass is not shown.",
-    "procession": "The bandaš and bandašica walk in front, open carriages and people in their best behind them. A procession in costume, with horses and carriages, crosses the town to the main square. The show draws it along the foot of the screen.",
-    "handing": "The couple carry the loaf of new wheat between them, hold it out high and lower it onto a table covered with a cloth. On the square the bandaš and bandašica hand over a loaf baked from the new wheat: the harvest is in, and the loaf gives thanks for the crop. The show draws nobody receiving it.",
-    "kolo": "A ring of dancers keeps a place open; the bandašica takes it, and the ring turns round with her. In the evening the Bandašicino kolo, the round dance led by the bandašica, closes the day on the square. In 1911 the parish priest Blaško Rajić made the old family custom a public feast."
+    "stooks": "Sheaves of wheat lean together on the stubble and a hare comes out from behind one, listens and hops behind the next. The wheat harvest is what the feast gives thanks for; the quiet field and the hare are the show's own.",
+    "straw": "At the yard table a grandmother and her granddaughter plait small straw ornaments, and the little brother makes an untidy one of his own. Workshops of straw plaiting in the weeks before are told by one source; the family is the show's own.",
+    "pumpkin": "The little brother, who would give anything to carry the loaf, practises with a pumpkin. It sinks lower with every step until he sets it down and wipes it clean. The whole scene is the show's own.",
+    "bake": "A loaf of the new wheat comes steaming out of the house on a board, and is slid on to a white cloth. A small finger comes close and is hidden again. The loaf of new wheat is the heart of the feast; the baking in this yard is the show's own.",
+    "guard": "The little brother guards the loaf on its cloth against a sparrow, blowing at it and then holding both arms round the loaf without touching it. This scene is the show's own.",
+    "plait": "The bandašica plaits a wreath of wheat while her brother hands her the ears, longest first, and tries it on his head. In the old field custom she plaited such a wreath for the bandaš's hat when the harvest was done; the brother's part is the show's own.",
+    "watch": "By one lamp the loaf rests in its folded cloth, and the little brother has fallen asleep beside it. His grandmother covers him with her shawl. This scene is the show's own.",
+    "stable": "Before dawn the open carriage stands in the yard and the heavy grey horse sleeps on its feet. Horses and carriages belong to the procession; this sleeper and its slow pace are the show's own.",
+    "brush": "The driver brushes the grey horse, and the little brother gives him his untidy straw ornament for the bridle. The horse squints at it and cannot quite reach it. This scene is the show's own.",
+    "hat": "The bandašica sets the wreath of wheat round the bandaš's hat, the sign that the harvest is done, and the couple put on two matching straw ornaments. One source describes her white silk dress with gold stitching and coins and his dark waistcoat.",
+    "pins": "In the yard guests are pinned with small straw ornaments, the perlice; the little brother holds the basket and pins one, crooked, on a man. By one source the pinning is done at the City Hall, so the yard and the boy's part are the show's own.",
+    "procession": "The couple walk in front, horses and open carriages follow, and long after them comes the slow grey horse with the untidy ornament on its bridle. The procession is told by several sources; the slow horse is the show's own.",
+    "loaf": "The little brother lays a white cloth on a table. The couple hold the loaf of new wheat out high and set it down on it. Nobody is shown receiving it. That a child lays the cloth is the show's own.",
+    "late": "Long after all the others the grey horse arrives where the boy stands guard by the loaf, and puts its nose in his hair. This scene is the show's own.",
+    "kolo": "The bandašica takes the free place at the front and leads a round dance on the square, and the ring closes with her little brother beside her. That she leads the dance in the evening is told by several sources.",
+    "home": "Through the dark the grey horse draws the carriage home with two small lamps, while the boy sleeps on the seat. This scene is the show's own."
   },
   "weather": {
-    "partly": "When the wind is up the men hold their hats, the wheat bows and the table cloth billows. The show's own.",
-    "rain": "In the rain the loaf is carried under a cloth, the wreath and the dance are under an arcade, walkers have umbrellas and the carriage hoods are up. The show's own.",
-    "storm": "In a storm the loaf is carried under a cloth, the dance keeps under an arcade and the walkers hurry under umbrellas. The show's own.",
-    "snow": "Snow lies on hats and hair, on the table and on the carriages. The show's own.",
-    "fog": "In fog a warm light glows round the walkers and by the table. The show's own.",
-    "hot": "In the heat a carriage waits with its horses in the shade of a tree, and the wheat wreath shines. The show's own."
+    "rain": "Raincoats and rain hats come out, the tables stand under a shelter and the loaf is carried under a second cloth; nobody holds an umbrella.",
+    "storm": "The wind fills the boy's cloth until he lies on it, no sparrow comes, and the ring dances close to the shelter.",
+    "snow": "Snow rests on caps, hats, stooks and the horse's back, and everybody wraps up warm.",
+    "fog": "The trees, the far stook and the end of the street turn grey, and the lamps are lit by day.",
+    "freezing": "Coats and scarves are on, every breath shows and the new loaf steams more.",
+    "hot": "Jackets and capes are left off, the little brother goes barefoot before the day and the square lies in shade."
   },
   "sources": [
-    { "publisher": "Danas", "title": "Ko je bandašica i kakva je njena uloga u Dužijanci", "url": "https://www.danas.rs/vesti/drustvo/ona-donosi-hleb-od-novog-zita-i-zatvara-ceo-krug-zetve-ko-je-bandasica-i-kakva-je-njena-uloga-u-duzijanci/" },
-    { "publisher": "Večernje novosti", "title": "U slavu završetka žetve: \"Dan Dužijance\" svečano obeležen u Subotici", "url": "https://www.novosti.rs/c/reportaze/vesti/1638267/slavu-zavrsetka-zetve-manifestacija-dan-duzijance-svecano-obelezen-subotici" },
-    { "publisher": "Radio Slobodna Evropa", "title": "Završena Dužijanca, svetkovina žetve na severu Bačke", "url": "https://www.slobodnaevropa.org/a/zavrsena-duzijanca-svetkovina-zetve-na-severu-backe/27181035.html" },
-    { "publisher": "Wikipedia", "title": "Дужијанца", "url": "https://sr.wikipedia.org/wiki/Дужијанца" }
+    {
+      "publisher": "Danas",
+      "title": "Ko je bandašica i kakva je njena uloga u Dužijanci (15 August 2022)",
+      "url": "https://www.danas.rs/vesti/drustvo/ona-donosi-hleb-od-novog-zita-i-zatvara-ceo-krug-zetve-ko-je-bandasica-i-kakva-je-njena-uloga-u-duzijanci/"
+    },
+    {
+      "publisher": "Večernje novosti",
+      "title": "Dan Dužijance in Subotica",
+      "url": "https://www.novosti.rs/c/reportaze/vesti/1638267/slavu-zavrsetka-zetve-manifestacija-dan-duzijance-svecano-obelezen-subotici"
+    },
+    {
+      "publisher": "B92",
+      "title": "Hleb od novog žita stiže na Gradski trg",
+      "url": "https://www.b92.net/lokal/subotica/drustvo/256376/hleb-od-novog-zita-stize-na-gradski-trg-subotica-slavi-duzijancu/vest"
+    },
+    {
+      "publisher": "Radio Slobodna Evropa",
+      "title": "Završena Dužijanca (2015)",
+      "url": "https://www.slobodnaevropa.org/a/zavrsena-duzijanca-svetkovina-zetve-na-severu-backe/27181035.html"
+    }
   ]
 }

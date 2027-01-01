@@ -1,0 +1,18 @@
+jultomte in the door, beat 3 | jul-se:day:0,sunny,afternoon,rising:0,-2,2027-12-24
+slippers and a finger on a beard, beat 4 | jul-se:day:0,sunny,afternoon,rising:0,-2,2027-12-24
+the father back, the boy with both arms wide | jul-se:day:0,sunny,afternoon,rising:0,-2,2027-12-24
+23 Dec morning, a spruce stuck in the door | jul-se:lead:0,sunny,morning,rising:1,-2,2027-12-23
+23 Dec dusk, a bent branch and the star | jul-se:lead:0,partlycloudy,dusk,rising:0,-2,2027-12-23
+23 Dec night, the boy with the straw goat | jul-se:lead:0,clear-night,night,rising:0,-2,2027-12-23
+24 Dec morning, a biscuit over the black pot | jul-se:day:0,sunny,morning,rising:1,-2,2027-12-24
+24 Dec morning, sausages by size (second scene) | jul-se:day:0,sunny,morning,rising:1,-2,2027-12-24
+24 Dec night, porridge and an eye at the door | jul-se:day:0,clear-night,night,rising:0,-2,2027-12-24
+25 Dec small hours, the empty bowl | jul-se:day:1,clear-night,night,rising:1,-2,2027-12-25
+25 Dec dawn, the church and the lantern | jul-se:day:1,sunny,dawn,rising:1,-2,2027-12-25
+26 Dec morning, a handshake at the door | jul-se:day:2,sunny,morning,rising:1,-2,2027-12-26
+snow, -6: snow on cap and sack, frost on the panes | jul-se:day:0,snowy,afternoon,rising:0,freezing,-6,2027-12-24
+rain: a dripping beard | jul-se:day:0,rainy,afternoon,rising:0,4,2027-12-24
+storm: the mother holds the door | jul-se:day:0,lightning-rainy,afternoon,rising:0,4,2027-12-24
+a narrow card: tree, door, jultomte, one child | jul-se:day:0,sunny,afternoon,rising:0,-2,2027-12-24
+no wide card: along the bottom | jul-se:day:0,sunny,afternoon,rising:0,-2,2027-12-24
+no red suit, no reindeer, no screen | jul-se:day:0,partlycloudy,dusk,rising:0,-2,2027-12-24

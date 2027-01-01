@@ -1,146 +1,118 @@
-// braemar-gathering-gb on the mock dashboard: the house and the hill with
-// their onlookers; the band in the morning; the caber heaved, landed and
-// carried off, both ways; the dancer, the runners; nobody on a piece or on
-// another; the weather; the bottom of the screen without cards; the real date.
+// Braemar Gathering on the mock dashboard: the afternoon's four scenes in
+// turn, the morning's, the weather's looks, the narrow screen's band along the
+// bottom, and a scene cut short.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, rhythm } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "braemar-gathering-gb";
-const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
-const cfg = (condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { condition, phase, ...o } });
-const seen = (p, sel, n = 1, timeout = 30000) => until(p, ([s, k]) => [...document.querySelectorAll(s)].filter((a) => +getComputedStyle(a).opacity > 0.5).length >= k, [sel, n], timeout);
-const count = (p, sel) => p.evaluate((s) => document.querySelectorAll(s).length, sel);
-// Watch for ms (or until the actor named `end` has come and faded out): how often
-// a figure in sight stood over a piece or over another figure.
-const watch = (p, end, ms = 40000) => p.evaluate(async ([sel, ms]) => {
-  let onPiece = 0, onEach = 0, came = false;
-  const t1 = performance.now();
-  const box = (e) => e.getBoundingClientRect(), cross = (a, b, x) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > x && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > x;
-  for (const t0 = performance.now(); performance.now() - t0 < ms;) {
-    const all = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.9 && a.dataset.sfActor !== "climber" && a.dataset.sfActor !== "caber" && a.style.transform);
-    const pieces = [...T.decor("br-house"), ...T.decor("br-hill")];
-    const bodies = all.map((a) => { const r = box(a), cx = (r.left + r.right) / 2; return { left: cx - 9, right: cx + 9, top: r.bottom - 36, bottom: r.bottom }; });
-    for (const b of bodies) if (pieces.some((q) => cross(b, box(q), 2))) onPiece++;
-    for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) if (cross(bodies[i], bodies[j], 4)) onEach++;
-    const here = [...document.querySelectorAll(sel)].some((e) => +getComputedStyle(e).opacity > 0.1);
-    came = came || here;
-    if (came && !here) break;
-    await new Promise((res) => setTimeout(res, 60));
-  }
-  return { onPiece, onEach, came, ms: Math.round(performance.now() - t1) };
-}, [actor(end), ms]);
-// The caber lies flat (frame 4) more than 80 px ahead of the athlete, on the
-// side he faces (dir: that side; 0: either).
-const flatAway = (p, dir = 0, timeout = 20000) => until(p, ([c, m, dir]) => {
-  const log = document.querySelector(c), man = document.querySelector(m);
-  if (!log || !man || log.style.visibility === "hidden") return false;
-  const img = log.querySelector("img.st"), a = log.getBoundingClientRect(), b = man.getBoundingClientRect();
-  const flat = img.style.transform === `translateX(${-4 * parseFloat(log.style.width)}px)`;
-  const d = /-1/.test(man.querySelector(".fl").style.transform) ? -1 : 1;
-  return flat && ((a.left + a.right) / 2 - (b.left + b.right) / 2) * d > 80 && (!dir || d === dir);
-}, [actor("caber"), actor("athlete"), dir], timeout);
+const DEMO = { demo: "home" };
+const ON = { ...only(ID), ...rhythm(10), // the scenes follow one another
+  shows: { cultures: ["uk"], holidays: { [ID]: true } } };
+const cfg = (wx) => ({ ...ON, seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01", condition: "sunny", temperature: 13, phase: "afternoon", rising: false, ...wx } });
+const install = (p) => p.evaluate(() => {
+  const shownNow = (e) => +getComputedStyle(e).opacity > 0.9;
+  window.__who = (who) => [...document.querySelectorAll(`#skyfolk-show [data-bg-who="${who}"]`)].filter(shownNow);
+  window.__thing = (name) => [...document.querySelectorAll(`#skyfolk-show [data-bg="${name}"]`)];
+  window.__scene = () => { const e = [...document.querySelectorAll("#skyfolk-show [data-bg-name]")].pop(); return e ? e.dataset.bgName : null; };
+  window.__deg = (e) => { const m = new DOMMatrixReadOnly(getComputedStyle(e).transform); return (Math.atan2(m.b, m.a) * 180) / Math.PI; };
+  // every picture of the show's own that was ever put up
+  window.__all = new Set();
+  setInterval(() => { for (const e of document.querySelectorAll("#skyfolk-show [data-bg]")) __all.add(e.dataset.bg); }, 100);
+});
+const scene = (p, name, ms = 120000) => until(p, (n) => __scene() === n, name, ms);
+const KNOWN = ["breath", "bucket", "sponge", "grass", "hill", "peg", "caber", "shaft", "hammer", "house", "platform", "tent", "fog", "thing"];
+const known = async (p) => assert.deepEqual((await p.evaluate(() => [...__all])).filter((n) => !KNOWN.includes(n)), [], "no crown, flag or cup: only these things");
 
-describe("braemar-gathering-gb", () => {
-  h.test("morning: the house and the hill, each with an onlooker; the band of four marches, nobody over a piece or another", async (p) => {
-    await until(p, () => T.decor("br-house").length === 1 && T.decor("br-hill").length === 1, null, 15000);
-    assert.ok(await p.evaluate(() => [...T.decor("br-house"), ...T.decor("br-hill")].every((b) => !!b.querySelector("[data-onlooker]"))));
-    await seen(p, actor("drummer"));
-    assert.equal(await count(p, actor("piper")), 3);
-    const r = await watch(p, "drummer");
-    assert.deepEqual([r.came, r.onPiece, r.onEach], [true, 0, 0]);
-  }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 14 }), timeout: 120000 });
+describe("Braemar Gathering", () => {
+  h.test("afternoon: the caber up, over and away; then the band; then the hill race; then the dancer", async (p) => {
+    await install(p);
+    // 1: upright against his shoulder, the onlookers' heads back
+    await until(p, () => __thing("caber").length && Math.abs(__deg(__thing("caber")[0])) < 10 && __who("athlete").length === 1, null, 40000);
+    // 2: on its other end, then falling away, and flat
+    await until(p, () => __thing("caber").length && Math.abs(__deg(__thing("caber")[0])) > 170, null, 30000);
+    await until(p, () => __thing("caber").length && Math.abs(__deg(__thing("caber")[0]) - 90) < 3, null, 30000);
+    // 3: the judge, then the boy at the big man's side
+    await until(p, () => __who("judge").length === 1, null, 30000);
+    await until(p, () => {
+      const a = __who("athlete")[0], b = __who("boy")[0];
+      if (!a || !b) return false;
+      const A = a.getBoundingClientRect(), B = b.getBoundingClientRect();
+      return A.left < B.left && B.left - A.left < 60;
+    }, null, 30000);
+    // 4: three pipers and a drummer
+    await scene(p, "march");
+    await until(p, () => __who("leader").length + __who("piper").length === 3 && __who("drummer").length === 1 && __who("boy").length === 1, null, 40000);
+    // 5: the runners get small on the hill
+    await scene(p, "hillrace");
+    await until(p, () => __thing("hill").length === 1 && __who("runnerW").some((a) => a.getBoundingClientRect().height < 34), null, 40000);
+    // 6: the dancer on the platform with the piper
+    await scene(p, "dancer");
+    await until(p, () => __thing("platform").length === 1 && __who("dancer").length === 1 && __who("leader").length === 1, null, 40000);
+    await known(p);
+  }, { mode: "window", query: DEMO, cfg: cfg({}), timeout: 420000 });
 
-  h.test("afternoon: the athlete holds the caber, heaves it over, it lies flat away from him, he carries it off", async (p) => {
-    await seen(p, actor("athlete"));
-    assert.equal(await count(p, actor("caber")), 0, "in his hands until the heave");
-    await until(p, (s) => !!document.querySelector(s), actor("caber"), 20000);
-    // flat (frame 4) on the card, ahead of the athlete, away from him
-    await flatAway(p);
-    // then it is gone from the card and he walks on with it in his hands
-    await until(p, (c) => { const log = document.querySelector(c); return !!log && log.style.visibility === "hidden"; }, actor("caber"), 20000);
-    assert.ok(await p.evaluate(([s, id]) => document.querySelector(`${s} img.st`).src === sfTest.season(id).internals.sprites().hold.url, [actor("athlete"), ID]));
-    const r = await watch(p, "athlete");
-    assert.equal(r.onPiece, 0, "never over a piece");
-  }, { mode: "window", cfg: cfg("sunny", "afternoon", { temperature: 16 }), timeout: 120000 });
+  h.test("morning: the trunk on a shoulder and the boy, the band, then the hammer and the judge far off", async (p) => {
+    await install(p);
+    await until(p, () => __thing("caber").length && __deg(__thing("caber")[0]) > 85 && __who("athlete").length === 1, null, 40000);
+    await until(p, () => __who("boy").length === 1 && __thing("peg").length === 1, null, 40000);
+    await scene(p, "march");
+    await scene(p, "hammer");
+    await until(p, () => __thing("hammer").length === 1 && __who("judge").length === 1, null, 40000);
+    // it flies far from the man who threw it
+    await until(p, () => {
+      const b = __thing("hammer")[0], a = __who("athlete")[0];
+      return b && a && b.getBoundingClientRect().left - a.getBoundingClientRect().right > 80;
+    }, null, 40000);
+    await known(p);
+  }, { mode: "window", query: DEMO, cfg: cfg({ phase: "morning", rising: true }), timeout: 420000 });
 
-  h.test("the next caber goes the other way, and still falls away from him", async (p) => {
-    await flatAway(p, 1, 30000);
-    await seen(p, actor("dancer"), 1, 60000);
-    await flatAway(p, -1, 90000);
-  }, { mode: "window", cfg: cfg("sunny", "afternoon", { temperature: 16 }), timeout: 200000 });
+  h.test("rain: hooded waterproofs from the wet sheets, no umbrella", async (p) => {
+    await install(p);
+    await until(p, () => __who("farmer").length === 1 && __who("athlete").length === 1, null, 40000);
+    const got = await p.evaluate(() => {
+      const S = sfTest.season("braemar-gathering-gb").internals.SETS.wet();
+      return {
+        wet: __who("farmer")[0].querySelector("img.st").getAttribute("src") === S.farmer.url,
+        umbrellas: document.querySelectorAll('#skyfolk-show [data-look="umbrella"]').length,
+      };
+    });
+    assert.deepEqual(got, { wet: true, umbrellas: 0 });
+  }, { mode: "window", query: DEMO, cfg: cfg({ condition: "rainy", temperature: 11 }), timeout: 90000 });
 
-  h.test("afternoon, after the caber: the dancer beside the piper, facing each other", async (p) => {
-    await seen(p, actor("dancer"), 1, 60000);
-    await seen(p, actor("piper"));
-    const r = await p.evaluate(([a, b]) => [a, b].map((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, d: /-1/.test(e.querySelector(".fl").style.transform) ? -1 : 1 }; }), [actor("dancer"), actor("piper")]);
-    assert.equal(r[1].d, Math.sign(r[0].x - r[1].x), "the piper faces the dancer");
-    assert.equal(r[0].d, -r[1].d, "and she faces him");
-    assert.ok(Math.abs(r[0].x - r[1].x) >= 36);
-    const w = await watch(p, "dancer");
-    assert.deepEqual([w.onPiece, w.onEach], [0, 0]);
-  }, { mode: "window", cfg: cfg("sunny", "afternoon", { temperature: 16 }), timeout: 150000 });
+  h.test("storm: the second scene's kilts from the windy sheets", async (p) => {
+    await install(p);
+    await scene(p, "march");
+    await until(p, () => __who("drummer").length === 1, null, 40000);
+    assert.equal(await p.evaluate(() => __who("drummer")[0].querySelector("img.st").getAttribute("src") === sfTest.season("braemar-gathering-gb").internals.SETS.wetW().drummer.url), true);
+  }, { mode: "window", query: DEMO, cfg: cfg({ condition: "lightning-rainy", temperature: 11 }), timeout: 200000 });
 
-  h.test("the race: three runners, then small climbers on the hill", async (p) => {
-    await seen(p, actor("runner"), 3, 100000);
-    const r = await watch(p, "runner");
-    assert.deepEqual([r.onPiece, r.onEach], [0, 0], "nobody over a piece or another runner");
-    await seen(p, actor("climber"), 1, 30000);
-  }, { mode: "window", cfg: cfg("sunny", "afternoon", { temperature: 16 }), timeout: 200000 });
+  h.test("fog: grey over the top of the hill, above the runners", async (p) => {
+    await install(p);
+    await scene(p, "hillrace", 200000);
+    await until(p, () => __thing("fog").length === 1 && __thing("fog")[0].parentElement.dataset.bgScene === "front", null, 40000);
+  }, { mode: "window", query: DEMO, cfg: cfg({ condition: "fog", temperature: 10 }), timeout: 300000 });
 
-  h.test("the race in a storm: the runners come in apart at the quicker step", async (p) => {
-    await seen(p, actor("runner"), 1, 100000);
-    const r = await watch(p, "runner");
-    assert.equal(r.onEach, 0);
-  }, { mode: "window", cfg: cfg("lightning-rainy", "afternoon", { temperature: 10 }), timeout: 200000 });
+  h.test("27 degrees: a bucket and a sponge, the hot sheets", async (p) => {
+    await install(p);
+    await until(p, () => __thing("bucket").length === 1 && __thing("sponge").length === 1 && __who("athlete").length === 1, null, 40000);
+  }, { mode: "window", query: DEMO, cfg: cfg({ temperature: 27 }), timeout: 90000 });
 
-  h.test("rain: the onlookers in waterproofs under umbrellas, no umbrella for the athlete", async (p) => {
-    await until(p, () => T.decor("br-hill").length === 1, null, 15000);
-    assert.ok(await p.evaluate(() => !!T.decor("br-hill")[0].querySelector('[data-look="umbrella"]')));
-    await seen(p, actor("athlete"));
-    assert.equal(await count(p, `${actor("athlete")} [data-look="umbrella"]`), 0);
-  }, { mode: "window", cfg: cfg("rainy", "afternoon", { temperature: 9 }), timeout: 90000 });
+  h.test("narrow tiles: the band along the bottom of the screen", async (p) => {
+    await install(p);
+    await until(p, () => __who("drummer").length === 1, null, 40000);
+    const got = await p.evaluate(() => [__scene(), Math.round(innerHeight - __who("drummer")[0].getBoundingClientRect().bottom)]);
+    assert.equal(got[0], "march");
+    assert.ok(got[1] >= -2 && got[1] <= 12, `${got[1]}`);
+  }, { mode: "window", viewport: { width: 390, height: 844 }, query: { cols: "4", stack: "0" }, cfg: cfg({ phase: "morning", rising: true }), timeout: 90000 });
 
-  h.test("snow: snow on the athlete's head and on the onlookers, the hill white", async (p) => {
-    await seen(p, `${actor("athlete")} [data-look="snow"]`);
-    assert.ok(await p.evaluate(() => !!T.decor("br-hill")[0].querySelector('[data-look="snow"]')));
-    assert.ok(await p.evaluate(() => /translateX\(-\d/.test(T.decor("br-hill")[0].querySelector("[data-hill] img").style.transform)));
-  }, { mode: "window", cfg: cfg("snowy", "afternoon", { temperature: -3 }), timeout: 90000 });
-
-  h.test("no cards: the band along the bottom beside an onlooker, nobody over another; no pieces", async (p) => {
-    await seen(p, actor("drummer"));
-    assert.equal(await count(p, actor("onlooker")), 1);
-    assert.equal(await p.evaluate(() => T.decor("br-hill").length + T.decor("br-house").length), 0);
-    assert.ok(await p.evaluate((s) => [...document.querySelectorAll(s)].every((a) => Math.abs(a.getBoundingClientRect().bottom - innerHeight) < 8), actor("drummer")), "on the bottom edge");
-    const r = await watch(p, "drummer");
-    assert.equal(r.onEach, 0);
-  }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 14 }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
-
-  h.test("no cards, afternoon: the caber along the bottom beside the onlooker, falling away from the athlete", async (p) => {
-    await seen(p, actor("athlete"));
-    assert.equal(await count(p, actor("onlooker")), 1);
-    assert.ok(await p.evaluate((s) => Math.abs(document.querySelector(s).getBoundingClientRect().bottom - innerHeight) < 8, actor("athlete")), "on the bottom edge");
-    await flatAway(p, 1);
-    const r = await watch(p, "athlete");
-    assert.equal(r.onEach, 0);
-  }, { mode: "window", cfg: cfg("sunny", "afternoon", { temperature: 16 }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
-
-  h.test("no cards on a wide screen (1920 px): the caber along the bottom stays a short scene, within 380 px of the corner", async (p) => {
-    await seen(p, actor("athlete"));
-    const r = await watch(p, "athlete", 60000);
-    assert.ok(r.came && r.ms < 25000, `the toss took ${r.ms} ms`);
-  }, { mode: "window", viewport: { width: 1920, height: 1080 }, cfg: cfg("sunny", "afternoon", { temperature: 16 }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
-
-  h.test("no cards on a wide screen (1920 px): the band's march stays a short scene", async (p) => {
-    await seen(p, actor("piper"));
-    const r = await watch(p, "drummer", 60000);
-    assert.ok(r.came && r.ms < 25000, `the march took ${r.ms} ms`);
-  }, { mode: "window", viewport: { width: 1920, height: 1080 }, cfg: cfg("sunny", "morning", { temperature: 14 }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
-
-  h.test("on its real date: 2 September 2028", async (p) => {
-    await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);
-    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part]; }), [ID, "day"]);
-  }, { mode: "window", cfg: { ...only(ID), shows: { cultures: ["uk/regional"], holidays: { [ID]: true } }, preview: { date: "2028-09-02", condition: "sunny", phase: "morning" } }, timeout: 60000 });
+  h.test("the tab hidden in the middle of the toss: everything goes, no error", async (p) => {
+    await install(p);
+    await until(p, () => __thing("caber").length && Math.abs(__deg(__thing("caber")[0])) < 10, null, 40000);
+    await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
+    await until(p, () => !document.querySelector("#skyfolk-show [data-bg]"), null, 10000);
+    await p.waitForTimeout(1500);
+  }, { mode: "window", query: DEMO, cfg: cfg({}), timeout: 90000 });
 });

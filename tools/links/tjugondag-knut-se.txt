@@ -1,0 +1,14 @@
+dusk, out: a bare spruce stuck in the door, four children pushing | tjugondag-knut-se:day,partlycloudy,dusk,rising:0,-2,2027-01-13
+dusk, out: an empty room, an open door | tjugondag-knut-se:day,partlycloudy,dusk,rising:0,-2,2027-01-13
+morning, a ring of seven round the dressed tree | tjugondag-knut-se:day,sunny,morning,rising:1,-2,2027-01-13
+morning, a man on one foot, a slipper on the floor | tjugondag-knut-se:day,sunny,morning,rising:1,-2,2027-01-13
+afternoon, a girl lifting a small boy to the branches | tjugondag-knut-se:day,sunny,afternoon,rising:0,-2,2027-01-13
+afternoon, a girl on shoulders with the star, a bare tree | tjugondag-knut-se:day,sunny,afternoon,rising:0,-2,2027-01-13
+dawn, an old woman taking one sweet from the back | tjugondag-knut-se:day,sunny,dawn,rising:1,-2,2027-01-13
+night, a boy with his arms out, a bauble on his finger | tjugondag-knut-se:day,clear-night,night,rising:0,-2,2027-01-13
+dusk, second sequence, snow: a half-white tree outside | tjugondag-knut-se:day,snowy,dusk,rising:0,freezing,-3,2027-01-13
+dusk, storm: two pushing the door shut | tjugondag-knut-se:day,lightning-rainy,dusk,rising:0,4,2027-01-13
+dusk, strong wind: needles blowing in | tjugondag-knut-se:day,windy,dusk,rising:0,4,2027-01-13
+dusk, -5 degrees: breath in the doorway only | tjugondag-knut-se:day,partlycloudy,dusk,rising:0,freezing,-5,2027-01-13
+a 240 px card: four in the ring | tjugondag-knut-se:day,sunny,morning,rising:1,-2,2027-01-13
+390 px, no wide card: the tree carried along the bottom | tjugondag-knut-se:day,partlycloudy,dusk,rising:0,-2,2027-01-13

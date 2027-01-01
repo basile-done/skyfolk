@@ -1,0 +1,15 @@
+Afternoon bake: golden coils with spirals and white specks lifted out in two gloves, three wavy lines | kanelbullens-dag-se:day,sunny,afternoon,rising:0,10
+Afternoon bake: two crouching before the lit oven window | kanelbullens-dag-se:day,sunny,afternoon,rising:0,10
+Afternoon bake: a face with shut eyes at the pane, a blue cup | kanelbullens-dag-se:day,sunny,afternoon,rising:0,10
+Morning, first sequence: a log rolled from both ends | kanelbullens-dag-se:day,sunny,morning,rising:1,10
+Morning, second sequence: white sugar in a beard | kanelbullens-dag-se:day,sunny,morning,rising:1,10
+Dusk fika: an unrolled strip of bun, the middle handed to the girl | kanelbullens-dag-se:day,partlycloudy,dusk,rising:0,10
+Night, fourth sequence: three hands at one bun | kanelbullens-dag-se:day,clear-night,night,rising:0,10
+Small hours: the girl whispering under the cloth | kanelbullens-dag-se:day,clear-night,night,rising:1,10
+Afternoon rain: a dripping coat, a hand over a cup, no umbrella | kanelbullens-dag-se:day,rainy,afternoon,rising:0,10
+Afternoon storm: a branch behind the panes | kanelbullens-dag-se:day,lightning-rainy,afternoon,rising:0,10
+Afternoon snow and frost: a round hole in the frost flowers | kanelbullens-dag-se:day,snowy,afternoon,rising:0,freezing,-4
+Afternoon heat: the window wide open | kanelbullens-dag-se:day,sunny,afternoon,rising:0,27
+Afternoon on a 230 px card: worktop and oven, four buns | kanelbullens-dag-se:day,sunny,afternoon,rising:0,10
+Afternoon with no wide card (390 px): a tray, a girl, a man with a cup along the bottom | kanelbullens-dag-se:day,sunny,afternoon,rising:0,10
+Afternoon fog: the neighbour out of the grey, no letters and no brand | kanelbullens-dag-se:day,fog,afternoon,rising:0,10

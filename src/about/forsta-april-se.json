@@ -1,0 +1,36 @@
+{
+  "id": "forsta-april-se",
+  "summary": "1 April is the day for tricks in Sweden, small ones that hurt nobody, and has been since the mid-1600s. Whoever is taken in hears the rhyme \"April, april, din dumma sill\": April, April, you silly herring.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "1 April",
+      "phases": {
+        "small": "plot",
+        "dawn": "plot",
+        "morning": "errand",
+        "afternoon": ["swap", "errand"],
+        "dusk": "friends",
+        "night": "friends"
+      }
+    }
+  ],
+  "scenes": {
+    "plot": "A girl pushes a folded note under her neighbour's door. It comes back out in the draught, so she holds it there with her foot. A false note, called an aprilsedel, is an old April joke in Sweden; the girl, the door and the hour are the show's own.",
+    "errand": "The neighbour reads the note and goes to the shop for a thing that does not exist, and comes back with empty hands. The fool's errand is one of the early April jokes in Sweden. Then the girl jumps out and says the rhyme \"April, april, din dumma sill, jag kan lura dig vart jag vill\" (April, April, you silly herring, I can fool you wherever I like). The paper herring she holds up is the show's own picture for the rhyme.",
+    "swap": "The neighbour gets his own back: he points past her, and when she looks round again the paper herring is in his hand. His revenge is the show's own.",
+    "friends": "The two walk off together, whisper, and set out with a new note to fool the next one. This ending is the show's own."
+  },
+  "weather": {
+    "rain": "Rain: rain coats with hoods, and he reads the note under the brim of his hat.",
+    "storm": "Storm: rain coats; he leans into the wind on the way out and comes home faster.",
+    "snow": "Snow: snow on the roofs, the hat and the cap, and footprints from the door to the corner of the house that the neighbour does not notice.",
+    "freezing": "Freezing: breath shows, and they wear scarves.",
+    "fog": "Fog: the shop window is a pale square, and the herring shows before the girl does.",
+    "hot": "Heat: short sleeves, and he fans himself with the note."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Första april", "url": "https://www.nordiskamuseet.se/utforska/hogtider/forsta-april/" },
+    { "publisher": "Wikipedia (sv)", "title": "Aprilskämt", "url": "https://sv.wikipedia.org/wiki/Aprilsk%C3%A4mt" }
+  ]
+}

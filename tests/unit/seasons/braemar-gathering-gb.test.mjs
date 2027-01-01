@@ -1,7 +1,6 @@
-// braemar-gathering-gb: the first Saturday of September, morning and
-// afternoon; the march in the morning, the caber first in the afternoon
-// until it has been seen to land; the onlookers' clothes; the stretch of a
-// card beside a piece; the caber's frames.
+// Braemar Gathering: the first Saturday of September and nothing else, the
+// morning's and the afternoon's scenes, the turn and the hour after noon, the
+// weather's flags, and the rules of the figures and things.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -9,99 +8,129 @@ import { T, card } from "../env.mjs";
 const ID = "braemar-gathering-gb";
 const S = T.season(ID);
 const I = S.internals;
-const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: "afternoon", rising: false, ...extra });
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", temperature: 14, phase: "afternoon", rising: false, noon: false, ...extra });
+const cellsOf = (f, chars) => f.flatMap((r, y) => [...r].map((c, x) => ({ c, x, y }))).filter((p) => chars.includes(p.c));
+const order = (c, n, fits = () => true) => {
+  let st = {};
+  return Array.from({ length: n }, () => { const s = I.nextScene(c, st, fits); st = { ...st, [c.phase]: s.next, last: s.name, noonDone: st.noonDone || I.planOf(c, st).noon }; return s.name; });
+};
 
 describe("Braemar Gathering on the calendar", () => {
-  test("2027 to 2031: the first Saturday of September and nothing beside it", () => {
-    for (const [y, d] of [[2027, 4], [2028, 2], [2029, 1], [2030, 7], [2031, 6]]) {
-      assert.deepEqual(beat(y, 9, d), [ID, "day", 0], `${y}`);
-      assert.equal(T.resolveDate(T.DAY.num(y, 9, d) - 1, [S]), null, `${y}: the day before`);
-      assert.equal(T.resolveDate(T.DAY.num(y, 9, d) + 1, [S]), null, `${y}: the day after`);
+  const DATES = { 2027: [9, 4], 2028: [9, 2], 2029: [9, 1], 2030: [9, 7], 2031: [9, 6] };
+  test("2027 to 2031: the first Saturday of September, nothing before or after", () => {
+    for (const [y, [m, d]] of Object.entries(DATES)) {
+      const n = T.DAY.num(+y, m, d);
+      const b = (k) => { const r = T.resolveDate(n + k, [S]); return r && [r.id, r.part]; };
+      assert.deepEqual(b(0), [ID, "day"], `${y}`);
+      assert.equal(b(-1), null);
+      assert.equal(b(1), null);
     }
   });
-  test("the facts: the United Kingdom, Scotland, 0.3.4, morning and afternoon only", () => {
-    assert.deepEqual(S.cultures, ["uk"]);
+  test("the facts: Scotland, the United Kingdom's regional half, morning and afternoon only", () => {
     assert.deepEqual(S.region, ["Scotland"]);
-    assert.equal(S.since, "0.3.4");
-    assert.deepEqual(S.aka, ["Braemar Royal Highland Gathering"]);
-    assert.equal(S.parts.lead.days, 0);
-    assert.equal(S.parts.after.days, 0);
+    assert.deepEqual(S.cultures, ["uk"]);
     assert.deepEqual(S.parts.day.phases, ["morning", "afternoon"]);
-    const b = T.seasonFor(card({ shows: { cultures: ["uk"] }, seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01" } }));
-    assert.deepEqual([b.id, b.part], [ID, "day"]);
+    assert.equal(T.seasonFor(card({ seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01" } })).id, ID);
   });
 });
 
 describe("the story", () => {
-  test("the morning marches; the afternoon is the caber until it has landed, then dance, caber, race", () => {
-    assert.equal(I.plan(ctx({ phase: "morning" }), {}).act, "march");
-    assert.equal(I.plan(ctx(), {}).act, "toss");
-    assert.equal(I.plan(ctx(), {}, 3).act, "toss", "still the caber while unseen");
-    assert.deepEqual([0, 1, 2, 3].map((k) => I.plan(ctx(), { tossed: true }, k).act), ["dance", "toss", "race", "toss"]);
+  test("nothing before the morning or after the afternoon", () => {
+    for (const phase of ["night", "dawn", "dusk"]) assert.deepEqual(I.sceneOf(ctx({ phase })), []);
+    assert.deepEqual(I.sceneOf(ctx({ phase: "morning" })), I.MORNING);
   });
-  test("the onlookers: waterproofs in the wet, shirt sleeves in the sun and warmth, coats otherwise", () => {
-    assert.equal(I.outfit(ctx({ family: "rain" })), 1);
-    assert.equal(I.outfit(ctx({ family: "storm" })), 1);
-    assert.equal(I.outfit(ctx()), 0);
-    assert.equal(I.outfit(ctx({ family: "cloudy", band: "warm" })), 0);
-    assert.equal(I.outfit(ctx({ family: "cloudy" })), 2);
-    assert.equal(I.outfit(ctx({ band: "freezing" })), 2);
-    assert.equal(I.outfit(ctx({ band: "cold" })), 2, "clear and cold: coats");
-    assert.equal(I.outfit(ctx({ family: "snow" })), 2);
+  test("the turn: one after another, from the first again", () => {
+    assert.deepEqual(order(ctx({ phase: "morning" }), 5), ["field", "march", "hammer", "dancer", "field"]);
+    assert.deepEqual(order(ctx(), 5), ["caber", "march", "hillrace", "dancer", "caber"]);
   });
-  test("weather never changes the scene: every family and band marches and tosses", () => {
-    for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"]) {
-      for (const band of ["freezing", "cold", "cool", "mild", "warm", "hot"]) {
-        assert.equal(I.plan(ctx({ family, band, phase: "morning" }), {}).act, "march");
-        assert.equal(I.plan(ctx({ family, band }), {}).act, "toss");
-      }
-    }
+  test("the hour after solar noon begins with the march, unless it was just played", () => {
+    assert.equal(order(ctx({ noon: true }), 2).join(), "march,hillrace");
+    assert.equal(I.nextScene(ctx({ noon: true }), { afternoon: 2, last: "march" }, () => true).name, "hillrace");
   });
-  test("the weather in the plan: a quicker step in storms, shades in the heat, the early piper in fog, a slower climb and white pieces in snow, a wet path", () => {
-    assert.equal(I.plan(ctx()).pace, 1);
-    assert.ok(I.plan(ctx({ family: "storm" })).pace > 1, "storm: quicker");
-    assert.ok(I.plan(ctx({ family: "exceptional" })).pace > 1, "exceptional: quicker");
-    assert.equal(I.plan(ctx({ band: "hot" })).shades, true);
-    assert.equal(I.plan(ctx()).shades, false);
-    assert.equal(I.plan(ctx({ family: "fog", phase: "morning" })).fog, true);
-    assert.equal(I.plan(ctx({ phase: "morning" })).fog, false);
-    const snow = I.plan(ctx({ family: "snow" }));
-    assert.ok(snow.climb < 1, "snow: a slower climb");
-    assert.deepEqual([snow.house, snow.hill, snow.snow], [1, 1, true]);
-    assert.deepEqual([I.plan(ctx({ family: "rain" })).hill, I.plan(ctx({ family: "rain" })).umbrella], [2, true]);
-    assert.deepEqual([I.plan(ctx()).house, I.plan(ctx()).hill, I.plan(ctx()).climb], [0, 0, 1]);
+  test("what does not fit is left out; the hammer stands in for the caber", () => {
+    assert.deepEqual(order(ctx(), 3, (n) => n !== "caber"), ["hammer", "march", "hillrace"]);
+    assert.deepEqual(order(ctx(), 3, (n) => n === "march" || n === "dancer"), ["march", "dancer", "march"]);
+    assert.equal(I.nextScene(ctx(), {}, () => false), null);
   });
-  test("a piece only on a card that holds it: the house from 120 px, the hill from 132 px", () => {
-    assert.equal(I.fits({ width: 119 }, "house"), false);
-    assert.equal(I.fits({ width: 120 }, "house"), true);
-    assert.equal(I.fits({ width: 131 }, "hill"), false);
-    assert.equal(I.fits({ width: 132 }, "hill"), true);
-    assert.equal(I.fits(null, "hill"), false);
+  test("the caber is three times the athlete at most, never under twice, else not at all", () => {
+    assert.equal(I.caberLen(400), 168);
+    assert.equal(I.caberLen(160), 134);
+    assert.equal(I.caberLen(150), 0);
+    assert.equal(I.caberLen(137), 0);
   });
-  test("the bottom edge is as long as a card's stage at most, so the caber's carry-off stays short on a wide screen", () => {
-    // the carry-off: from 128 px along to the far end less 20, at 55 px/s
-    assert.ok((I.EDGE - 20 - 128) / 55 < 6, `${I.EDGE}`);
-    assert.ok(I.EDGE >= I.NEED.toss && I.EDGE >= I.NEED.march);
-  });
-  test("each act takes turns of side on its own: the toss goes one way, then the other", () => {
-    const n = {};
-    assert.deepEqual(["toss", "dance", "toss", "race", "toss", "dance"].map((act) => I.sideOf(n, act)), [1, 1, -1, 1, 1, -1]);
-  });
-  test("beside a piece: the longer side, clear of its box, at the left end, the middle and the right end", () => {
-    for (const x0 of [8, 190, 280]) {
-      const [a, b] = I.beside(0, 400, x0, x0 + 112);
-      assert.ok(a >= 4 && b <= 396, "on the card");
-      assert.ok(b <= x0 - 8 || a >= x0 + 112 + 8, `clear of the box at ${x0}: ${a}..${b}`);
-    }
-    assert.deepEqual(I.beside(0, 400, 8, 120), [128, 396]);
-    assert.deepEqual(I.beside(0, 400, 280, 392), [4, 272]);
-  });
-  test("the caber: flat in frame 4, upright in frame 0, taller than the athlete's figure", () => {
-    const span = (rows) => { const y = [], x = []; rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== ".") { y.push(j); x.push(i); } })); return [Math.max(...x) - Math.min(...x) + 1, Math.max(...y) - Math.min(...y) + 1]; };
-    const [w0, h0] = span(I.caberRows(0)), [w4, h4] = span(I.caberRows(4));
-    assert.ok(h0 >= 27 && w0 <= 4, `upright ${w0} x ${h0}`);
-    assert.ok(w4 >= 27 && h4 <= 4, `flat ${w4} x ${h4}`);
-    assert.ok(h0 > 20, "longer than the athlete's 20 rows");
+  test("weather: the upper row wins, hot from 25 degrees", () => {
+    assert.equal(I.planOf(ctx({ family: "rain", condition: "rainy" })).costume, "wet");
+    assert.equal(I.planOf(ctx({ family: "snow", condition: "snowy" })).costume, "coat");
+    assert.equal(I.planOf(ctx({ temperature: 25 })).costume, "hot");
+    assert.equal(I.planOf(ctx({ temperature: 24 })).costume, "plain");
+    assert.equal(I.planOf(ctx({ family: "storm", condition: "lightning-rainy" })).wind, true);
+    assert.equal(I.planOf(ctx({ condition: "windy", family: "cloudy" })).wind, true);
+    assert.equal(I.planOf(ctx({ family: "fog", condition: "fog" })).fog, true);
   });
 });
+
+describe("the figures", () => {
+  const frame = (who, pose, o = {}) => I.bgFrame(who, pose, { costume: "plain", flare: 0, ...o });
+  test("every figure in every pose has eyes and a mouth", () => {
+    for (const who of Object.keys(I.SPEC)) for (const pose of I.POSES) for (const costume of ["plain", "wet", "coat", "hot"]) {
+      const f = frame(who, pose, { costume });
+      assert.ok(cellsOf(f, "k").length > 0, `${who} ${pose} ${costume}: eyes`);
+      assert.ok(cellsOf(f, "M").length > 0 || I.SPEC[who].moustache, `${who} ${pose} ${costume}: mouth`);
+    }
+  });
+  test("plain tartans of three colours, the athlete's green with lighter lines", () => {
+    assert.deepEqual([I.SPEC.athlete.skirt, I.SPEC.piper.skirt, I.SPEC.dancer.skirt], ["G", "B", "Q"]);
+    assert.ok(cellsOf(frame("athlete", "stand"), "g").length > 8);
+  });
+  test("the caber is thinner at its lower end", () => {
+    const f = I.PROP_ART.caber.frames[0], width = (y) => cellsOf([f[y]], "lxF").length;
+    assert.ok(width(10) > width(75));
+    assert.equal(f.length, 80);
+  });
+  test("a windy sheet holds every pose twice", () => {
+    assert.equal(I.ART.plain_piper.frames.length, I.POSES.length);
+    assert.equal(I.ART.plainW_piper.frames.length, 2 * I.POSES.length);
+  });
+});
+
+describe("the caber and the man on one timeline", () => {
+  const rad = (d) => (d * Math.PI) / 180;
+  // every moment of every step: the pose changes half way, the rest moves evenly
+  const moments = (K) => K.slice(1).flatMap((b, i) => Array.from({ length: 11 }, (_, j) => {
+    const a = K[i], t = j / 10, mix = (k) => a[k] + (b[k] - a[k]) * t;
+    return { pose: t < 0.5 ? a.pose : b.pose, x: mix("x"), bx: mix("bx"), up: mix("up"), deg: mix("deg"), grip: a.grip && b.grip, i };
+  }));
+  // from the point (px, py) to the trunk's middle line
+  const away = (m, L, px, py) => {
+    const ux = Math.sin(rad(m.deg)), uy = Math.cos(rad(m.deg));
+    const s = Math.max(0, Math.min(L, (px - m.bx) * ux + (py - m.up) * uy));
+    return Math.hypot(px - m.bx - ux * s, py - m.up - uy * s);
+  };
+  for (const [L, W, storm] of [[128, 300, false], [153, 366, false], [153, 366, true], [168, 600, false]]) {
+    const foot = W - 30 - L, K = I.caberPlan(L, foot, Math.max(4, Math.min(56, W - 40 - 2 * L)), storm), all = moments(K);
+    test(`trunk ${L} on ${W} px${storm ? " in a storm" : ""}: hands on it, never under the card, on the card`, () => {
+      for (const m of all) {
+        if (m.grip) { const h = I.handOf(m.pose), d = away(m, L, m.x - h.dx, h.up); assert.ok(d <= 9, `step ${m.i}: hands ${d.toFixed(1)} px off the trunk`); }
+        for (const s of [0, L]) {
+          const ex = m.bx + Math.sin(rad(m.deg)) * s, ey = m.up + Math.cos(rad(m.deg)) * s;
+          assert.ok(ey - 7 * Math.abs(Math.sin(rad(m.deg))) >= -2, `step ${m.i}: an end ${ey.toFixed(1)} under the card`);
+          assert.ok(ex >= 0 && ex <= W, `step ${m.i}: an end off the card at ${ex.toFixed(0)}`);
+        }
+      }
+    });
+    test(`trunk ${L} on ${W} px${storm ? " in a storm" : ""}: it never passes through him`, () => {
+      // his head and body, up to the crown, behind the front of his chest
+      for (const m of all) for (let h = 12; h <= 56; h += 4) {
+        const d = away(m, L, m.x + 3, h);
+        assert.ok(d >= 9, `step ${m.i}: the trunk ${d.toFixed(1)} px from his middle at height ${h}`);
+      }
+    });
+    test(`trunk ${L} on ${W} px${storm ? " in a storm" : ""}: at the heave the foot goes forward and up`, () => {
+      const i = K.findIndex((k) => k.ev === "heave"), off = K.slice(i).filter((k) => !k.grip);
+      let x = K[i].bx;
+      for (const k of off.slice(0, 4)) { assert.ok(k.bx <= x && k.up > K[i].up); x = k.bx; }
+      assert.equal(K[K.length - 1].deg, -270);
+    });
+  }
+});
+

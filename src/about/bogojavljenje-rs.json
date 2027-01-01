@@ -1,41 +1,45 @@
 {
-  "id": "bogojavljenje-rs",
-  "summary": "Bogojavljenje is Epiphany, on 19 January in Serbia, the feast of Christ's baptism. Water is blessed in the churches and taken home. In the early morning swimmers race through cold rivers and lakes to a cross set about 33 metres from the bank, one metre for each year of Christ's life. The swim was revived in recent decades. The eve, 18 January, is Krstovdan, a strict fast.",
-  "scenes": {
-    "gather": "A wind comes in from each side over a bare hill, and between two bare trees they begin to push. It is said that on Krstovdan the winds meet, and the one that wins will blow most through the year. The show draws two of them as clouds with faces, and somebody with a bottle of water walks up to look. At the end one wins when the weather is windy or stormy; otherwise both let go and the trees stand still.",
-    "wrestle": "Two winds wrestle over a bare hill: whichever gains ground drives the other back, and the trees bend one way, then the other. Somebody with a bottle of water stops to look. It is said that the wind that wins will blow most through the year. In windy or stormy weather one wins and the trees stay bent; otherwise the wrestle ends in stillness. Water blessed at this feast is taken home.",
-    "settle": "The last bout of the two winds over the bare hill, then the end of it: in windy or stormy weather one blows the other off and the trees stay bent; otherwise all is still. It is said that the winner will blow most through the year. Somebody carrying a bottle of water home stops to look. Krstovdan is a strict fast day.",
-    "window": "A child at a lit window looks up at the night sky, and a small wish rises. It is said that at midnight before Epiphany the heavens open, and that a wish made then is granted. The child, the house and the light are the show's own way of drawing it: a wide light among stars when the sky is clear, a small one behind the clouds, rain, snow or fog.",
-    "bank": "Dawn on a cold river bank: people wait, and a small plain cross stands on the water some way out. It is where the swimmers will race for the Cross of Honour, set about 33 metres from the bank. The people waiting are the show's own.",
-    "swim": "Swimmers go into the cold river and race to the cross. The first to reach it lifts it with both hands and holds it still, then all wade back to the bank, where blankets are put round them, the cross still in his hands. The swim was revived in recent decades. One report tells of a cross of ice in one town, Čačak. That it is of ice here in frost or snow, and of wood otherwise, is the show's own choice, and so are the blankets.",
-    "water": "People walk home with bottles of water, and a child looks out for them at the window. At Epiphany water is blessed in the churches and by rivers, and people take it home; it is believed to heal. The blessing itself is not shown; only the carrying home is. The house and the child are the show's own.",
-    "empty": "The river is quiet and the bank trodden after the day's swim. One late walker with a bottle looks out over the river, then goes home. The water blessed at Epiphany is kept at home through the year, and people believe it heals. The empty bank and its lamp are the show's own way of ending the day."
+ "id": "bogojavljenje-rs",
+ "summary": "Epiphany, 19 January, marks the baptism of Christ. Water is blessed in the churches and by rivers and taken home. In the early morning young men and women all over Serbia swim through cold rivers and lakes to a cross. The eve, Krstovdan, is a strict fast day, when the winds are said to meet and decide the weather of the year.",
+ "days": [
+  {
+   "match": { "part": "lead" },
+   "title": "18 January: Krstovdan, the eve",
+   "phases": { "small": "hare", "dawn": "climb", "morning": "winds", "afternoon": ["hat", "winds"], "dusk": "down", "night": "house" }
   },
-  "days": [
-    {
-      "match": { "part": "lead" },
-      "title": "18 January: Krstovdan, the eve",
-      "phases": { "small": "gather", "dawn": "gather", "morning": "wrestle", "afternoon": "wrestle", "dusk": "settle", "night": "settle" }
-    },
-    {
-      "match": { "part": "day" },
-      "title": "19 January: Bogojavljenje",
-      "phases": { "small": "window", "dawn": "bank", "morning": "swim", "afternoon": "water", "dusk": "empty", "night": "empty" },
-      "weather": {
-        "snow": "One source gives a saying: snow or hard frost at Epiphany means a fruitful year. In the river scenes the bank is white, and the cross, where there is one, is of ice.",
-        "freezing": "One source gives a saying: hard frost or snow at Epiphany means a fruitful year. In the river scenes the bank is white, and the cross, where there is one, is of ice.",
-        "clear": "One source gives a saying: a clear day at Epiphany means a dry year, hard frost or snow a fruitful one. The swim is held whatever the weather.",
-        "rain": "The swim is held whatever the weather. In the outdoor scenes, people in coats carry umbrellas.",
-        "storm": "The swim is held whatever the weather. In the outdoor scenes, people in coats carry umbrellas, and those on their way walk faster."
-      }
-    }
-  ],
-  "sources": [
-    { "publisher": "Ethnographic Museum in Belgrade", "title": "Swimming for the Epiphany Cross", "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/swimming-epiphany-cross" },
-    { "publisher": "N1", "title": "Običaji na Bogojavljenje i simbolika plivanja za Časni krst", "url": "https://n1info.rs/magazin/lifestyle/obicaji-na-bogojavljanje-i-simbolika-plivanja-za-casni-krst/" },
-    { "publisher": "N1", "title": "Širom Srbije održana plivanja za Časni krst", "url": "https://n1info.rs/vesti/sirom-srbije-odrzana-plivanja-za-casni-krst/" },
-    { "publisher": "N1", "title": "Krstovdan: običaji i verovanja", "url": "https://n1info.rs/magazin/lifestyle/krstovdan-obicaji-i-verovanja-koja-se-vezuju-za-praznik-koji-prethodi-bogojavljanju/" },
-    { "publisher": "Telegraf", "title": "Danas je Bogojavljenje", "url": "https://www.telegraf.rs/vesti/srbija/2928359-danas-je-bogojavljenje-svi-idemo-po-svetu-vodicu-ali-gresimo-u-jednoj-stvari-evo-sta-morate-da-uradite" },
-    { "publisher": "Wikipedia", "title": "Serbian Christmas traditions", "url": "https://en.wikipedia.org/wiki/Serbian_Christmas_traditions" }
-  ]
+  {
+   "match": { "part": "day" },
+   "title": "19 January: Bogojavljenje",
+   "phases": { "small": "heavens", "dawn": "bank", "morning": ["swim", "blankets"], "afternoon": ["water", "ash"], "dusk": "trodden", "night": "shelf" }
+  }
+ ],
+ "scenes": {
+  "hare": "A hare sits by the bare tree on a hill in the dark. The wind blows its long ears over to one side and then the other, until it holds them down with its paws. A small scene of the show's own: the eve is the night when, people say, the winds meet.",
+  "climb": "An old man leans into the wind and climbs a hill with his granddaughter holding on to his coat. At the top he lets go of his hat for a moment and catches it again. They go up to see which wind wins; the family and the hat are the show's own.",
+  "winds": "The two feel the wind with a finger. Winds come in from both ends, one carrying leaves and one straw, and push against each other over the tree. On the eve the winds are said to meet, and the one that wins blows most all year. Which wind wins here is the show's own.",
+  "hat": "One wind lifts the old man's hat and carries it off, another brings it back, and he walks after it both ways. At last it comes down on the girl's head, and he puts his hand on his bald head instead. The hat is the show's own.",
+  "down": "At dusk the two walk down the hill, the girl in the hat. She turns once more and holds one finger up to the wind. The show's own quiet end of the climb.",
+  "house": "Indoors the girl stands on a stool with her ear to the window while the branch outside moves, and her grandfather shows one side and then the other. In wind or storm she points to one side; otherwise she shrugs. The show's own way to keep the question of the winds open.",
+  "heavens": "A girl at the window in her nightgown looks up as a soft empty band of light opens among the stars, shuts her eyes and wishes, and her grandmother does the same beside her. People say the heavens open at midnight before Epiphany and grant a wish.",
+  "bank": "At first light a small plain cross stands on the river. Two swimmers wait on the bank in long coats; one tries the water with his foot and hops back, and a duck does the same. The duck and the waiting are the show's own.",
+  "swim": "Three swimmers wade in and swim to the small cross. The first takes hold of its foot with both hands and lets it stand; the last is waited for; all wade back. Young men and women swim to a cross on the water in the early morning, a custom revived in recent decades.",
+  "blankets": "The three stand dripping on the bank while the grandmother puts a blanket round each of them. The thin one's glasses are white with cold, and a duck has taken his cap. The blankets and the duck are the show's own.",
+  "water": "The girl carries a bottle of blessed water home in both arms, goes round a puddle and spills nothing, while her grandmother walks behind with her hands ready. Blessed water is taken home, kept and believed to heal.",
+  "ash": "On the hill the grandfather lets a little ash fall from his fingers. In wind or storm it flies off; otherwise it falls on his boot. A single source tells of ash let fall on the 19th to see which wind has won.",
+  "trodden": "At dusk the bank is full of footprints. The thin swimmer comes looking for his cap, finds the duck sitting in it, holds his cold ears and goes. The show's own quiet end of the morning.",
+  "shelf": "The grandmother puts the bottle on the shelf, the girl moves it a little, and then pulls the hat down over her ears when her grandfather asks for it. Blessed water is kept at home; the rest is the show's own."
+ },
+ "weather": {
+  "rain": "In rain hoods go up, the hat drips, the river shows rings and the swim goes on. There are no umbrellas.",
+  "storm": "In a storm one wind wins and drives the other off, and the river has short waves; the cross stays upright.",
+  "snow": "In snow the bank and the hill are white and the cross is of ice.",
+  "fog": "In fog the far end of the river is grey and the foot of the hill is gone.",
+  "freezing": "In hard frost the cross is of ice, thin ice lies along the bank and breath shows.",
+  "warm": "From 25 degrees the coats are open and nobody steams."
+ },
+ "sources": [
+  { "publisher": "Ethnographic Museum in Belgrade, National Register of Intangible Cultural Heritage", "title": "Swimming for the Epiphany Cross", "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/swimming-epiphany-cross" },
+  { "publisher": "N1 Srbija", "title": "Običaji na Bogojavljenje i simbolika plivanja za Časni krst", "url": "https://n1info.rs/magazin/lifestyle/obicaji-na-bogojavljanje-i-simbolika-plivanja-za-casni-krst/" },
+  { "publisher": "N1", "title": "Krstovdan: običaji i verovanja", "url": "https://n1info.rs/magazin/lifestyle/krstovdan-obicaji-i-verovanja-koja-se-vezuju-za-praznik-koji-prethodi-bogojavljanju/" }
+ ]
 }

@@ -1,13 +1,15 @@
-Small hours: grown-ups walk in and wait under the dark tower, the pole with loose ribbons | may-day-gb:day,clear-night,night,rising,mild,9
-Dawn: the choir sings on the tower, notes rise, then the bells | may-day-gb:day,sunny,dawn,rising,10
-Morning: the May Queen is crowned, then four children plait the ribbons beside the Jack-in-the-Green | may-day-gb:day,sunny,morning,16
-Afternoon: the Queen watches the children plait the pole, ribbons lifted in the sun, the Jack-in-the-Green walks by | may-day-gb:day,sunny,afternoon,18
-Dusk: the Queen, and a friend where there is room, stop to look up at the plaited pole | may-day-gb:day,partlycloudy,dusk,15
-Evening: a grown-up walks home and looks up at the pole | may-day-gb:day,clear-night,night,rising:0,12
-Afternoon in the rain: hoods, the held ribbons sag heavy | may-day-gb:day,rainy,afternoon,13
-Afternoon in the wind: the held ribbons stream to one side | may-day-gb:day,windy,afternoon,15
-Afternoon in the snow: snow on heads and on the pole | may-day-gb:day,snowy,afternoon,freezing,-3
-Afternoon in the heat: a slower dance | may-day-gb:day,sunny,afternoon,hot,33
-Morning in the fog: a steady glow at the foot of the pole | may-day-gb:day,fog,morning,11
-Dawn in a storm: umbrellas under the tower | may-day-gb:day,lightning-rainy,dawn,rising,12
-Afternoon in a storm: hoods, a quicker dance, the held ribbons whip | may-day-gb:day,lightning-rainy,afternoon,14
+Afternoon: four children with taut ribbons, one ducking under another's | may-day-gb:day,sunny,afternoon,rising:0,13,2027-05-01
+Afternoon, at 25 s: a plaited pole, four children shoulder to shoulder | may-day-gb:day,sunny,afternoon,rising:0,14,2027-05-01
+Dawn: small heads on a tower top, notes coming down, a still crowd | may-day-gb:day,sunny,dawn,rising:1,13,2027-05-01
+Dawn, at 25 s: bells, arms in the air | may-day-gb:day,sunny,dawn,rising:1,12,2027-05-01
+Dawn, second sequence: white handkerchiefs up, a man in a dinner jacket too late | may-day-gb:day,partlycloudy,dawn,rising:1,13,2027-05-01
+Morning: a ring of flowers over one eye, a finger pushing it | may-day-gb:day,sunny,morning,rising:1,13,2027-05-01
+Afternoon, second sequence: a bowing cone of leaves and a bowing small boy | may-day-gb:day,partlycloudy,afternoon,rising:0,13,2027-05-01
+Afternoon, third sequence: three ribbons in a knot | may-day-gb:day,cloudy,afternoon,rising:0,13,2027-05-01
+Dusk, at its end: loose ribbons, a crown in the grass | may-day-gb:day,partlycloudy,dusk,rising:0,13,2027-05-01
+Small hours: blossom behind two ears, shoes in a hand | may-day-gb:day,clear-night,night,rising:1,13,2027-05-01
+Afternoon, rain: hooded coats, heavy ribbons, no umbrella | may-day-gb:day,rainy,afternoon,rising:0,10,2027-05-01
+Afternoon, storm: ribbons bellied to one side, held with both hands | may-day-gb:day,lightning-rainy,afternoon,rising:0,10,2027-05-01
+Dawn, fog: notes out of the grey | may-day-gb:day,fog,dawn,rising:1,9,2027-05-01
+Afternoon, narrow screen: a walking bush and two children with ribbons along the bottom | may-day-gb:day,sunny,afternoon,rising:0,15,2027-05-01
+Night: loose ribbons, flowers, a hedgehog | may-day-gb:day,clear-night,night,rising:0,13,2027-05-01

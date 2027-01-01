@@ -1,0 +1,15 @@
+Afternoon, beat 1: the blue coffee pot on wheels puffing white rings, its driver upright in a white cap | cortegen-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Afternoon, beat 2: a boat on a wagon, the big man and the small woman rowing in the air | cortegen-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Afternoon, beat 4: the bathtub at a stand, the thin man looking under it between his feet | cortegen-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Afternoon, beat 5: the short builder screwing the screw into the tub, the thin man looking on | cortegen-se:day,sunny,afternoon,rising:0,9,2027-04-30
+Dawn: the tub before the workshop, a lone screw on the ground, arms in the air | cortegen-se:day,sunny,dawn,rising:1,9,2027-04-30
+Dusk, second sequence: three yellow discs, the dog barking at the tub | cortegen-se:day,partlycloudy,dusk,rising:0,9,2027-04-30
+Night: the builders push the tub home, the thin man asleep in it | cortegen-se:day,clear-night,night,rising:0,9,2027-04-30
+Small hours: light under the workshop door, a head in a white cap in the window | cortegen-se:day,clear-night,night,rising:1,9,2027-04-30
+Rain: a dry man under a striped sunshade, hoods on the others | cortegen-se:day,rainy,afternoon,rising:0,9,2027-04-30
+Storm: a cap used to bail, all three rolling, the sunshade folded | cortegen-se:day,lightning-rainy,afternoon,rising:0,9,2027-04-30
+Wind: the rings blown sideways, the sunshade leaning | cortegen-se:day,windy,afternoon,rising:0,9,2027-04-30
+Snow, -3 degrees: wheel tracks, breath, larger rings | cortegen-se:day,snowy,afternoon,rising:0,freezing,-3,2027-04-30
+Heat, 27 degrees: the dog in the shade of the tub | cortegen-se:day,sunny,afternoon,rising:0,27,2027-04-30
+A single 230 px card: the pot and the tub | cortegen-se:day,sunny,afternoon,rising:0,9,2027-04-30
+390 px with no wide card: the pot along the bottom | cortegen-se:day,sunny,afternoon,rising:0,9,2027-04-30

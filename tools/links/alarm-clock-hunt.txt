@@ -1,0 +1,3 @@
+Dawn: the clock rings, the person drags up the big hammer, misses three times, falls asleep on it and is rung awake | alarm-clock-hunt,sunny,dawn,mild,18
+Snowy dawn, freezing: the same act | alarm-clock-hunt,snowy,dawn,freezing,-4
+Morning (should not play) | alarm-clock-hunt,sunny,morning,mild,18

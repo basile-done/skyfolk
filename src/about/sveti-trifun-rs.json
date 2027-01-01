@@ -1,33 +1,78 @@
 {
   "id": "sveti-trifun-rs",
-  "summary": "Sveti Trifun, on 14 February, is the day of winegrowers in Serbia's wine districts, such as Negotinska Krajina and Župa; St Tryphon is the patron of vineyards. Growers go out to the bare vineyard, prune at least one vine and pour wine over it so that the grapes bear well. In many villages a round patron-day bread is taken among the vines first. Snow or rain on the day is said to mean a fruitful year, clear weather a dry one.",
+  "summary": "Sveti Trifun, on 14 February, is the day of winegrowers in Serbia's wine districts. They go out to the bare vineyard, prune the first vine of the year and pour wine over it so that the grapes bear well; in many villages a patron-day bread is cut among the vines first. Snow or rain on the day is said to mean a fruitful year, clear weather a dry one.",
   "days": [
     {
-      "match": { "part": "day" },
-      "title": "14 February, Sveti Trifun",
-      "phases": { "small": "resting", "dawn": "resting", "morning": "pruning", "afternoon": "cellar", "dusk": "resting", "night": "resting" }
+      "match": {
+        "part": "day"
+      },
+      "title": "14 February: the winegrowers' day",
+      "phases": {
+        "small": "fox",
+        "dawn": "music",
+        "morning": [
+          "bread",
+          "cut",
+          "wine"
+        ],
+        "afternoon": [
+          "glass",
+          "door"
+        ],
+        "dusk": "nextyear",
+        "night": [
+          "table",
+          "goodnight"
+        ]
+      }
     }
   ],
   "scenes": {
-    "pruning": "A round loaf is carried between the rows of a bare vineyard and set down on a cloth. A grower bends over a leafless vine and cuts it, and another pours wine over the same vine: the cut vine is given wine so that the grapes bear well, and there is wine enough. In many places each year another grower is the host who brings the bread. Its blessing and cutting are a rite and are not acted. The cloth, the stakes, the loaf's rim, the shears, the plain jug and the work clothes are the show's own.",
-    "cellar": "Growers stand among the vines with a glass in hand, then walk on towards a plain stone wall that stands for the cellars; a glass of wine among the vines, then a cellar and a shared meal, are how the day goes on. One player stands by the wall: one source tells of an orchestra at the wine cellars of Rajac, near Negotin, before the walk to the vineyard. The fiddle and the wall are the show's own picture.",
-    "resting": "The vineyard stands empty. One vine shows its short spurs and pale fresh cuts, with the cut canes on the ground beside it. What the vineyard looks like at these hours is the show's own picture."
+    "fox": "Before dawn the vineyard is bare and dark. A fox trots along the row, sniffs at the first vine, sits down before it and looks up. This quiet scene is the show's own.",
+    "music": "At first light a fiddler plays before a cellar and the old grower tries his shears in time. One source says that at the wine cellars of Rajac, near Negotin, an orchestra plays before everyone walks to the vineyard. The people and the goat are the show's own.",
+    "bread": "The year's host carries the round patron-day bread into the vineyard and sets it on a small table. Each year another grower is the host. The bread is cut there before the first vine is pruned; the show does not act that.",
+    "cut": "The old grower looks along the row, takes his time and comes back to the first vine for one cut: the first of the year. Then he reads the sky, for snow or rain is said to mean a fruitful year. The choosing and the goat are the show's own.",
+    "wine": "Wine is poured over the cut vine so that the grapes bear well. His granddaughter puts her ear to the stock to hear whether it swallows, and asks for more; the listening is the show's own.",
+    "glass": "Among the vines the growers hold their glasses up to the sky and set them down again on the table. A glass of wine is served in the vineyard; nobody is shown drinking.",
+    "door": "The growers go on to a cellar with a very low door, where the tall host loses her hat. A cellar and a shared meal follow the vineyard; the door and what happens at it are the show's own.",
+    "nextyear": "The host folds the cloth that lay under the bread and hands it to next year's host, who carries it off. The hosting passes to another grower each year; the cloth is the show's own sign of it.",
+    "table": "In the cellar, over the bowls, the grower shows how long the cane was, and his granddaughter pushes his hands together until it is right. The shared meal is kept; the tale is the show's own.",
+    "goodnight": "By night the grower comes with a lantern to pat the first vine, and finds that his granddaughter had the same idea. This scene is the show's own."
   },
   "weather": {
-    "rain": "Rain on the day is said to mean a fruitful year: in the morning and the afternoon the growers smile and nod.",
-    "snow": "Snow on the day is said to mean a fruitful year: in the morning and the afternoon the growers smile and nod. One source has the work going ahead in snow.",
-    "clear": "A clear, dry day is said to mean a dry year and a poor harvest: in the morning and the afternoon the growers look up and shake their heads.",
-    "fog": "In fog the far rows of the vineyard fade.",
-    "storm": "In a thunderstorm the growers hurry through the morning and the afternoon; when it brings rain, said to mean a fruitful year, they also smile and nod.",
-    "exceptional": "In exceptional weather the growers hurry through the morning and the afternoon."
+    "rain": "Hoods are up, a second cloth lies over the bread, and the grower bares his head to the rain: rain is said to mean a fruitful year.",
+    "storm": "Canes and stakes sway and coats fly; the grower still holds his face up to the rain.",
+    "snow": "Snow lies on stakes, canes and hats; the grower brushes the first vine clean and welcomes the snow with open arms.",
+    "fog": "The far end of the row is lost in grey, and the grower fades as he walks there.",
+    "clear": "A clear sky is said to mean a dry year: the grower shakes his head and pulls his cap over his eyes.",
+    "freezing": "Breath shows, the canes are rimed, and the grower blows on his hand before the cut.",
+    "hot": "Jackets are open and sleeves rolled up; the vine stays bare."
   },
   "sources": [
-    { "publisher": "Wikipedia", "title": "Свети Трифун", "url": "https://sr.wikipedia.org/wiki/%D0%A1%D0%B2%D0%B5%D1%82%D0%B8_%D0%A2%D1%80%D0%B8%D1%84%D1%83%D0%BD" },
-    { "publisher": "N1 Srbija", "title": "Sveti Trifun u Srbiji (13 Feb 2017)", "url": "https://n1info.rs/magazin/lifestyle/a227783-Sveti-Trifun-u-Srbiji/" },
-    { "publisher": "Večernje novosti", "title": "Danas je Sveti Trifun", "url": "https://www.novosti.rs/drustvo/vesti/1460411/danas-sveti-trifun-jedno-verovanje-posebno-vezuje-ovaj-dan-evo-kakva-nas-godina-ceka" },
-    { "publisher": "Večernje novosti", "title": "Vinari po svecu mere godinu", "url": "https://www.novosti.rs/vesti/naslovna/reportaze/aktuelno.293.html:650083-Vinari-po-svecu-mere-godinu" },
-    { "publisher": "Vreme", "title": "Praznik vina: Tradicija i kap tamjanike", "url": "https://vreme.com/mozaik/praznik-vina-tradicija-i-kap-tamjanike/" },
-    { "publisher": "Danas", "title": "Sveti Trifun na Rajačkim pivnicama (12 Feb 2016)", "url": "https://www.danas.rs/vesti/drustvo/sveti-trifun-na-rajackim-pivnicama/" },
-    { "publisher": "Večernje novosti", "title": "U Riđici kod Sombora obeležen Sveti Trifun", "url": "https://www.novosti.rs/srbija/vesti/1460681/proslavili-sveca-zastitnika-ridjici-kod-sombora-obelezen-sveti-trifun" }
+    {
+      "publisher": "Danas",
+      "title": "Sveti Trifun na Rajačkim pivnicama (12 Feb 2016)",
+      "url": "https://www.danas.rs/vesti/drustvo/sveti-trifun-na-rajackim-pivnicama/"
+    },
+    {
+      "publisher": "Večernje novosti",
+      "title": "U Riđici kod Sombora obeležen Sveti Trifun",
+      "url": "https://www.novosti.rs/srbija/vesti/1460681/proslavili-sveca-zastitnika-ridjici-kod-sombora-obelezen-sveti-trifun"
+    },
+    {
+      "publisher": "Vreme",
+      "title": "Praznik vina: Tradicija i kap tamjanike",
+      "url": "https://vreme.com/mozaik/praznik-vina-tradicija-i-kap-tamjanike/"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Свети Трифун",
+      "url": "https://sr.wikipedia.org/wiki/Свети_Трифун"
+    },
+    {
+      "publisher": "N1 Srbija",
+      "title": "Sveti Trifun u Srbiji (13 Feb 2017)",
+      "url": "https://n1info.rs/magazin/lifestyle/a227783-Sveti-Trifun-u-Srbiji/"
+    }
   ]
 }

@@ -2,10 +2,24 @@
 
 ## Unreleased
 
-- **77 small everyday shows**, for the days without a holiday: a sausage dog
+A new calendar, **Sweden** (`sweden`), opens with twenty-five shows:
+
+- **In the whole country:** Nyår, Tjugondag Knut, Fettisdagen, Våffeldagen,
+  Påsk, Första april, Valborg, Kristi himmelsfärdsdag, Midsommar,
+  Fruntimmersveckan, Kräftskiva, Kanelbullens dag, Alla helgons dag, Advent,
+  Lucia and Jul.
+- **In one region:** Knutmasso and Sista april (Uppland), Jokkmokks marknad
+  (Lappland), Samernas nationaldag (the north), Cortègen (Göteborg),
+  Medeltidsveckan (Gotland), Surströmmingspremiär (Norrland), Mårtensafton
+  (Skåne) and Gävlebocken (Gästrikland).
+
+Also new:
+
+- **78 small everyday shows**, for the days without a holiday: a sausage dog
   whose back half arrives much later, a shark's fin worn by a goldfish, a frog
   in a crown who waits for a kiss, a fox who finds the grapes hanging too low,
   a snail with a lighthouse on its back, a beanstalk too lazy to grow upwards,
+  an alarm clock that dodges every blow of a far too big hammer,
   and 71 more. Each plays only in the weather, the warmth and the time of day
   it was made for, is over in about half a minute, and now and then ends in
   another way. Every one can be switched off on its own.
@@ -13,6 +27,62 @@
   plays in each window; before, the first in the alphabet always won. Only the
   show whose turn it is is loaded. The "what's on today" card and the editor
   say that they take turns.
+- Fourteen shows of the United Kingdom are drawn anew, closer to how each day is
+  kept:
+  - **Calennig**: three children take the apple on its sticks from door to door,
+    and the bread and cheese they are given is shared on a wall.
+  - **Wassailing**: the village sings to the biggest apple tree, and the girl who
+    is lifted up hangs the toast for the robin.
+  - **Up Helly Aa**: the squad draws its ship on two ropes, laughs at the Bill,
+    and stands in a ring round the fire after dark.
+  - **Pancake Day**: the batter is whisked, the race is run to the church door,
+    and a whole seafront skips with one rope.
+  - **Easter**: each of the four days has its own scenes, from the buns on Good
+    Friday to the eggs rolled down the hill on Monday.
+  - **May Day**: morris dancers leap under the tower, and the ribbons of the
+    maypole end in a knot that has to be undone.
+  - **'Obby 'Oss**: the horse comes out of its stable with a painted mask, and
+    everybody in white dances behind it.
+  - **Notting Hill Carnival**: a family steel band rolls by, with children in
+    wings on the Sunday and dancers in feathers on the Monday.
+  - **Braemar Gathering**: the caber turns end over end, the hammer flies, and a
+    girl dances to one piper.
+  - **Abbots Bromley Horn Dance**: the horns come out of the church, pass through
+    each other in two rows and go home at dusk.
+  - **Halloween**: the turnip is hollowed and lit, apples are ducked for, and
+    nobody gets a sweet without a song or a poem.
+  - **Stir-up Sunday**: everybody stirs once and wishes, and the coin goes in.
+  - **Christmas**: the stockings, the crackers and the blue flames of the
+    pudding, and a game of football in the park on Boxing Day.
+  - **Hogmanay**: the torches, the swept house, the ring at midnight and the
+    first visitor of the year with a piece of coal.
+- Sixteen shows of Serbia are drawn anew, each with a story of its own:
+  - **Materice**: one long red scarf goes round the children's feet, the
+    mother's and the father's on the three Sundays, and everybody is bought free.
+  - **Korinđanje**: the smallest singer has the loudest voice in the street.
+  - **Srpska nova godina**: a grandfather saves up sleep all day, and at midnight
+    it is his granddaughter who sleeps on his shoulder.
+  - **Bogojavljenje**: the winds of the eve take a hat; on the day the swimmers
+    reach the cross and the blankets are waiting.
+  - **Sveti Trifun**: a girl puts her ear to the vine to hear whether it drinks
+    the wine.
+  - **Osmi mart**: a small boy carries one red carnation through a street full of
+    bouquets.
+  - **Bele poklade**: three masked children go round the gates with a dog in
+    disguise.
+  - **Pročka**: two old neighbours who do not speak end up hand in hand in the
+    carnival wedding.
+  - **Mladenci**: forty honey buns, one missing, and presents that are all vases.
+  - **Vodeni ponedeljak**: a shy young man and a very small jug of water.
+  - **Lazarice**: the girls sing for everyone of the house, and the smallest two
+    learn how.
+  - **Tucanijada**: a small old woman taps her egg against a very broad farmer's.
+  - **Ivanjdan**: the smallest of the family hangs the new wreath with a broom.
+  - **Lilanje**: bark torches are made, bought, and carried round the cattle pen
+    at dusk.
+  - **Dužijanca**: straw, the new loaf, the procession and the round dance, each
+    on its own day.
+  - **Dan primirja**: a dried rock flower is watered and turns green again.
 
 ## 0.3.6
 

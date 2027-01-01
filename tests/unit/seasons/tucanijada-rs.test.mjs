@@ -1,154 +1,87 @@
 // Tucanijada: the window on the calendar (Orthodox Easter Sunday and the day
-// before), the scene each part and phase plays, what the weather changes, and
-// the sprite and content rules (two eggs meet end to end under the judge's
-// eyes; mixed plain dyes; nothing written), and the one egg that lasts the story.
+// before), which scene plays when and in which order, the looks of the
+// weather, and the sprite rules (every face has eyes and a mouth, one arm
+// length, no umbrella).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card, only } from "../env.mjs";
+import { T } from "../env.mjs";
 
 const ID = "tucanijada-rs";
 const S = T.season(ID);
 const I = S.internals;
-const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const base = { family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex: 0 };
-const lead = (phase, o = {}) => I.plan({ ...base, part: "lead", phase, daysToDay: 1, ...o });
-const day = (phase, o = {}) => I.plan({ ...base, part: "day", phase, daysToDay: 0, ...o });
-const SMALL = { rising: true };
-// The research's checked Sundays.
-const DATES = [[2027, 5, 2], [2028, 4, 16], [2029, 4, 8], [2030, 4, 28], [2031, 4, 13]];
-const shift = (y, m, d, k) => { const t = new Date(Date.UTC(y, m - 1, d + k)); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]; };
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.part]; };
+const ctx = (part, phase, o = {}) => ({ part, phase, rising: false, lastPhase: "night", family: "clear", band: "mild", temperature: 16, ...o });
+const EASTER = { 2027: [5, 2], 2028: [4, 16], 2029: [4, 8], 2030: [4, 28], 2031: [4, 13] };
 
-describe("tucanijada-rs on the calendar", () => {
-  test("Orthodox Easter Sunday is the day, the Saturday before it the lead-up, nothing around them", () => {
-    for (const [y, m, d] of DATES) {
-      const at = (k) => beat(...shift(y, m, d, k));
-      assert.equal(at(-2), null, `${y}`);
-      assert.deepEqual(at(-1), [ID, "lead", 0], `${y} Saturday`);
-      assert.deepEqual(at(0), [ID, "day", 0], `${y} Sunday`);
-      assert.equal(at(1), null, `${y} Monday`);
+describe("tucanijada-rs", () => {
+  test("the Saturday before and Orthodox Easter Sunday, 2027 to 2031; nothing around them", () => {
+    for (const [y, [m, d]] of Object.entries(EASTER)) {
+      assert.equal(beat(+y, m, d - 2), null, `${y} Friday`);
+      assert.deepEqual(beat(+y, m, d - 1), ["lead"], `${y} Saturday`);
+      assert.deepEqual(beat(+y, m, d), ["day"], `${y} Sunday`);
+      assert.equal(beat(+y, m, d + 1), null, `${y} Monday`);
     }
-  });
-  test("a regional Serbian show of Banat, with its local name for the search", () => {
-    assert.deepEqual(S.cultures, ["serbia"]);
-    assert.deepEqual(S.region, ["Banat"]);
     assert.equal(S.name, "Tucanijada");
-    assert.equal(S.since, "0.3.4");
-    const at = (date) => { const b = T.seasonFor(card({ ...only(ID), preview: { date } })); return b && [b.id, b.part]; };
-    assert.deepEqual(at("2027-05-01"), [ID, "lead"]);
-    assert.deepEqual(at("2027-05-02"), [ID, "day"]);
-    assert.equal(at("2027-05-03"), null);
+    assert.equal(S.version, 2);
+    assert.deepEqual(S.region, ["Banat"]);
+    assert.deepEqual(S.cultures, ["serbia"]);
   });
-});
-
-describe("tucanijada-rs: the story", () => {
-  test("the day before: asleep in the small hours, choosing by day, the one egg in the evening", () => {
-    assert.equal(lead("night", SMALL).scene, "roost");
-    for (const p of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(lead(p).scene, "choose", p);
-    assert.equal(lead("night").scene, "chosen");
+  test("each part and time of day has its scenes, in turn or first and then", () => {
+    const small = { rising: true };
+    const got = (part, phase, o, n = 4) => Array.from({ length: n }, (_, i) => I.planOf(ctx(part, phase, o), i)).join(" ");
+    assert.equal(got("lead", "night", small, 2), "nest nest");
+    assert.equal(got("lead", "dawn", {}, 1), "find");
+    assert.equal(got("lead", "morning", {}, 1), "dye");
+    assert.equal(got("lead", "afternoon"), "choose forehead choose forehead");
+    assert.equal(got("lead", "dusk", {}, 2), "bed bed");
+    assert.equal(got("lead", "night"), "guard asleep asleep asleep");
+    assert.equal(got("day", "night", small, 1), "cap");
+    assert.equal(got("day", "dawn", {}, 1), "road");
+    assert.equal(got("day", "morning"), "check children check children");
+    assert.equal(got("day", "afternoon"), "tap final half tap");
+    assert.equal(got("day", "dusk", {}, 2), "home home");
+    assert.equal(got("day", "night"), "cup cup cup cup");
+    const last = { lastPhase: "dusk" };
+    assert.equal(got("lead", "dusk", last), "bed guard asleep asleep");
+    assert.equal(got("day", "dusk", last), "home cup cup cup");
   });
-  test("the day: a scene for every phase and the small hours", () => {
-    assert.equal(day("night", SMALL).scene, "roost");
-    assert.deepEqual(["dawn", "morning", "afternoon", "dusk", "night"].map((p) => day(p).scene), ["hen", "arrive", "contest", "cup", "shells"]);
+  test("the weather's looks: hoods in the wet, heat from 25 degrees", () => {
+    assert.equal(I.lookOf(ctx("day", "afternoon", { family: "rain" })).wet, true);
+    assert.equal(I.lookOf(ctx("day", "afternoon", { family: "snow" })).snow, true);
+    assert.equal(I.lookOf(ctx("day", "afternoon", { temperature: 25 })).hot, true);
+    assert.equal(I.lookOf(ctx("day", "afternoon", { temperature: 24 })).hot, false);
+    assert.equal(I.lookOf(ctx("day", "afternoon", { band: "freezing", temperature: -3 })).frost, true);
   });
-  test("weather: a porch in rain and storm, the judge's hat in wind, warm hands in the cold, a dust bath in the sun, the lamp", () => {
-    assert.ok(day("afternoon", { family: "rain", condition: "rainy" }).porch);
-    assert.ok(day("afternoon", { family: "storm", condition: "lightning-rainy" }).porch);
-    assert.ok(!day("afternoon").porch);
-    assert.ok(day("afternoon", { condition: "windy" }).gale);
-    assert.ok(!day("afternoon").gale);
-    for (const band of ["cold", "freezing"]) assert.ok(day("afternoon", { band }).cold, band);
-    assert.ok(day("afternoon").dust);
-    for (const condition of ["windy", "windy-variant"]) for (const phase of ["morning", "afternoon"]) {
-      const p = day(phase, { family: "partly", condition });
-      assert.ok(p.gale && !p.dust, `${condition}, ${phase}: ruffled, no dust bath`);
+  test("every figure in every weather has two eyes and a mouth; the sprites are the same size", () => {
+    for (const k of Object.keys(I.CAST)) {
+      for (const look of [{}, { wet: true, snow: true }, { frost: true }, { hot: true }]) {
+        const rows = I.figure(k, {}, look), all = rows.join("");
+        assert.ok([...all].filter((c) => c === "K").length >= 2, `${k}: eyes`);
+        assert.ok(all.includes("m"), `${k}: a mouth`);
+        assert.equal(rows.length, 42);
+        assert.equal(rows[0].length, 40);
+      }
     }
-    for (const o of [{ family: "rain" }, { family: "snow" }, { family: "cloudy" }]) assert.ok(!day("afternoon", o).dust, o.family);
-    assert.ok(day("night").lamp);
-    assert.ok(day("morning", { family: "fog" }).lamp);
-    assert.ok(!day("morning").lamp);
+    assert.equal(I.henRows({ flat: true }).length, 22);
   });
-});
-
-describe("tucanijada-rs: pictures and content", () => {
-  test("the two eggs held out meet end to end, under the judge's face", () => {
-    const rows = I.EGG_FRAMES[I.E_HELD], w = (rows[0].length + 2) * 2;
-    // on screen: 2 px an art pixel, 2 px of outline at each edge; the narrow end is the art's right end
-    const tip = (Math.max(...rows.map((row) => row.replace(/\.+$/, "").length)) + 1) * 2;
-    for (const [a, b] of [["man", "woman"], ["uncle", "man"], ["girl", "boy"]]) {
-      const l = I.held(a, 0), r = I.held(b, 1);
-      assert.equal(l.y, r.y, "level");
-      assert.ok(r.flip && !l.flip, "narrow ends towards each other");
-      assert.equal(l.x + tip, r.x + w - tip, "tip to tip");
-      assert.ok(Math.abs(l.x + tip - I.C) <= 2, "in the middle");
-    }
-    assert.ok(Math.abs(I.PL.judge + (I.JUDGE[0][0].length + 2) - I.C) <= 2, "the judge's face over them");
+  test("the faces: two blue rims, hands over both eyes, a hood on a bare head in the wet", () => {
+    const count = (rows, ch) => [...rows.join("")].filter((c) => c === ch).length;
+    assert.ok(count(I.figure("judge"), "U") >= 16, "two rims and a bridge");
+    assert.ok(count(I.figure("boy", { cover: true }), "K") < count(I.figure("boy"), "K"), "the eyes are behind the hands");
+    assert.notDeepEqual(I.figure("boy", { bare: true }, { wet: true }), I.figure("boy", { bare: true }), "a hood");
   });
-  test("a held egg has a blunt narrow end, and fingers under it", () => {
-    for (const f of [I.E_LIE, I.E_HELD]) {
-      const rows = I.EGG_FRAMES[f], end = Math.max(...rows.map((r) => r.replace(/\.+$/, "").length)) - 1;
-      assert.ok(rows.filter((r) => r[end] !== ".").length >= 3, "no single pixel for a tip");
-      assert.ok(rows.filter((r) => r[0] !== ".").length >= 3, "a round big end");
-    }
-    for (const f of [I.E_HELD, I.E_SPLIT, I.E_UPRIGHT]) assert.ok(I.EGG_FRAMES[f].some((r) => r.includes("s")), "fingers");
-    for (const f of [I.E_LIE, I.E_BROKE, I.E_BOXED, I.E_STAND]) assert.ok(!I.EGG_FRAMES[f].some((r) => r.includes("s")), "no hand on an egg nobody holds");
+  test("the hen draws a foot high on the way home and in snow, and stretches her neck upwards", () => {
+    const step = { walk: 1, step: 1 };
+    assert.notDeepEqual(I.henRows({ ...step, high: true }), I.henRows(step));
+    assert.deepEqual(I.henRows(step, { snow: true }), I.henRows({ ...step, high: true }, { snow: true }));
+    const top = (rows) => rows.findIndex((r) => r.includes("1"));
+    assert.ok(top(I.henRows({ sit: true, stretch: true })) < top(I.henRows({ sit: true })));
   });
-  test("the judge stoops and looks down at the eggs, lower still in the wind", () => {
-    const top = (f) => I.JUDGE[f].findIndex((r) => /[^.]/.test(r));
-    assert.ok(top(I.J_LOOK) - top(I.J_STAND) >= 4, "well down");
-    assert.ok(top(I.J_GALE) > top(I.J_LOOK), "lower in the wind");
-    for (const f of [I.J_LOOK, I.J_GALE]) {
-      // the whites under the lids, the pupils on the row below them
-      const y = I.JUDGE[f].findIndex((r) => r.includes("snnssnns"));
-      assert.ok(y > 0 && I.JUDGE[f][y + 1].includes("snksskns"), "eyes down");
-    }
-  });
-  test("mixed plain dyes; the cracked egg differs from the whole one", () => {
-    assert.ok(I.TC_DYE.length >= 4 && new Set(I.TC_DYE).size === I.TC_DYE.length);
-    assert.notDeepEqual(I.EGG_FRAMES[I.E_BROKE], I.EGG_FRAMES[I.E_LIE]);
-    assert.notDeepEqual(I.EGG_FRAMES[I.E_SPLIT], I.EGG_FRAMES[I.E_HELD]);
-    // E the shell and S its shade; the rest is the shine, a crack, the box and its straw, the fingers
-    for (const f of I.EGG_FRAMES) assert.ok(f.every((r) => /^[.ESnklzhbs]+$/.test(r)), "one shell colour, no pattern");
-    for (const f of [I.E_LIE, I.E_STAND]) assert.ok(I.EGG_FRAMES[f].every((r) => !/E.*S.*E/.test(r)), "the shade only at the edge");
-  });
-  test("players and children have the same frames for every pose; the four look different", () => {
-    assert.equal(I.WOMAN.length, I.ADULT.length);
-    assert.equal(I.GIRL.length, I.BOY.length);
-    assert.ok(I.ADULT.length > I.BOY.length && I.BOY.length > I.MOUTH);
-    assert.equal(I.JUDGE.length, I.J_TASTE + 1);
-    const shape = (f) => f.map((r) => r.replace(/[^.]/g, "#")).join("\n");
-    assert.notEqual(shape(I.WOMAN[I.HOLD]), shape(I.ADULT[I.HOLD]), "the woman is no man in a cap");
-    assert.notEqual(shape(I.GIRL[I.HOLD]), shape(I.BOY[I.HOLD]), "the girl is not the boy");
-  });
-});
-
-describe("tucanijada-rs: one trusted egg", () => {
-  test("the egg kept the day before is the last he tries, once, and is his alone", () => {
-    for (const turn of [1, -1]) {
-      const eggs = I.tried(turn);
-      assert.equal(eggs.at(-1), I.TRUSTED);
-      assert.equal(eggs.indexOf(I.TRUSTED), eggs.length - 1);
-      assert.equal(new Set(eggs).size, eggs.length);
-    }
-    assert.equal(I.EGG_OF[I.HERO], I.TRUSTED);
-    assert.equal(new Set(Object.values(I.EGG_OF)).size, Object.keys(I.WHO).length, "a dye for each player");
-  });
-  test("the trusted egg wins every grown-ups' bout, whichever side he stands on; then a child's bout, always won by the same egg", () => {
-    const sides = new Set();
-    for (const turn of [1, -1]) {
-      const list = I.bouts(turn), last = list.pop();
-      assert.ok(list.length >= 2);
-      for (const b of list) assert.equal(b.win, I.HERO);
-      assert.equal(new Set(list.map((b) => b.side)).size, 1, "the winner stays where he is");
-      assert.equal(new Set(list.map((b) => b.lose)).size, list.length, "a new challenger each time");
-      assert.deepEqual([last.win, last.lose], [I.CHILD, "boy"]);
-      assert.equal(I.held(I.HERO, list[0].side).c, I.TRUSTED);
-      sides.add(list[0].side);
-    }
-    assert.equal(sides.size, 2, "the sides take turns");
-  });
-  test("the shells in the bowl are of the eggs that lost", () => {
-    const lost = [...new Set(I.bouts(1).map((b) => I.TC_DYE[I.EGG_OF[b.lose]]))].sort(), pal = I.ART.bowl.pal;
-    const used = new Set(I.BOWL[0].join(""));
-    assert.deepEqual(["E", "F", "G"].filter((c) => used.has(c)).map((c) => pal[c]).sort(), lost);
+  test("a bowed head lies over his own arm; hands over the egg leave the face free", () => {
+    const deep = { bare: true, lean: 6, hd: 9, crouch: 2 };
+    const bowed = I.figure("farmer", { ...deep, bow: true, far: [1, 14], frontFar: true });
+    assert.notDeepEqual(bowed, I.figure("farmer", { ...deep, far: [1, 14], frontFar: true }));
+    const eyes = (rows) => [...rows.join("")].filter((c) => c === "K").length;
+    assert.equal(eyes(I.figure("boy", { roof: 15 })), eyes(I.figure("boy")));
   });
 });

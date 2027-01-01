@@ -1,0 +1,28 @@
+{
+  "id": "knutmasso-se",
+  "summary": "Knutmasso is a masked street carnival held on 13 January, St Knut's day, at the end of Christmas, in Gimo and a few other old ironworks towns in Uppland. In the evening people parade in masks and costumes they have built in secret over months, some with carts. Sweden lists it in its inventory of living heritage.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "13 January: St Knut's day",
+      "phases": { "small": "making", "dawn": "making", "morning": "making", "afternoon": "making", "dusk": "parade", "night": ["parade", "prize"] }
+    }
+  ],
+  "scenes": {
+    "making": "Indoors a woman builds a great hare's head, ear by ear. When a fur hat passes the window she throws a cloth over it and looks at the ceiling while one ear rises underneath. In Gimo people start on their masks long before the day and let nobody see them. This mask, the woman and the hat are the show's own.",
+    "parade": "Four huge heads walk in file, a hare, an owl, a troll and a face of straw, the last pulling a cart with a paper sun. An old man guesses who is inside and is told no. People parade like this with carts on St Knut's evening. The four masks are Skyfolk's inventions, for each real mask is its maker's secret, and nobody knows who is in them.",
+    "prize": "The four stand beside the cart and a child pins a yellow rosette on the hare, who kneels to receive it. One source, Sweden's folklore institute, says the best costumes and carts are given prizes at midnight. The rosette is the show's own."
+  },
+  "weather": {
+    "rain": "The onlookers wear rain coats with hoods, the masks darken and the owl walks under a sheet of oilcloth with two holes for its eyes.",
+    "storm": "The maskers hold their heads on with their hands; indoors a branch beats behind the window and a hand holds the fur hat on.",
+    "snow": "Snow lies on ears, tuft and paper sun, and each mask leaves its own kind of prints.",
+    "fog": "Two long ears come out of the grey before the rest of the hare.",
+    "freezing": "The onlookers' breath shows; nothing comes from the masks.",
+    "hot": "Coats go over the arm; the owl holds out its cape of feathers to fan the hare, and another masker waves a mitten."
+  },
+  "sources": [
+    { "publisher": "Institutet för språk och folkminnen (Levande kulturarv)", "title": "Knutsmasso", "url": "https://www.levandekulturarv.se/in-english/the-inventory/submissions/knutsmasso" },
+    { "publisher": "SVT Nyheter", "title": "Många besökare väntas till årets Knutmasso (13 January 2019)", "url": "https://www.svt.se/nyheter/lokalt/uppsala/sa-blir-arets-knutmasso" }
+  ]
+}

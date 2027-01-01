@@ -1,63 +1,36 @@
 {
   "id": "procka-rs",
-  "summary": "Pročka is the last Sunday before Lent in the Serb villages of Sirinićka Župa, round Štrpce, and a day for forgiving. Masked young men walk as a wedding party, the carnival wedding of Prince Marko, with a bride played by a young man, horses, a banner and a big drum. At first dark households whirl burning kumbara torches, to drive the winter's troubles away. Lent begins the next morning.",
+  "summary": "Pročka is the last Sunday before Lent in the Serb villages of Sirinićka Župa, round Štrpce, and a day for forgiving. Masked young men walk as a wedding party, the carnival wedding of Prince Marko, with a bride played by a young man, horses, a banner and a big drum. At first dark every household whirls burning kumbara torches, to drive the winter's troubles away. Lent begins the next morning.",
   "days": [
     {
-      "match": {
-        "part": "day"
-      },
-      "title": "Pročka",
-      "phases": {
-        "small": "quiet",
-        "dawn": "quiet",
-        "morning": "procession",
-        "afternoon": "kolo",
-        "dusk": "torches",
-        "night": "circles"
-      }
+      "match": {"part": "day"},
+      "phases": {"small": "post", "dawn": "horns", "morning": ["party", "stop"], "afternoon": ["gates", "round", "stop"], "dusk": ["torches", "middle"], "night": ["home", "walk"]}
     }
   ],
   "scenes": {
-    "quiet": "Before the party sets out, a horned mask hangs empty on a fence and the big drum rests by a door, while a neighbour passes along the cards. This picture is the show's own: nothing is told of these hours.",
-    "procession": "A wedding party walks in file over the cards: a standard-bearer with a banner, a drummer with a big drum, a bride in women's dress played by a young man, lads in horned masks who stop to dance, and a horse with a carriage, another of the lads riding. In the villages young men play every part. One publisher tells that they make the masks themselves, of leather and wool. How the banner looks is not told: the plain cloth is the show's own.",
-    "kolo": "A neighbour comes out of the gate and ties a ribbon on the big drum while it is beaten, and there it stays, as the party goes round hand in hand in a round dance on the road. One source says householders deck the drum for luck, without saying with what: the ribbon is the show's own.",
-    "torches": "At one house after another someone steps out and whirls a burning torch in a slow, wide circle at arm's length. In the villages people turn it round themselves; the show keeps the flame well out to the side. The custom is called mavanje kumbare, the waving of the kumbara torch: people say the fire drives off evil spirits and the troubles of the winter, so that Lent begins afresh.",
-    "circles": "The torches of the houses stand in the middle of the village, each in its own circle of light, and burn low. The households gather there, each with its own. Standing the torches in the ground with nobody by them is the show's own, and so is the drummer who walks home where there is a way clear of them. Lent begins in the morning."
+    "post": "Before dawn the drum leans by a gate and a horned mask hangs on the post, where a hen looks into its eye. This hour is the show's own.",
+    "horns": "At dawn a young man takes his mask and finds that the horns are wider than the gate, so he goes through sideways. The scene is the show's own; young men make their masks themselves, of leather and wool with buffalo or goat horns, says one source.",
+    "party": "From the morning the masked young men walk as a wedding party with a banner, a bride played by a young man, a horse and carriage and a big drum. The banner is drawn plain because no source describes it.",
+    "stop": "The party halts, the drum beats and the horned lads dance, each as he likes. The falling lad and the bride's helping arm are the show's own.",
+    "gates": "Householders come out to their gates and deck the big drum for luck, says one source. The two quarrelling neighbours, the ribbons, the scarf and the contest between them are the show's own.",
+    "round": "The party joins hands in a round dance on the road. That the two neighbours end up hand in hand is the show's own; the day itself is a day for forgiving.",
+    "torches": "At first dark people come out of their houses, light kumbara torches and whirl them: mavanje kumbare, said to drive the winter's troubles away. Lighting one torch from the other is the show's own.",
+    "middle": "Then the households gather in the middle of the village, each with its torch. The bucket of sand is the show's own.",
+    "home": "In the evening a rich table ends the day, says one source. The hen handed back over the gate post is the show's own.",
+    "walk": "The drummer goes home with the decked drum on his back and a lad taps it. This is the show's own."
   },
   "weather": {
-    "rain": "In rain those out of doors turn their collars up, and the big drum is under a cloth unless it is being beaten; one report says the day was held in bad weather.",
-    "storm": "In a storm collars are up, those on the road hurry, and a torch burns as steadily as ever.",
-    "snow": "In snow collars are up, heads are white, the big drum is under a cloth unless it is being beaten, and a torch lights the snow under it.",
-    "fog": "In fog those walking carry a glow.",
-    "exceptional": "In wild weather those on the road hurry; a torch burns as steadily as ever.",
-    "freezing": "In hard frost the breath of those without a mask shows.",
-    "hot": "In heat those on foot take it more slowly, and they sweat under their coats."
+    "rain": "The show's own: hooded coats, a shawl over the bride's headscarf, and wet wool on the masks; no umbrellas, for every hand is busy.",
+    "storm": "The show's own: rain coats, the banner leaning and the flames leaning.",
+    "snow": "The show's own: snow lies on heads and horns, and the torches light a warm ring on the ground.",
+    "fog": "The show's own: a soft halo round each torch.",
+    "hot": "The show's own: open coats and rolled sleeves, and the masks pushed up after a dance.",
+    "freezing": "The show's own: breath in the cold, mittens and plain jackets for the two neighbours."
   },
   "sources": [
-    {
-      "publisher": "Ethnographic Museum in Belgrade",
-      "title": "Prince Marko's Wedding: carnival wedding at Štrpce",
-      "url": "https://nkns.etnografskimuzej.rs/en/node/1072"
-    },
-    {
-      "publisher": "Ethnographic Museum in Belgrade",
-      "title": "Burning the Shrovetide Fire",
-      "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/burning-shrovetide-fire"
-    },
-    {
-      "publisher": "Kurir",
-      "title": "Bele poklade u Štrpcu (17 Mar 2024)",
-      "url": "https://www.kurir.rs/vesti/drustvo/4367418/bele-poklade-u-strpcu"
-    },
-    {
-      "publisher": "A regional news site",
-      "title": "Paljenjem baklji \"kumbara\" završene Bele poklade u Štrpcu (17 Mar 2024)",
-      "url": "https://www.kosovo-online.com/vesti/drustvo/paljenjem-baklji-kumbara-zavrsene-bele-poklade-u-strpcu-17-3-2024"
-    },
-    {
-      "publisher": "A regional news site",
-      "title": "Bele poklade obeležene u Štrpcu manifestacijom „Ženidba Kraljevića Marka” (22 Feb 2026)",
-      "url": "https://www.kosovo-online.com/vesti/kultura/bele-poklade-obelezene-u-strpcu-zenidbom-kraljevica-marka-22-2-2026"
-    }
+    {"publisher": "Ethnographic Museum in Belgrade, National Register of Intangible Cultural Heritage", "title": "Prince Marko's Wedding: carnival wedding at Štrpce", "url": "https://nkns.etnografskimuzej.rs/en/node/1072"},
+    {"publisher": "Ethnographic Museum in Belgrade, National Register of Intangible Cultural Heritage", "title": "Burning the Shrovetide Fire", "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/burning-shrovetide-fire"},
+    {"publisher": "Kosovo Online", "title": "Paljenjem baklji \"kumbara\" završene Bele poklade u Štrpcu (17 Mar 2024)", "url": "https://www.kosovo-online.com/vesti/drustvo/paljenjem-baklji-kumbara-zavrsene-bele-poklade-u-strpcu-17-3-2024"},
+    {"publisher": "Kurir", "title": "Bele poklade u Štrpcu (17 Mar 2024)", "url": "https://www.kurir.rs/vesti/drustvo/4367418/bele-poklade-u-strpcu"}
   ]
 }

@@ -1,36 +1,71 @@
 {
   "id": "osmi-mart-rs",
-  "summary": "On 8 March, International Women's Day, flowers are given in Serbia to women of every age: stalls are heaped with bouquets and the streets are full of them. Roses are bought most; by one account the older flower of the day is the red carnation, from the workplace celebrations of socialist times. The day stands for women's equal rights.",
+  "summary": "On 8 March, International Women's Day (Osmi mart), flowers are given to women: stalls are heaped with bouquets and the streets are full of them. Roses are bought most; the older flower of the day is the red carnation, from the workplace celebrations of socialist times. The day marks women's struggle for equal rights.",
   "days": [
     {
-      "match": { "part": "day" },
-      "title": "8 March: Osmi mart",
-      "phases": { "small": "setup", "dawn": "open", "morning": "buy", "afternoon": "home", "dusk": "last", "night": "close" }
+      "match": {
+        "part": "day"
+      },
+      "title": "8 March: International Women's Day",
+      "phases": {
+        "small": "bucket",
+        "dawn": "setup",
+        "morning": [
+          "choice",
+          "friends"
+        ],
+        "afternoon": [
+          "street",
+          "coins",
+          "grandmother"
+        ],
+        "dusk": "last",
+        "night": [
+          "home",
+          "window"
+        ]
+      }
     }
   ],
   "scenes": {
-    "setup": "Before dawn a seller carries a bucket to her flower stall and sorts the stems. The stall's striped awning and its buckets, the seller and this early hour are the show's own.",
-    "open": "At dawn the last bucket goes on the stall and a young woman carries home the first bouquet; later a woman passes with flowers. This early hour and the seller are the show's own.",
-    "buy": "The stall is heaped with roses and tulips. A young woman takes a bouquet home while another woman passes with flowers, and now and then a man buys a bouquet and gives it to a woman who carries a shoulder bag. On this day flowers are given to women.",
-    "home": "The fullest hour: women walk home with bouquets past the heaped stall. Once in a while a young woman hands an older one a single red carnation, by one account the older flower of the day, while another woman passes with a bouquet.",
-    "last": "At dusk the stall sells down under its lamp: a bunch of roses goes home with one woman while a young woman passes with a mixed bunch, then an older woman takes tulips.",
-    "close": "In the evening the awning is rolled up and the seller carries off a last bucket. A woman walks home with flowers past a lit window with a vase of them. The evening, the window and the seller are the show's own."
+    "bucket": "Before dawn the stall on a card is bare. Two ears come up over the rim of the smallest bucket: a cat lives there. It looks at the empty street, turns round and leaves only its tail hanging out. The stall and the cat are the show's own.",
+    "setup": "A flower seller pushes in her handcart and fills the stall with buckets of roses and tulips. The cat will not leave its bucket, so the carnations go in all round it. On 8 March stalls in Serbia are heaped with bouquets; the seller and the cat are the show's own.",
+    "choice": "A man cannot choose between roses and tulips, takes some of everything and leaves behind a bouquet so big that only his hat and legs show. Flowers are given to mothers, grandmothers, partners and friends on this day; the man is the show's own.",
+    "friends": "Two friends bring each other the very same yellow tulips, laugh, and swap them all the same. Friends are among those who are given flowers on 8 March; the two women are the show's own.",
+    "street": "The full stall, and women walking past with bouquets, as the streets fill with them on this day. A small boy looks at the biggest bouquet and then at his two coins. The boy is the show's own.",
+    "coins": "The boy's two coins buy one red carnation, drawn from the cat's bucket. One source names the carnation as the old flower of the day, from the workplace celebrations of socialist times, which many avoid today. The boy and the cat are the show's own.",
+    "grandmother": "The boy hides his single carnation beside the passing bouquets, until his grandmother takes it, holds it to her nose and carries it off like the biggest bouquet of the day. Grandmothers are among those given flowers; this small story is the show's own.",
+    "last": "In the evening one carnation is left. The grandmother buys it and holds it out to the seller, who looks behind her to see who is meant. A working woman gets a flower too; this moment is the show's own.",
+    "home": "At night the seller pushes the handcart home, the buckets stacked, the cat in the top one and the red carnation in her buttonhole. One source says red carnations were worn on lapels at the first Women's Day in 1911. The walk is the show's own.",
+    "window": "A lit window: the boy's carnation stands on the sill in a glass much too wide for it and will not stand straight, while he watches. The window is the show's own."
   },
   "weather": {
-    "rain": "In rain the walkers and the seller hold umbrellas and drops hang from the awning. All weather touches are the show's own.",
-    "storm": "In a storm the walkers hurry under umbrellas and the awning flaps. All weather touches are the show's own.",
-    "snow": "In snow the awning and the figures wear a little snow. All weather touches are the show's own.",
-    "fog": "In fog the lamp under the stall's awning stays lit. All weather touches are the show's own.",
-    "freezing": "In a frost the figures' breath shows, and before dawn the seller rubs her hands. All weather touches are the show's own.",
-    "cold": "In the cold the seller rubs her hands before dawn. All weather touches are the show's own.",
-    "hot": "In heat the walkers and the seller wear dark glasses, and on a still day, while the stall is open, the seller sprinkles water over the buckets. All weather touches are the show's own.",
-    "clear": "On a clear, calm day that is mild or warm, a bee visits the stall's flowers while it is open. All weather touches are the show's own.",
-    "exceptional": "In exceptional weather the walkers hurry. All weather touches are the show's own."
+    "rain": "Passers-by wear hooded rain coats instead of umbrellas, their hands being full of flowers.",
+    "snow": "Snow lies on the awning and on hoods, and a cap of snow falls off the cat's bucket.",
+    "freezing": "Everyone wears gloves and their breath shows.",
+    "hot": "Coats come off and the cat hangs over the rim of its bucket.",
+    "fog": "The lamp under the awning is lit."
   },
   "sources": [
-    { "publisher": "N1", "title": "Zašto je običaj da se karanfil poklanja za 8. mart?", "url": "https://n1info.rs/magazin/lifestyle/zasto-je-obicaj-da-se-karanfil-poklanja-za-8-mart/" },
-    { "publisher": "N1", "title": "Osmi mart: ulice pune cveća i diskriminacije na tržištu rada", "url": "https://n1info.rs/vesti/a576086-Osmi-mart-Ulice-pune-cveca-i-diskriminacije-na-trzistu-rada/" },
-    { "publisher": "Kurir", "title": "Dan žena u Beogradu 2026: cene buketa, najtraženije ruže", "url": "https://biznis.kurir.rs/novcanik/9933892/dan-zena-u-beogradu-2026-cene-buketa-najtrazenije-ruze-i-luksuzni-aranzmani" },
-    { "publisher": "Danas", "title": "Danas se obeležava 8. mart, Dan žena", "url": "https://www.danas.rs/vesti/drustvo/danas-se-obelezava-8-mart-dan-zena/" }
+    {
+      "publisher": "N1",
+      "title": "Zašto je običaj da se karanfil poklanja za 8. mart? (from City Magazine)",
+      "url": "https://n1info.rs/magazin/lifestyle/zasto-je-obicaj-da-se-karanfil-poklanja-za-8-mart/"
+    },
+    {
+      "publisher": "N1",
+      "title": "Osmi mart: ulice pune cveća i diskriminacije na tržištu rada",
+      "url": "https://n1info.rs/vesti/a576086-Osmi-mart-Ulice-pune-cveca-i-diskriminacije-na-trzistu-rada/"
+    },
+    {
+      "publisher": "Kurir",
+      "title": "Dan žena u Beogradu 2026: cene buketa, najtraženije ruže",
+      "url": "https://biznis.kurir.rs/novcanik/9933892/dan-zena-u-beogradu-2026-cene-buketa-najtrazenije-ruze-i-luksuzni-aranzmani"
+    },
+    {
+      "publisher": "Danas",
+      "title": "Danas se obeležava 8. mart, Dan žena",
+      "url": "https://www.danas.rs/vesti/drustvo/danas-se-obelezava-8-mart-dan-zena/"
+    }
   ]
 }

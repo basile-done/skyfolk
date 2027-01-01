@@ -1,80 +1,36 @@
 {
   "id": "easter-gb",
-  "summary": "Easter is kept across the United Kingdom from Good Friday to Easter Monday, on dates that move with the moon. People eat hot cross buns on Good Friday and give chocolate eggs on Easter Sunday. In Preston and other places, mostly in northern England, children roll eggs down a grassy hill on Easter Monday, a survival of the older custom of dyed pace eggs.",
+  "summary": "Easter is kept across the United Kingdom from Good Friday to Easter Monday, on dates that move with the moon. People eat hot cross buns on Good Friday and give chocolate eggs on Easter Sunday. In Preston and other places, mostly in northern England, children roll eggs down a grassy hill on Easter Monday, a survival of the older custom of dyed 'pace eggs'.",
   "days": [
-    {
-      "match": { "part": "lead", "toDay": 2 },
-      "title": "Good Friday: hot cross buns",
-      "phases": { "small": "rest", "dawn": "bun", "morning": "bun", "afternoon": "quiet", "dusk": "bun", "night": "bun" },
-      "weather": {
-        "rain": "At the table everyone is indoors, so rain changes nothing there.",
-        "storm": "At the table everyone is indoors, so a storm changes nothing there.",
-        "snow": "At the table everyone is indoors, so no snow lies on anyone.",
-        "fog": "At the table everyone is indoors, so fog changes nothing there.",
-        "freezing": "At the table everyone is indoors, so no breath shows."
-      }
-    },
-    {
-      "match": { "part": "lead", "toDay": 1 },
-      "title": "Saturday: eggs in onion skins",
-      "phases": { "small": "still", "dawn": "wrap", "morning": "wrap", "afternoon": "wrap", "dusk": "wrap", "night": "wrap" },
-      "weather": {
-        "rain": "At the table everyone is indoors, so rain changes nothing there.",
-        "storm": "At the table everyone is indoors, so a storm changes nothing there.",
-        "snow": "At the table everyone is indoors, so no snow lies on anyone.",
-        "fog": "At the table everyone is indoors, so fog changes nothing there.",
-        "freezing": "At the table everyone is indoors, so no breath shows."
-      }
-    },
-    {
-      "match": { "part": "day", "day": 0 },
-      "title": "Easter Sunday: chocolate eggs",
-      "phases": { "small": "wait", "dawn": "give", "morning": ["give", "hunt"], "afternoon": ["give", "hunt"], "dusk": "give", "night": "give" }
-    },
-    {
-      "match": { "part": "day", "day": 1 },
-      "title": "Easter Monday: egg rolling",
-      "phases": { "small": "hill", "dawn": "roll", "morning": "roll", "afternoon": "roll", "dusk": "roll", "night": ["gather", "linger"] },
-      "weather": {
-        "clear": "In sunshine the crowd along the slope is at its biggest, as one source says of the rolling in Preston.",
-        "rain": "In rain the crowd is small and under umbrellas, and the rolling goes on; one source says fewer people come when the weather is bad.",
-        "storm": "In a storm the crowd is small, the children hurry under umbrellas and the rolling goes on. The hurry is the show's own.",
-        "snow": "In snow the crowd is small, snow lies on their heads and the grass is white on top. Counting snow as poor weather is the show's own.",
-        "fog": "In fog the crowd is small and the children carry a glow. This is the show's own."
-      }
-    }
+    { "match": { "part": "lead", "toDay": 2 }, "title": "Good Friday", "phases": { "small": "dark", "dawn": "bun", "morning": "bun", "afternoon": "quiet", "dusk": "bun", "night": "quiet" } },
+    { "match": { "part": "lead", "toDay": 1 }, "title": "The day before Easter", "phases": { "small": "dark", "dawn": "wrap", "morning": "wrap", "afternoon": "boil", "dusk": "boil", "night": "polish" } },
+    { "match": { "part": "day", "day": 0 }, "title": "Easter Sunday", "phases": { "small": "dark", "dawn": "give", "morning": ["give", "hunt"], "afternoon": ["hunt", "share"], "dusk": "share", "night": "share" } },
+    { "match": { "part": "day", "day": 1 }, "title": "Easter Monday", "phases": { "small": "dark", "dawn": "climb", "morning": "roll", "afternoon": "roll", "dusk": "gather", "night": "gather" } }
   ],
   "scenes": {
-    "rest": "A kitchen table stands on a card with hot cross buns on a plate, and nobody is there. A hot cross bun is a round spiced fruit bun with a pale cross on top, which stands for the Crucifixion.",
-    "bun": "Someone sitting at the table takes a hot cross bun, splits it, toasts the halves, butters them and eats them. People eat these buns on Good Friday. Toasting and butter come from one source; who sits there and the toaster are the show's own.",
-    "quiet": "In the afternoon the day is at its quietest: someone sits at the table, splits a hot cross bun and eats it slowly, and the toaster is left alone. Keeping the afternoon still is the show's own choice.",
-    "still": "A pot, an empty bowl, raw eggs and onion skins are on the table and nothing moves. Showing the wrapped eggs on this Saturday is the show's own choice.",
-    "wrap": "Someone wraps an egg in onion skins, boils it in a pot and sets it in a bowl with its shell a mottled gold, one egg at a time, then sits by the full bowl. English Heritage says these pace eggs are rare today. Making them on this Saturday is the show's own choice.",
-    "wait": "Chocolate eggs in coloured foil stand on the table before anyone is up, one half out of its foil. The show's own quiet moment.",
-    "give": "A grown-up hands a child a chocolate egg in gold or coloured foil, and the child unwraps it and eats it. Eggs were forbidden in Lent, so an egg at Easter was a treat, says English Heritage. English Heritage dates the first English chocolate egg to 1873.",
-    "hunt": "A child with a basket finds three foil eggs hidden in the grass of a garden. Looking for hidden eggs comes from one source, from Scotland; the basket is the show's own.",
-    "hill": "A grassy slope stands on a card, still and empty, with nobody on it. This quiet moment before the day is the show's own.",
-    "roll": "Two children roll decorated eggs down a grassy slope, one after the other, to see whose goes farthest, and run down after them as a crowd watches. This is done on Easter Monday at Avenham Park in Preston and in other places, mostly in northern England.",
-    "gather": "In the evening a child picks the two eggs out of the grass at the foot of the slope. The show's own scene.",
-    "linger": "With both eggs picked up, the child stands on the crest for a while, one in each hand, and looks down the empty slope. The show's own scene."
+    "dark": "The kitchen at night. The grandfather has dozed off in his chair with his glasses in his hand, and beside him on the table is what the coming day needs. This is the show's own.",
+    "bun": "Hot cross buns are eaten on Good Friday, and the cross on top stands for the Crucifixion. The grandfather splits one, toasts and butters it, and the children eat at the table. Toasting is told by one source; the family is the show's own.",
+    "quiet": "A still Good Friday: the grandfather and the girl sit side by side and eat a plain bun each. Nobody plays. The hour and the quiet scene are the show's own.",
+    "wrap": "The girl lays onion skins round a white egg and the grandfather ties thread round it, to dye it. English Heritage tells of eggs dyed in onion skins, a northern custom called pace eggs, now all but vanished; it names no day, so doing it today is the show's own.",
+    "boil": "The egg comes out of the pot and the girl peels off the wet skins: it is golden brown with pale veins, a pace egg. Doing this on the day before Easter is the show's own.",
+    "polish": "The grandfather rubs the marbled eggs with a buttered cloth, fills the basket for Monday and keeps one for himself. This evening scene is the show's own.",
+    "give": "Chocolate eggs are given on Easter Sunday. The grandfather hides one behind his back and the children try to reach it. The game is the show's own.",
+    "hunt": "The children look for foil eggs in the garden among the daffodils. Hidden eggs are told by one source, from Scotland; the garden is the show's own.",
+    "share": "A chocolate egg is knocked on the table, breaks into pieces and is shared with the grandfather. Sharing it this way is the show's own.",
+    "climb": "Early on Easter Monday the three walk up a grassy bank with the basket of marbled eggs and look down. This is the show's own.",
+    "roll": "On Easter Monday eggs are rolled down a grassy hill, at Avenham Park in Preston and in other places, mostly in northern England. The children run after theirs while people watch. The family and the bank are the show's own.",
+    "gather": "In the last light the three sit at the foot of the bank and peel the cracked eggs, and the girl lets the whole one roll a little once more. This is the show's own."
   },
   "weather": {
-    "rain": "Outdoors the children carry umbrellas in rain.",
-    "storm": "Outdoors the children hurry under umbrellas in a storm.",
-    "snow": "Outdoors snow lies on the children's heads and whitens the grass.",
-    "fog": "Outdoors the children carry a glow in fog.",
-    "freezing": "When it is freezing, breath shows on those out of doors.",
-    "hot": "When it is hot the people sweat."
+    "rain": "Fewer watch in bad weather; hoods are up, the eggs slide and leave a bright line in the wet grass, and the children end up sitting down.",
+    "storm": "Fewer watch, the grandfather holds his cap on and the eggs run aslant across the bank.",
+    "snow": "Everybody wears a hat, the bank is white with grass showing through, and each egg leaves a line.",
+    "fog": "The top of the bank is soft and the eggs come out of the grey."
   },
   "sources": [
-    { "publisher": "GOV.UK", "title": "UK bank holidays", "url": "https://www.gov.uk/bank-holidays" },
-    { "publisher": "Wikipedia", "title": "Hot cross bun", "url": "https://en.wikipedia.org/wiki/Hot_cross_bun" },
-    { "publisher": "Wikipedia", "title": "Egg rolling", "url": "https://en.wikipedia.org/wiki/Egg_rolling" },
     { "publisher": "English Heritage", "title": "Why Do We Have Easter Eggs?", "url": "https://www.english-heritage.org.uk/visit/inspire-me/blog/articles/why-do-we-have-easter-eggs/" },
-    { "publisher": "English Heritage", "title": "5 things you might not know about Easter", "url": "https://www.english-heritage.org.uk/easter/5-things-you-might-not-know-about-easter/" },
-    { "publisher": "Country Life", "title": "Curious Questions: Why do we eat hot cross buns at Easter?", "url": "https://www.countrylife.co.uk/food-drink/the-history-of-the-hot-cross-bun-1496" },
+    { "publisher": "Calendar Customs", "title": "Preston Egg Rolling", "url": "https://calendarcustoms.com/articles/preston-egg-rolling/" },
     { "publisher": "National Trust for Scotland", "title": "Easter in Scotland", "url": "https://nts.org.uk/stories/easter-in-scotland" },
-    { "publisher": "Historic UK", "title": "Pace Egging", "url": "https://www.historic-uk.com/CultureUK/Pace-Egging/" },
-    { "publisher": "Calendar Customs", "title": "Preston Egg Rolling", "url": "https://calendarcustoms.com/articles/preston-egg-rolling/" }
+    { "publisher": "Country Life", "title": "Curious Questions: Why do we eat hot cross buns at Easter?", "url": "https://www.countrylife.co.uk/food-drink/the-history-of-the-hot-cross-bun-1496" }
   ]
 }

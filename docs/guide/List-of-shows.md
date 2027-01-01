@@ -290,29 +290,29 @@ ones when you save.
 | Id | Show | When |
 | --- | --- | --- |
 | `bozic-rs` | Božić: the oak badnjak, the straw, the hearth, the town's badnjak fire before a small church at dusk on Badnji dan, and the first visitor | 6–9 Jan (days 7–9 Jan) |
-| `korindjanje-rs` | Korinđanje (Vojvodina): children go from door to door at dusk on Christmas Eve, sing short comic verses and are given walnuts, dried plums and sweets | 6 Jan, from the afternoon |
-| `srpska-nova-godina-rs` | Srpska nova godina: the Serbian New Year welcomed on the evening of the 13th, then Little Christmas with the small round vasilica breads | 13–14 Jan (day 14 Jan) |
-| `bogojavljenje-rs` | Bogojavljenje: the quiet fast of the eve, then the swimmers' race through the icy river to the cross and the walk home | 18–19 Jan (day 19 Jan) |
+| `korindjanje-rs` | Korinđanje (Vojvodina): children go from gate to gate at dusk on Christmas Eve and sing short comic verses, the smallest one far too loud; walnuts, an apple and sweets in the bag | 6 Jan, from the afternoon |
+| `srpska-nova-godina-rs` | Srpska nova godina: a grandfather saves up sleep for the welcome on the square and is wide awake at midnight, when his granddaughter is not; on the 14th the small vasilica breads, something new and the last of the oak | 13–14 Jan (day 14 Jan) |
+| `bogojavljenje-rs` | Bogojavljenje: on the eve the winds are asked about the year and take a hat; on the day three swimmers wade into the cold river to the cross, and a grandmother brings the blankets | 18–19 Jan (day 19 Jan) |
 | `sveti-sava-rs` | Sveti Sava: the school feast, the slava bread and the boiled wheat on the table while the pupils recite, sing and dance; in the village the flock kept home and a wolf watching from the edge of the trees | 27 Jan |
-| `sveti-trifun-rs` | Sveti Trifun (Wine-growing districts): the patron-day bread taken among the bare vines, a vine pruned and wine poured over it for a good harvest | 14 Feb |
+| `sveti-trifun-rs` | Sveti Trifun (Wine-growing districts): the patron-day bread carried among the bare vines, the first vine pruned and wine poured over it, and a girl who listens whether it drinks | 14 Feb |
 | `sretenje-rs` | Sretenje: a bear wakes and reads its shadow from the real sky | 15–16 Feb |
-| `bele-poklade-rs` | Bele poklade: quarrels forgiven before the fast, masked children going from house to house for eggs and sweets, straw fires jumped over at dusk | The last Sunday before Lent (Orthodox Easter − 49) |
-| `procka-rs` | Pročka (Sirinićka Župa): masked young men walk as a carnival wedding party with a banner, a big drum and a bride played by a young man; at dusk burning torches are whirled before the houses | The last Sunday before Lent (Orthodox Easter − 49) |
-| `osmi-mart-rs` | Osmi mart: a flower stall heaped with bouquets, flowers carried home for women of every age, one red carnation | 8 Mar |
-| `mladenci-rs` | Mladenci: in a couple's first year of marriage the young wife bakes forty small buns brushed with honey, and family and friends call with presents for the new home | 22 Mar |
-| `vodeni-ponedeljak-rs` | Vodeni ponedeljak (Bunjevac and Croat communities): young men go visiting by carriage with bells and musicians and sprinkle the girls with water, who give flowers and decorated eggs | Easter Monday (Western Easter + 1) |
+| `bele-poklade-rs` | Bele poklade: three masked children and their dog, masked too, come to a gate for eggs; a swing, a son-in-law who asks forgiveness, a straw fire jumped over at dusk | The last Sunday before Lent (Orthodox Easter − 49) |
+| `procka-rs` | Pročka (Sirinićka Župa): a masked wedding party with a banner, a big drum and a horse and carriage; two old neighbours who do not speak end up hand in hand and light one torch from the other | The last Sunday before Lent (Orthodox Easter − 49) |
+| `osmi-mart-rs` | Osmi mart: a stall heaped with roses and tulips, and a small boy who carries one red carnation through the crowd to his grandmother | 8 Mar |
+| `mladenci-rs` | Mladenci: the young wife bakes forty small buns with honey, one is missing and her husband has honey on his chin; the presents for the new home are all vases | 22 Mar |
+| `vodeni-ponedeljak-rs` | Vodeni ponedeljak (Bunjevac and Croat communities): a carriage with bells and a musician, a shy young man with a tiny jug of water, flowers and eggs in return, and a dog that wets the man with the bucket | Easter Monday (Western Easter + 1) |
 | `vrbica-rs` | Vrbica: small bells on ribbons for the children, pussy-willow twigs carried home from a small church, the twigs in a jar by the lamp at dusk | Lazarus Saturday (Orthodox Easter − 8 days) |
-| `lazarice-rs` | Lazarice (Sirinićka Župa): girls in white dresses with red sashes go from house to house singing, and are given eggs, sweets and coins | Lazarus Saturday (Orthodox Easter − 8 days) |
+| `lazarice-rs` | Lazarice (Sirinićka Župa): girls in white with red sashes sing in the yard for everyone of the house, two very small ones hand in hand between them, and are given eggs, sweets and a coin | Lazarus Saturday (Orthodox Easter − 8 days) |
 | `vaskrs-rs` | Vaskrs: the first red egg kept as the guardian of the house, eggs dyed, the Sunday washing at dawn, egg tapping and Monday visits | Good Friday to Easter Tuesday (days Sunday to Tuesday, Orthodox date) |
-| `tucanijada-rs` | Tucanijada (Banat): Mokrin's egg-tapping championship, the egg chosen by tapping it on the teeth, two eggs tapped end to end before the judge, a small cup for the champion | Orthodox Easter Sunday, with the day before |
+| `tucanijada-rs` | Tucanijada (Banat): Mokrin's egg-tapping championship; the egg chosen by tapping it on the teeth, a small old woman against a very broad farmer, and the winning egg cut in two | Orthodox Easter Sunday, with the day before |
 | `prvi-maj-rs` | Prvi maj: friends pitch a tent on the eve, then a grill, a blanket and a slow second day | 30 Apr – 2 May (days 1–2 May) |
 | `djurdjevdan-rs` | Đurđevdan: herbs gathered and wreaths woven on the eve; a wreath on the gate and on the cow, water taken at the mill wheel at dawn, the swing under the tree | 5–6 May (day 6 May) |
-| `ivanjdan-rs` | Ivanjdan: wheat sown in a pot and a fire on the hill on the eve, flowers picked at dawn and plaited into a wreath with red thread and garlic, hung over the house door for the year | 6–9 Jul (day 7 Jul) |
-| `lilanje-rs` | Lilanje (Western Serbia): children run with lilas, torches of bark on hazel sticks, at dusk on the eve of St Peter's Day, a fire at the crossroads | 9–12 Jul (day 11 Jul, at dusk and at night) |
-| `duzijanca-rs` | Dužijanca (Northern Bačka): a wreath of wheat ears plaited, the bandaš and bandašica leading the carriages, the loaf of new wheat handed over, the bandašica's round dance | 13–15 Aug (day 15 Aug) |
-| `dan-primirja-rs` | Dan primirja: the ramonda badge pinned on, and the dried rock flower that revives with water | 10–11 Nov (day 11 Nov) |
+| `ivanjdan-rs` | Ivanjdan: wheat sown in a pot and a fire on the hill on the eve, flowers picked at dawn and plaited into a wreath, and the smallest one hangs it over the door with a broom, watched by a goat | 6–9 Jul (day 7 Jul) |
+| `lilanje-rs` | Lilanje (Western Serbia): torches of bark made and bought in the days before, lit at dusk on the eve of St Peter's Day and carried round the cattle pen, a fire at the crossroads | 9–12 Jul (day 11 Jul, at dusk and at night) |
+| `duzijanca-rs` | Dužijanca (Northern Bačka): straw plaited and the new loaf baked, the bandaš and bandašica in the procession with horses and carriages, the loaf laid on a white cloth, and the round dance | 13–15 Aug (day 15 Aug) |
+| `dan-primirja-rs` | Dan primirja: the ramonda badge pinned on, and a girl and her grandfather who water a dried rock flower and wait until it turns green | 10–11 Nov (day 11 Nov) |
 | `nikoljdan-rs` | Nikoljdan, the most common family slava: the slava bread baked on the eve; the candle lit and the bread broken with the eldest guest, guests arriving and seen off at night | 18–19 Dec (day 19 Dec) |
-| `materice-rs` | Materice: on three Sundays a cord round the feet, the children's tied by their parents, then the mother's and the father's by the children, and each buys their freedom with sweets, cakes or presents | The third, second and first Sundays before 7 January |
+| `materice-rs` | Materice: on three Sundays the feet are tied with one long red scarf, the children's, the mother's and the father's in turn, and each buys their freedom with sweets, cakes or presents | The third, second and first Sundays before 7 January |
 | `nova-godina-rs` | Nova godina: the decorated tree and its star, Deda Mraz in his long coat handing out packets of sweets, the countdown and fireworks at midnight | 31 Dec – 2 Jan |
 | `ramazanski-bajram-novi-pazar-rs` | Ramazanski bajram, Novi Pazar calendar (Muslim communities): the rugs aired, the baklava, children coming for bajramluk, guests at the table | The two days before and the three days from 1 Shawwal (it moves through the year) |
 | `ramazanski-bajram-beograd-rs` | Ramazanski bajram, Belgrade calendar (Muslim communities): the same show, listed by the Belgrade calendar | The two days before and the three days from 1 Shawwal |
@@ -326,21 +326,56 @@ ones when you save.
 
 | Id | Show | When |
 | --- | --- | --- |
-| `calennig-gb` | Calennig (Wales): three children carry an apple on three sticks, studded with hazelnuts and topped with a green sprig, from door to door and sing for a gift | 1 Jan, at dawn and in the morning |
-| `wassail-gb` | Wassailing (Somerset and Devon): villagers sing to the biggest apple tree of the orchard, bang pots and pans and hang toast in its branches | 17 Jan, at dusk and at night only |
-| `up-helly-aa-gb` | Up Helly Aa (Scotland): the squad in Viking dress marches its longship to the painted Bill and cheers it, a column of torches follows it after dark, and the torches are thrown into it | The last Tuesday of January |
-| `pancake-day-gb` | Pancake Day: a batter whisked, a pancake tossed and caught, the church bell, runners racing with frying pans, a long rope skipped on a seafront road | Shrove Tuesday (Western Easter − 47) |
-| `easter-gb` | Easter: hot cross buns on Good Friday, eggs wrapped in onion skins on the Saturday, chocolate eggs on the Sunday and eggs rolled down a grassy slope on the Monday | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
-| `may-day-gb` | May Day (England): a college choir sings from an Oxford tower at dawn, the May Queen is crowned and children dance round the maypole until its ribbons plait | 1 May |
-| `obby-oss-gb` | 'Obby 'Oss (Cornwall): the black hobby horse dances through Padstow behind its Teaser, sinks to the ground and springs up again, followers in white with accordions | 1 May (the 2nd when the 1st is a Sunday) |
+| `calennig-gb` | Calennig (Wales): at dawn three children carry an apple on three sticks, with hazelnuts and a green sprig, from door to door and sing for a coin or for bread and cheese, then share it on a low wall with a sparrow | 1 Jan, at dawn and in the morning |
+| `wassail-gb` | Wassailing (Somerset and Devon): villagers sing to the biggest apple tree of the orchard, bang pans and lids, lift a girl up to hang toast on a limb and pour cider on the roots; in the small hours a robin looks for the toast | 17 Jan, at dusk and at night only |
+| `up-helly-aa-gb` | Up Helly Aa (Scotland): the painted Bill goes up and is laughed at, a squad in Viking dress draws its longship through the town, torches are lit one from the next after dark, and the ship burns in a ring of singers | The last Tuesday of January |
+| `pancake-day-gb` | Pancake Day: a father and his children whisk the batter, the pancake bell is rung, runners race with frying pans, people skip with a long rope by the sea, and the last of the jug makes one very small pancake | Shrove Tuesday (Western Easter − 47) |
+| `easter-gb` | Easter: hot cross buns on Good Friday, eggs wrapped in onion skins and dyed on the Saturday, chocolate eggs and a hunt among the daffodils on the Sunday, and eggs rolled down a grassy hill on the Monday | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `may-day-gb` | May Day (England): a choir sings from its tower at dawn and morris dancers leap below, the May Queen is crowned, children plait the ribbons round the maypole and get them in a knot, and a hedgehog finds the flowers at night | 1 May |
+| `obby-oss-gb` | 'Obby 'Oss (Cornwall): five people sing in the street after midnight, greenery goes up, and the black hobby horse comes out of its stable, whirls after its Teaser to drum and accordion, sinks to the ground and springs up again | 1 May (the 2nd when the 1st is a Sunday) |
 | `edinburgh-fringe-gb` | Edinburgh Fringe (Scotland): a juggler on a unicycle, a living statue that wakes for a coin, flyers handed out, and a young comedian whose small room fills up night by night | The first Friday to the last Monday of August, the two days before and the day after |
-| `notting-hill-carnival-gb` | Notting Hill Carnival (London): steel pans rolling on their racks, children in feathered headpieces on the Sunday, a mas band on the Monday | The last Monday of August and the Sunday before |
-| `braemar-gathering-gb` | Braemar Gathering (Scotland): pipers and a drummer march, the caber tossed, a dancer to a piper, runners on the hill | The first Saturday of September, morning and afternoon |
-| `horn-dance-gb` | Abbots Bromley Horn Dance (Staffordshire): six dancers fetch the old reindeer horns from the church, dance in two lines to a melodeon and carry them back | Wakes Monday (the Monday on or after 6 September) |
-| `halloween-gb` | Halloween (Scotland): a turnip lantern carved, dookin' for apples in a basin, guisers who sing or juggle at a door before they are given sweets | 31 Oct |
-| `stir-up-sunday-gb` | Stir-up Sunday: the family stirs the Christmas pudding in turns and makes a wish, then it steams and is set on a shelf until Christmas | The last Sunday before Advent |
-| `christmas-gb` | Christmas: a stocking hung by the fireplace and filled by Father Christmas, crackers and paper crowns at dinner, the pudding carried in with its blue flame, a walk on Boxing Day | 24–26 Dec (days 24–26 Dec) |
-| `hogmanay-gb` | Hogmanay (Scotland): Edinburgh's torchlight procession on 29 December, the house swept and a new fire laid before the bells, hands joined in a ring at midnight, a dark-haired first-footer with coal, shortbread and black bun | 29 Dec – 2 Jan (days 31 Dec – 2 Jan) |
+| `notting-hill-carnival-gb` | Notting Hill Carnival (London): a family steel band tunes its pans and rolls down the street, before it children in feather wings on the Sunday and behind it dancers in tall fans of feathers on the Monday, and a grandmother at the kerb gets up to dance | The last Monday of August and the Sunday before |
+| `braemar-gathering-gb` | Braemar Gathering (Scotland): a pipe band marches, an athlete swings the hammer and tosses the caber end over end, a girl dances on her toes to one piper, and runners go up the hill and down | The first Saturday of September, morning and afternoon |
+| `horn-dance-gb` | Abbots Bromley Horn Dance (Staffordshire): dancers fetch the old reindeer horns from the church, wind along the cards, step forward and back in two rows and carry the horns home, and a boy with a triangle comes back for his hat | Wakes Monday (the Monday on or after 6 September) |
+| `halloween-gb` | Halloween (Scotland): a father carves a turnip lantern, the children duck for apples and bite at treacle scones on strings, and three home-made ghosts do a turn at a neighbour's door before they get anything | 31 Oct |
+| `stir-up-sunday-gb` | Stir-up Sunday: the family mixes the Christmas pudding and stirs it in turns, each with a wish, a silver coin goes in, and the pudding steams and waits on a high shelf | The last Sunday before Advent |
+| `christmas-gb` | Christmas: stockings hung up and filled by an old Father Christmas in a green gown, crackers, paper crowns and bad jokes at dinner, the pudding carried in with its low blue flames, and a family football game on Boxing Day | 24–26 Dec (days 24–26 Dec) |
+| `hogmanay-gb` | Hogmanay (Scotland): Edinburgh's torchlight procession on 29 December, the house swept and a new fire laid before the bells, hands joined in a ring at midnight, a dark-haired first-footer with coal, shortbread and black bun, and a steak pie on New Year's Day | 29 Dec – 2 Jan (days 31 Dec – 2 Jan) |
+
+</details>
+
+**Sweden** (`sweden`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
+
+| Id | Show | When |
+| --- | --- | --- |
+| `nyar-se` | Nyår: friends in party clothes arrive at the street door, squeeze onto a small balcony, count the last minute and raise their glasses at twelve; pizza on the first | 31 Dec – 1 Jan |
+| `knutmasso-se` | Knutmasso (Uppland): a mask built in secret by day, and at dusk four huge home-made heads walk along a card with a cart and are guessed at | 13 Jan |
+| `tjugondag-knut-se` | Tjugondag Knut: the family dances round the tree a last time, takes its sweets and carries the bare spruce out of the door | 13 Jan |
+| `jokkmokks-marknad-se` | Jokkmokks marknad (Lappland): two market stalls in the snow, people round as balls in their layers, and a man in a thin coat who gets one warm thing more each day | The first Thursday of February to the Saturday |
+| `samernas-nationaldag-se` | Samernas nationaldag (Sámi National Day; Lappland, Norrbotten, Västerbotten, Jämtland and Härjedalen): the Sámi flag goes up a white pole in the morning, is sung to, and is caught before it reaches the ground at dusk | 6 Feb |
+| `fettisdagen-se` | Fettisdagen: a baker fills semlor in a lit window, everybody gets cream on the nose, and an old woman eats hers in warm milk | Shrove Tuesday (Western Easter − 47) |
+| `vaffeldagen-se` | Våffeldagen: a father, a grandmother and a boy make waffles, amazed every time the iron opens | 25 Mar |
+| `pask-se` | Påsk: children dressed as Easter witches take drawings to a door and are given sweets for their coffee pot; Good Friday is still; feathers on birch twigs, painted eggs | Maundy Thursday to Easter Monday (days Easter Eve to Monday, Western date) |
+| `forsta-april-se` | Första april: a false note under the neighbour's door sends him to the shop for a thing that does not exist, and a girl jumps out with a paper herring | 1 Apr |
+| `sista-april-se` | Sista april (Uppland): home-built rafts over a weir in Uppsala, a crowd that puts on its white caps in one moment, a choir on the library steps | 30 Apr |
+| `valborg-se` | Valborg: the neighbours pile up the brush of the spring clearing, light it at dusk, a choir sings to the spring, and a fire warms only one side of you | 30 Apr |
+| `cortegen-se` | Cortègen (Västergötland): students in Göteborg roll by on home-built machines, a coffee pot, a rowing boat and a pedal bathtub that lacks a screw | 30 Apr |
+| `kristi-himmelsfardsdag-se` | Kristi himmelsfärdsdag: three people walk out before sunrise, stand still under a birch and count the cuckoo's calls, then have coffee on a blanket | Ascension Day (Western Easter + 39) |
+| `midsommar-se` | Midsommar: a pole bound with birch leaves is raised and danced round with a frog hop; new potatoes and strawberries, and seven flowers picked in silence | Midsummer Eve and Day (the Friday from 19 June and the Saturday) |
+| `fruntimmersveckan-se` | Fruntimmersveckan: each day the woman of that name steps into her garden with her hen and tries the week's rain saying | 19–24 July |
+| `medeltidsveckan-se` | Medeltidsveckan (Gotland): two knights ride at each other with blunt lances before the town wall, an archer shoots at straw, a market stall | Eight days from the Sunday on or after 2 August |
+| `kraftskiva-se` | Kräftskiva: friends in paper hats and bibs round a dish of red crayfish under dill on a long table in a garden | The first Wednesday of August |
+| `surstromming-se` | Surströmmingspremiär (Ångermanland, Medelpad, Hälsingland, Västerbotten, Norrbotten and Jämtland): the host opens a small tin, a green cloud comes out, and a polite guest leans away behind his flowers, takes a bite and likes it | The third Thursday of August |
+| `kanelbullens-dag-se` | Kanelbullens dag: the dough rises, is rolled, sliced and baked golden, and the smell brings a neighbour to the window | 4 Oct |
+| `alla-helgons-dag-se` | Alla helgons dag: visitors bring a small candle to a plain churchyard, stand a moment and go; the lights gather until evening | The Saturday from 31 October |
+| `martensafton-se` | Mårtensafton (Skåne): four geese who cannot keep a secret give a hiding boy away; in the evening dark soup, roast goose and apple cake | 10 Nov |
+| `gavlebocken-se` | Gävlebocken (Gästrikland): a straw goat as tall as a house; people come, tip their heads back, and he lifts his chin | The first Sunday of Advent |
+| `advent-se` | Advent (Sweden): four white candles in a row under a paper star in the window, one more lit each Sunday, until they stand like a staircase | The four Sundays before Christmas |
+| `lucia-se` | Lucia: a dark room waits, the door opens and Lucia leads her attendants, a star boy and a small child with a lantern in; saffron buns afterwards | 13 Dec |
+| `jul-se` | Jul: the spruce carried in and dressed, the julbord, a knock at the door when the father has just slipped out, porridge set out for the tomte, and the early service on the 25th | 23–26 Dec (days 24–26 Dec) |
 
 </details>
 
@@ -430,5 +465,6 @@ ones when you save.
 | `leaf-pile` | A child rakes a perfect pile of leaves | On a cold or cool day with wind or clouds, on a date without a holiday |
 | `bird-feeder` | A squirrel goes to great trouble to reach a bird feeder | On a freezing to cool, dry day, on a date without a holiday |
 | `toad-crossing` | Toads cross the card while a snail in a safety vest holds up the traffic | On a cool or mild evening or night with rain or fog, on a date without a holiday |
+| `alarm-clock-hunt` | A sleepy person hunts a ringing alarm clock with a hammer far too big | At dawn, in any weather, on a date without a holiday |
 
 </details>

@@ -1,103 +1,131 @@
-// 'Obby 'Oss on the mock dashboard: the dance with its sinking and rising, the
-// 'Oss apart from everyone all the way, the homecoming through the stable door
-// and the quiet after it, the singers, the dawn, no cards (along the bottom of
-// the screen, home without a door), and places apart from the decorations.
+// 'Obby 'Oss on the mock dashboard, a test for the review lines: the dance
+// and the sinking, the stable door, the greenery, the night singing, the
+// homecoming and the walk home, the weather, a narrow screen, and a scene
+// stopped halfway.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, rhythm } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "obby-oss-gb";
-const ON = { ...only(ID), shows: { cultures: ["uk"], holidays: { [ID]: true } } };
-const cfg = (wx) => ({ ...ON, seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01", temperature: 12, condition: "sunny", ...wx } });
+const ON = { ...only(ID), ...rhythm(10), // the scenes follow one another
+  shows: { cultures: ["uk"], holidays: { [ID]: true } } };
+const cfg = (wx) => ({ ...ON, seasonal_preview: `${ID}:day`, preview: { date: "2027-05-01", condition: "sunny", temperature: 13, phase: "afternoon", rising: false, ...wx } });
+const opts = (wx, extra = {}) => ({ mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg(wx), timeout: 240000, ...extra });
 const install = (p) => p.evaluate(() => {
-  window.__all = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)];
-  window.__seen = (name) => __all(name).filter((a) => { const r = __rect(a); return +getComputedStyle(a).opacity > 0.5 && r.right > 0 && r.left < innerWidth; });
-  window.__frame = (a) => Math.round(-new DOMMatrixReadOnly(getComputedStyle(a.querySelector("img.st")).transform).m41 / parseFloat(a.style.width));
-  window.__door = () => { const b = T.decor("door")[0]; const img = b && b.querySelector("img"); return img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / img.parentElement.offsetWidth) || 0 : null; };
-  window.__marks = () => { const r = sfTest.SHOW.run, d = r && r.owner && r.owner.ossDate; return d ? d.st : {}; };
-  // the 'Oss against everyone else shown: the smallest gap between boxes
-  window.__gap = () => {
-    const oss = __seen("oss")[0];
-    if (!oss) return null;
-    const o = __rect(oss);
-    return Math.min(...["teaser", "follower"].flatMap(__seen).map((a) => { const r = __rect(a); return Math.max(r.left - o.right, o.left - r.right); }));
+  const I = () => sfTest.season("obby-oss-gb").internals;
+  window.__all = (who) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${who}"]`)].filter((a) => +getComputedStyle(a).opacity > 0.9);
+  // the name of the pose a figure shows (the 'Oss: its frame number)
+  window.__pose = (who) => {
+    const a = __all(who)[0];
+    if (!a) return null;
+    const f = Math.round(-new DOMMatrixReadOnly(getComputedStyle(a.querySelector("img.st")).transform).m41 / parseFloat(a.style.width));
+    return who === "oss" ? f : Object.keys(I().POSES[who])[f];
   };
+  window.__box = (who) => __all(who)[0].getBoundingClientRect();
+  window.__sheet = (who, key) => !!__all(who)[0] && __all(who)[0].querySelector("img.st").getAttribute("src") === I().sprites()[key].url;
+  window.__door = () => T.decor("door")[0] || null;
+  window.__doorFrame = () => { const img = __door() && __door().querySelector("img"); return img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / img.parentElement.offsetWidth) || 0 : null; };
+  window.__seen = {};
+  window.__watch = (key, fn) => setInterval(() => { if (fn()) __seen[key] = true; }, 60);
 });
+const seen = (p, key, timeout = 150000) => until(p, (k) => !!__seen[k], key, timeout);
+// the scene ends (everybody gone) and the next one starts
+const again = async (p) => {
+  await until(p, () => !document.querySelector("#skyfolk-show [data-sf-actor]"), null, 150000);
+  await until(p, () => !!document.querySelector("#skyfolk-show [data-sf-actor]"), null, 60000);
+};
+const watch = (p, list) => p.evaluate((list) => { for (const [k, src] of list) __watch(k, new Function(`return (${src});`)); }, list);
 
 describe("'Obby 'Oss", () => {
-  h.test("morning: the 'Oss comes behind its Teaser, sinks flat and springs up, 10 px from everyone all the way", async (p) => {
+  h.test("afternoon: it whirls behind the Teaser, comes nose to nose, sinks flat while she kneels, and springs up", async (p) => {
     await install(p);
-    await until(p, () => __seen("oss").length && __seen("teaser").length && __seen("follower").length, null, 20000);
-    // every frame from the first sight to the end of the repeat: the travels,
-    // the whirl, the sinking, the spring up and the way off
-    const r = await p.evaluate(async () => {
-      let least = 1e9, flat = false, up = false;
-      for (const t0 = performance.now(); performance.now() - t0 < 60000;) {
-        const oss = __seen("oss")[0];
-        if (!oss) break;
-        least = Math.min(least, __gap());
-        const f = __frame(oss);
-        if (f === 7) flat = true;
-        else if (flat && f === 0) up = true;
-        await new Promise((res) => requestAnimationFrame(res));
-      }
-      return { least, flat, up };
-    });
-    assert.ok(r.flat && r.up, `flat ${r.flat}, up again ${r.up}`);
-    assert.ok(r.least >= 10, `least gap ${r.least}`);
-    assert.equal(await p.evaluate(() => __door()), 1);
-  }, { mode: "window", cfg: cfg({ phase: "morning" }), timeout: 120000 });
+    await watch(p, [
+      ["whirl", `__pose("oss") >= 6 && __pose("oss") <= 9 && /^c/.test(__pose("teaser")) && __box("teaser").left + 23 > __box("oss").left + 49`],
+      ["nose", `__pose("oss") === 5 && __pose("teaser") === "lean" && (() => { const d = __box("teaser").left + 23 - __box("oss").left - 49; return d > 55 && d < 80; })()`],
+      ["kneel", `__pose("oss") === 16 && /^stroke/.test(__pose("teaser") || "") && __pose("drummer") === "still" && __pose("girl") === "breath"`],
+      ["leap", `__pose("oss") === 17 && __box("oss").bottom < __box("drummer").bottom - 8 && __box("teaser").left + 23 - __box("oss").left - 49 > 68`],
+    ]);
+    for (const k of ["whirl", "nose"]) await seen(p, k);
+    await again(p);
+    for (const k of ["kneel", "leap"]) await seen(p, k);
+  }, opts());
 
-  h.test("evening: the Teaser and then the 'Oss go in, the door shuts, and two followers stroll", async (p) => {
+  h.test("morning: the door opens and the 'Oss comes through it tilted, the Teaser before it", async (p) => {
     await install(p);
-    await until(p, () => __seen("oss").length, null, 20000);
-    assert.equal(await p.evaluate(() => __door()), 1);
-    await until(p, () => __door() === 0 && __seen("oss").length === 0, null, 60000);
-    await until(p, () => __all("oss").length === 0 && __seen("follower").length === 2, null, 60000);
-    assert.equal(await p.evaluate(() => __door()), 0);
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 150000 });
+    await watch(p, [["tilted", `__doorFrame() === 2 && __pose("oss") === 12 && __all("teaser").length === 1`], ["head", `__doorFrame() === 2 && __pose("oss") === 10`]]);
+    await seen(p, "head");
+    await seen(p, "tilted");
+    await again(p);
+  }, opts({ phase: "morning", rising: true }));
 
-  h.test("small hours: three townspeople stand and sing, the door shut", async (p) => {
+  h.test("dawn: the old man up the ladder with a bough, the girl with flowers, three boughs and three flowers at last", async (p) => {
     await install(p);
-    await until(p, () => __seen("towner").length === 3, null, 20000);
-    const at = await p.evaluate(() => __seen("towner").map((a) => __rect(a).left));
-    await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="towner"] > div:not(.sq):not(.glow) img'), null, 10000);
-    assert.deepEqual(await p.evaluate(() => __seen("towner").map((a) => __rect(a).left)), at);
-    assert.equal(await p.evaluate(() => __all("oss").length + __door()), 0);
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
+    await watch(p, [
+      ["up", `/^tie/.test(__pose("elder") || "") && __box("girl").bottom - __box("elder").bottom > 15 && !!__door().querySelector("[data-ladder]")`],
+      ["given", `__pose("girl") === "give" && __pose("elder") === "take"`],
+      ["done", `!!__door() && __door().querySelectorAll("[data-bough]").length === 3 && __door().querySelectorAll("[data-flower]").length === 3`],
+    ]);
+    for (const k of ["up", "given", "done"]) await seen(p, k);
+    await again(p);
+  }, opts({ phase: "dawn", rising: true }));
 
-  h.test("dawn: greenery carried and a player, the 'Oss not yet out", async (p) => {
+  h.test("small hours: five in coats before the shut door, the girl with her eyes shut", async (p) => {
     await install(p);
-    await until(p, () => __seen("bearer").length === 1 && __seen("follower").length === 1, null, 20000);
-    assert.equal(await p.evaluate(() => __all("oss").length), 0);
-  }, { mode: "window", cfg: cfg({ phase: "dawn" }), timeout: 90000 });
+    await watch(p, [["sing", `["accordion", "drummer", "teaser", "elder", "girl"].every((w) => __sheet(w, w + "_n")) && /^shut/.test(__pose("girl")) && __doorFrame() === 0`]]);
+    await seen(p, "sing");
+    await again(p);
+  }, opts({ condition: "clear-night", phase: "night", rising: true }));
 
-  h.test("no cards, at dusk: the 'Oss, its Teaser and a follower along the bottom, flat and up, home without a door, then the quiet", async (p) => {
+  h.test("dusk: it turns before the open door, goes in, and then they walk home, the girl with round arms", async (p) => {
     await install(p);
-    const low = () => ["oss", "teaser", "follower"].every((n) => __seen(n).some((a) => __rect(a).bottom > innerHeight - 12));
-    await until(p, low, null, 30000);
-    await until(p, () => __seen("oss").some((a) => __frame(a) === 7), null, 40000);
-    assert.equal(await p.evaluate(() => T.decor("door").length), 0);
-    await until(p, () => __marks().home === true, null, 60000);
-    await until(p, () => __all("oss").length === 0 && __seen("follower").length === 2, null, 60000);
-    assert.ok(await p.evaluate(() => __seen("follower").every((a) => __rect(a).bottom > innerHeight - 12)), "the quiet along the bottom too");
-    assert.equal(await p.evaluate(() => T.decor("door").length), 0);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dusk" }), query: { tiles: "0", stack: "0" }, timeout: 180000 });
+    await watch(p, [
+      ["turn", `__doorFrame() === 2 && __pose("oss") >= 6 && __pose("oss") <= 9`],
+      ["wave", `/^wave/.test(__pose("girl") || "") && __doorFrame() === 0 && __all("oss").length === 0`],
+      ["home", `/^q/.test(__pose("girl") || "") && __all("oss").length === 0 && __doorFrame() === 0`],
+    ]);
+    for (const k of ["turn", "wave", "home"]) await seen(p, k);
+    await again(p);
+  }, opts({ condition: "partlycloudy", phase: "dusk" }));
 
-  for (const [what, viewport] of [["desktop", undefined], ["a phone", PHONE]]) h.test(`${what}: nobody stands on the door or the maypole`, async (p) => {
+  h.test("rain: clear capes, no umbrella, a ring of drops round the 'Oss", async (p) => {
     await install(p);
-    await until(p, () => __seen("oss").length && __seen("teaser").length, null, 20000);
-    const hits = await p.evaluate(async () => {
-      const bad = [];
-      for (let t0 = performance.now(); performance.now() - t0 < 6000;) {
-        const decor = [...T.decor("door"), ...T.decor("maypole")].map((e) => __rect(e));
-        for (const a of ["oss", "teaser", "follower"].flatMap(__seen)) { const r = __rect(a); if (decor.some((d) => r.left < d.right && r.right > d.left && r.top < d.bottom && r.bottom > d.top + 8)) bad.push(a.dataset.sfActor); }
-        await new Promise((r) => requestAnimationFrame(r));
-      }
-      return bad;
-    });
-    assert.deepEqual(hits, []);
-  }, { mode: "window", viewport, cfg: cfg({ phase: "morning" }), timeout: 90000 });
+    await watch(p, [["ring", `document.querySelectorAll('[data-ring="drop"]').length >= 8 && __sheet("drummer", "drummer_r") && __sheet("oss", "ossWet") && !document.querySelector('[data-look="umbrella"]')`]]);
+    await seen(p, "ring");
+  }, opts({ condition: "rainy", temperature: 11 }));
+
+  h.test("storm: the skirt pressed aside, the 'Oss leaning", async (p) => {
+    await install(p);
+    await watch(p, [["lean", `__sheet("oss", "ossStormM") || __sheet("oss", "ossStormP")`]]);
+    await seen(p, "lean");
+  }, opts({ condition: "lightning-rainy", temperature: 11 }));
+
+  h.test("snow: white flies off the black round", async (p) => {
+    await install(p);
+    await watch(p, [["before", `__sheet("oss", "ossSnow")`], ["flakes", `document.querySelectorAll('[data-ring="snow"]').length >= 8`]]);
+    await seen(p, "before");
+    await seen(p, "flakes");
+  }, opts({ condition: "snowy", temperature: -1 }));
+
+  h.test("heat: after the leap the girl fans with a twig", async (p) => {
+    await install(p);
+    await watch(p, [["fan", `/^fan/.test(__pose("girl") || "") && __sheet("girl", "girl_h")`]]);
+    await seen(p, "fan", 200000);
+  }, opts({ temperature: 28 }));
+
+  h.test("no wide card: the Teaser, the 'Oss and the drummer along the bottom", async (p) => {
+    await install(p);
+    await watch(p, [["row", `["teaser", "oss", "drummer"].every((w) => __all(w).length === 1 && "sfFixed" in __all(w)[0].dataset && innerHeight - __box(w).bottom < 8) && __all("girl").length === 0`]]);
+    await seen(p, "row");
+  }, opts({}, { query: { cols: "4", stack: "0" } }));
+
+  h.test("the page hidden halfway: nothing stays and nothing fails", async (p) => {
+    await install(p);
+    await until(p, () => __all("oss").length === 1, null, 60000);
+    await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
+    await until(p, () => !document.querySelector("#skyfolk-show [data-sf-actor]"), null, 20000);
+    await p.waitForTimeout(3000);
+    assert.deepEqual(p.errs, []);
+  }, opts());
 });
