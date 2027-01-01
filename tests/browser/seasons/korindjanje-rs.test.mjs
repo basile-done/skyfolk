@@ -1,7 +1,8 @@
-// Korinđanje on the mock dashboard: the small hours' shut gate and the bowl
-// that stays full, the afternoon's walk along the street and visit, the song and the gifts at dusk, the evening's way home,
-// the weather, a phone and no cards. Scrolling, dialogs and teardown: the
-// conformance suites.
+// Korinđanje on the mock dashboard, one test for each review line: the gate
+// (the hand behind the ear, the one big note, walnuts into the bag and the
+// mitten), the flats, the last gate, home, the afternoon, the small hours, the
+// weather, a narrow card and a phone with no wide card. Dialogs and teardown:
+// the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -9,168 +10,151 @@ import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "korindjanje-rs";
-const cfg = (wx = {}, date = "2027-01-06") => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { date, temperature: 5, ...wx } });
-const KIDS = ["bearer", "singerA", "singerB", "singerC"];
-const install = (p) => p.evaluate((kids) => {
-  window.__kids = kids;
-  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].find((a) => {
-    const r = __rect(a);
-    return +getComputedStyle(a).opacity > 0.9 && r.left < innerWidth && r.right > 0 && r.top < innerHeight;
-  });
-  window.__frame = (el) => {
-    const img = el && (el.tagName === "IMG" ? el : el.querySelector("img"));
-    if (!img) return null;
-    const m = new DOMMatrixReadOnly(getComputedStyle(img).transform);
-    return Math.round(-m.m41 / img.parentElement.offsetWidth) || 0;
+const cfg = (wx = {}) => ({ ...only(ID), breaks: false, seasonal_preview: `${ID}:day`, preview: { date: "2027-01-06", temperature: 2, phase: "dusk", condition: "partlycloudy", ...wx } });
+
+// Every frame: who is on screen in which pose ("girl:holdSing"), what is held
+// or thrown (data-look), and the moments the review lines name (rec.flags).
+const install = (p) => p.evaluate((ID) => {
+  const I = window.sfTest.season(ID).internals;
+  const rec = (window.__rec = { seen: new Set(), flags: new Set(), moments: {}, order: [], umbrellas: 0 });
+  const all = (s) => [...document.querySelectorAll(`#skyfolk-show ${s}`)];
+  const shown = (el) => { if (!el || +getComputedStyle(el).opacity <= 0.5) return false; const r = el.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; };
+  const frame = (img, w) => Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / w) || 0;
+  const names = (k) => (k === "ride" ? I.RIDE : k === "dog" ? I.DOGS : I.NAMES[k]);
+  const flag = (k, v) => { if (v && !rec.flags.has(k)) { rec.flags.add(k); rec.order.push(k); } };
+  const tick = () => {
+    const who = {};
+    for (const el of all("[data-sf-actor]")) {
+      if (!shown(el)) continue;
+      const kind = el.dataset.sfActor.replace("korindjanje-", ""), img = el.querySelector("img.st");
+      const n = names(kind), pose = n ? n[frame(img, parseFloat(el.style.width))] : "";
+      (who[kind] = who[kind] || []).push({ el, pose });
+      rec.seen.add(kind);
+      rec.seen.add(`${kind}:${pose}`);
+    }
+    const at = (k) => who[k] && who[k][0], mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+    const looks = all("[data-look]").filter(shown).map((e) => e.dataset.look);
+    for (const l of looks) rec.seen.add(`look:${l}`);
+    rec.umbrellas += all('[data-look="umbrella"]').length;
+    const notes = all(".sf-note").filter(shown), big = all(".sf-bignote").filter(shown);
+    const gate = document.querySelector("#skyfolk-decor [data-gate]");
+    const gateFrame = gate ? frame(gate.querySelector("img"), parseFloat(gate.style.width)) : -1;
+    const bag = all('[data-look="bag"]').find(shown);
+    const bagFrame = bag && bag.querySelector("img").width > bag.offsetWidth * 5 ? frame(bag.querySelector("img"), bag.offsetWidth) : -1;
+    if (bagFrame >= 0) rec.seen.add(`bag:${bagFrame}`);
+    flag("gate-shut", gateFrame === 0);
+    flag("window", !!document.querySelector("#skyfolk-decor [data-window]"));
+    flag("deaf", at("woman") && at("woman").pose === "deaf" && gateFrame >= 2);
+    flag("shout", at("small") && at("small").pose === "shout" && big.length === 1 && (!at("dog") || at("dog").pose === "flat"));
+    flag("nuts", looks.includes("nuts"));
+    flag("mitten", at("small") && looks.includes("walnut") && ["take", "shut"].includes(at("small").pose));
+    flag("note", notes.length > 0);
+    const doors = [...document.querySelectorAll("#skyfolk-decor [data-door]")];
+    const open = doors.filter((d) => frame(d.querySelector("img"), parseFloat(d.style.width)) === 1).length;
+    flag("two-doors", open === 2 && at("girl") && ["floor", "beside"].includes(at("girl").pose) && who.young && who.tall && mid(at("girl").el) > Math.min(mid(at("young").el), mid(at("tall").el)) && mid(at("girl").el) < Math.max(mid(at("young").el), mid(at("tall").el)));
+    flag("legs", !!at("legs") && !at("small"));
+    flag("legs-back", rec.flags.has("legs") && !at("legs") && !!at("small"));
+    flag("loaded", !!at("ride") && looks.includes("bag") && !!at("girl") && !!at("boy"));
+    flag("turned-over", at("man") && at("man").pose === "over");
+    flag("coin", !!at("ride") && looks.includes("coin") && at("ride").pose === "peer");
+    flag("asleep", !!at("small") && !!at("small").el.style && frame(at("small").el.querySelector("img.st"), parseFloat(at("small").el.style.width)) >= 2 && !!at("table"));
+    flag("heaps", looks.some((l) => l.startsWith("heap")) && looks.includes("pile"));
+    flag("under-table", !!at("dog") && at("dog").pose === "push" && !!at("table"));
+    flag("upside", bagFrame === 10);
+    flag("mouth-shut", rec.flags.has("upside") && at("small") && at("small").pose === "chin");
+    flag("no", at("small") && ["no1", "no2"].includes(at("small").pose));
+    flag("not-yet", at("man") && at("boy") && at("boy").pose.startsWith("notyet"));
+    flag("tipped", rec.flags.has("not-yet") && looks.includes("nuts"));
+    flag("dog-howl", at("dog") && at("dog").pose === "howl" && notes.length === 1 && gateFrame === 0);
+    flag("snow", all('[data-look="snow"]').some(shown));
+    flag("breath", all(".sf-breath").some(shown));
+    flag("cloud", all(".sf-cloud").some(shown));
+    if (notes.length) { const x = mid(notes[0]); if (rec.moments.note == null) rec.moments.note = x; else rec.moments.drift = x - rec.moments.note; }
+    if (at("girl") && at("father") && at("small") && rec.flags.has("gate-shut")) rec.moments.row = Math.abs(mid(at("father").el) - mid(at("small").el));
+    requestAnimationFrame(tick);
   };
-  window.__gates = () => [...T.decor("gates"), ...document.querySelectorAll("#skyfolk-show [data-sf-stage-gate]")].map((b) => b.querySelector("[data-spot]"));
-  window.__look = (name, look) => __seen(name) && __seen(name).querySelector(`[data-look="${look}"]`);
-  // the bag's foot at or above the bearer's boots (the figure's box less its ring)
-  window.__bagOk = () => { const a = __seen("bearer"), b = a && a.querySelector('[data-look="bag"]'); return !!b && __rect(b).bottom <= __rect(a).bottom + 1; };
-  window.__near = (r) => { const c = (q) => [(q.left + q.right) / 2, (q.top + q.bottom) / 2], [x, y] = c(r); return __gates().map(__rect).sort((p, q) => Math.hypot(c(p)[0] - x, c(p)[1] - y) - Math.hypot(c(q)[0] - x, c(q)[1] - y))[0]; };
-  window.__all = () => __kids.slice(0, 3).every((n) => __seen(n)) && [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].every((a) => __seen(a.dataset.sfActor));
-  // the children apart from each other and from every gate, by their boxes less the 2 px ring
-  window.__apart = () => {
-    const box = (el) => __rect(el), hit = (a, b) => a.left < b.right - 3 && b.left < a.right - 3 && a.top < b.bottom - 3 && b.top < a.bottom - 3;
-    const list = __kids.map(__seen).filter(Boolean).map(box);
-    return list.every((a, i) => list.every((b, j) => i === j || !hit(a, b)) && __gates().every((g) => !hit(a, box(g))));
-  };
-}, KIDS);
-const still = (p) => p.evaluate(() => new Promise((ok) => {
-  const at = () => __kids.map((n) => { const a = __seen(n); return a ? Math.round(__rect(a).left) : ""; }).join();
-  const was = at(); setTimeout(() => ok(was === at()), 250);
-}));
+  tick();
+}, ID);
+const rec = (p) => p.evaluate(() => ({ seen: [...window.__rec.seen], flags: window.__rec.order.slice(), umbrellas: window.__rec.umbrellas, moments: window.__rec.moments }));
+const has = async (p, k, ms = 60000) => { try { await until(p, (k) => window.__rec.flags.has(k), k, ms); } catch (e) { const r = await rec(p); throw new Error(`${k} not seen: ${r.flags.join(", ")} | ${r.seen.join(" ")}`); } };
+const before = (flags, a, b) => assert.ok(flags.indexOf(a) >= 0 && flags.indexOf(a) < flags.indexOf(b), `${a} before ${b}: ${flags.join(", ")}`);
+// The demo's home view on a phone, whose main card is a wide one.
+const win = { mode: "window", query: { demo: "home" }, viewport: PHONE };
 
 describe("Korinđanje", () => {
-  h.test("the small hours: a shut gate, the householder with the lantern filling the bowl, every other gate shut and empty, no children", async (p) => {
+  h.test("dusk: the old woman hears nothing, the smallest sings, walnuts into the bag and his mitten, then the flats", async (p) => {
     await install(p);
-    await until(p, () => __gates().length >= 1, null, 15000);
-    await until(p, () => __frame(__gates()[0]) === 5, null, 15000);
-    assert.ok(await p.evaluate(() => __gates().slice(1).every((g) => __frame(g) === 0)));
-    await until(p, () => __frame(__gates()[0]) === 6, null, 15000);
-    await until(p, () => __frame(__gates()[0]) === 11, null, 20000);
-    assert.ok(await p.evaluate(() => __gates().slice(1).every((g) => __frame(g) === 0)));
-    assert.ok(await p.evaluate(() => document.querySelector("[data-lamp]")));
-    assert.equal(await p.evaluate(() => __kids.some((n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`))), false);
-    // the next repeat starts from the full bowl (10) and never shows fewer walnuts (5-9)
-    await until(p, () => { const f = __frame(__gates()[0]); if (f >= 5 && f <= 9) window.__fewer = true; return f === 10; }, null, 20000);
-    await until(p, () => { const f = __frame(__gates()[0]); if (f >= 5 && f <= 9) window.__fewer = true; return f === 11; }, null, 20000);
-    assert.equal(await p.evaluate(() => !!window.__fewer), false, "the bowl emptied again");
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 120000 });
+    await has(p, "legs-back", 160000);
+    const r = await rec(p);
+    for (const [a, b] of [["gate-shut", "deaf"], ["deaf", "shout"], ["shout", "nuts"], ["nuts", "mitten"], ["mitten", "two-doors"], ["two-doors", "legs"]]) before(r.flags, a, b);
+    for (const k of ["woman:deaf", "woman:cheek", "dog:howl", "dog:flat", "girl:holdLoud", "look:apple", "look:sweets", "bag:1", "bag:2", "young", "tall"]) assert.ok(r.seen.includes(k), k);
+    assert.ok(!r.seen.includes("father:sing") && !r.seen.includes("small:sing"), "only the girl and the boy sing");
+    assert.equal(r.umbrellas, 0);
+  }, { ...win, cfg: cfg(), timeout: 210000 });
 
-  h.test("the afternoon: the children with a bag walk along the street to a gate, it opens, walnuts go in, and they go on", async (p) => {
+  h.test("night: the bag between two, the smallest on his father's shoulders, the bowl turned over, the coin, then home", async (p) => {
     await install(p);
-    await until(p, () => { const a = __seen("bearer"); if (a && window.__from == null) window.__from = (__rect(a).left + __rect(a).right) / 2; return !!a; }, null, 30000);
-    await until(p, () => __all(), null, 30000);
-    await until(p, () => { const a = __seen("bearer"); if (a) window.__to = (__rect(a).left + __rect(a).right) / 2; return __gates().some((g) => __frame(g) >= 1 && __frame(g) <= 4); }, null, 30000);
-    const walked = await p.evaluate(() => Math.abs(window.__to - window.__from));
-    assert.ok(walked >= 80, `the bearer walked ${walked} px to the gate`);
-    assert.equal(await p.evaluate(() => __frame(__look("bearer", "bag"))), 0);
-    assert.ok(await p.evaluate(() => __bagOk()), "the bag hangs below the boots");
-    await until(p, () => __gates().some((g) => __frame(g) >= 1 && __frame(g) <= 4), null, 20000);
-    await until(p, () => document.querySelector("#skyfolk-show [data-sf-gift]"), null, 30000);
-    await until(p, () => __frame(__look("bearer", "bag")) === 1, null, 20000);
-    await until(p, () => !__kids.some((n) => __seen(n)), null, 30000);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 120000 });
+    await has(p, "under-table", 160000);
+    const r = await rec(p);
+    for (const [a, b] of [["loaded", "turned-over"], ["turned-over", "coin"], ["coin", "heaps"], ["heaps", "asleep"], ["asleep", "under-table"]]) before(r.flags, a, b);
+    assert.ok(!r.seen.includes("small:shout"), "the smallest does not sing");
+    assert.ok(!r.flags.includes("nuts"), "the bowl is empty");
+  }, { ...win, cfg: cfg({ phase: "night", condition: "clear-night" }), timeout: 210000 });
 
-  h.test("dusk: the lit gate, notes of two colours and one size, the householder's hand out, the bag held out open and fuller; nobody overlaps", async (p) => {
+  h.test("afternoon: the empty bag upside down, a shut mouth, then not yet at the gate", async (p) => {
     await install(p);
-    await until(p, () => __all(), null, 30000);
-    await until(p, () => document.querySelector("[data-pane]"), null, 10000);
-    await until(p, () => document.querySelector("#skyfolk-show .sf-note"), null, 20000);
-    assert.equal(await p.evaluate(() => new Set([...document.querySelectorAll("#skyfolk-show .sf-note")].map((n) => n.offsetWidth + "x" + n.offsetHeight)).size), 1);
-    assert.equal(await still(p), true);
-    assert.equal(await p.evaluate(() => __apart()), true);
-    await until(p, () => __gates().some((g) => __frame(g) === 3), null, 30000);
-    await until(p, () => __frame(__look("bearer", "bag")) >= 4 && __frame(__look("bearer", "bag")) <= 7, null, 5000);
-    assert.ok(await p.evaluate(() => __bagOk()), "the bag held out hangs below the boots");
-    await until(p, () => __frame(__look("bearer", "bag")) === 2, null, 30000);
-    assert.ok(await p.evaluate(() => __bagOk()), "the bag hangs below the boots");
-    await until(p, () => __gates().some((g) => __frame(g) === 4), null, 20000);
-  }, { mode: "window", cfg: cfg({ condition: "partlycloudy", phase: "dusk" }), timeout: 120000 });
+    await has(p, "tipped", 140000);
+    const r = await rec(p);
+    for (const [a, b] of [["upside", "mouth-shut"], ["mouth-shut", "no"], ["no", "not-yet"], ["not-yet", "tipped"]]) before(r.flags, a, b);
+    assert.ok(!r.flags.includes("window"), "the window is dark");
+    assert.ok(!r.seen.includes("small:shout"));
+  }, { ...win, cfg: cfg({ phase: "afternoon", condition: "sunny" }), timeout: 180000 });
 
-  h.test("the evening: a lantern, one more gate, then home at the other gate, where they go in with the full bag", async (p) => {
+  h.test("the small hours: the dog howls before the shut gate, one note", async (p) => {
     await install(p);
-    await until(p, () => { const g = __gates().find((q) => __frame(q) === 2); if (g) window.__sang = __rect(g); return !!g; }, null, 30000);
-    assert.ok(await p.evaluate(() => __gates().length >= 2), "two gates on the demo");
-    await until(p, () => __all(), null, 30000);
-    assert.ok(await p.evaluate(() => __look("singerA", "lantern")));
-    // home: their own gate opens on the yard (12) and the full bag is held up open on the bearer's hand
-    await until(p, () => { const g = __gates().find((q) => __frame(q) === 12); if (g) window.__home = __rect(g); return !!g && __all() && __frame(__look("bearer", "bag")) === 7; }, null, 60000);
-    assert.equal(await p.evaluate(() => __apart()), true);
-    const [sang, home] = await p.evaluate(() => [__sang, __home]);
-    assert.ok(Math.abs(sang.left - home.left) > 4 || Math.abs(sang.top - home.top) > 4, "home is another gate than the one they sang at");
-    // they go in: the bearer walks towards the gate, the bag on its hand, and fades out over the gate's opening
-    await until(p, () => __frame(__look("bearer", "bag")) === 3, null, 10000);
-    const d0 = await p.evaluate(() => { const r = __rect(__seen("bearer")); return Math.abs((r.left + r.right) / 2 - (__home.left + __home.right) / 2); });
-    await until(p, () => {
-      const a = document.querySelector('#skyfolk-show [data-sf-actor="bearer"]');
-      if (a && +getComputedStyle(a).opacity > 0.05) { const r = __rect(a); window.__last = { x: (r.left + r.right) / 2, bag: !!a.querySelector('[data-look="bag"]') }; }
-      return !a || +getComputedStyle(a).opacity < 0.05;
-    }, null, 20000);
-    const last = await p.evaluate(() => window.__last);
-    assert.ok(last.x > home.left && last.x < home.right, `the bearer went in at the gate (${last.x} outside ${home.left}-${home.right})`);
-    assert.ok(Math.abs(last.x - (home.left + home.right) / 2) < d0 - 20, "the bearer walked towards the gate");
-    assert.ok(last.bag, "the bag goes in with them");
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), query: { demo: "home" }, timeout: 120000 }); // the demo has two cards wide enough for a gate
+    await has(p, "dog-howl");
+    const r = await rec(p);
+    assert.ok(!r.flags.includes("window"));
+    assert.ok(!r.seen.includes("girl") && !r.seen.includes("small"));
+  }, { ...win, cfg: cfg({ phase: "night", condition: "clear-night", rising: true }) });
 
-  h.test("the evening with one gate: they sing there and walk on, and no homecoming is drawn", async (p) => {
+  h.test("rain: hoods up and no umbrella", async (p) => {
     await install(p);
-    await until(p, () => __gates().some((q) => __frame(q) === 2), null, 30000);
-    assert.equal(await p.evaluate(() => __gates().length), 1);
-    await until(p, () => __gates().some((q) => __frame(q) === 4), null, 30000);
-    await until(p, () => { if (__gates().some((q) => __frame(q) === 12)) window.__home = true; return !__kids.some((n) => __seen(n)); }, null, 30000);
-    assert.equal(await p.evaluate(() => !!window.__home), false);
-  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
+    await has(p, "nuts");
+    const r = await rec(p);
+    assert.equal(r.umbrellas, 0);
+    assert.ok(r.seen.includes("girl:holdSing"));
+  }, { ...win, cfg: cfg({ condition: "rainy", temperature: 5 }) });
 
-  h.test("a phone, in the evening: as many children come home as sang at the gate", async (p) => {
+  h.test("snow and frost: snow on hats and the roof, breath, a cloud over the smallest", async (p) => {
     await install(p);
-    // every child on the cards (as many as the home gate holds) and the song begun
-    const every = () => __kids.some(__seen) && [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].every((a) => __seen(a.dataset.sfActor));
-    await until(p, `(${every})() && document.querySelector("#skyfolk-show .sf-note")`, null, 40000);
-    const n = await p.evaluate(() => __kids.filter(__seen).length);
-    await until(p, () => __gates().some((q) => __frame(q) === 12), null, 60000);
-    await until(p, `(${every})() && __kids.filter(__seen).length === ${n}`, null, 15000);
-  }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), query: { demo: "home" }, timeout: 120000 });
+    await has(p, "shout");
+    await has(p, "cloud", 5000);
+    const r = await rec(p);
+    assert.ok(r.flags.includes("snow") && r.flags.includes("breath"), r.flags.join());
+  }, { ...win, cfg: cfg({ condition: "snowy", temperature: -4 }) });
 
-  h.test("rain: an umbrella over every child", async (p) => {
+  h.test("storm: the family closer, the notes to one side", async (p) => {
     await install(p);
-    await until(p, () => __all(), null, 30000);
-    assert.equal(await p.evaluate(() => __kids.filter(__seen).every((n) => !!__look(n, "umbrella"))), true);
-  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "dusk" }), timeout: 90000 });
+    await has(p, "deaf");
+    const r = await rec(p);
+    assert.ok(r.moments.row < 118, `closer: ${r.moments.row} | ${r.flags.join()} | ${r.seen.join(" ")}`);
+    assert.ok(r.moments.drift > 0, `notes fly to one side: ${r.moments.drift}`);
+    assert.equal(r.umbrellas, 0);
+  }, { ...win, cfg: cfg({ condition: "lightning-rainy", temperature: 5 }) });
 
-  h.test("snow: snow on every hat and on the gate's roofs", async (p) => {
+  h.test("26 degrees: the hot sheets", async (p) => {
     await install(p);
-    await until(p, () => __all(), null, 30000);
-    assert.equal(await p.evaluate(() => __kids.filter(__seen).every((n) => !!__look(n, "snow"))), true);
-    assert.ok(await p.evaluate(() => document.querySelector("[data-snow]")));
-  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "dusk", temperature: -4, band: "freezing" }), timeout: 90000 });
+    await has(p, "deaf");
+    const hot = await p.evaluate((ID) => window.sfTest.season(ID).internals.variantOf(window.sfTest.season(ID).internals.planOf({ phase: "dusk", family: "partly", condition: "partlycloudy", temperature: 26, band: "warm", lastPhase: "night" }), 1), ID);
+    assert.equal(hot, "hot");
+  }, { ...win, cfg: cfg({ temperature: 26 }) });
 
-  h.test("the heat: the gate stands open on the empty yard and the children wear sunglasses", async (p) => {
+  h.test("a narrow card: the old woman, the smallest and the big girl, no window", async (p) => {
     await install(p);
-    await until(p, () => __gates().length && __gates().every((g) => __frame(g) === 12), null, 15000);
-    await until(p, () => __all(), null, 30000);
-    assert.ok(await p.evaluate(() => __look("singerB", "shades")));
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon", temperature: 33, band: "hot" }), timeout: 90000 });
-
-  h.test("a phone, in rain: every child beside the gate, none on it or on another", async (p) => {
-    await install(p);
-    await until(p, () => __all(), null, 40000);
-    await until(p, () => document.querySelector("#skyfolk-show .sf-note"), null, 20000);
-    assert.equal(await still(p), true);
-    assert.equal(await p.evaluate(() => __apart()), true);
-  }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "rainy", phase: "dusk" }), timeout: 90000 });
-
-  h.test("no cards: the gate stands on the bottom edge and the children stand apart before it", async (p) => {
-    await install(p);
-    await until(p, () => document.querySelector("#skyfolk-show [data-sf-stage-gate]"), null, 30000);
-    await until(p, () => __all() && __kids.filter(__seen).every((n) => Math.abs(__rect(__seen(n)).bottom - innerHeight) <= 4), null, 30000);
-    await until(p, () => document.querySelector("#skyfolk-show .sf-note"), null, 20000);
-    assert.equal(await p.evaluate(() => __apart()), true);
-    assert.equal(await p.evaluate(() => T.decor("gates").length), 0);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dusk" }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
-
-  h.test("on 6 January 2027 the show plays", async (p) => {
-    await until(p, () => sfTest.SHOW.run && sfTest.SHOW.run.ctx().season === "korindjanje-rs", null, 20000);
-  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-01-06", phase: "dusk", condition: "sunny", temperature: 3 } }, timeout: 60000 });
+    await has(p, "deaf");
+    const r = await rec(p);
+    assert.ok(!r.flags.includes("window"));
+    assert.ok(r.seen.includes("girl") && r.seen.includes("small") && !r.seen.includes("boy") && !r.seen.includes("father") && !r.seen.includes("dog"), r.seen.join());
+  }, { mode: "window", cfg: cfg(), query: { cols: 2, stack: "0" }, viewport: { width: 500, height: 900 } });
 });
