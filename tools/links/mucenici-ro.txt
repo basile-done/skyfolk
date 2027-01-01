@@ -1,0 +1,15 @@
+Morning, 10 degrees, second sequence, beating, strokes in turn: stick on the ground with a puff, the small fire far off | mucenici-ro:day:0,sunny,morning,rising:1,10,2027-03-09
+Morning, 10 degrees, second sequence, both sticks lifted over the heads | mucenici-ro:day:0,sunny,morning,rising:1,11,2027-03-09
+Morning, first sequence, the old man holds a burning twig at arm's length to a low heap | mucenici-ro:day:0,sunny,morning,rising:1,9,2027-03-09
+Morning, 1 degree, cloudy, a shrug and four strokes more | mucenici-ro:day:0,cloudy,morning,rising:1,1,2027-03-09
+Morning, frost, second sequence: white ground, white puffs, a slow nod | mucenici-ro:day:0,sunny,morning,rising:1,freezing,-2,2027-03-09
+Dawn: the grandmother bends a rope of dough into two loops, one row on the tray | mucenici-ro:day:0,sunny,dawn,rising:1,8,2027-03-09
+Afternoon, third sequence: golden figures of eight are brushed, no faces | mucenici-ro:day:0,sunny,afternoon,rising:0,8,2027-03-09
+Afternoon, sixth sequence: small figures of eight ladled into bowls of broth | mucenici-ro:day:0,sunny,afternoon,rising:0,9,2027-03-09
+Afternoon, second sequence: the plough by the gate, the braided loaf hung on a handle | mucenici-ro:day:0,partlycloudy,afternoon,rising:0,8,2027-03-09
+Dusk: three at the table with a piled plate, no glass | mucenici-ro:day:0,partlycloudy,dusk,rising:0,8,2027-03-09
+Night, second sequence: the grey heap, the plough and its loaf, a cat, nobody | mucenici-ro:day:0,clear-night,night,rising:0,8,2027-03-09
+Morning, rain, second sequence: hooded coats, no umbrella, the fire under a lean-to | mucenici-ro:day:0,rainy,morning,rising:1,8,2027-03-09
+Morning, storm, second sequence: close to the house wall, a lifted finger, the heap only smoking | mucenici-ro:day:0,lightning-rainy,morning,rising:1,8,2027-03-09
+Morning on cards of 220 to 279 px: the beaters only | mucenici-ro:day:0,sunny,morning,rising:1,7,2027-03-09
+Morning, 390 px with no wide card: along the bottom edge, three strokes each, a mucenic in the child's hand | mucenici-ro:day:0,sunny,morning,rising:1,12,2027-03-09

@@ -1,0 +1,32 @@
+{
+  "id": "mucenici-ro",
+  "summary": "Mucenicii, or Măcinicii, on 9 March is the day of the Forty Martyrs of Sebaste and the old start of the farming year. Forty pastries shaped like a figure of eight carry the martyrs' name, yard rubbish is burnt in small fires, the ground is beaten to call the warmth and the plough is brought out. It also ends the days of Baba Dochia.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "9 March: the Forty Martyrs",
+      "phases": { "small": "dough", "dawn": "dough", "morning": ["fire", "beat"], "afternoon": ["beat", "plough", "bake"], "dusk": "table", "night": ["table", "embers"] }
+    }
+  ],
+  "scenes": {
+    "dough": "A grandmother rolls ropes of dough, bends each into a figure of eight and lays it on the tray. Forty are made. In Moldova, where they are called sfințișori, they are baked and then spread with honey and walnuts.",
+    "fire": "A grandfather sweeps the winter's rubbish into a heap, fetches a burning twig from the house and lights a small fire. The ash is scattered round the household. The child points from well back: nobody jumps over this fire.",
+    "beat": "A grandfather and a child beat the ground with sticks, so that the cold goes in and the warmth comes out. Who does it is the show's own. When no card has room they do it along the bottom of the screen.",
+    "plough": "The plough is brought to the gate for the first furrow of the year, and a braided loaf is hung on its handle, which one source gives as a sign of a good harvest. Oxen sniffing at it are the show's own.",
+    "bake": "Golden pastries come out of the oven and are brushed. In turn the small ones of Muntenia and Dobrogea are ladled into bowls: they are boiled in sweet water with cinnamon and walnuts, and the water stands for the lake where the martyrs died.",
+    "table": "The three eat their pastries at the kitchen table, from a piled plate or from bowls. This quiet meal is the show's own. Wine was also shared on this day.",
+    "embers": "The yard fire is a grey heap with a faint glow. The plough waits by the gate with its loaf and a cat sits well back from the warmth. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "One source says rain on this day means rain at Easter; the beaters wear hoods.",
+    "storm": "One source says thunder on this day means a good summer for the crops; the fire only smokes.",
+    "cold": "One source says that a cold 9 March means winter lasts until Saint George's day.",
+    "freezing": "It is said that frost on the ground now promises a long autumn without early frost.",
+    "mild": "It is said that the weather of 9 March stays for forty days."
+  },
+  "sources": [
+    { "publisher": "TVR", "title": "40 de Mucenici, sfinţişori şi pahare cu rachiu", "url": "https://tvrinfo.ro/40-de-mucenici-sfintisori-si-pahare-cu-rachiu-semnificatii-traditii-si-retete/" },
+    { "publisher": "Alba24", "title": "9 martie: Sfinţii 40 de Mucenici. Tradiții, obiceiuri", "url": "https://alba24.ro/9-martie-sfintii-40-de-mucenici-pomeniti-de-biserica-ortodoxa-traditii-superstitii-obiceiuri-incep-zilele-mosilor-1071806.html" },
+    { "publisher": "Wikipedia (Romanian)", "title": "Mucenici", "url": "https://ro.wikipedia.org/wiki/Mucenici" }
+  ]
+}
