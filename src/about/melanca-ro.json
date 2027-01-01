@@ -1,0 +1,77 @@
+{
+  "id": "melanca-ro",
+  "summary": "On 13 and 14 January the Ukrainians of the Danube Delta and of Maramureș keep the New Year by the old calendar. On the eve children and groups of callers go from house to house with songs and wishes. In the Danube Delta, in Tulcea county, the morning of the 14th brings the Sowing: callers throw grains of maize and wheat towards their hosts or into the yard and say a verse, to call plenty and health into the house. Ring loaves are baked for the feast.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "13 January: the eve",
+      "phases": {
+        "small": "yard",
+        "dawn": "bake",
+        "morning": "bake",
+        "afternoon": "pockets",
+        "dusk": "wishes",
+        "night": [
+          "wishes",
+          "pie"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "14 January: the Sowing",
+      "phases": {
+        "small": "first-sower",
+        "dawn": "first-sower",
+        "morning": "sow",
+        "afternoon": [
+          "sow",
+          "gather"
+        ],
+        "dusk": "hens",
+        "night": "yard"
+      }
+    }
+  ],
+  "scenes": {
+    "yard": "A door and its yard at night, with three hens asleep on a perch. One shuffles along until the next opens an eye, and after the Sowing a few grains still lie by the door. The scene is the show's own.",
+    "bake": "A woman carries three ring loaves out on a board and sets them on a bench to cool, then shoos a hen away with her apron. Ring loaves are baked for the feast.",
+    "pockets": "By a barn wall a boy fills his coat pocket with grain from a sack, a girl fills her cloth bag and a small boy holds out his cap for a handful. The scene is the show's own.",
+    "wishes": "Three children call their wishes at a door on the eve. The host brings out ring loaves: one goes over the eldest's arm, one to the girl, who breaks off a piece for the small boy. Children go from house to house with wishes that evening.",
+    "pie": "Through an open door a family sits with a cheese pie. A child pulls a wedge apart, finds a coin and holds it up, and the others clap. One source says the pie hides a coin or little notes.",
+    "first-sower": "In the dark before morning a boy knocks alone, throws a handful of grain over the threshold and says his verse. By one source the Sowing begins after midnight, and it is better if the first caller is a man.",
+    "sow": "Three callers come to a door and throw grain at their host's feet with a verse, to call plenty and health into the house. The host gathers some up, and by one source the grain is kept. The nut given to each caller and the hens that eat the rest are the show's own.",
+    "gather": "An old man sweeps the grain on his threshold together with his hand, ties it in a small cloth and puts it on the window sill. One source says the hosts gather the grain and keep it.",
+    "hens": "At dusk three hens peck the last grains in the yard and walk to their perch one after another. Grain is thrown into the yard at the Sowing; the hens are the show's own."
+  },
+  "weather": {
+    "rain": "Hoods are up, the callers stand closer to the door and the hens keep under the eaves.",
+    "storm": "The callers throw from close to the door, one handful each, and hurry on.",
+    "snow": "The ground is white and the yellow grain shows on it among the hens' tracks.",
+    "freezing": "Breath shows at every mouth in the frost.",
+    "hot": "Coats come off and the hens rest by the shaded wall until the grain falls."
+  },
+  "sources": [
+    {
+      "publisher": "Adevărul",
+      "title": "Anul Noul pe rit vechi. Tradiții și obiceiuri ale minorităților din România la trecerea dintre ani",
+      "url": "https://adevarul.ro/stiri-locale/tulcea/anul-noul-pe-rit-vechi-traditii-si-obiceiuri-ale-2331259.html"
+    },
+    {
+      "publisher": "Puterea",
+      "title": "Tradiții: Melanca și Semănatul la ortodocșii pe rit vechi",
+      "url": "https://www.puterea.ro/traditii-melanca-si-semanatul-la-ortodocsii-pe-rit-vechi/"
+    },
+    {
+      "publisher": "eMaramureș",
+      "title": "Ucrainenii din Maramureș vor sărbători Anul Nou pe rit vechi",
+      "url": "https://www.emaramures.ro/ucrainenii-din-maramures-vor-sarbatori-anul-nou-pe-rit-vechi/"
+    }
+  ]
+}

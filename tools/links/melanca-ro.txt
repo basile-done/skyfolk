@@ -1,0 +1,15 @@
+1 sow beat 3: the boy's arm forward, a fan of grain, the host hands on hips | melanca-ro:day:1,sunny,morning,rising:1,1,2027-01-14
+2 sow beat 4: grain on the threshold and on the small boy's boots | melanca-ro:day:1,sunny,morning,rising:1,2,2027-01-14
+3 sow beat 5: the host stoops, grain in her apron | melanca-ro:day:1,sunny,morning,rising:1,3,2027-01-14
+4 sow beat 7: three hens at the grain, the callers' backs | melanca-ro:day:1,sunny,morning,rising:1,4,2027-01-14
+5 first-sower: one boy, a lit window, a coat over her shoulders | melanca-ro:day:1,sunny,dawn,rising:1,1,2027-01-14
+6 gather (second sequence): the old man ties the grain, the cloth on the sill | melanca-ro:day:1,sunny,afternoon,rising:0,1,2027-01-14
+7 hens: three hens walk to their perch | melanca-ro:day:1,partlycloudy,dusk,rising:0,1,2027-01-14
+8 wishes: three children call, a ring loaf goes over an arm | melanca-ro:day:0,partlycloudy,dusk,rising:0,1,2027-01-13
+9 pie (second sequence): a coin held up over the cheese pie | melanca-ro:day:0,clear-night,night,rising:0,1,2027-01-13
+10 bake: three ring loaves on a board, an apron shoos a hen | melanca-ro:day:0,sunny,morning,rising:1,1,2027-01-13
+11 pockets: grain from the sack, a cap held out | melanca-ro:day:0,sunny,afternoon,rising:0,1,2027-01-13
+12 snow: white flakes and yellow grain | melanca-ro:day:1,snowy,morning,rising:1,freezing,-3,2027-01-14
+13 wind: the fan bent, half beside the threshold | melanca-ro:day:1,windy,morning,rising:1,1,2027-01-14
+14 rain: hoods up, no umbrella, no mask or costume | melanca-ro:day:1,rainy,morning,rising:1,4,2027-01-14
+15 the walk at the bottom edge (390 px, no wide card): a throw, one hen | melanca-ro:day:1,sunny,morning,rising:1,5,2027-01-14
