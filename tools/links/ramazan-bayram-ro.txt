@@ -1,0 +1,15 @@
+Day 1, morning: the tray held out, two gaps, the smallest reaching with both hands | ramazan-bayram-ro:day:0,sunny,morning,rising,8,2027-03-09
+Day 1, morning: the smallest licks, a hand on the head | ramazan-bayram-ro:day:0,sunny,morning,rising,9,2027-03-09
+Day 1, afternoon, second scene: the hand kiss | ramazan-bayram-ro:day:0,sunny,afternoon,8,2027-03-09
+Day 1, afternoon, second scene: the child lifted to the cheek, the box with the old man | ramazan-bayram-ro:day:0,cloudy,afternoon,8,2027-03-09
+Day 1, dusk: the family at the table | ramazan-bayram-ro:day:0,partlycloudy,dusk,8,2027-03-09
+Day 2, afternoon, second scene: the call with the covered plate | ramazan-bayram-ro:day:1,sunny,afternoon,8,2027-03-10
+Day 3, dusk: the farewell, a paper twist | ramazan-bayram-ro:day:2,partlycloudy,dusk,8,2027-03-11
+Dawn: the last row cut into diamonds | ramazan-bayram-ro:day:0,sunny,dawn,rising,8,2027-03-09
+Night: the lit window, the tray inside | ramazan-bayram-ro:day:0,clear-night,night,rising:0,8,2027-03-09
+Day 1, morning, rain: hooded children under the door's roof | ramazan-bayram-ro:day:0,rainy,morning,rising,8,2027-03-09
+Day 1, morning, -6: a mitten in the smallest child's teeth | ramazan-bayram-ro:day:0,sunny,morning,rising,freezing,-6,2027-03-09
+Day 2, afternoon, storm: the plate under the coat | ramazan-bayram-ro:day:1,lightning-rainy,afternoon,8,2027-03-10
+Nothing but the home feast | ramazan-bayram-ro:day:0,fog,morning,rising,8,2027-03-09
+A narrow card: one door, two children | ramazan-bayram-ro:day:0,windy,morning,rising,8,2027-03-09
+No wide card: the walk along the bottom | ramazan-bayram-ro:day:0,snowy,morning,rising,freezing,-3,2027-03-09

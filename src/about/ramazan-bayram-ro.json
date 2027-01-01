@@ -1,0 +1,31 @@
+{
+  "id": "ramazan-bayram-ro",
+  "summary": "Ramazan Bayram, also called Şeker Bayram, the sweet Bayram, is the three-day feast that ends the month of fasting for the Turks and Tatars of Dobrogea. Families visit one another, and pastries made at home are on the tables. The Muftiate in Constanța announces the day each year; the card computes it, so it can be a day off.",
+  "days": [
+    { "match": { "part": "day", "day": 0 }, "title": "The first day of Bayram", "phases": { "small": "window", "dawn": "tray", "morning": "round", "afternoon": ["round", "kiss"], "dusk": "visit", "night": "window" } },
+    { "match": { "part": "day", "day": 1 }, "title": "The second day of Bayram", "phases": { "small": "window", "dawn": "tray", "morning": "kiss", "afternoon": ["visit", "call"], "dusk": "visit", "night": "window" } },
+    { "match": { "part": "day", "day": 2 }, "title": "The third day of Bayram", "phases": { "small": "window", "dawn": "tray", "morning": "call", "afternoon": ["visit", "kiss"], "dusk": "farewell", "night": "window" } }
+  ],
+  "scenes": {
+    "window": "A lit window at night: an old woman lays a white cloth over the tray of baklava on the table, smooths it and goes. The lamp stays lit. This quiet moment is the show's own.",
+    "tray": "In the early light the old woman cuts the last row of baklava into diamonds, lifts the tray and carries it in. Baklava made at home is what the feast is best known for.",
+    "round": "Children go from door to door wishing a happy Bayram, as they do on the first day, and are given sweets: each takes a piece of baklava from the tray. At the other door it is a plate of crescents and rolls.",
+    "kiss": "A son and his family call on his parents. He bows and kisses their hands, a sign of respect for the old as one source tells it; a small child kisses her grandmother's cheek. The small box they bring is the show's own.",
+    "visit": "The family sits at the table with the baklava and coffee. Relatives and friends visit one another over the three days.",
+    "call": "The grandparents go visiting in their turn, with a covered plate for a neighbour, who takes it and brings them in.",
+    "farewell": "The visiting family sets off home, with one more kiss on the hand and a twist of pastry for the small child, which is the show's own."
+  },
+  "weather": {
+    "rain": "In rain people put their hoods up, and the children on their round lean in under the door's small roof.",
+    "storm": "In a storm everyone hurries, hoods up, and a covered plate travels under a coat.",
+    "exceptional": "In exceptional weather everyone hurries with hoods up.",
+    "snow": "In snow people wear coats, caps and mittens, and the smallest child pulls a mitten off with the teeth.",
+    "freezing": "In the frost breath shows, people wear coats, caps and mittens, and the smallest child pulls a mitten off with the teeth.",
+    "hot": "In the heat brows are damp, and indoors the door stands open and the curtain moves."
+  },
+  "sources": [
+    { "publisher": "Radio România Constanța", "title": "Credincioşii musulmani sărbătoresc, timp de trei zile, Ramazan Bairam (21 April 2023)", "url": "https://www.radioconstanta.ro/2023/04/21/credinciosii-musulmani-sarbatoresc-timp-de-trei-zile-ramazan-bairam/" },
+    { "publisher": "Evenimentul Zilei", "title": "Ramazan Bayram, \"sărbătoarea dulce\" a musulmanilor", "url": "https://evz.ro/ramazan-bayram-sarbatoarea-dulce-a-musulmanilor.html" },
+    { "publisher": "Stiripesurse", "title": "Muslims in Romania celebrate Ramazan Bayram as of Sunday", "url": "https://www.stiripesurse.ro/muslims-in-romania-celebrate-ramazan-bayram-as-of-sunday_1467765.html" }
+  ]
+}
