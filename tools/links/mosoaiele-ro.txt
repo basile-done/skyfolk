@@ -1,0 +1,16 @@
+# Mosoaiele: one line a moment of section 11 of the scenario
+Night, gate: the bow in the yard | mosoaiele-ro:day:0,clear-night,night,rising:0,3,2027-12-24
+Night, gate: one stamp, three bells | mosoaiele-ro:day:0,clear-night,night,rising:0,3,2027-12-24
+Night, gate: four carollers sing, the masker aside | mosoaiele-ro:day:0,clear-night,night,rising:0,3,2027-12-24
+Night, gate: the loaf goes into the bag | mosoaiele-ro:day:0,clear-night,night,rising:0,3,2027-12-24
+Night, third sequence, the second gate: a deeper bow, a cap off | mosoaiele-ro:day:0,clear-night,night,rising:0,1,2027-12-24
+Dusk, the walk: the masker ahead, a boy masker behind | mosoaiele-ro:day:0,partlycloudy,dusk,rising:0,3,2027-12-24
+Morning, a lad ties a paper flower on the mask | mosoaiele-ro:day:0,sunny,morning,rising:1,3,2027-12-24
+Afternoon, second sequence: the mask lifted to his face | mosoaiele-ro:day:0,sunny,afternoon,rising:0,3,2027-12-24
+Small hours, the mask and the bells on two nails | mosoaiele-ro:day:0,clear-night,night,rising:1,3,2027-12-24
+Night, snow: it drops from the fur at the stamp | mosoaiele-ro:day:0,snowy,night,rising:0,freezing,-3,2027-12-24
+Night, rain: no umbrella, drooping flowers | mosoaiele-ro:day:0,rainy,night,rising:0,3,2027-12-24
+Night, second sequence, fog: the whole masker pale at first | mosoaiele-ro:day:0,fog,night,rising:0,3,2027-12-24
+Night, wind: fur, tinsel and scarves stream | mosoaiele-ro:day:0,windy,night,rising:0,3,2027-12-24
+Night, a narrow card: the masker and the householder | mosoaiele-ro:day:0,clear-night,night,rising:0,3,2027-12-24
+Night, a phone with no wide card: the walk along the bottom | mosoaiele-ro:day:0,clear-night,night,rising:0,3,2027-12-24

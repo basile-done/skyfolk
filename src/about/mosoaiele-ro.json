@@ -1,0 +1,38 @@
+{
+  "id": "mosoaiele-ro",
+  "summary": "Moșoaiele are the masked carollers of Luncavița, in northern Dobrogea. On Christmas Eve young men in furs, with horned masks and cowbells at the belt, parade through the village and go from house to house with the carollers. The masks and the noise of the bells are held to drive off evil and bring the household a plentiful year. A masker makes his own mask or orders one from a craftsman.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Christmas Eve",
+      "phases": {
+        "small": "nail",
+        "dawn": "nail",
+        "morning": "mend",
+        "afternoon": ["mend", "try-on"],
+        "dusk": "parade",
+        "night": ["gate", "parade"]
+      }
+    }
+  ],
+  "scenes": {
+    "nail": "The mask hangs on a nail by a door, the cowbells on a second one below it. A hen on the step looks up at it with one eye and then with the other. This quiet scene is the show's own.",
+    "mend": "A lad on a doorstep ties a fresh paper flower between the horns of the mask on his knees, holds it out to look at it and sets it down beside the bells. A masker makes his own mask or orders one from a craftsman. One source says the masks were once made only of natural things, a gourd, horns and hide, and now carry artificial flowers and tinsel too.",
+    "try-on": "The lad puts on the fur coat, buckles the belt of bells, stamps so that they ring, and lifts the mask to his face. From then on he stands still and tall. One source says that bells and masks are handed down from father to son. The dressing is the show's own way of showing it.",
+    "parade": "The masker walks ahead with a slow, heavy step, the club on his shoulder and the bells ringing; on wide cards a boy masker copies him. Four carollers follow and sing. The maskers, with their horned masks and cowbells, parade through the village on Christmas Eve.",
+    "gate": "The masker pushes the gate and goes in alone, stamps once, turns slowly round and bows to the householder; only then do the carollers come in and sing, and a loaf and apples go into their bag. One source says the masker walks in first to announce them and by custom was silent, and that they call above all where there are girls of marrying age. The slow turn and the gift are the show's own."
+  },
+  "weather": {
+    "rain": "In rain the fur of the masker who goes round in the evening hangs dark and wet, his paper flowers droop and the carollers put their hoods up.",
+    "storm": "In a storm the band hurries, but the masker who goes round in the evening does not hurry in a yard, and the carollers sing under the porch.",
+    "snow": "In snow it settles on the horns and the fur of the masker who goes round in the evening, and falls off all at once when he stamps.",
+    "fog": "In fog the masker who goes round in the evening comes out of it pale at first and slowly clear.",
+    "freezing": "When it is freezing, the carollers' breath shows with every note and a thin cloud comes from the mask of the masker who goes round in the evening.",
+    "mild": "In mild weather the masker who goes round in the evening stands a moment with a hand on the gatepost as he leaves a yard.",
+    "hot": "In heat the carollers open their coats in the evening, and one fans himself with his cap."
+  },
+  "sources": [
+    { "publisher": "Agerpres", "title": "REPORTAJ Tulcea: Moşoaiele din Luncaviţa anunţă bunăstarea în gospodăriile localnicilor", "url": "https://agerpres.ro/2022/12/25/reportaj-tulcea-mosoaiele-din-luncavita-anunta-bunastarea-in-gospodariile-localnicilor--1034957" },
+    { "publisher": "Adevărul", "title": "VIDEO „Moşoaiele” de la Luncaviţa au ieşit pe străzi pentru a apăra comuna de duhurile rele", "url": "https://adevarul.ro/stiri-locale/tulcea/video-mosoaiele-de-la-luncavita-au-iesit-pe-1988345.html" }
+  ]
+}
