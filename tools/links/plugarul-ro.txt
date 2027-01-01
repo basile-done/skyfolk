@@ -1,0 +1,15 @@
+Afternoon: carried standing on the harrow, shoulder height, fork in hand, fiddler and drummer ahead | plugarul-ro:day:0,sunny,afternoon,rising:0,16,2027-05-03
+Afternoon: the harrow at waist height, the man swaying with the fork | plugarul-ro:day:0,partlycloudy,afternoon,rising:0,16,2027-05-03
+Afternoon, second sequence: knee deep in the stream, green plaits on the water | plugarul-ro:day:0,sunny,afternoon,rising:0,15,2027-05-03
+Afternoon, stream: the hat swung, a fan of drops over three ducking villagers, the child's hands out | plugarul-ro:day:0,sunny,afternoon,rising:0,17,2027-05-03
+Afternoon, stream: the wet hat on his head, water down his face | plugarul-ro:day:0,sunny,afternoon,rising:0,18,2027-05-03
+Morning: a round black hat's crown in the haystack, a lad pointing | plugarul-ro:day:0,sunny,morning,rising:1,16,2027-05-03
+Morning: the man coming out of the hay backwards | plugarul-ro:day:0,partlycloudy,morning,rising:1,16,2027-05-03
+Morning, second sequence: bindings tied on one arm at a time, the elbow bent, the harrow flat on the ground beside him | plugarul-ro:day:0,sunny,morning,rising:1,15,2027-05-03
+Dawn: two girls plaiting green wheat on a bench | plugarul-ro:day:0,sunny,dawn,rising:1,12,2027-05-03
+Dusk: a ring dance, the Ploughman with his coat open and no bindings | plugarul-ro:day:0,partlycloudy,dusk,rising:0,16,2027-05-03
+Night: the wet harrow against the barn wall, a green blade in a tooth | plugarul-ro:day:0,clear-night,night,rising:0,12,2027-05-03
+Afternoon, rain: water running off hoods and shawls, no umbrella | plugarul-ro:day:0,rainy,afternoon,rising:0,14,2027-05-03
+Afternoon, frost: ankle deep, one hatful | plugarul-ro:day:0,sunny,afternoon,rising:0,freezing,-2,2027-05-03
+Afternoon, strong wind: the fork upright, the harrow level | plugarul-ro:day:0,windy,afternoon,rising:0,16,2027-05-03
+Afternoon, phone width: carried sitting along the bottom edge, a handful of grain thrown | plugarul-ro:day:0,sunny,afternoon,rising:0,19,2027-05-03

@@ -1,0 +1,59 @@
+{
+  "id": "plugarul-ro",
+  "summary": "Plugarul, the Ploughman, is honoured on Easter Monday in a few villages of Făgăraș Land in Transilvania, above all Vad. The band of lads chooses the young man who was first out to plough that spring. He hides in his yard; once found he is decked with plaited bindings of green wheat, carried on a wooden harrow on the lads' shoulders to the stream, steps into the water and splashes the crowd, before the dance.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Easter Monday: the Ploughman",
+      "phases": {
+        "small": "yard",
+        "dawn": "plait",
+        "morning": [
+          "search",
+          "deck"
+        ],
+        "afternoon": [
+          "carry",
+          "stream",
+          "to-the-dance"
+        ],
+        "dusk": "dance",
+        "night": "yard"
+      }
+    }
+  ],
+  "scenes": {
+    "yard": "His yard at night: the haystack, the harrow leaning on the barn wall and a barn cat on the hay. The cat is the show's own.",
+    "plait": "Two girls sit on a bench with an armful of fresh green wheat between them and plait it into the bindings the Ploughman will wear.",
+    "search": "The lads come into his yard shouting and look for him. A round black hat shows in the haystack, and they pull him out backwards, covered in hay.",
+    "deck": "The girls bring the bindings and the lads tie them round his hat, chest and arms. He holds out one arm at a time, laughing with the girls; then he steps onto the harrow lying on the ground and takes a wooden farm fork.",
+    "carry": "Four lads lift the harrow to their shoulders with the Ploughman standing on it and carry him through the village, a fiddle and a small drum ahead.",
+    "stream": "At the stream he steps into the water, lays the green bindings on it, fills his hat and throws the water over the people on the bank.",
+    "to-the-dance": "In the afternoon the lads walk him through the village on foot to the dance, with shouts, a fiddle and a small drum.",
+    "dance": "At dusk the lads, the girls and the Ploughman, his coat open, dance in a ring. The harrow lies flat by a wall, the fork leaning on it."
+  },
+  "weather": {
+    "rain": "The villagers wear hoods and shawls; he throws his hatful all the same, and the water runs off the hoods.",
+    "storm": "The Ploughman is carried sitting on the harrow, the lads hurry, and he throws only once.",
+    "snow": "Ice rims the stream; he wades in to the ankles only and throws one hatful."
+  },
+  "sources": [
+    {
+      "publisher": "Primăria Comunei Șercaia",
+      "title": "Plugarul din Vad",
+      "url": "https://www.primaria-sercaia.ro/comuna/turism/atractii-turistice/plugarul-din-vad"
+    },
+    {
+      "publisher": "Bună Ziua Făgăraș",
+      "title": "Plugarul, obicei străvechi în Vad",
+      "url": "https://www.bunaziuafagaras.ro/plugarul-obicei-stravechi-din-vad/"
+    },
+    {
+      "publisher": "Wikipedia (ro)",
+      "title": "Plugarul (obicei)",
+      "url": "https://ro.wikipedia.org/wiki/Plugarul_(obicei)"
+    }
+  ]
+}
