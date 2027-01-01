@@ -1,0 +1,14 @@
+Afternoon, clear, wetting, beat 4: held under the arms by two lads, boots in the stream, a rider with a flag | udatul-ionilor-ro:day,sunny,afternoon,rising:0,1,2027-01-07
+Afternoon, wetting, beat 2: he leans back, feet planted, laughing | udatul-ionilor-ro:day,sunny,afternoon,rising:0,1,2027-01-07
+Afternoon, wetting, beat 6: a child's towel, he wipes his face | udatul-ionilor-ro:day,sunny,afternoon,rising:0,1,2027-01-07
+Afternoon, second wetting, beat 3: a young man already in the stream, two lads with hands thrown up | udatul-ionilor-ro:day,sunny,afternoon,rising:0,1,2027-01-07
+Afternoon, third wetting, beat 4: a woman stepping in on a lad's arm | udatul-ionilor-ro:day,sunny,afternoon,rising:0,1,2027-01-07
+Morning, second sequence, procession: riders, ox-drawn cart with fir, girls and children singing | udatul-ionilor-ro:day,sunny,morning,rising:1,1,2027-01-07
+Dawn, dress-up: a cloth smoothed over a horse, beads on an ox's horn | udatul-ionilor-ro:day,sunny,dawn,rising:1,1,2027-01-07
+Dusk, dance: a line, hands on shoulders, a man wringing a sock | udatul-ionilor-ro:day,partlycloudy,dusk,rising:0,1,2027-01-07
+Night, -5 degrees, stream: ice rims, boot prints | udatul-ionilor-ro:day,clear-night,night,rising:0,freezing,-5,2027-01-07
+Afternoon, -12 degrees, wetting, beat 1: a heel breaks the edge ice, steaming animals | udatul-ionilor-ro:day,sunny,afternoon,rising:0,freezing,-12,2027-01-07
+Afternoon, rain, wetting, beat 1: no umbrella | udatul-ionilor-ro:day,rainy,afternoon,rising:0,4,2027-01-07
+Afternoon, second sequence, fog, procession: flags in their colours | udatul-ionilor-ro:day,fog,afternoon,rising:0,1,2027-01-07
+Afternoon, a 240 px card, wetting, beat 4: stream, one Ion, two lads | udatul-ionilor-ro:day,sunny,afternoon,rising:0,1,2027-01-07
+Afternoon, no wide card, the walk: a rider and a lifted Ion, a shaken boot | udatul-ionilor-ro:day,sunny,afternoon,rising:0,1,2027-01-07

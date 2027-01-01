@@ -1,0 +1,38 @@
+{
+  "id": "udatul-ionilor-ro",
+  "summary": "Udatul Ionilor, the wetting of the Johns, is kept on 7 January, Saint John's day, in the village of Tălmăcel near Sibiu. A procession goes to the river, and there the young men take everyone called Ion or Ioana and set them with their boots in the icy water, some only to the soles, some to the knee. It is read as a cleansing for the year ahead. A dance in the middle of the village follows.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Saint John's day: the wetting of the Johns",
+      "phases": {
+        "small": "stream",
+        "dawn": "dress-up",
+        "morning": ["dress-up", "procession"],
+        "afternoon": ["wetting", "procession"],
+        "dusk": "dance",
+        "night": "stream"
+      }
+    }
+  ],
+  "scenes": {
+    "stream": "The stream lies quiet in the dark and a fox comes down the bank to drink. After the day the bank is covered in boot prints. This quiet scene is the show's own.",
+    "dress-up": "In the yard a horse gets striped home-woven cloths and tinsel, and a child hangs beads on an ox's horn. In Tălmăcel the horses, the oxen and a float are dressed in the morning with cloths, tinsel, beads and fir.",
+    "procession": "Riders with flags lead the way, the oxen draw a float dressed with fir and cloths with young people singing in it, and the others walk with it to the river.",
+    "wetting": "Two lads take an Ion or an Ioana by the arms and set their boots in the stream; a child brings a towel. People in Tălmăcel set some in to the soles and some to the knee; the show keeps to the ankles, as a cleansing for the year ahead.",
+    "dance": "The lads, the girls and the riders dance in a line, and the wetted ones watch. A dance in the middle of the village follows the wetting."
+  },
+  "weather": {
+    "rain": "Hoods and collars go up, the cloths hang wet, and the Ion looks at the sky and shrugs before going in.",
+    "storm": "The procession hurries, the riders hold their flags upright and the dancers stand closer.",
+    "snow": "Snow lies on the float and on people's shoulders, and the striped cloths stand out against it.",
+    "freezing": "The water is icy and nobody minds: the stream has ice at its edges and breath hangs in clouds.",
+    "fog": "The riders come out of the fog first.",
+    "mild": "There is no ice, and the young Ion wades to the middle and back while nobody is impressed.",
+    "hot": "Coats hang open and the wetted Ion stays in the stream until waved out."
+  },
+  "sources": [
+    { "publisher": "Cotidianul", "url": "https://www.cotidianul.ro/traditie-unica-udatul-ionilor-de-la-marea-unire-si-pana-azi/" },
+    { "publisher": "Adevărul", "url": "https://adevarul.ro/stiri-locale/sibiu/video-obicei-unic-in-romania-ionii-si-ioanele-1678973.html" }
+  ]
+}
