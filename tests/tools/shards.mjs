@@ -186,6 +186,16 @@ export const FILE_SECONDS = {
   "seasons/tail-kettle.test.mjs": 89, "seasons/the-fin.test.mjs": 92, "seasons/toad-crossing.test.mjs": 97, "seasons/too-hot-too-cold.test.mjs": 110, "seasons/tumbleweed.test.mjs": 118,
   "seasons/vacuum-rodeo.test.mjs": 133, "seasons/walking-teacup.test.mjs": 75, "seasons/walnut-captain.test.mjs": 100, "seasons/washing-line.test.mjs": 110, "seasons/woodlouse-bowls.test.mjs": 99,
   "seasons/worm-and-blackbird.test.mjs": 96, "seasons/wrong-hole.test.mjs": 101,
+  // The Romanian shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
+  "seasons/aproszentek-ro.test.mjs": 361, "seasons/boul-instrutat-ro.test.mjs": 404, "seasons/buna-vestire-ro.test.mjs": 368, "seasons/craciunul-batran-ro.test.mjs": 313,
+  "seasons/ezer-szekely-leany-napja-ro.test.mjs": 210, "seasons/focul-lui-sumedru-ro.test.mjs": 221, "seasons/husvet-ro.test.mjs": 303, "seasons/iordanitul-ro.test.mjs": 279,
+  "seasons/ispas-ro.test.mjs": 349, "seasons/jocul-ursilor-ro.test.mjs": 345, "seasons/kronenfest-ro.test.mjs": 460, "seasons/lasata-secului-ro.test.mjs": 485,
+  "seasons/maiblasen-ro.test.mjs": 715, "seasons/melanca-ro.test.mjs": 341, "seasons/mosoaiele-ro.test.mjs": 342, "seasons/mucenici-ro.test.mjs": 475,
+  "seasons/nawrez-ro.test.mjs": 301, "seasons/pesah-ro.test.mjs": 185, "seasons/pitarai-ro.test.mjs": 343, "seasons/plugarul-ro.test.mjs": 232,
+  "seasons/probejenia-ro.test.mjs": 550, "seasons/purim-ro.test.mjs": 260, "seasons/ramazan-bayram-ro.test.mjs": 372, "seasons/sangeorz-ro.test.mjs": 441,
+  "seasons/santoader-ro.test.mjs": 591, "seasons/targul-de-fete-ro.test.mjs": 366, "seasons/targul-de-la-negreni-ro.test.mjs": 429, "seasons/trifonul-viilor-ro.test.mjs": 292,
+  "seasons/udatoriul-ro.test.mjs": 366, "seasons/udatul-ionilor-ro.test.mjs": 437, "seasons/udatul-ro.test.mjs": 261, "seasons/urzelnlauf-ro.test.mjs": 255,
+  "seasons/ziua-ursului-ro.test.mjs": 452,
   // The Swedish shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
   "seasons/advent-se.test.mjs": 338, "seasons/alla-helgons-dag-se.test.mjs": 519, "seasons/cortegen-se.test.mjs": 379, "seasons/fettisdagen-se.test.mjs": 473,
   "seasons/forsta-april-se.test.mjs": 177, "seasons/fruntimmersveckan-se.test.mjs": 690, "seasons/gavlebocken-se.test.mjs": 529, "seasons/jokkmokks-marknad-se.test.mjs": 453,
@@ -292,6 +302,16 @@ export const SEASON_SECONDS = {
   snails: [176, 32, 38], "snow-bump": [199, 31, 38], stargazer: [134, 25, 31], "still-a-frog": [153, 24, 32], "storm-dog": [224, 29, 36], "tail-kettle": [155, 26, 28],
   "the-fin": [129, 26, 26], "toad-crossing": [133, 26, 35], "too-hot-too-cold": [195, 30, 33], tumbleweed: [148, 27, 27], "vacuum-rodeo": [192, 29, 30], "walking-teacup": [178, 28, 31],
   "walnut-captain": [168, 29, 30], "washing-line": [181, 27, 38], "woodlouse-bowls": [135, 31, 32], "worm-and-blackbird": [149, 28, 34], "wrong-hole": [108, 24, 30],
+  // The Romanian shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
+  "aproszentek-ro": [255, 32, 103], "boul-instrutat-ro": [200, 31, 63], "buna-vestire-ro": [223, 18, 74], "craciunul-batran-ro": [576, 27, 92],
+  "ezer-szekely-leany-napja-ro": [246, 35, 85], "focul-lui-sumedru-ro": [216, 18, 74], "husvet-ro": [162, 25, 52], "iordanitul-ro": [214, 20, 36],
+  "ispas-ro": [258, 24, 68], "jocul-ursilor-ro": [191, 28, 78], "kronenfest-ro": [220, 24, 78], "lasata-secului-ro": [233, 27, 67],
+  "maiblasen-ro": [273, 20, 87], "melanca-ro": [214, 19, 47], "mosoaiele-ro": [255, 26, 101], "mucenici-ro": [216, 27, 68],
+  "nawrez-ro": [243, 25, 79], "pesah-ro": [389, 19, 55], "pitarai-ro": [225, 28, 90], "plugarul-ro": [213, 28, 71],
+  "probejenia-ro": [265, 26, 88], "purim-ro": [420, 25, 76], "ramazan-bayram-ro": [251, 31, 98], "sangeorz-ro": [252, 25, 86],
+  "santoader-ro": [357, 28, 61], "targul-de-fete-ro": [323, 23, 70], "targul-de-la-negreni-ro": [465, 19, 54], "trifonul-viilor-ro": [232, 16, 88],
+  "udatoriul-ro": [227, 24, 72], "udatul-ionilor-ro": [213, 20, 80], "udatul-ro": [228, 21, 81], "urzelnlauf-ro": [201, 25, 87],
+  "ziua-ursului-ro": [231, 31, 83],
   // The Swedish shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
   "advent-se": [337, 15, 94], "alla-helgons-dag-se": [293, 28, 108], "cortegen-se": [339, 20, 97], "fettisdagen-se": [337, 15, 67],
   "forsta-april-se": [299, 13, 98], "fruntimmersveckan-se": [259, 18, 76], "gavlebocken-se": [314, 17, 79], "jokkmokks-marknad-se": [317, 16, 82],

@@ -120,7 +120,11 @@ describe("calendar facts", () => {
   });
   test("a region for every holiday, as a list of names; the nationwide holidays say so, the regional ones name their regions, everyday shows have none", () => {
     // Armindeni's 1 May is Transilvania's, Banat's, Bucovina's and Moldova's, so it is regional too.
-    const REGIONAL = new Set(["maslenita-ro", "cucii-ro", "lazarelul-ro", "junii-brasovului-ro", "caloianul-ro", "paparuda-ro", "armindeni-ro", "sambra-oilor-ro", "tanjaua-ro"]);
+    const REGIONAL = new Set(["maslenita-ro", "cucii-ro", "lazarelul-ro", "junii-brasovului-ro", "caloianul-ro", "paparuda-ro", "armindeni-ro", "sambra-oilor-ro", "tanjaua-ro",
+      "aproszentek-ro", "boul-instrutat-ro", "craciunul-batran-ro", "ezer-szekely-leany-napja-ro", "focul-lui-sumedru-ro", "husvet-ro", "iordanitul-ro",
+      "jocul-ursilor-ro", "kronenfest-ro", "maiblasen-ro", "melanca-ro", "mosoaiele-ro", "nawrez-ro", "pesah-ro",
+      "pitarai-ro", "plugarul-ro", "purim-ro", "ramazan-bayram-ro", "targul-de-fete-ro", "targul-de-la-negreni-ro", "trifonul-viilor-ro",
+      "udatoriul-ro", "udatul-ionilor-ro", "udatul-ro", "urzelnlauf-ro"]);
     for (const f of FACTS) {
       if (f.weather) assert.equal(f.region, undefined, `${f.id}: an everyday show`);
       else if (REGIONAL.has(f.id)) assert.ok(Array.isArray(f.region) && f.region.length > 0 && !f.region.includes("nationwide"), f.id);
