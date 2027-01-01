@@ -1,49 +1,66 @@
 {
   "id": "lazarice-rs",
-  "summary": "On Lazarus Saturday, eight days before Orthodox Easter, the girls of Sirinićka Župa, the Serb villages round Štrpce, go from house to house in costume, singing. One news site tells of a song for each member of the household, one on entering and one on leaving the yard, and of eggs, sweets and money from the hosts. The round is believed to bring health and luck to every home.",
+  "summary": "On Lazarus Saturday, eight days before Orthodox Easter, the girls of Sirinićka Župa, the Serb villages round Štrpce, go from house to house in costume. They sing a song for each member of the household, and one on entering and one on leaving the yard. The hosts give eggs, sweets and coins. The round is believed to bring health and luck to every home.",
   "days": [
     {
       "match": {
         "part": "day"
       },
-      "title": "Lazarus Saturday: the girls' round",
       "phases": {
-        "small": "ready",
+        "small": "roost",
         "dawn": "dress",
-        "morning": "round",
-        "afternoon": "onward",
-        "dusk": "home",
-        "night": "rest"
+        "morning": [
+          "yard",
+          "passing",
+          "son"
+        ],
+        "afternoon": [
+          "gifts",
+          "little"
+        ],
+        "dusk": "bowl",
+        "night": [
+          "scarves",
+          "hum"
+        ]
       }
     }
   ],
   "scenes": {
-    "ready": "Before dawn a mother carries the white dress out, hangs it on the porch and ties the red sash to it, ready for the morning. One news site tells of costumes made or handed down by mothers and grandmothers; this quiet moment in the night is the show's own.",
-    "dress": "A mother ties the red at her daughter's waist and helps her into her headscarf; then friends come to the gate and they set out together. One report tells of mothers dressing their daughters in the morning. The porch, the tying of the sash and scarf and the friends at the gate are the show's own.",
-    "round": "Girls in white with red at the waist come in at a yard gate and sing to the lady of the house. One source, the heritage register, tells of two small girls passing three times between two older ones. News reports from one site say the hosts give eggs, sweets and money, and that the eggs, plain here, are dyed later for Easter.",
-    "onward": "The round goes on through the village, the basket fuller: another yard, a song, and eggs, sweets and coins before the girls go on. The sources tell of the round from early morning; this afternoon scene is the show's own.",
-    "home": "At dusk a mother waits as her daughter and her friends come in from the round. The plain eggs go from the basket into a bowl, the friends go home and the daughter follows her mother indoors. The bowl and this homecoming are the show's own.",
-    "rest": "In the evening the girls are home. A mother shuts the gate and lays the last plain eggs in the bowl. This quiet ending is the show's own."
+    "roost": "A hen sleeps on the top of the yard gate, leans, wakes, spreads a wing and settles again. The small hours are the show's own.",
+    "dress": "A mother winds three red scarves round her small daughter's waist and ties on her headscarf; the girl then walks three times between her mother and her big sister. One publisher tells that the mothers dress the girls in the morning.",
+    "yard": "Four girls in white with red at the waist come in at a gate and sing to the lady of the house. Every home in the village is visited and there is a song for each member of it. The son looking out at the door is the show's own.",
+    "passing": "Two big girls sing facing each other while two small ones pass three times between them. This rests on one source, the national heritage register. A fourth pass stopped by a hand on the head is the show's own.",
+    "son": "This song is for the grown son, who turns red, bows far too low and brings out sweets. Unmarried sons have a song of their own; his shyness, the firewood and the cap are the show's own.",
+    "gifts": "The lady lays plain eggs in the basket, her son offers sweets and she gives a coin. Hosts give eggs, sweets and money, and the eggs are dyed later for Easter. The basket and the hen that follows to the gate are the show's own.",
+    "little": "The girls sing softly for the youngest child, who gets hold of a headscarf. Children have a song of their own; the small fist is the show's own.",
+    "bowl": "Indoors in the evening the smallest girl lays the eggs in a bowl one by one and puts her coin beside it. The evening is the show's own.",
+    "scarves": "The smallest girl has fallen asleep on a bench; the red scarves are unwound and folded on the table. The night is the show's own.",
+    "hum": "The grandmother holds a red scarf to her waist, hums and walks a few steps. Costumes are often handed down from grandmothers; her steps are the show's own."
   },
   "weather": {
-    "rain": "By day the girls sing under the porch, without the passing of the small girls, and the older ones shake out their headscarves at the gate.",
-    "storm": "Everyone walks quicker. By day the song is short, under the porch, and the small girls do not pass between the older ones.",
-    "exceptional": "Everyone walks quicker. By day the song is short and the small girls do not pass between the older ones.",
-    "snow": "Snow lies on the roofs, the gate and the tree, and on the heads of whoever is out.",
-    "partly": "The tree is in blossom; on a windy day the ends of the red sashes fly.",
-    "clear": "The tree in the yard is in blossom.",
-    "freezing": "Everyone's breath shows; by day it drifts in front of the singers.",
-    "hot": "Everyone walks a little slower, with sweat on their brows.",
-    "fog": "The window of the house is lit."
+    "rain": "In rain the girls wear short dark capes with hoods, the basket is covered and the hen stands in a puddle. There are no umbrellas. The show's own.",
+    "storm": "In a storm the capes and skirts blow to one side and the girls stand closer together. The show's own.",
+    "snow": "In snow there is snow on the hoods and the gate, and small footprints lead in. The show's own.",
+    "fog": "In fog the gate is a grey shape and the window is lit. The show's own.",
+    "freezing": "In frost the girls' breath shows with the song. The show's own.",
+    "hot": "When it is hot the capes are left off, the lady fans herself and the hen lies flat. The show's own."
   },
   "sources": [
     {
-      "publisher": "Ethnographic Museum in Belgrade",
+      "publisher": "Ethnographic Museum in Belgrade, National Register of Intangible Cultural Heritage of Serbia",
       "title": "Lazarica processions from Sirinićka Župa",
       "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/lazarica-processions-sirinicka-zupa-lazarice-u-sirinitshkoj-zhupi"
     },
     {
-      "publisher": "A regional news site"
+      "publisher": "Kosovo Online",
+      "title": "Lazareva subota u Štrpcu (27 Apr 2024)",
+      "url": "https://www.kosovo-online.com/vesti/drustvo/lazareva-subota-u-strpcu-27-4-2024"
+    },
+    {
+      "publisher": "Kosovo Online",
+      "title": "Lazarus Saturday marked in Štrpce: girls in traditional costumes visit homes and sing Lazarice songs (undated on the page)",
+      "url": "https://www.kosovo-online.com/en/news/society/lazarus-saturday-marked-strpce-girls-traditional-costumes-visit-homes-and-sing"
     }
   ]
 }
