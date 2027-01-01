@@ -1,0 +1,16 @@
+Seder night, beat 2: long table, lamp, boy on a chair asking, grandfather's hands | pesah-ro:lead:0,clear-night,night,rising:0,14,2027-04-21
+Seder night, beat 4: the girl snaps a flat sheet, three crumbs | pesah-ro:lead:0,clear-night,night,rising:0,12,2027-04-21
+Seder night, beat 5: a bowl of brown eggs passing | pesah-ro:lead:0,clear-night,night,rising:0,16,2027-04-21
+Seder day, morning: a loaf leaves in a basket, a brush in the girl's hand | pesah-ro:lead:0,sunny,morning,rising:1,14,2027-04-21
+Seder day, afternoon: white cloth, cups set, the stack carried in | pesah-ro:lead:0,sunny,afternoon,rising:0,14,2027-04-21
+Seder day, dusk: two guests with a covered dish at the door | pesah-ro:lead:0,partlycloudy,dusk,rising:0,14,2027-04-21
+Day 1, morning: flat sheets in the basket, one cracks under a knife | pesah-ro:day:0,sunny,morning,rising:1,14,2027-04-22
+Day 1, afternoon: a white parcel at the door, untied by the grandmother | pesah-ro:day:0,sunny,afternoon,rising:0,14,2027-04-22
+Day 2, afternoon: two children on a bench, two sparrows | pesah-ro:day:1,sunny,afternoon,rising:0,14,2027-04-23
+Day 4, afternoon: the stack on the sill and one sparrow | pesah-ro:day:3,sunny,afternoon,rising:0,14,2027-04-25
+Day 2, morning: eight at the table | pesah-ro:day:1,sunny,morning,rising:1,14,2027-04-23
+Day 8, dusk: the empty bread basket set by the door | pesah-ro:day:7,partlycloudy,dusk,rising:0,14,2027-04-29
+Any day, night: a stack on a lit sill | pesah-ro:day:3,clear-night,night,rising:0,14,2027-04-25
+Seder night, rain: rain on the window only | pesah-ro:lead:0,rainy,night,rising:0,14,2027-04-21
+Nothing risen on the table, no book, candle or letters | pesah-ro:day:0,sunny,morning,rising:1,18,2027-04-22
+Seder night, narrow: the family walks in file along the bottom | pesah-ro:lead:0,clear-night,night,rising:0,11,2027-04-21

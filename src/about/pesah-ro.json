@@ -1,0 +1,34 @@
+{
+  "id": "pesah-ro",
+  "summary": "Pesah, the Jewish Passover, is kept by Romania's Jewish communities for eight days in March or April and recalls the going out of Egypt. It opens with the Seder evening, when family and friends gather round the table and the story is told. On the table stand unleavened bread, boiled eggs, bitter roots and wine. For the whole week no leavened bread is eaten, in memory of those who left before the dough could rise.",
+  "scenes": {
+    "quiet": "The house with the stack of flat bread on the sill inside the window, and a cat that opens one eye and shuts it again. Before dawn on the Seder day only the cat is there. A quiet picture of the show's own.",
+    "clear": "The mother carries the basket with the last loaf out of the room, the girl brushes crumbs off the table into her hand and the small boy looks under it. For Pesah nothing leavened stays; the act itself is the show's own.",
+    "set": "A white cloth is spread, cups are set along the table and the flat, unleavened bread is carried in. The table for the Seder, the evening's ordered meal, is being made ready.",
+    "arrive": "Two friends come to the door with a covered dish and are welcomed with a handshake. Family and friends gather for the Seder evening.",
+    "seder": "The Seder table: the smallest child climbs up to ask, and the grandfather tells the old story of the going out. One source says the telling fulfils the command to tell one's child. A girl snaps a sheet of unleavened bread and eggs are passed round. Romania's Jewish communities also lay one long shared table.",
+    "breakfast": "The family at the table with flat sheets in the bread basket: no loaf in the house for the eight days. On the last evening the empty basket is set by the door for tomorrow.",
+    "sill": "The house seen from outside, with the stack of flat bread on the sill, a sheet lower each day, and a sparrow that looks in. A quiet picture of the show's own.",
+    "parcel": "The children carry a parcel of flat bread to their grandparents, who untie it at the door and give each child a sheet back. The errand is the show's own.",
+    "bench": "Two children on a bench with a flat sheet each; it snaps, crumbs fall and two sparrows come for them. The sparrows are the show's own."
+  },
+  "days": [
+    { "match": { "part": "lead" }, "phases": { "small": "quiet", "dawn": "quiet", "morning": "clear", "afternoon": "set", "dusk": "arrive", "night": "seder" } },
+    { "match": { "part": "day", "day": 0 }, "phases": { "small": "quiet", "dawn": "quiet", "morning": "breakfast", "afternoon": ["parcel", "bench"], "dusk": "breakfast", "night": "quiet" } },
+    { "match": { "part": "day", "day": 1 }, "phases": { "small": "quiet", "dawn": "quiet", "morning": "breakfast", "afternoon": "bench", "dusk": "breakfast", "night": "quiet" } },
+    { "match": { "part": "day", "day": [2, 6] }, "phases": { "small": "quiet", "dawn": "quiet", "morning": ["breakfast", "sill"], "afternoon": "sill", "dusk": "sill", "night": "quiet" } },
+    { "match": { "part": "day", "day": 7 }, "phases": { "small": "quiet", "dawn": "quiet", "morning": "breakfast", "afternoon": ["parcel", "bench"], "dusk": "breakfast", "night": "quiet" } }
+  ],
+  "weather": {
+    "rain": "It is raining: hoods go up out of doors, the parcel is carried under a coat and the bench has a porch roof over it.",
+    "storm": "A storm: the errand is hurried and the standing lamp by the table sways.",
+    "snow": "It is snowing: coats, hats and caps out of doors, and snow on the sill.",
+    "freezing": "Frost: coats, hats and caps out of doors, and breath in the cold.",
+    "hot": "A hot day: the window of the room stands open and the curtain moves."
+  },
+  "sources": [
+    { "publisher": "TVR", "title": "A început Paștele evreiesc. Sărbătoare în comunitățile din Craiova și Iași", "url": "https://tvrinfo.ro/a-inceput-pastele-evreiesc-este-celebrat-conform-traditiei-timp-de-opt-zile-sarbatoare-in-comunitatile-din-craiova-si-iasi/" },
+    { "publisher": "Puterea", "title": "Pesah - una dintre cele mai mari sărbători ale poporului evreu", "url": "https://www.puterea.ro/pesah-una-dintre-cele-mai-mari-sarbatori-ale-poporului-evreu/" },
+    { "publisher": "Știrile ProTV", "title": "Sărbătoare mare în rândul evreilor! A început Pesahul!", "url": "https://stirileprotv.ro/stiri/social/sarbatoare-mare-in-randul-evreilor-a-inceput-pesahul.html" }
+  ]
+}
