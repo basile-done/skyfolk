@@ -3,29 +3,34 @@
   "summary": "Bele poklade is the last Sunday before the Easter fast. Quarrels are forgiven so that Lent is entered without sin. In the villages masked children and young men go from house to house and are given eggs and sweets, and at dusk straw fires are lit and jumped over for health. The fast begins at midnight.",
   "days": [
     {
-      "match": {"part": "day"},
-      "phases": {"small": "masks", "dawn": "straw", "morning": "dress", "afternoon": "visit", "dusk": "jump", "night": "home"}
+      "match": { "part": "day" },
+      "title": "Bele poklade",
+      "phases": { "small": "mouse", "dawn": "dress", "morning": "gate", "afternoon": ["disguise", "swing", "forgive"], "dusk": ["fire", "little"], "night": ["eggs", "asleep"] }
     }
   ],
   "scenes": {
-    "masks": "Before dawn a mother finishes the masks one by one and hangs them on the fence. In the villages around Takovo the masks are of paper, with bean teeth and wool moustaches. This quiet hour is the show's own.",
-    "straw": "At dawn a father carries straw to the heap and a mother puts eggs in the basket by the gate. This dawn, and who builds the heap, are the show's own.",
-    "dress": "The children put on their masks, hop and dance a little and set off with baskets, while a father gets the swing ready; the father readying it is the show's own. In some villages a swing is put up just for this day.",
-    "visit": "Masked children in big bright coats come to the gate and get eggs in their baskets; a young man pushes a young woman on the swing. At times a son-in-law kisses his father-in-law's hand, asking forgiveness before Lent; that it happens outdoors, by the straw, is the show's own.",
-    "jump": "At dusk the straw burns down to embers and a young man and a young woman jump over it while the children watch. It is said that whoever clears the fire stays healthy all year.",
-    "home": "In the evening the children come home, hang their masks back on the fence and hand over the full basket; the embers glow. This homecoming is the show's own. At midnight the great fast begins."
+    "mouse": "In the small hours three paper masks lean on the table and a mouse takes a bean out of one, a tooth lost. The mouse is the show's own. Around Takovo the masks have teeth of beans or maize and moustaches of wool.",
+    "dress": "At first light a child is dressed in a coat far too big and a paper mask. Around Topola bright oversized clothes are told of; three who go together, and the little round dance before setting out, are told by one source.",
+    "gate": "Three masked children, the pokladari of central Serbia, come to a gate with a basket and are given eggs; the neighbour does not know who they are, until the dog sits down beside the smallest. In the villages masked children go from house to house in changed voices. The dog is the show's own.",
+    "disguise": "The dog gets a disguise too, a headscarf and a wool moustache, and the neighbour gives it a piece of cheese. The dog and its disguise are the show's own.",
+    "swing": "A swing is put up for this day. Who sits on it, and what happens to it, is the show's own.",
+    "forgive": "It is a day of forgiveness: a son-in-law asks his wife's father to forgive him, so that Lent is entered without sin. The kiss on the hand is told by one source; the family and the little one who pushes are the show's own.",
+    "fire": "At dusk heaps of straw are lit and the young jump over the fire for health; whoever clears it is said by one source to stay healthy all year. The children stand well back.",
+    "little": "The smallest wants to jump too, and jumps over one single straw. The straw is the show's own: no child goes near the fire.",
+    "eggs": "In the evening the table is laid with white food, milk and cheese, and the eggs from the basket. One egg is missing, and the dog's moustache is yellow. The dog is the show's own.",
+    "asleep": "The day is over before the fast begins at midnight. The child asleep on the bench is the show's own."
   },
   "weather": {
-    "rain": "The show's own: umbrellas in the rain, and the swing is pushed only gently.",
-    "storm": "The show's own: the figures hurry and the swing barely moves.",
-    "snow": "The show's own: snow lies on heads and on the unlit straw.",
-    "fog": "The show's own: a lantern glow goes with the figures in the fog.",
-    "hot": "The show's own: the grown-ups sweat in the heat.",
-    "freezing": "The show's own: the grown-ups' breath shows in the frost."
+    "rain": "In rain the grown-ups wear hooded coats and the children scarves round their heads; the fire burns lower and smokes. Nobody holds an umbrella.",
+    "storm": "As in rain; moustaches stream, the swing goes half as high and the flame leans.",
+    "snow": "Snow lies on the fence, heads and shoulders, and the single straw lies on a place swept bare.",
+    "fog": "The file comes out of the grey, the dog last.",
+    "freezing": "Breath shows out of doors, and there are mittens.",
+    "hot": "From 25 degrees the grown-ups are in shirt sleeves, the children fan themselves and the dog's tongue hangs out."
   },
   "sources": [
-    {"publisher": "Kurir", "title": "Deca u selima oko Topole tokom Bele nedelje obilaze domove (28 Feb 2025)", "url": "https://www.kurir.rs/vesti/drustvo/9600509/deca-u-selima-oko-topole-cuvaju-stare-srpske-obicaje-od-zaborava-tokom-bele-nedelje-obilaze-domove"},
-    {"publisher": "Kurir", "title": "Danas su Bele poklade, dan za pomirenje i veselje", "url": "https://www.kurir.rs/vesti/drustvo/2997477/danas-su-bele-poklade-dan-za-pomirenje-i-veselje-oprostite-svadje-i-uvrede-od-sutra-se-posti"},
-    {"publisher": "Informer", "title": "Danas su Bele poklade", "url": "https://informer.rs/drustvo/srbija/774281/danas-su-bele-poklade-u-poslednjem-danu-pred-vaskrsnji-post-vazno-je-uraditi-jednu-stvar"}
+    { "publisher": "Kurir", "title": "Deca u selima oko Topole tokom Bele nedelje obilaze domove (28 Feb 2025)", "url": "https://www.kurir.rs/vesti/drustvo/9600509/deca-u-selima-oko-topole-cuvaju-stare-srpske-obicaje-od-zaborava-tokom-bele-nedelje-obilaze-domove" },
+    { "publisher": "Kurir", "title": "Danas su Bele poklade, dan za pomirenje i veselje", "url": "https://www.kurir.rs/vesti/drustvo/2997477/danas-su-bele-poklade-dan-za-pomirenje-i-veselje-oprostite-svadje-i-uvrede-od-sutra-se-posti" },
+    { "publisher": "Informer", "title": "Danas su Bele poklade", "url": "https://informer.rs/drustvo/srbija/774281/danas-su-bele-poklade-u-poslednjem-danu-pred-vaskrsnji-post-vazno-je-uraditi-jednu-stvar" }
   ]
 }
