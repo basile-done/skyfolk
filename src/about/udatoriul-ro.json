@@ -1,0 +1,60 @@
+{
+  "id": "udatoriul-ro",
+  "summary": "Udătoriul is kept on Easter Monday in the village of Șurdești in Maramureș. The day honours the householder who was first out to plough that spring. After church the young men share out mock offices, among them counsellors, gendarmes, a judge and a doctor. In the ploughman's yard they hunt for a coin he has hidden in a log, and if they find it he pays for the feast and the fiddlers. Then they take him in a small decorated cart to a stream, splash him, and he splashes them back. The custom was banned in the 1970s and brought back in 1997.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Easter Monday: the wetting of the first ploughman",
+      "phases": {
+        "small": "yard",
+        "dawn": "hide",
+        "morning": "deck-cart",
+        "afternoon": [
+          "coin",
+          "run",
+          "stream",
+          "ride"
+        ],
+        "dusk": "feast",
+        "night": [
+          "feast",
+          "yard"
+        ]
+      }
+    }
+  ],
+  "scenes": {
+    "yard": "The yard is quiet in the dark. Logs stand or lie by the chopping block, the small cart waits by the gate, and a hen gets up from the seat, turns round and settles again. This quiet scene is the show's own.",
+    "hide": "At dawn the ploughman looks over both shoulders, pushes a coin into a crack in a log and shuffles the logs about, while his wife watches from the door. The hiding is the show's own telling.",
+    "deck-cart": "Two children tie green branches and ribbons to the small cart, and one of them tries the seat. The cart is said to be decorated; the children are the show's own.",
+    "coin": "The lads come into the yard and split log after log. Out of the fourth drops the coin, so the ploughman pays for the feast and the fiddlers.",
+    "run": "The ploughman makes a run for the gate, is caught in a few steps and is sat in the cart, laughing. One source says he pretends to run away.",
+    "stream": "The cart stops at the water. The lads splash the ploughman, he climbs down and splashes them back. One source says the wetting is for a rich harvest.",
+    "ride": "The cart goes round the village, pulled and pushed by the lads, with the fiddlers behind.",
+    "feast": "At dusk the table is set in the yard. The ploughman turns out his empty pocket and the others dance to the fiddlers. One source tells of a dance."
+  },
+  "weather": {
+    "clear": "The lads hunt for the coin in the yard until they find it, and once it is found the way leads to the stream.",
+    "partly": "The lads hunt for the coin in the yard until they find it, and once it is found the way leads to the stream.",
+    "cloudy": "The lads hunt for the coin in the yard until they find it, and once it is found the way leads to the stream.",
+    "rain": "Rain in the yard or at the stream changes little: everybody is wet already, and the splashing goes on all the same.",
+    "storm": "In a storm the yard keeps under the shed's roof, and at the stream one throw each way is enough.",
+    "snow": "With snow the lads only flick water with their fingertips at the stream, and the ploughman gets a blanket.",
+    "fog": "In fog the cart comes out of the haze on its way through the village.",
+    "exceptional": "In wild weather the yard keeps under the shed's roof, and at the stream one throw each way is enough."
+  },
+  "sources": [
+    {
+      "publisher": "Adevărul",
+      "title": "„Udătoriu din Şurdeşti“, un obicei agrar străvechi desfăşurat în a doua zi de Paşte",
+      "url": "https://adevarul.ro/stiri-locale/baia-mare/udatoriu-din-surdesti-un-obicei-agrar-stravechi-1779348.html"
+    },
+    {
+      "publisher": "Jurnalul",
+      "title": "Udătoriu’, un obicei reînviat la Şurdeşti",
+      "url": "https://jurnalul.ro/special-jurnalul/reportaje/udatoriu-un-obicei-reinviat-la-surdesti-576183.html"
+    }
+  ]
+}

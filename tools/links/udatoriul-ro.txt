@@ -1,0 +1,15 @@
+Afternoon, clear, third sequence, stream, beat 4: the Udator shin deep in the water beside the decked cart, three lads in the stream, fans of drops both ways, two children on the bank | udatoriul-ro:day,sunny,afternoon,rising:0,16,2027-05-03
+Afternoon, third sequence, stream, beat 2: the Udator in the cart at the water's edge, ducking under his straw hat | udatoriul-ro:day,sunny,afternoon,rising:0,16,2027-05-03
+Afternoon, third sequence, stream, beat 5: he shakes out his hat | udatoriul-ro:day,sunny,afternoon,rising:0,16,2027-05-03
+Afternoon, first sequence, coin, beat 4: a log in two halves, a coin held high, the axe stuck in the block, hats raised | udatoriul-ro:day,sunny,afternoon,rising:0,16,2027-05-03
+Afternoon, coin, beat 2: a lad splitting a log with nobody within two body widths | udatoriul-ro:day,sunny,afternoon,rising:0,16,2027-05-03
+Afternoon, second sequence, run: held by both arms, laughing, sat in the cart | udatoriul-ro:day,sunny,afternoon,rising:0,16,2027-05-03
+Afternoon, fourth sequence, ride: two lads pull by the shaft, one pushes, two fiddlers behind | udatoriul-ro:day,sunny,afternoon,rising:0,16,2027-05-03
+Dawn, hide: a man pushes a coin into the end of a log, a woman at the door with folded arms | udatoriul-ro:day,sunny,dawn,rising:1,16,2027-05-03
+Morning, deck-cart: two children tie branches to a cart | udatoriul-ro:day,sunny,morning,rising:1,16,2027-05-03
+Dusk, feast: a table, an empty pocket turned out, a ring dance, a jug standing | udatoriul-ro:day,partlycloudy,dusk,rising:0,16,2027-05-03
+Night, second sequence, yard: split logs, a cart with wet wheels | udatoriul-ro:day,clear-night,night,rising:0,16,2027-05-03
+Afternoon, rain, third sequence, stream, beat 2: arms out in a shrug in the cart, no umbrella | udatoriul-ro:day,rainy,afternoon,rising:0,16,2027-05-03
+Afternoon, -2 degrees, third sequence, stream, beat 2: flicked drops, a blanket | udatoriul-ro:day,sunny,afternoon,rising:0,freezing,-2,2027-05-03
+Afternoon, storm, coin, beat 4: the block and the cheering lads under the shed's roof | udatoriul-ro:day,lightning-rainy,afternoon,rising:0,16,2027-05-03
+Afternoon, 390 px with no wide card (shoot at phone width on a dashboard of narrow cards): the decked cart pulled along the bottom edge, a hat waved | udatoriul-ro:day,sunny,afternoon,rising:0,16,2027-05-03
