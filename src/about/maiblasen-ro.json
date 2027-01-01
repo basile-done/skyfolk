@@ -1,0 +1,30 @@
+{
+  "id": "maiblasen-ro",
+  "summary": "Maiblasen, blowing in the May, is the Saxon way of greeting spring on the morning of 1 May in a few villages of Transylvania. The village brass band, the Adjuvanten, plays spring songs early in the morning from a hill or a tower and then marches through the village. Most villages lost the custom when the bandsmen emigrated after 1989. At Cisnădioara, where no band is left, the parish gathers at seven by the castle hill and sings the May in instead.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "1 May",
+      "phases": { "small": null, "dawn": ["climb", "sunrise"], "morning": ["sunrise", "march", "serenade"], "afternoon": "rest", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "climb": "Five bandsmen climb the hill above the village with their instruments under their arms. The climb is the show's own.",
+    "sunrise": "The band stands on the hilltop, turns to the roofs below and plays the spring in.",
+    "march": "The band marches through the village, playing. One source says that at Petrești children and young people ride decorated bicycles behind the band.",
+    "serenade": "The band stops to play at a window or a door. One source says it plays for the pastor, the teacher, friends and the bandsmen's own families, who ask the players in for wine and pastry. Here the players take the pastry and the glasses stay on the tray.",
+    "rest": "The instruments rest on a bench by a house wall while a cat has a look into the tuba. This quiet picture is the show's own."
+  },
+  "weather": {
+    "rain": "The bandsmen play all the same, in rain coats with the hoods up and with no umbrella.",
+    "storm": "The band plays the spring in from a barn's open doorway, and the children push their bicycles.",
+    "snow": "Snow rests on the players, and they warm their hands before they play.",
+    "fog": "The hill stands above the fog and only the notes go down into the village.",
+    "freezing": "Breath shows from the players and from the bells of their instruments.",
+    "hot": "The players leave their jackets off and the tuba player mops his brow."
+  },
+  "sources": [
+    { "publisher": "Evangelische Kirche A.B. in Rumänien", "title": "1. Mai", "url": "https://traditionen.evang.ro/braeuche/141-1-mai" },
+    { "publisher": "Allgemeine Deutsche Zeitung für Rumänien", "title": "Maiblasen und Maisingen künden den Frühling an", "url": "https://adz.news/artikel/artikel/maiblasen-und-maisingen-kuenden-den-fruehling-an" }
+  ]
+}

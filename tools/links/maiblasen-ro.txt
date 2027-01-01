@@ -1,0 +1,15 @@
+Dawn, second sequence, clear, beat 4 at about 12 s: five men on the round hill, a trombone slide out, a tuba raised, notes rising, two lit windows below, no building on the hill | maiblasen-ro:day:0,sunny,dawn,rising:1,13,2027-05-01
+Dawn, sunrise, beat 2: one man counting with two raised fingers, instruments still down | maiblasen-ro:day:0,partlycloudy,dawn,rising:1,13,2027-05-01
+Dawn, sunrise, beats 4 and 5: the rooster crowing, a handkerchief at the tuba player's brow | maiblasen-ro:day:0,cloudy,dawn,rising:1,13,2027-05-01
+Dawn, first sequence, climb: five men in file walking uphill, instruments under their arms, the last with a hand on his knee | maiblasen-ro:day:0,sunny,dawn,rising:1,12,2027-05-01
+Morning, second sequence, march: the band in file, two bicycles with ribbons and sprigs and a scooter behind, an old man lifting his cap | maiblasen-ro:day:0,sunny,morning,rising:1,13,2027-05-01
+Morning, third sequence, serenade at the window: a half circle before an open window, an old woman clapping | maiblasen-ro:day:0,partlycloudy,morning,rising:1,14,2027-05-01
+Morning, fifth sequence, serenade at the door: a tray, a pastry in each hand, two in the tuba player's, glasses on the tray | maiblasen-ro:day:0,sunny,morning,rising:1,15,2027-05-01
+Afternoon: four instruments on a bench and the tuba on the ground with a cap on its bell, a cat, nobody | maiblasen-ro:day:0,sunny,afternoon,rising:0,16,2027-05-01
+Dusk: nothing of this show | maiblasen-ro:day:0,sunny,dusk,rising:0,13,2027-05-01
+Dawn, rain: hoods over caps, no umbrella, five instruments raised | maiblasen-ro:day:0,rainy,dawn,rising:1,13,2027-05-01
+Dawn, storm: the row inside a barn doorway | maiblasen-ro:day:0,lightning-rainy,dawn,rising:1,13,2027-05-01
+Dawn, fog: the hilltop above a white layer | maiblasen-ro:day:0,fog,dawn,rising:1,11,2027-05-01
+Dawn, -2 degrees: breath from the bells | maiblasen-ro:day:0,sunny,dawn,rising:1,freezing,-2,2027-05-01
+Dawn, a 200 px card: three bandsmen | maiblasen-ro:day:0,sunny,dawn,rising:1,10,2027-05-01
+Morning on a phone with nothing wide enough: the band along the bottom edge, one ribboned bicycle | maiblasen-ro:day:0,sunny,morning,rising:1,12,2027-05-01
