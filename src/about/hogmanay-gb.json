@@ -1,94 +1,155 @@
 {
   "id": "hogmanay-gb",
-  "summary": "Hogmanay is Scotland's New Year, kept on the night of 31 December and through 1 and 2 January, both public holidays there. The house is cleaned before 'the bells' at midnight, when people join hands and sing Auld Lang Syne. Then friends go first-footing: the first visitor over the threshold in the new year, by tradition a dark-haired man, brings luck and gifts such as coal, shortbread and whisky. Edinburgh opens its festival on 29 December with a Torchlight Procession.",
+  "summary": "Hogmanay is Scotland's New Year, kept on the night of 31 December and through 1 and 2 January, both public holidays there. The house is cleaned before 'the bells' at midnight, when people join hands and sing Auld Lang Syne. Then friends go first-footing: the first visitor over the threshold in the new year, by tradition a dark-haired man, brings luck and gifts such as coal, shortbread and whisky.",
   "days": [
     {
-      "match": { "part": "lead", "toDay": 2 },
-      "title": "29 December: Edinburgh's Torchlight Procession",
-      "phases": { "small": "home", "dawn": "home", "morning": "home", "afternoon": "collect", "dusk": "light", "night": "march" },
-      "weather": {
-        "rain": "In rain the torch-bearers have their hoods up, and the torches burn on. The weather here is the show's own.",
-        "storm": "In a storm the marchers hurry and the flames stream back. The real procession was called off for the weather in 2024.",
-        "snow": "From the afternoon snow lies on the marchers, and in the evening on the castle. The weather here is the show's own.",
-        "fog": "In fog the torches have a wider glow. The weather here is the show's own.",
-        "freezing": "In freezing weather the marchers' breath shows. The weather here is the show's own.",
-        "hot": "When it is hot the torch-bearers wear dark glasses. The weather here is the show's own."
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "29 December: the Torchlight Procession",
+      "phases": {
+        "small": "asleep",
+        "dawn": "home",
+        "morning": "home",
+        "afternoon": "collect",
+        "dusk": "light",
+        "night": "march"
       }
     },
     {
-      "match": { "part": "lead", "toDay": 1 },
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
       "title": "30 December",
-      "phases": { "all": "home" },
-      "weather": {
-        "freezing": "In freezing weather she rubs her hands. The weather here is the show's own."
+      "phases": {
+        "small": "asleep",
+        "dawn": "home",
+        "morning": "home",
+        "afternoon": "home",
+        "dusk": "evening",
+        "night": "evening"
       }
     },
     {
-      "match": { "part": "day", "day": 0 },
+      "match": {
+        "part": "day",
+        "day": 0
+      },
       "title": "31 December: Hogmanay",
-      "phases": { "small": "wait", "dawn": "wait", "morning": "sweep", "afternoon": "ashes", "dusk": "fire", "night": "ring" },
-      "weather": {
-        "storm": "In a storm the window is lit, and once the new fire burns its chimney smoke leans with the wind. The weather here is the show's own.",
-        "freezing": "In freezing weather she rubs her hands while she waits between the day's tasks. The weather here is the show's own."
+      "phases": {
+        "small": "asleep",
+        "dawn": "home",
+        "morning": "sweep",
+        "afternoon": "ashes",
+        "dusk": "newfire",
+        "night": [
+          "ready",
+          "bells"
+        ]
       }
     },
     {
-      "match": { "part": "day", "day": 1 },
+      "match": {
+        "part": "day",
+        "day": 1
+      },
       "title": "1 January: New Year's Day",
-      "phases": { "small": "foot", "dawn": "foot", "morning": "foot", "afternoon": "foot", "dusk": "pie", "night": "pie" },
-      "weather": {
-        "rain": "In rain the visitor, who comes from the small hours to the afternoon, walks under an umbrella and puts it away indoors. The weather here is the show's own.",
-        "storm": "In a storm the window is lit, the chimney smoke leans and the visitor, until the afternoon, hurries under an umbrella. The weather here is the show's own.",
-        "snow": "Snow lies on the roof, and on the visitor of the small hours to the afternoon until he is indoors. The weather here is the show's own.",
-        "fog": "In fog the window is lit, and until the afternoon the visitor glows. The weather here is the show's own.",
-        "freezing": "In freezing weather the visitor's breath shows outdoors, from the small hours to the afternoon. The weather here is the show's own.",
-        "hot": "When it is hot the door stands ajar, and until the afternoon the visitor wears dark glasses outdoors. The weather here is the show's own."
+      "phases": {
+        "small": [
+          "foot",
+          "visit"
+        ],
+        "dawn": [
+          "foot",
+          "visit"
+        ],
+        "morning": [
+          "foot",
+          "visit"
+        ],
+        "afternoon": [
+          "foot",
+          "visit"
+        ],
+        "dusk": "pie",
+        "night": [
+          "pie",
+          "evening"
+        ]
       }
     },
     {
-      "match": { "part": "day", "day": 2 },
+      "match": {
+        "part": "day",
+        "day": 2
+      },
       "title": "2 January",
-      "phases": { "all": "quiet" },
-      "weather": {
-        "rain": "In rain the neighbour who comes by in the morning or afternoon carries an umbrella. The weather here is the show's own.",
-        "storm": "In a storm the window is lit, the chimney smoke leans and the neighbour of the morning or afternoon hurries under an umbrella. The weather here is the show's own.",
-        "snow": "Snow lies on the roof, and in the morning or afternoon on the neighbour who comes by. The weather here is the show's own.",
-        "fog": "In fog the window is lit, and the neighbour of the morning or afternoon glows. The weather here is the show's own.",
-        "freezing": "In freezing weather she rubs her hands, and the neighbour's breath shows in the morning or afternoon. The weather here is the show's own.",
-        "hot": "When it is hot the door stands ajar, and the neighbour of the morning or afternoon wears dark glasses. The weather here is the show's own."
+      "phases": {
+        "small": "asleep",
+        "dawn": "home",
+        "morning": "visit",
+        "afternoon": "visit",
+        "dusk": "evening",
+        "night": "evening"
       }
     }
   ],
   "scenes": {
-    "home": "On a card stands a house cut open, with its hearth and someone at home, who nods now and then. The fire burns, and day by day there is more dust on the floor, which is swept on 31 December. These quiet days are the show's own.",
-    "collect": "A steward in a yellow vest stands by a box of torches, and people come for one each. The organisers say that torches are handed out on the Meadows from the early afternoon. The steward's clothes are the show's own.",
-    "light": "People wait in a row with torches, and a steward lights one after another. The organisers have stewards light them just before the start; that it happens at dusk is the show's own.",
-    "march": "Vikings from Shetland and a piper, with more pipers and a drummer where there is room, lead people with burning torches from card to card to the foot of a castle, where the torches are put out. So the procession goes through Edinburgh's Old Town. The BBC says the torches are meant to drive off dark spirits and guide good ones into the new year.",
-    "wait": "On a card stands a house cut open, with its hearth and someone at home. The house is quiet: now and then she nods, and at dawn she stands a broom by the door. The cut-open house and these quiet moments are the show's own.",
-    "sweep": "She takes the broom and sweeps from the door across the floor. Cleaning the house before the bells clears out the old year, so that the new one starts clean. Once it is done she waits.",
-    "ashes": "She takes the cold ash out of the hearth, sets the bucket out on the step and lays a new fire. Taking the ashes out is part of cleaning the house before the bells. Once it is done she waits.",
-    "fire": "She lights the new fire, which glows steadily, and warms her hands a little way off. That it is lit at dusk is the show's own. Once it is done she waits.",
-    "ring": "Five people come in, join hands in a ring and sing, cross their arms over their chests and all move in to the middle. At midnight people join hands to sing Auld Lang Syne, crossing arms for the last verse. The notes are the show's way of drawing song.",
-    "foot": "A dark-haired man knocks, steps over the threshold and hands over a lump of coal, shortbread, black bun (a dark fruit cake) and a bottle of whisky; the coal goes on the fire. This is first-footing: the first visitor of the new year, by tradition a dark-haired man, is thought to bring the household luck. An old belief read the wind's direction at New Year as a forecast.",
-    "pie": "The gifts are on the table, a steak pie joins them and the visitor stays as a guest. One source says some Scottish families eat steak pie on New Year's Day. The guest staying for it is the show's own.",
-    "quiet": "A quiet second day, the show's own: the gifts are still on the table and the fire burns. By day a neighbour comes to the door and waves, at dusk a piece of coal goes on the fire, and in the evening the guest stands by the table."
+    "asleep": "A dark room with the fire in the hearth, and a black cat with white paws asleep before it. It stretches a leg and sleeps on. The quiet hours are the show's own.",
+    "home": "A girl draws a face with her finger in the dust on the table, and her grandmother adds two eyes. On 2 January she lays pieces of shortbread in a row and takes the smallest. These quiet moments are the show's own.",
+    "collect": "A steward stands by a box of thick white candle torches with paper guards. Her uncle takes one; the girl takes one nearly as long as her arm and sights along it. Edinburgh opens its Hogmanay with a torchlight procession; the fetching of the torches is told by one source.",
+    "light": "Four stand in a row with their torches held out while a steward lights each wick in turn. The girl holds hers very straight until she dares to breathe again. That stewards light the torches is told by one source.",
+    "march": "A piper and a drummer lead, two Vikings without horns follow, and the torch-bearers come in file along the cards to a castle, where each torch goes out in a tub of sand. In Edinburgh, Vikings from Shetland head the procession on 29 December. The girl's hopping in a Viking's steps is the show's own.",
+    "sweep": "The grandmother sweeps the floor, the girl opens the door and the dust goes out over the step, and the cat walks in across the clean floor. The house is cleaned before the bells; the hour and the cat are the show's own.",
+    "ashes": "Cold ash is shovelled into a bucket, the girl carries it out, and paper, sticks and coal are laid in the grate, the last stick by her. Cleaning the house and carrying out the ashes before midnight is part of the old custom; the hour is the show's own.",
+    "newfire": "The grandmother holds a match to the paper, a steady fire takes, and the girl and the cat sit down before it, equally straight. The hour of this new fire is the show's own.",
+    "ready": "Neighbours have come and the clock stands almost at twelve. The girl waits on a chair, nods off and wakes again to look at the clock. Midnight is called the bells; this wait is the show's own.",
+    "bells": "The clock strikes twelve. All stand in a ring with joined hands and sing, then cross their arms for the last verse, and the girl ends up back to front until her uncle turns her. Auld Lang Syne is sung like this at midnight.",
+    "foot": "Two knocks, and a dark-haired man stands on the step with coal and a basket. He brings the coal to the grandmother for the fire, then sets shortbread, black bun and a shut bottle on the table. By tradition the first visitor of the year brings luck.",
+    "visit": "A knock, and a neighbour stands on the step with a piece of coal on 1 January or a tin on 2 January, never with empty hands. The plate of shortbread is pushed over. Visiting goes on into the day; the neighbour's gift and the second of January are the show's own.",
+    "pie": "Five sit down at the table. The uncle carries in a steak pie, everyone leans back, and the grandmother cuts it while the steam mists her glasses. Steak pie on New Year's Day is told by one source.",
+    "evening": "The grandmother sits in her chair by the fire, the girl on the floor against her knees and the cat on both, and she puts one more coal on with the tongs. A quiet evening of the show's own."
   },
   "weather": {
-    "storm": "In a storm the window is lit and the chimney smoke leans with the wind. The weather here is the show's own.",
-    "snow": "Snow lies on the roof of the house. The weather here is the show's own.",
-    "fog": "In fog the window of the house is lit. The weather here is the show's own.",
-    "warm": "When it is warm the door stands ajar. The weather here is the show's own.",
-    "hot": "When it is hot the door stands ajar. The weather here is the show's own."
+    "rain": "In rain hoods go up out of doors, the first-footer turns up his collar with wet hair, and drops run on the window. The show's own.",
+    "storm": "In a storm the torch flames lean back, the file walks closer and the girl holds the door handle with both hands. The show's own.",
+    "snow": "In snow it lies on hats, helmets, the castle and the step, and the first-footer stamps before he comes in. The show's own.",
+    "fog": "In fog each torch has a still disc of light and the castle is a grey shape. The show's own.",
+    "freezing": "When it is freezing breath shows out of doors and frost is on the window. The show's own.",
+    "hot": "In heat the door stands open, coats are left off and the fire burns low. The show's own."
   },
   "sources": [
-    { "publisher": "Wikipedia", "title": "Hogmanay", "url": "https://en.wikipedia.org/wiki/Hogmanay" },
-    { "publisher": "Historic UK", "title": "The History of Hogmanay", "url": "https://historic-uk.com/HistoryUK/HistoryofScotland/The-History-of-Hogmanay" },
-    { "publisher": "Scotland.org", "title": "Hogmanay", "url": "https://www.scotland.org/events/hogmanay" },
-    { "publisher": "Scotland.org", "title": "Ten facts you might not know about Hogmanay", "url": "https://www.scotland.org/inspiration/hogmanay-top-facts" },
-    { "publisher": "National Trust for Scotland", "title": "Hogmanay in the Highlands", "url": "https://www.nts.org.uk/stories/hogmanay-in-the-highlands" },
-    { "publisher": "BBC News", "title": "Vikings lead thousands in torchlight procession through Edinburgh", "url": "https://www.bbc.com/news/articles/c60rrzk1dlkno" },
-    { "publisher": "AFP", "title": "Viking dress, bagpipes as Scotland starts Hogmanay party", "url": "https://gulfnews.com/world/europe/viking-dress-bagpipes-as-scotland-starts-hogmanay-party-2-1.500394311" },
-    { "publisher": "Edinburgh's Hogmanay", "title": "Torchlight Procession information", "url": "https://edwinterfest.com/hogmanay/torchlight-procession-information" },
-    { "publisher": "GOV.UK", "title": "UK bank holidays", "url": "https://www.gov.uk/bank-holidays" }
+    {
+      "publisher": "Scotland.org",
+      "title": "Hogmanay",
+      "url": "https://www.scotland.org/events/hogmanay"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Hogmanay",
+      "url": "https://en.wikipedia.org/wiki/Hogmanay"
+    },
+    {
+      "publisher": "National Trust for Scotland",
+      "title": "Hogmanay in the Highlands",
+      "url": "https://www.nts.org.uk/stories/hogmanay-in-the-highlands"
+    },
+    {
+      "publisher": "BBC News",
+      "title": "Vikings lead thousands in torchlight procession through Edinburgh",
+      "url": "https://www.bbc.com/news/articles/c60rrzk1dlkno"
+    },
+    {
+      "publisher": "Edinburgh's Hogmanay (Unique Assembly)",
+      "title": "Torchlight Procession information",
+      "url": "https://edwinterfest.com/hogmanay/torchlight-procession-information"
+    },
+    {
+      "publisher": "Historic UK",
+      "title": "The History of Hogmanay",
+      "url": "https://historic-uk.com/HistoryUK/HistoryofScotland/The-History-of-Hogmanay"
+    }
   ]
 }
