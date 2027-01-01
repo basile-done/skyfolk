@@ -1,0 +1,131 @@
+{
+  "id": "pask-se",
+  "summary": "Påsk, Easter, has its main day in Sweden on Easter Saturday. On that day, or already on Maundy Thursday, children go round as påskkärringar, Easter witches, and trade their own drawings for sweets. A vase of birch twigs is decked with dyed feathers, herring, salmon, eggs and lamb come to the table, and children get eggs filled with sweets. Good Friday, between the two, was long a silent day.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "Maundy Thursday",
+      "phases": {
+        "small": "still",
+        "dawn": "draw",
+        "morning": "draw",
+        "afternoon": "round",
+        "dusk": "round",
+        "night": "share"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "Good Friday: still",
+      "phases": {
+        "all": "still"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Easter Saturday",
+      "phases": {
+        "small": "still",
+        "dawn": "twigs",
+        "morning": [
+          "twigs",
+          "table"
+        ],
+        "afternoon": [
+          "egg",
+          "round"
+        ],
+        "dusk": "egg",
+        "night": "share"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "Easter Sunday",
+      "phases": {
+        "small": "still",
+        "dawn": "twigs",
+        "morning": "hunt",
+        "afternoon": [
+          "hunt",
+          "table"
+        ],
+        "dusk": "twigs",
+        "night": "still"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "Easter Monday",
+      "phases": {
+        "small": "still",
+        "dawn": "twigs",
+        "morning": "yard",
+        "afternoon": "yard",
+        "dusk": "yard",
+        "night": "still"
+      }
+    }
+  ],
+  "scenes": {
+    "still": "The house front rests, with birch twigs in its window, and an old man walks slowly past, stops and looks at the sky. Good Friday was long a still, silent day, and the show keeps it so.",
+    "draw": "Three children sit at a table and draw, and one of them gets a blue nose. The påskkärringar hand over drawings they have made; that these are made at home is told by one source. The hour is the show's own.",
+    "round": "Children dressed as påskkärringar, Easter witches, in headscarves, aprons and shawls with two red spots on their cheeks, go to a door, hand over a drawing and are given sweets for their coffee pot. In most of the country this is on Maundy Thursday, in the west on Easter Saturday, as one source tells it. It recalls an old belief that witches flew to Blåkulla before Easter. The hosts are the show's own.",
+    "share": "The sweets from the pot are laid out, one for each in turn, and the one left over goes to the grandfather asleep in his chair. Sharing the sweets fairly is told by one source.",
+    "twigs": "Påskris, bare birch twigs in a vase, are hung with coloured feathers: a child picks a feather and her grandfather ties it on. On Sunday and Monday all feathers hang already.",
+    "table": "The family sits round the Easter table with halved eggs and fish, and two of them tap their egg halves together before eating. The table is laid with herring, salmon, eggs and lamb; the toast with the eggs is the show's own.",
+    "egg": "A child is given a big cardboard egg filled with sweets, lifts the top half and peeks in. The rooster on it is the Swedish Easter animal, as one source tells it.",
+    "hunt": "A cardboard egg is hidden at the edge of a card; a boy looks far past it while his little sister has seen it. Some families hide the egg, as one source tells it. The scene itself is the show's own.",
+    "yard": "A white hen walks with her three chicks, stops to count them, and a small child follows at the end as the fourth. The show's own scene."
+  },
+  "weather": {
+    "rain": "In rain the children wear short oilcloth capes and keep their drawings under them until the door opens.",
+    "storm": "In a storm they stand close to the wall of the house and hold each other's aprons; in strong wind, scarf ends, aprons and shawls blow to one side.",
+    "fog": "In fog the window is lit and the headscarves are seen first.",
+    "freezing": "When it is freezing there are mittens, thick stockings and breath in the air.",
+    "hot": "From 25 degrees the shawls are tied round the waist and the host stands in short sleeves.",
+    "snow": "In snow there is snow on the headscarves, step and roof, and small bird tracks behind the hen."
+  },
+  "sources": [
+    {
+      "publisher": "Nordiska museet",
+      "title": "Påsk",
+      "url": "https://www.nordiskamuseet.se/utforska/hogtider/pask/"
+    },
+    {
+      "publisher": "Swedish Institute (sweden.se)",
+      "title": "Easter in Sweden",
+      "url": "https://sweden.se/culture/celebrations/easter-in-sweden"
+    },
+    {
+      "publisher": "lagen.nu (Svensk författningssamling)",
+      "title": "Lag (1989:253) om allmänna helgdagar",
+      "url": "https://lagen.nu/1989:253"
+    },
+    {
+      "publisher": "Wikipedia (sv)",
+      "title": "Påskkärring",
+      "url": "https://sv.wikipedia.org/wiki/P%C3%A5skk%C3%A4rring"
+    },
+    {
+      "publisher": "Wikipedia (sv)",
+      "title": "Påskris",
+      "url": "https://sv.wikipedia.org/wiki/P%C3%A5skris"
+    }
+  ]
+}

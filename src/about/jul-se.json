@@ -1,0 +1,54 @@
+{
+  "id": "jul-se",
+  "summary": "Jul, Swedish Christmas, is kept on Christmas Eve, 24 December, and the two holidays after it. A spruce is dressed a few days before. On the eve the family eats from the julbord, a table of ham, sausages, herring and more, and then the jultomte comes with the presents, played by someone in the family. A bowl of porridge is set out for the farm's own tomte. Christmas Day begins for some with a service at dawn, and the tree stays until 13 January.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "23 December: the tree",
+      "phases": { "small": "quiet", "dawn": "quiet", "morning": ["fetch", "quiet"], "afternoon": "dress", "dusk": "dress", "night": ["goat", "quiet"] }
+    },
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "24 December: Julafton",
+      "phases": { "small": "quiet", "dawn": "quiet", "morning": ["dip", "julbord"], "afternoon": "tomte", "dusk": ["tomte", "gifts"], "night": ["porridge", "gifts"] }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "25 December: Juldagen",
+      "phases": { "small": "bowl", "dawn": "julotta", "morning": "visit", "afternoon": ["gifts", "visit"], "dusk": "gifts", "night": "quiet" }
+    },
+    {
+      "match": { "part": "day", "day": 2 },
+      "title": "26 December: Annandag jul",
+      "phases": { "small": "quiet", "dawn": "quiet", "morning": "visit", "afternoon": ["gifts", "visit"], "dusk": "gifts", "night": "quiet" }
+    }
+  ],
+  "scenes": {
+    "quiet": "The grandmother walks through the room, straightens a bauble, or a cushion while the tree is bare or not there, and walks on. A moment of the show's own.",
+    "fetch": "The spruce is carried in backwards, sticks in the door, is pushed by the children and comes in all at once; the boy measures himself against it. A Swedish spruce is dressed a few days before Christmas Eve.",
+    "dress": "The family hangs the lights, the baubles and at last a plain star on the spruce. The boy hangs all his baubles on one branch, which sinks lower with each. The tree stays until 13 January.",
+    "goat": "The boy carries in a goat of straw, sets it beside the tree and turns it so that it can see the tree. The straw goat once brought the presents; the red bands and the turning are the show's own.",
+    "dip": "Bread is dipped in the pot where the ham was boiled, which gave Christmas Eve the byname dipping day. The boy's biscuit, dipped too, is the show's own.",
+    "julbord": "The family stands round the julbord, the Christmas table, with ham and small sausages. The boy lines his sausages up by size before he eats the first, a touch of the show's own.",
+    "tomte": "The father slips out, there is a knock, and the jultomte comes with the julklappar, the Christmas presents, played by someone in the family. One source gives the red cap and white beard. The checked slippers that give him away are the show's own.",
+    "gifts": "The children sit by the tree with their parcels; the boy shakes his and holds it to the straw goat's ear. A moment of the show's own.",
+    "porridge": "A bowl of porridge is set on the step for the gårdstomte, the guardian tomte of the farm, who is never seen.",
+    "bowl": "In the small hours the bowl on the step is empty, the spoon laid across it; a child looks out, bows and carries it in. The show's own.",
+    "julotta": "Before the day, a lantern lights the way to the julotta, the early service on Christmas morning. One source gives the walk at dawn; no service is shown.",
+    "visit": "Visitors come to the door, shake hands and are pulled inside. Visits in these days are told by one source."
+  },
+  "weather": {
+    "rain": "Drops run on the panes, the jultomte's cap and beard drip, and outdoors there are coats with hoods.",
+    "storm": "A branch lashes behind the panes and the mother holds the door with both hands.",
+    "snow": "Flakes fall behind the panes and snow lies on cap, sack and step. An old saying: snow in the Christmas week means a good grain year.",
+    "fog": "The panes are pale and the church windows are soft discs.",
+    "freezing": "Frost flowers grow on the panes, breath shows outdoors and the porridge steams.",
+    "mild": "An old saying: a mild Christmas means a wintry Easter."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Julafton", "url": "https://www.nordiskamuseet.se/utforska/hogtider/julafton/" },
+    { "publisher": "Swedish Institute", "title": "Christmas in Sweden", "url": "https://sweden.se/culture/celebrations/christmas-in-sweden" },
+    { "publisher": "Wikipedia (sv)", "title": "Jul i Sverige", "url": "https://sv.wikipedia.org/wiki/Jul_i_Sverige" },
+    { "publisher": "Nordiska museet", "title": "Tjugondag Knut", "url": "https://www.nordiskamuseet.se/utforska/hogtider/tjugondag-knut/" }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "fettisdagen-se",
+  "summary": "Fettisdagen, Shrove Tuesday, falls 47 days before Easter. It was once the last fat day before the fast; today it is the day of the semla, a wheat bun filled with almond paste and whipped cream, with its cut-off top set back on as a lid. Some eat it in a bowl of warm milk, the way its forerunner was served in the 1700s.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Shrove Tuesday",
+      "phases": { "small": "bake", "dawn": "bake", "morning": ["bake", "buy"], "afternoon": "buy", "dusk": ["buy", "milk"], "night": "milk" }
+    }
+  ],
+  "scenes": {
+    "bake": "In a lit bakery window the baker cuts the lid off a bun, fills it with cream, sets the lid back and sifts sugar over it. A semla is a wheat bun with almond paste, whipped cream and icing sugar. The recipe is younger than the day: one source, a museum, has it catch on around 1950. The bakery is the show's own.",
+    "buy": "People come to the bakery for one semla each, look up at the eaves, eat the lid with cream first, and get cream on the nose. The bun was rich food for the last fat day before the fast. The eaves, the looking up and the cream on the nose are the show's own.",
+    "milk": "An old woman eats her semla the older way, in a deep plate of warm milk, called hetvägg, and drinks the last milk from the edge of the plate. Buns were served like this in the 1700s, and some still eat the semla that way."
+  },
+  "weather": {
+    "rain": "Rain coats with hoods are up, the eaves drip and nobody needs an umbrella.",
+    "storm": "The customer eats in the doorway beside the baker, who holds the door.",
+    "snow": "Snow lies on the eaves and the sill, and a hand is held over the bun like a roof.",
+    "fog": "The lit window is a soft square.",
+    "freezing": "Icicles hang from the eaves; an old farm saying held that long ones on this night meant long straw and flax.",
+    "cold": "A thaw drips from the eaves: by an old saying the cows would milk well and the grain grow big.",
+    "clear": "The eaves are bare and the sky is looked at with a shaded eye; by an old saying a clear dry day meant a good grain year.",
+    "hot": "Sleeves are short, the cream leans and everybody eats faster."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Fettisdagen", "url": "https://www.nordiskamuseet.se/utforska/hogtider/fettisdagen/" },
+    { "publisher": "Wikipedia (Swedish)", "title": "Semla", "url": "https://sv.wikipedia.org/wiki/Semla" },
+    { "publisher": "Wikipedia (Swedish)", "title": "Fettisdagen", "url": "https://sv.wikipedia.org/wiki/Fettisdagen" }
+  ]
+}

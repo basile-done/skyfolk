@@ -1,0 +1,15 @@
+Thursday, morning, market, beat 3: mittens put on a thin man over a table | jokkmokks-marknad-se:day:0,sunny,morning,rising:1,-12,2027-02-04
+Saturday, morning, market, beat 4: the same man with mittens, scarf and hat, smiling | jokkmokks-marknad-se:day:2,sunny,morning,rising:1,-12,2027-02-06
+Friday, morning, market, beat 5: a handshake with a child of whom only the eyes show | jokkmokks-marknad-se:day:1,sunny,morning,rising:1,-12,2027-02-05
+Thursday, dawn, open: two traders clapping | jokkmokks-marknad-se:day:0,sunny,dawn,rising:1,-12,2027-02-04
+Thursday, afternoon, second sequence, warm: steam at a door | jokkmokks-marknad-se:day:0,sunny,afternoon,rising:0,-12,2027-02-04
+Saturday, night, first sequence, pack: a last pair of mittens on the baker | jokkmokks-marknad-se:day:2,clear-night,night,rising:0,-12,2027-02-06
+Morning, -32 degrees: white beards and eyebrows, large breath | jokkmokks-marknad-se:day:0,sunny,morning,rising:1,freezing,-32,2027-02-04
+Morning, 3 degrees: drops, slush, two puddles | jokkmokks-marknad-se:day:0,sunny,morning,rising:1,3,2027-02-04
+Morning, third sequence, snow: thick roofs | jokkmokks-marknad-se:day:0,snowy,morning,rising:1,freezing,-6,2027-02-04
+Morning, rain: hoods, no umbrella | jokkmokks-marknad-se:day:0,rainy,morning,rising:1,3,2027-02-04
+Morning, storm: mittens standing straight out, the stalls open | jokkmokks-marknad-se:day:0,lightning-rainy,morning,rising:1,-3,2027-02-04
+Morning, 27 degrees: no snow, coats over the arm | jokkmokks-marknad-se:day:0,sunny,morning,rising:1,27,2027-02-04
+Morning, a narrow card: one stall (shoot at phone width) | jokkmokks-marknad-se:day:0,sunny,morning,rising:1,-12,2027-02-04
+Morning, no wide card: three stamping along the bottom (shoot with four columns) | jokkmokks-marknad-se:day:0,sunny,morning,rising:1,-12,2027-02-04
+Thursday, morning, market: the dress list on every figure, no animal, no tent | jokkmokks-marknad-se:day:0,sunny,morning,rising:1,-12,2027-02-04

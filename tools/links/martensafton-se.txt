@@ -1,0 +1,15 @@
+Morning, hide, beat 4: four necks towards a barrel, open beaks, marks above | martensafton-se:day,sunny,morning,rising:1,5,2027-11-10
+Morning, hide, beat 5: a cross boy with spread hands, four geese looking at the sky | martensafton-se:day,partlycloudy,morning,rising:1,5,2027-11-10
+Morning, third sequence, hide: the boy crouching among the geese | martensafton-se:day,cloudy,morning,rising:1,5,2027-11-10
+Dawn, flock: the last goose bumping into the third | martensafton-se:day,sunny,dawn,rising:1,4,2027-11-10
+Small hours, sleep: one goose awake too late | martensafton-se:day,clear-night,night,rising:1,3,2027-11-10
+Dusk, soup: a boy with the tip of a spoon in dark soup | martensafton-se:day,partlycloudy,dusk,rising:0,5,2027-11-10
+Night, goose: a golden roast held high, no head, no feet; no live goose | martensafton-se:day,clear-night,night,rising:0,5,2027-11-10
+Night, second sequence, cake: a boy asleep sitting up with a spoon | martensafton-se:day,cloudy,night,rising:0,5,2027-11-10
+Morning, rain: hoods, no umbrella, a shaken tail | martensafton-se:day,rainy,morning,rising:1,6,2027-11-10
+Morning, storm: low necks, open beaks | martensafton-se:day,lightning-rainy,morning,rising:1,6,2027-11-10
+Morning, snow, -3 degrees: white backs, webbed prints, breath | martensafton-se:day,snowy,morning,rising:1,freezing,-3,2027-11-10
+Night, goose, storm: a branch behind the panes, still flames | martensafton-se:day,lightning-rainy,night,rising:0,5,2027-11-10
+Morning, 27 degrees: coats on the fence | martensafton-se:day,sunny,morning,rising:1,27,2027-11-10
+Morning, a 230 px card: three geese and the barrel | martensafton-se:day,windy,morning,rising:1,5,2027-11-10
+Morning, 390 px with no wide card: four geese along the bottom | martensafton-se:day,fog,morning,rising:1,5,2027-11-10

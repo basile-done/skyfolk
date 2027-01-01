@@ -1,0 +1,76 @@
+{
+  "id": "nyar-se",
+  "summary": "Nyår, New Year's Eve on 31 December, is an evening with friends: people dress up, eat well and wait together for midnight, when they wish each other \"Gott nytt år!\" with toasts and fireworks. Bells ring, and a poem about ringing out the old year is read on television from Skansen in Stockholm. New Year's Day, 1 January, is a quiet public holiday.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "31 December: Nyårsafton",
+      "phases": {
+        "small": "street",
+        "dawn": "street",
+        "morning": "street",
+        "afternoon": "street",
+        "dusk": "arrive",
+        "night": [
+          "arrive",
+          "balcony"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "1 January: Nyårsdagen",
+      "phases": {
+        "small": [
+          "midnight",
+          "after"
+        ],
+        "dawn": "sweep",
+        "morning": "sweep",
+        "afternoon": "pizza",
+        "dusk": "pizza",
+        "night": "street"
+      }
+    }
+  ],
+  "scenes": {
+    "street": "A house with a balcony. A neighbour walks past, and by day on New Year's Eve a string of paper is hung up again behind the balcony door. A quiet scene of the show's own.",
+    "arrive": "Friends come to the door in party clothes, and the host ties a friend's bow tie for him. One source (Nordiska museet) says people dress up for the evening; the bow tie is the show's own.",
+    "balcony": "Just before midnight the friends squeeze out onto a balcony with their glasses, make room for one more and wait for the stroke of twelve. To see the fireworks people like to be outdoors or at a window by then; the small balcony is the show's own.",
+    "midnight": "The last minute is counted, the clock strikes, the glasses are raised and the friends embrace. A bell rings far off, fireworks go up over the roofs and paper comes down. \"Gott nytt år!\" is the greeting of this minute, and bells, toasts and fireworks belong to it.",
+    "after": "A last burst, then the friends go in one after another. The last one raises his glass to the empty sky. The show's own end to the night.",
+    "sweep": "A neighbour sweeps the paper away and finds a gold streamer for his cap. The neighbour and his broom are the show's own.",
+    "pizza": "A friend in gold shoes carries home a pizza, and the host has a look under the lid. One source (Nordiska museet) calls pizza on New Year's Day probably the newest Swedish food habit."
+  },
+  "weather": {
+    "rain": "In rain they wear rain coats with hoods up and hold a hand over their glasses.",
+    "storm": "In a storm they hold on to the rail, and there are no fireworks.",
+    "exceptional": "In exceptional weather there are no fireworks.",
+    "fog": "In fog the fireworks become soft glows and the bell tower is a shadow.",
+    "snow": "In snow there is snow on the rail, on hoods and hair.",
+    "freezing": "When it is freezing you can see breath, and the gold shoes come with thick socks."
+  },
+  "sources": [
+    {
+      "publisher": "Nordiska museet",
+      "title": "Nyårsafton",
+      "url": "https://www.nordiskamuseet.se/utforska/hogtider/nyarsafton/"
+    },
+    {
+      "publisher": "lagen.nu (Svensk författningssamling)",
+      "title": "Lag (1989:253) om allmänna helgdagar",
+      "url": "https://lagen.nu/1989:253"
+    },
+    {
+      "publisher": "Wikipedia (sv)",
+      "title": "Nyår",
+      "url": "https://sv.wikipedia.org/wiki/Ny%C3%A5r"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "vaffeldagen-se",
+  "summary": "On Våffeldagen, 25 March, many Swedes eat waffles with whipped cream and jam. The reason is a slip of the tongue: the day was Vårfrudagen, Our Lady's Day, nine months before Christmas, and in speech it turned into våffeldagen, waffle day. The day was a public holiday until 1953; the waffles stayed on the 25th.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "25 March: Våffeldagen",
+      "phases": {
+        "small": "sneak",
+        "dawn": "batter",
+        "morning": ["batter", "bake"],
+        "afternoon": ["bake", "eat"],
+        "dusk": "eat",
+        "night": ["eat", "sneak"]
+      }
+    }
+  ],
+  "scenes": {
+    "batter": "In a kitchen on a card the father whisks a bowl of batter while the boy, up on a stool with his chin on the rim, follows the whisk with his whole head. One source tells what went into the waffles from the late 1800s: white flour, egg and butter.",
+    "bake": "The father ladles batter into the iron and shuts it, and everybody waits without breathing, the boy with his ear to the table. It opens on a golden waffle, to everyone's amazement, and the waffle goes onto the stack. The telling is the show's own.",
+    "eat": "The grandmother lays a waffle on a plate with a spot of whipped cream and a spot of jam, the way it is eaten on this day. The boy folds it and the cream comes out at the far end; she wipes it up with a corner of his waffle and eats that. The mishap is the show's own.",
+    "sneak": "In the dark kitchen the boy comes on tiptoe for the last cold waffle, and finds his father already there, chewing. He breaks it in two. The night visit to the plate is the show's own."
+  },
+  "weather": {
+    "clear": "The window shows the neighbour's roof under a clear sky.",
+    "rain": "Drops run on the panes and the roof across the yard is wet and dark.",
+    "storm": "Rain on the panes, a wet roof, and a bare branch lashes behind the window.",
+    "snow": "Snow falls and the roof turns white. By an old saying, told by one source, the roofs on this day show how deep the snow will still lie at Walpurgis.",
+    "fog": "The roof across the yard is only a pale line.",
+    "freezing": "Frost flowers grow in the corners of the window and the boy wears thick socks.",
+    "hot": "The window stands open, sleeves are short and the cream leans."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Våffeldagen", "url": "https://www.nordiskamuseet.se/utforska/hogtider/vaffeldagen/" },
+    { "publisher": "Wikipedia (sv)", "title": "Jungfru Marie bebådelsedag", "url": "https://sv.wikipedia.org/wiki/Jungfru_Marie_beb%C3%A5delsedag" }
+  ]
+}

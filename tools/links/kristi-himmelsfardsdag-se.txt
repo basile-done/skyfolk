@@ -1,0 +1,15 @@
+Dawn, cuckoo: three hands behind three ears, a silent grey bird right above | kristi-himmelsfardsdag-se:day,sunny,dawn,rising:1,10,2027-05-06
+Dawn, cuckoo: two marks from an open beak, a girl with six fingers up | kristi-himmelsfardsdag-se:day,sunny,dawn,rising:1,10,2027-05-06
+Morning, coffee: a hand feeling under a blanket | kristi-himmelsfardsdag-se:day,sunny,morning,rising:1,10,2027-05-06
+Small hours, walk: three in file, one yawning | kristi-himmelsfardsdag-se:day,clear-night,night,rising:1,10,2027-05-06
+Afternoon, fishing: an empty hook, a raised hat, a ring on the water | kristi-himmelsfardsdag-se:day,sunny,afternoon,rising:0,10,2027-05-06
+Afternoon, second sequence, stroll: a girl calling behind her hands, two listening | kristi-himmelsfardsdag-se:day,sunny,afternoon,rising:0,10,2027-05-06
+Night, still: a sleeping bird on a birch | kristi-himmelsfardsdag-se:day,clear-night,night,rising:0,10,2027-05-06
+Dawn, rain: hoods pushed back from one ear, no umbrella | kristi-himmelsfardsdag-se:day,rainy,dawn,rising:1,10,2027-05-06
+Dawn, storm: hands on the trunk, marks blown sideways | kristi-himmelsfardsdag-se:day,lightning-rainy,dawn,rising:1,10,2027-05-06
+Dawn, snow, -1 degrees: snow on the branch, breath | kristi-himmelsfardsdag-se:day,snowy,dawn,rising:1,freezing,-1,2027-05-06
+Morning, 17 degrees: jackets round the waists, bare arms | kristi-himmelsfardsdag-se:day,sunny,morning,rising:1,17,2027-05-06
+Dawn, fog: a grey shape on a branch | kristi-himmelsfardsdag-se:day,fog,dawn,rising:1,10,2027-05-06
+Dawn, a narrow card (look at 500 px wide): a smaller birch, two people | kristi-himmelsfardsdag-se:day,sunny,dawn,rising:1,10,2027-05-06
+Dawn, no wide card (look at 390 px with four columns): three in file along the bottom, listening | kristi-himmelsfardsdag-se:day,sunny,dawn,rising:1,10,2027-05-06
+Morning, heat, 27 degrees: sun hats, no cross and no fish | kristi-himmelsfardsdag-se:day,sunny,morning,rising:1,27,2027-05-06

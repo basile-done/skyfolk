@@ -1,0 +1,39 @@
+{
+  "id": "valborg-se",
+  "summary": "On Valborgsmässoafton, 30 April, Swedes gather outdoors to sing in the spring. A local association arranges the bonfire, which burns from dusk with a choir beside it, and in the university towns students put on their white caps. One explanation of the fires is that the animals went out to graze around this date and fire kept beasts of prey away.",
+  "days": [
+    {
+      "match": {},
+      "title": "Valborg",
+      "phases": {
+        "small": "walk",
+        "dawn": "pile",
+        "morning": "pile",
+        "afternoon": ["caps", "pile"],
+        "dusk": ["light", "fire"],
+        "night": ["fire", "embers"]
+      }
+    }
+  ],
+  "scenes": {
+    "walk": "In the small hours an old neighbour comes over the dark field with a branch on his shoulder, lays it across the ones already there, looks at his work and goes home. The walk is the show's own.",
+    "pile": "A mother drags in a big branch and her boy a tiny twig, and the pile of brush grows. One source says the pile is made of what is left from the spring clearing of woods and gardens; the hours of building it are the show's own.",
+    "caps": "Two young singers walk in with white student caps, set them on together and hop. One cap is on back to front and gets turned round. In the university towns the white cap with a black peak is put on this day.",
+    "light": "A woman in a work coat bends with a burning twig and lights the brush, and the boy watches his own twig catch. The bonfire is called a majbrasa, and dusk is its usual hour; lighting it with a twig is the show's own.",
+    "fire": "The fire burns and a choir sings spring songs beside it. The neighbours, warm in front and cold behind, turn their backs to the flames one after another, then turn back to clap. The warm face and cold back are told by one source.",
+    "embers": "The fire has sunk to a low red heap and the choir has gone. A sleepy child is held close and two neighbours nod to each other with the glow behind one of them. The embers are the show's own."
+  },
+  "weather": {
+    "rain": "Everybody wears a rain coat with the hood up, the two caps over the hoods, and the fire burns lower with more smoke.",
+    "storm": "The flames lie flat, everybody stands on the side the wind comes from, and the choir holds on to each other's arms.",
+    "snow": "Snow lies on the unlit pile and on caps and shoulders, but none near the burning fire.",
+    "fog": "The fire is a wide soft light, and the two white caps of the choir are seen first.",
+    "freezing": "Breath shows, and the neighbours turn their backs to the fire twice.",
+    "hot": "Coats hang over arms, and the neighbours step back from the fire instead of turning round."
+  },
+  "sources": [
+    { "publisher": "Nordiska museet", "title": "Valborgsmässoafton", "url": "https://www.nordiskamuseet.se/utforska/hogtider/valborgsmassoafton/" },
+    { "publisher": "Swedish Institute", "title": "Walpurgis Night", "url": "https://sweden.se/culture/celebrations/walpurgis-night" },
+    { "publisher": "Wikipedia", "title": "Valborgsmässoafton", "url": "https://sv.wikipedia.org/wiki/Valborgsm%C3%A4ssoafton" }
+  ]
+}
