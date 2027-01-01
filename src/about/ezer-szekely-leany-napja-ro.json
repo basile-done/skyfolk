@@ -1,0 +1,38 @@
+{
+  "id": "ezer-szekely-leany-napja-ro",
+  "summary": "Ezer Székely Leány Napja, the Day of a Thousand Székely Girls, is a Székely Hungarian gathering in Miercurea Ciuc on the first Saturday of July, on a day the organisers announce. Young people in village dress dance in the town square, go to the church of Șumuleu Ciuc and up to the saddle between the hills, where dance groups perform; it ends with a shared dance and a group photograph. First held in 1931, and again since 1990; one source says it was banned in 1936 and under communism. Some come by horse cart.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Ezer Székely Leány Napja",
+      "phases": { "small": "hill", "dawn": "plaits", "morning": ["square", "walk"], "afternoon": ["groups", "watch"], "dusk": ["together", "picture", "hill"], "night": "hill" }
+    }
+  ],
+  "scenes": {
+    "hill": "A hare crosses the grass of the saddle between two hills. After the day it stretches up to smell a ribbon left on a peg. This quiet scene is the show's own.",
+    "plaits": "At a house door a mother plaits a girl's hair and ties a ribbon at its end while the small girl looks at her own plait. The scene is the show's own.",
+    "square": "To fiddle and double bass, girls and lads join hands and dance a ring on the town square. The day begins with a shared dance there.",
+    "walk": "Girls and lads walk two by two up the green path towards the saddle between the hills, with a horse cart behind them.",
+    "groups": "In the saddle two couples dance, then two more: the lads slap their boot tops and the girls turn. Village dance groups take turns there all afternoon.",
+    "watch": "Two girls rest on the grass with their boots off while the small girl tries the lads' step and lands on her seat. The scene is the show's own.",
+    "together": "Everybody joins one long line, hands on shoulders. The day closes with a shared dance.",
+    "picture": "Everybody stands in a row, a lad sets a camera on its stand and runs to his place, and then the hats go up. A group photograph ends the day."
+  },
+  "weather": {
+    "rain": "The show's own response: on a wet morning the walkers wear plain shawls and hats; in the saddle the dancers dance on.",
+    "storm": "The show's own response: in the afternoon one couple dances beside the cart while the others wait under a sheet.",
+    "exceptional": "The show's own response: in the afternoon one couple dances beside the cart while the others wait under a sheet.",
+    "snow": "The show's own response: snow settles on shoulders.",
+    "fog": "The show's own response: the hills are hidden and only the grass shows.",
+    "mild": "The show's own response: on a mild day the dress is worn without shawls.",
+    "freezing": "The show's own response: breath shows in the frost.",
+    "cold": "The show's own response: the girls wear plain dark shawls over their shoulders.",
+    "hot": "The show's own response: the dancers sweat, and the resting girls sit in the shade of the cart."
+  },
+  "sources": [
+    { "publisher": "Csíkszereda Városháza (Primăria Miercurea Ciuc)", "title": "Ezer Székely Leány Napja 2026", "url": "https://szereda.ro/esemenyek/ezer-szekely-leany-napja-2026/1108" },
+    { "publisher": "Maszol", "title": "Több ezer embert várnak szombaton az Ezer Székely Leány Napjára", "url": "https://maszol.ro/belfold/Tobb-ezer-embert-varnak-szombaton-az-Ezer-Szekely-Leany-Napjara" },
+    { "publisher": "RomKat.ro", "title": "Ezer székely leány Csíksomlyón", "url": "https://romkat.ro/2024/07/06/ezer-szekely-leany-csiksomlyon/" },
+    { "publisher": "Wikipedia (hu)", "title": "Ezer Székely Leány Napja", "url": "https://hu.wikipedia.org/wiki/Ezer_Sz%C3%A9kely_Le%C3%A1ny_Napja" }
+  ]
+}

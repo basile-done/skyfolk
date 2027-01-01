@@ -1,0 +1,15 @@
+Morning walk: a column two by two on a rising path | ezer-szekely-leany-napja-ro:day:0,sunny,morning,rising:1,22,2027-07-03
+Morning walk: the cart last, small girl and fiddler | ezer-szekely-leany-napja-ro:day:0,sunny,morning,rising:1,23,2027-07-03
+Morning walk: the first couple looks back, two hills | ezer-szekely-leany-napja-ro:day:0,sunny,morning,rising:1,21,2027-07-03
+Morning square: a ring of nine, fiddle and bass | ezer-szekely-leany-napja-ro:day:0,sunny,morning,rising:1,20,2027-07-03
+Afternoon groups: boot slapping, skirts out, rope | ezer-szekely-leany-napja-ro:day:0,sunny,afternoon,rising:0,22,2027-07-03
+Afternoon watch: boots off, the small girl on her seat | ezer-szekely-leany-napja-ro:day:0,sunny,afternoon,rising:0,21,2027-07-03
+Dusk together: one long line | ezer-szekely-leany-napja-ro:day:0,partlycloudy,dusk,rising:0,22,2027-07-03
+Dusk picture: the row and the box, hats up | ezer-szekely-leany-napja-ro:day:0,partlycloudy,dusk,rising:0,21,2027-07-03
+Dawn plaits: a ribbon tied | ezer-szekely-leany-napja-ro:day:0,sunny,dawn,rising:1,18,2027-07-03
+Night hill: a hare smells a ribbon | ezer-szekely-leany-napja-ro:day:0,clear-night,night,rising:0,18,2027-07-03
+Rain walk: shawls and hats, no umbrella | ezer-szekely-leany-napja-ro:day:0,rainy,morning,rising:1,18,2027-07-03
+Storm groups: a couple in the lee of the cart | ezer-szekely-leany-napja-ro:day:0,lightning-rainy,afternoon,rising:0,18,2027-07-03
+Fog walk: only grass | ezer-szekely-leany-napja-ro:day:0,fog,morning,rising:1,16,2027-07-03
+No building in the saddle | ezer-szekely-leany-napja-ro:day:0,sunny,afternoon,rising:0,23,2027-07-03
+Phone walk along the bottom | ezer-szekely-leany-napja-ro:day:0,sunny,morning,rising:1,19,2027-07-03
