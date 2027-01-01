@@ -1,17 +1,18 @@
-9 July dawn: the stall is set up, three lilas in each bundle | lilanje-rs:lead,sunny,dawn,rising,16,2027-07-09
-9 July morning: a grandmother buys a child a lila at the stall | lilanje-rs:lead,sunny,morning,rising,22,2027-07-09
-10 July afternoon: the stall with two lilas in each bundle | lilanje-rs:lead:1,partlycloudy,afternoon,26
-9 July evening: the unlit lila carried home and spun like a windmill | lilanje-rs:lead,clear-night,night,rising:0,20,2027-07-09
-9 July small hours: the covered stall, a late walker | lilanje-rs:lead,clear-night,night,rising,15,2027-07-09
-11 July small hours: unlit lilas wait by the door | lilanje-rs:day,clear-night,night,rising,15
-11 July dusk: the lilas are lit, the line runs past the cow pen | lilanje-rs:day,sunny,dusk,22
-11 July dusk in rain: lit at a porch, a short line, steam | lilanje-rs:day,rainy,dusk,18
-11 July dusk in wind: the flames lean, the sticks higher | lilanje-rs:day,windy,dusk,20
-11 July dusk, hot and still: thin smoke stands straight up | lilanje-rs:day,sunny,dusk,hot,33
-11 July evening: the crossroads fire, dancing, the torches burn down | lilanje-rs:day,clear-night,night,rising:0,21
-11 July evening in rain | lilanje-rs:day,rainy,night,rising:0,17
-11 July evening in fog | lilanje-rs:day,fog,night,rising:0,14
-12 July morning: a burnt stick is carried off from the door | lilanje-rs:after,sunny,morning,rising,19
-12 July dusk: the youngest light the kept-back lilas | lilanje-rs:after,sunny,dusk,22
-12 July evening: burnt sticks by the door | lilanje-rs:after,clear-night,night,rising:0,19
-11 July dusk in snow (not July weather, but it must hold) | lilanje-rs:day,snowy,dusk,freezing,-2
+11 July, dusk, second sequence, run, beat 2: three flames in wide circles over three children well apart | lilanje-rs:day:0,partlycloudy,dusk,rising:0,20,2027-07-11
+11 July, dusk, second sequence, run, beat 3: two cows in flower wreaths, both heads turned the same way | lilanje-rs:day:0,sunny,dusk,rising:0,20,2027-07-11
+11 July, dusk, second sequence, run, beat 4: the smallest in front, an old hand above hers on the stick, two burning lilas behind her | lilanje-rs:day:0,cloudy,dusk,rising:0,20,2027-07-11
+12 July, small hours, sticks: three burnt sticks by a door, one lila under the eaves, a dog lying before them | lilanje-rs:after:0,clear-night,night,rising:1,18,2027-07-12
+11 July, night, first sequence, crossroads, beat 3: a line of dancers, one old man standing and laughing | lilanje-rs:day:0,clear-night,night,rising:0,20,2027-07-11
+11 July, night, second sequence, last: one small flame, four faces | lilanje-rs:day:0,clear-night,night,rising:0,19,2027-07-11
+11 July, small hours, drying: three lilas under the eaves, one by the door, a dog looking up | lilanje-rs:day:0,clear-night,night,rising:1,18,2027-07-11
+9 July, morning, measure: a very small girl on a log beside a long stick | lilanje-rs:lead:0,sunny,morning,rising:1,20,2027-07-09
+9 July, afternoon, bend, beat 2: a bark strip sprung open, a cap over the eyes | lilanje-rs:lead:0,sunny,afternoon,rising:0,22,2027-07-09
+9 July, dusk, first sequence, practise: a boy and a dog at the two ends of a stick | lilanje-rs:lead:0,partlycloudy,dusk,rising:0,20,2027-07-09
+10 July, morning, buy: a stall with three tubs of bark torches, a girl pulling one from the last | lilanje-rs:lead:1,sunny,morning,rising:1,20,2027-07-10
+10 July, afternoon, first sequence, home: a girl and a dog carrying a torch like a ladder | lilanje-rs:lead:1,sunny,afternoon,rising:0,20,2027-07-10
+12 July, morning, fetch, beat 3: a dog with a stick in its mouth, quite still | lilanje-rs:after:0,sunny,morning,rising:1,20,2027-07-12
+12 July, afternoon, gate: a dog behind two posts, facing us, a stick across its mouth longer than the gap | lilanje-rs:after:0,sunny,afternoon,rising:0,20,2027-07-12
+12 July, dusk, again: four small hands on one burning lila, a grown-up close behind | lilanje-rs:after:0,partlycloudy,dusk,rising:0,20,2027-07-12
+11 July, dusk, first sequence, rain, light, beat 2: under a shed roof one lila alight, one not, a flat hand | lilanje-rs:day:0,rainy,dusk,rising:0,16,2027-07-11
+11 July, dusk, second sequence, 27 degrees: smoke straight up; on a 220 px card no cows | lilanje-rs:day:0,partlycloudy,dusk,rising:0,27,2027-07-11
+11 July, dusk, snow, -2 degrees, 390 px with no wide card: two lilas along the bottom, woolly hats, breath | lilanje-rs:day:0,snowy,dusk,rising:0,freezing,-2,2027-07-11

@@ -1,22 +1,21 @@
-// Lilanje: its dates, the scene of every part and phase, how weather changes
-// the line, and the rules the pictures keep (the flame at the stick's end,
-// forward of the face and above every head; steady flame frames), and the
-// route of the line (its gaps, the pen on the way).
+// Lilanje: 11 July, two days before and one after; which scene plays in which
+// time of day and turn, the weather's choices, what stands in the yard on each
+// date, and the sprite rules (no umbrella, one size a person).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card, only } from "../env.mjs";
+import { T } from "../env.mjs";
 
 const ID = "lilanje-rs";
-const S = T.season(ID), I = S.internals;
-const { ART, LL_PAL, LILA, LILA_FR, HEAD, GRIP, HUB, KIDS, SMALL, kidFrames, handOf, BURNT, FIRE, FIRE_FRAMES, PEN, ROOM, GAP, TAIL, PAD, PEN_W, whirlPath, lineRoute, fireCast, STEP, BESIDE, STALL, soldFrame, COVERED, SMOKE, STEAM, tidy, stickFrame, lineOf, sceneOf, plan } = I;
+const S = T.season(ID);
+const I = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const base = { family: "clear", band: "warm", condition: "sunny", rising: null, wet: 0, daysToDay: 0, daysFromDay: 0 };
-const ctx = (part, phase, o = {}) => ({ ...base, part, phase, ...o });
-const scene = (part, phase, o) => sceneOf(ctx(part, phase, o));
-const count = (rows, chars) => [...rows.join("")].filter((c) => chars.includes(c)).length;
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", temperature: 20, phase: "dusk", rising: false, lastPhase: "night", ...extra });
+// small hours, dawn, morning, afternoon, dusk, night
+const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
+const table = (o) => CELLS.map(([phase, rising]) => I.sceneOf(ctx({ ...o, phase, rising })));
 
-describe("lilanje-rs on the calendar", () => {
-  test("9 and 10 July lead, 11 the day, 12 after in 2027–2031; nothing on 8 or 13", () => {
+describe("Lilanje on the calendar", () => {
+  test("2027 to 2031: 9 July to 12 July", () => {
     for (let y = 2027; y <= 2031; y++) {
       assert.equal(beat(y, 7, 8), null);
       assert.deepEqual(beat(y, 7, 9), [ID, "lead", 0]);
@@ -26,228 +25,141 @@ describe("lilanje-rs on the calendar", () => {
       assert.equal(beat(y, 7, 13), null);
     }
   });
-  test("a regional Serbian show with its other names; the day keeps to dusk and night", () => {
-    assert.equal(S.name, "Lilanje");
-    assert.deepEqual(S.aka, ["Лилање", "Petrovdanske lile"]);
-    assert.equal(S.since, "0.3.4");
-    assert.deepEqual(S.cultures, ["serbia"]);
-    assert.deepEqual(S.region, ["Western Serbia"]);
+  test("the names and the place", () => {
+    assert.deepEqual([S.name, S.aka, S.since, S.version], ["Lilanje", ["Лилање", "Petrovdanske lile"], "0.3.4", 2]);
+    assert.deepEqual([S.cultures, S.region], [["serbia"], ["Western Serbia"]]);
     assert.deepEqual(S.parts.day.phases, ["dusk", "night"]);
   });
-  test("through the card: on its dates when switched on, never when switched off", () => {
-    const resolve = (date, cfg = only(ID)) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };
-    assert.deepEqual(resolve("2027-07-09"), [ID, "lead"]);
-    assert.deepEqual(resolve("2027-07-11"), [ID, "day"]);
-    assert.deepEqual(resolve("2027-07-12"), [ID, "after"]);
-    // the day keeps to dusk and night: nothing by day on 11 July
-    const at = (phase, date = "2027-07-11") => { const el = card({ ...only(ID), preview: { date } }); el._sc = { condition: "sunny", band: "warm", phase, rising: false }; const b = T.beatNow(el); return b && b.id; };
-    for (const phase of ["dawn", "morning", "afternoon"]) assert.equal(at(phase), null, phase);
-    for (const phase of ["dusk", "night"]) assert.equal(at(phase), ID, phase);
-    for (const phase of ["morning", "afternoon"]) for (const date of ["2027-07-10", "2027-07-12"]) assert.equal(at(phase, date), ID, date);
-    assert.equal(resolve("2027-07-11", { seasons: { ...only(ID).seasons, [ID]: false } }), null);
+});
+
+describe("the story", () => {
+  test("9 and 10 July", () => {
+    assert.deepEqual(table({ part: "lead", dayIndex: 0 }), [["drying"], ["drying"], ["measure"], ["bend"], ["practise", "drying"], ["drying"]]);
+    assert.deepEqual(table({ part: "lead", dayIndex: 1 }), [["drying"], ["drying"], ["buy"], ["home", "practise"], ["practise", "drying"], ["drying"]]);
+  });
+  test("11 July: drying in the small hours, nothing by day, the fire at dusk and night", () => {
+    assert.deepEqual(table({}), [["drying"], [], [], [], ["light", "run"], ["crossroads", "last", "run"]]);
+  });
+  test("12 July: sticks, fetch, gate, again", () => {
+    assert.deepEqual(table({ part: "after" }), [["sticks"], ["sticks"], ["fetch"], ["gate"], ["again"], ["sticks"]]);
+    assert.deepEqual(I.sceneOf(ctx({ part: "after", lastPhase: "dusk" })), ["again", "sticks"]);
+  });
+  test("the turns: light then run, crossroads then last and run in turn; without a night the dusk tells it all", () => {
+    const turns = (o, key, n) => Array.from({ length: n }, (_, i) => I.planOf(ctx(o), { [key]: i }).scene);
+    assert.deepEqual(turns({}, "day0-4", 3), ["light", "run", "run"]);
+    assert.deepEqual(turns({ phase: "night" }, "day0-5", 5), ["crossroads", "last", "run", "last", "run"]);
+    assert.deepEqual(turns({ lastPhase: "dusk" }, "day0-4", 7), ["light", "run", "crossroads", "last", "run", "crossroads", "run"]);
+    assert.equal(I.planOf(ctx({ phase: "morning" })).scene, null);
+  });
+  test("weather: one dress for everyone", () => {
+    const p = (o) => I.planOf(ctx(o));
+    assert.equal(p({}).dress, "");
+    assert.deepEqual([p({ family: "rain", condition: "rainy" }).dress, p({ family: "rain" }).wet, p({ family: "rain" }).shakes], ["rain", true, true]);
+    assert.equal(p({ family: "rain", temperature: 28 }).dress, "rain");
+    assert.deepEqual([p({ family: "storm", condition: "lightning-rainy" }).storm, p({ family: "storm" }).wet], [true, true]);
+    assert.equal(p({ family: "snow", condition: "snowy" }).dress, "snow");
+    assert.equal(p({ band: "freezing", temperature: -5 }).dress, "coat");
+    assert.equal(p({ band: "freezing", temperature: -5 }).frost, true);
+    assert.equal(p({ temperature: 27 }).dress, "hot");
+    assert.equal(p({ condition: "windy" }).windy, true);
+    assert.equal(p({ family: "fog", condition: "fog" }).fog, true);
+  });
+  test("the yard's lilas and burnt sticks", () => {
+    const p = (o) => I.planOf(ctx(o));
+    assert.equal(p({ part: "lead", phase: "morning", rising: true }).eaves, 2);
+    assert.equal(p({ part: "lead", phase: "dusk" }).eaves, 3);
+    assert.equal(p({ part: "lead", dayIndex: 1, phase: "morning" }).eaves, 3);
+    assert.equal(p({ part: "lead", dayIndex: 1, phase: "dusk" }).leaning, true);
+    assert.equal(p({ phase: "night", rising: true }).leaning, true);
+    assert.equal(p({ part: "after", phase: "night", rising: true }).burnt, 3);
+    assert.equal(p({ part: "after", phase: "morning", rising: true }).burnt, 3);
+    assert.equal(p({ part: "after", phase: "afternoon" }).burnt, 2);
+    assert.deepEqual([p({ part: "after", phase: "afternoon" }).eaves, p({ part: "after", phase: "night" }).eaves], [1, 0]);
+    assert.equal(p({ part: "after", phase: "night" }).dogChin, true);
   });
 });
 
-describe("lilanje-rs: the story", () => {
-  test("lead: the stall is set up, lilas are bought, carried home; a quiet night", () => {
-    assert.deepEqual([["night", { rising: true }], ["dawn"], ["morning"], ["afternoon"], ["dusk"], ["night", { rising: false }]].map(([ph, o]) => scene("lead", ph, o)),
-      ["rest", "setup", "buy", "buy", "buy", "home"]);
-    assert.equal(plan(ctx("lead", "morning", { daysToDay: 2 })).stall, 2);
-    assert.equal(plan(ctx("lead", "morning", { daysToDay: 1 })).stall, 1);
-  });
-  test("a sale takes one lila from the bundle on the buyer's side; the stall is never bare after it", () => {
-    const size = (rows) => count(rows, "RqPi"), half = (rows, side) => rows.map((r) => (side < 0 ? r.slice(0, 37) : r.slice(37)));
-    for (const full of [1, 2]) for (const d of [1, -1]) {
-      const f = soldFrame(full, d), before = STALL[full], now = STALL[f];
-      assert.ok(f !== COVERED && now && size(now) > size(before) / 2 && size(now) < size(before), `day ${full}, ${d}`);
-      assert.ok(size(half(now, -d)) < size(half(before, -d)) && size(half(now, -d)) > 0, "one less on the side they come from");
-      assert.deepEqual(half(now, d), half(before, d), "the other bundle as it was");
+describe("the sprites", () => {
+  test("every person is drawn at one size in every dress; nobody has an umbrella", () => {
+    for (const who of Object.keys(I.FOLK)) {
+      for (const [kind, wind] of [["", 0], ["hot", 0], ["coat", 0], ["rain", 0], ["snow", 0], ["", 1], ["", -1]]) {
+        const sizes = new Set(I.POSE_LIST && Object.keys(I.F).map((k) => { const f = I.figure(who, k, kind, wind); return `${f.rows[0].length}x${f.rows.length}`; }));
+        assert.equal(sizes.size, 1, `${who} ${kind} ${wind}: ${[...sizes]}`);
+      }
     }
+    assert.deepEqual(Object.keys(I.ART).filter((k) => /umbrella/i.test(k)), []);
   });
-  test("no stale pen or porch: what the weather no longer plans goes, what it plans stays", () => {
-    const P = (family) => plan(ctx("day", "dusk", { family })), gone = () => ({ dead: true }), st = (P1) => { const s = { pen: gone(), porch: gone(), fire: gone() }; tidy(s, P1); return ["pen", "porch", "fire"].filter((k) => s[k]); };
-    assert.deepEqual(["clear", "rain", "snow", "storm", "exceptional"].map((f) => st(P(f)).join()), ["pen", "porch", "porch", "porch", ""]);
-  });
-  test("the day: the line at dusk, the fire in the evening, unlit lilas before the eve", () => {
-    assert.equal(scene("day", "dusk"), "run");
-    assert.equal(scene("day", "night", { rising: false }), "fire");
-    assert.equal(scene("day", "night", { rising: null }), "fire");
-    assert.equal(scene("day", "night", { rising: true }), "ready");
-  });
-  test("after: kept-back lilas at dusk only, burnt sticks at every other time", () => {
-    assert.equal(scene("after", "dusk"), "again");
-    for (const ph of ["night", "dawn", "morning", "afternoon"]) assert.equal(scene("after", ph), "sticks", ph);
-    assert.ok([1, 2].includes(plan(ctx("after", "dusk")).kids));
-  });
-  test("a longer line on a wider screen, the youngest always last", () => {
-    assert.deepEqual([390, 800, 1280].map((w) => plan(ctx("day", "dusk"), w).kids), [3, 4, 5]);
-    for (const n of [2, 3, 4, 5]) { const l = lineOf(n); assert.equal(l.length, n); assert.ok(l[n - 1] in SMALL); assert.ok(l.slice(0, -1).every((w) => w in KIDS)); }
-  });
-  test("the burnt sticks: two until the morning, one from then on", () => {
-    const f = (phase, rising = null, took) => stickFrame(ctx("after", phase, { rising }), took);
-    assert.deepEqual([f("night", true), f("dawn"), f("morning"), f("morning", null, true), f("afternoon"), f("dusk"), f("night", false)], [1, 1, 1, 2, 2, 2, 2]);
-  });
-  test("weather: rain and snow shorten the line and bring a porch; wind lifts the sticks; still heat lifts the smoke", () => {
-    const at = (o) => plan(ctx("day", "dusk", o));
-    for (const family of ["rain", "storm", "snow"]) { const p = at({ family }); assert.deepEqual([p.kids, p.porch, p.hiss, p.pen], [2, true, true, false], family); }
-    assert.equal(at({ family: "exceptional" }).kids, 2);
-    const windy = at({ condition: "windy", family: "partly" });
-    assert.deepEqual([windy.arm, windy.flame], ["top", "wind"]);
-    assert.deepEqual([at({ band: "hot" }).smoke, at({ band: "hot", condition: "windy" }).smoke, at({}).smoke], [true, false, false]);
-  });
-  test("every part, phase, family and band plans a scene", () => {
-    for (const part of ["lead", "day", "after"]) for (const phase of ["night", "dawn", "morning", "afternoon", "dusk"])
-      for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"])
-        for (const band of ["freezing", "cold", "cool", "mild", "warm", "hot"]) assert.equal(typeof plan(ctx(part, phase, { family, band })).scene, "string");
-  });
-});
-
-describe("lilanje-rs: the pictures", () => {
-  test("every sprite is rectangular and uses the palette", () => {
-    for (const [name, art] of Object.entries(ART)) for (const f of art.frames) {
-      assert.equal(f.length, art.frames[0].length, name);
-      for (const row of f) {
-        assert.equal(row.length, art.frames[0][0].length, name);
-        for (const ch of new Set(row)) assert.ok(ch === "." || ch === "o" || LL_PAL[ch], `${name}: ${ch}`);
+  // the top of a head, in px above the feet: the highest drawn row over the
+  // head's columns with the arms down
+  const headTop = (rows, x0, x1) => { const i = rows.findIndex((r) => /[^.]/.test(r.slice(x0, x1))); return (rows.length - i) * 2; };
+  const DRESS = [["", 0], ["hot", 0], ["coat", 0], ["rain", 0], ["snow", 0], ["", 1], ["", -1]];
+  test("a burning lila never meets a head: every flame is above every person, cow and dog, in every pose and dress", () => {
+    const heads = Object.keys(I.FOLK).flatMap((who) => DRESS.map(([k, w]) => headTop(I.figure(who, "stand", k, w).rows, 8, 24)));
+    // the pen's cows stand 13 px up, their sprite's foot 2 px under that line
+    const cows = [0, 1, 2, 3].map((m) => headTop(I.cow(m, true), 0, 30) + 11);
+    assert.ok(Math.max(...cows) + 4 <= I.FLAME_FLOOR, `cows' heads ${cows} under every flame`);
+    const tallest = Math.max(...heads, ...cows, I.ART.dog.frames[0].length * 2 + 2);
+    assert.ok(I.FLAME_FLOOR > tallest, `${I.FLAME_FLOOR} over ${tallest}`);
+    for (const who of ["boy", "little", "sis"]) for (const pose of ["carry", "fw0", "fw1", "up0", "up1", "high", "higher", "chant", "lookUp", "pointUpBack", "both", "bothUp", "bothHi", "sitHold"]) {
+      for (const sway of [-7, -3, 0, 1, 3, 5, 7, 10, 13, 17]) for (const rise of [0, 1, 4, 7, 8]) {
+        const t = I.torch(who, pose, sway, rise);
+        assert.ok(t.box.y0 >= I.FLAME_FLOOR, `${who} ${pose} ${sway} ${rise}: ${t.box.y0}`);
+        assert.ok(t.box.y1 <= 118, `${who} ${pose} ${sway} ${rise}: its top ${t.box.y1} fits under the weather strip`);
       }
     }
   });
-  test("the lila's head: four strips two pixels wide, bent the same way round and dark inside, on a hub", () => {
-    assert.equal(HEAD.length, 15);
-    // the same after a quarter turn, but not mirrored: sails, not petals
-    const shape = (rows) => rows.map((r) => r.replace(/[^.]/g, "#"));
-    assert.deepEqual(HEAD.map((r, y) => [...r].map((_, x) => (HEAD[14 - x][y] === "." ? "." : "#")).join("")), shape(HEAD));
-    assert.notDeepEqual(shape(HEAD.map((r) => [...r].reverse().join(""))), shape(HEAD));
-    assert.ok(count(HEAD, "i") >= 4 * 8 && count(HEAD, "P") >= 4 * 2 && HEAD[7][7] === "Z", "shaded inside, marked across, a hub");
-    // no hole in a sail that the card shows through: every clear pixel is open to the outside
-    const seen = new Set(), todo = HEAD.flatMap((r, y) => [...r].map((c, x) => [x, y])).filter(([x, y]) => !x || !y || x === 14 || y === 14);
-    while (todo.length) {
-      const [x, y] = todo.pop();
-      if (!HEAD[y] || HEAD[y][x] !== "." || seen.has(`${x},${y}`)) continue;
-      seen.add(`${x},${y}`);
-      todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
-    }
-    assert.equal(seen.size, count(HEAD, "."));
-    const left = BURNT.join("").replace(/\./g, "").length;
-    assert.ok(left < HEAD.join("").replace(/\./g, "").length * 0.6, "burnt: broken stubs only");
-  });
-  test("an unlit or burnt lila has no flame; burning frames come in pairs of the same size", () => {
-    for (const i of [LILA_FR.off, LILA_FR.burnt]) assert.equal(count(LILA[i], "EF"), 0);
-    for (const i of [LILA_FR.lit, LILA_FR.wind, LILA_FR.low]) assert.ok(Math.abs(count(LILA[i], "EFO") - count(LILA[i + 1], "EFO")) <= 4, `frames ${i}, ${i + 1}`);
-    assert.ok(count(LILA[LILA_FR.low], "EFO") < count(LILA[LILA_FR.lit], "EFO"));
-  });
-  // Heights in art pixels above the ground; a figure's feet stand on row 0.
-  const kidH = (small) => kidFrames("carry", small)[6].length, TALLEST = kidH(false) + 1; // with the outline
-  const holds = [...Object.keys(KIDS).map((k) => [k, false]), ...Object.keys(SMALL).map((k) => [k, true])].flatMap(([who, small]) => ["high", "top"].map((arm) => [who, small, arm]));
-  const handUp = (arm, small) => kidH(small) - 0.5 - handOf(arm, small)[1];
-  test("a raised lila burns forward of the bearer's face and above every child's head, at rest and whirled", () => {
-    for (const [who, small, arm] of holds) {
-      const [hx] = handOf(arm, small), up = handUp(arm, small);
-      assert.ok(up + (GRIP[1] - HUB[1]) - 8.5 > TALLEST, `${who} ${arm}: the bark passes above a child's head`);
-      for (const k of whirlPath()) {
-        assert.ok(up + k.y / 2 - 8.5 > TALLEST, `${who} ${arm}: also in the whirl`);
-        assert.ok(hx + k.x / 2 > 9, `${who} ${arm}: the hub stays forward of the head`);
-      }
-    }
-  });
-  test("the whirl is a full circle, wide enough to see, and the torch stays in the hand and under the room it asks for", () => {
-    const path = whirlPath(), range = (k) => Math.max(...path.map((q) => q[k])) - Math.min(...path.map((q) => q[k]));
-    assert.ok(range("x") >= 16 && range("y") >= 9, `${range("x")} x ${range("y")} px`);
-    // it goes round: all four quarters seen from its middle
-    const mx = Math.min(...path.map((q) => q.x)) + range("x") / 2, my = Math.min(...path.map((q) => q.y)) + range("y") / 2;
-    assert.equal(new Set(path.filter((q) => Math.abs(q.x - mx) > 1 && Math.abs(q.y - my) > 1).map((q) => `${q.x > mx},${q.y > my}`)).size, 4);
-    assert.ok(Math.max(...path.map((q) => Math.hypot(q.dx, q.dy))) < 14, "slid through the hand, never out of it");
-    for (const [who, small, arm] of holds) assert.ok(2 * handUp(arm, small) + Math.max(...path.map((q) => q.y)) + 28 <= ROOM + 4, `${who} ${arm}`);
-  });
-  test("no torch reaches the head of the child in front: the gap is wider than the torch is long", () => {
-    for (const [who, small, arm] of holds) {
-      const reach = 2 * (handOf(arm, small)[0] - 6) + Math.max(...whirlPath().map((k) => k.x)) + 17; // from the bearer's middle to the bark's front
-      assert.ok(GAP - reach > 11, `${who} ${arm}: ${GAP} px apart, the torch reaches ${reach.toFixed(0)}`);
-    }
-  });
-  test("smoke and steam are pale, never dark", () => {
-    const light = (ch) => { const v = parseInt(LL_PAL[ch].slice(1), 16); return ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 1000; };
-    for (const f of [...SMOKE, ...STEAM]) for (const ch of new Set(f.join(""))) assert.ok(ch === "." || "HSnz".includes(ch) && light(ch) > 140, ch);
-  });
-  test("the crossroads fire: two shapes of one blaze, then embers; the cows wear wreaths", () => {
-    const [a, b] = FIRE;
-    assert.equal(count(a, "EF"), count(b, "EF"));
-    assert.ok(count(FIRE[FIRE_FRAMES.embers], "EF") > 0 && count(FIRE[FIRE_FRAMES.embers], "EF") < count(a, "EF") / 3);
-    // the cows' horns stay under the bark of the torches carried past
-    for (const rows of PEN) for (const [who, small, arm] of holds) assert.ok(rows.length < handUp(arm, small) + (GRIP[1] - HUB[1]) - 8.5, `${who} ${arm} over the pen`);
-    for (const c of ["r", "y", "G"]) assert.ok(count(PEN[0], c) > 0, `wreath colour ${c}`);
-  });
-});
-
-describe("lilanje-rs: the route of the line", () => {
-  const C = (l, w, top) => ({ el: `${l},${top}`, l, r: l + w, top });
-  const route = (cards, want, o = {}) => lineRoute(cards, want, { rnd: () => 0.5, pen: true, side: 1, ...o });
-  const desk = [C(32, 384, 237), C(32, 384, 365), C(448, 384, 237), C(864, 384, 237), C(448, 188, 558), C(644, 188, 558)];
-  const phone = [C(8, 374, 237), C(8, 374, 365), C(8, 374, 558)];
-  test("three columns: five children, lit on the first card, the pen on the second, on to the third; either way round", () => {
-    for (const side of [1, -1]) {
-      const r = route(desk, 5, { side });
-      assert.equal(r.kids, 5);
-      assert.equal(r.pen, 1);
-      assert.deepEqual(r.cards.map((c) => c.l), side > 0 ? [32, 448, 864] : [864, 448, 32]);
-      assert.ok(r.cards.every((c) => c.top === 237));
-    }
-  });
-  test("four columns: the line runs on to the last one, so nobody leaps far off the screen", () => {
-    for (const side of [1, -1]) {
-      const r = route([32, 504, 976, 1448].map((l) => C(l, 440, 237)), 5, { side });
-      assert.equal(r.cards.at(-1).l, side > 0 ? 1448 : 32);
-      assert.deepEqual([r.kids, r.pen], [5, 1]);
-    }
-  });
-  test("one column (a phone): three children on one card, the pen beyond the leader", () => {
-    const r = route(phone, 3);
-    assert.deepEqual([r.kids, r.pen, r.cards.length], [3, 0, 1]);
-    const leader = r.cards[0].l + PAD + TAIL + (r.kids - 1) * GAP;
-    assert.ok(leader + 8 < r.cards[0].r - 8 - PEN_W, "the leader waits before the pen");
-  });
-  test("narrow cards take children away, never the gap; too narrow ones are left out", () => {
-    for (const w of [200, 240, 300, 330, 384, 700]) for (const pen of [true, false]) {
-      const r = route([C(0, w, 200)], 5, { pen });
-      if (r) assert.ok(r.kids >= 2 && 2 * PAD + TAIL + (r.kids - 1) * GAP <= w, `${w}`);
-    }
-    assert.equal(route([C(0, 120, 200)], 5), null);
-    assert.equal(route([C(0, 300, 200)], 3).kids, 2);
-    assert.equal(route([], 5), null);
-  });
-  test("the way only ever goes forward, and keeps to the card where the pen already stands", () => {
-    const mixed = [C(0, 400, 200), C(408, 190, 260), C(606, 190, 200), C(0, 400, 420), C(408, 388, 420)];
-    for (const side of [1, -1]) {
-      const r = route(mixed, 4, { side });
-      r.cards.slice(1).forEach((c, i) => assert.ok(side > 0 ? c.l >= r.cards[i].r : c.r <= r.cards[i].l));
-    }
-    const r = route(mixed, 4, { penEl: "408,420" });
-    assert.equal(r.cards[r.pen].el, "408,420");
-    assert.equal(route(mixed, 4, { penEl: "gone" }), null);
-  });
-});
-
-describe("lilanje-rs: the crossroads fire", () => {
-  test("wherever the fire stands on its card: dancers, nobody close to it, the youngest only right beside the grandmother", () => {
-    let few = 0, all = 0;
-    for (const near of [72, 86]) for (const [w, l, vw, kids] of [[384, 448, 1280, 2], [384, 32, 1280, 2], [384, 864, 1280, 2], [374, 8, 390, 1], [344, 8, 360, 1], [280, 8, 768, 2], [200, 40, 768, 2], [700, 40, 780, 2], [1200, 40, 1280, 2], [1200, 40, 1280, 1]]) for (let cx = l + 66; cx <= l + w - 66; cx += 3) {
-      const free = { [-1]: [cx - l - 14, cx - 54], 1: [l + w - 14 - cx, vw - 54 - cx] }, list = fireCast(near, free, kids), at = `${w}, fire at ${cx - l}`;
-      const who = (...names) => list.filter(([n]) => names.includes(n)), dancers = who("woman", "man", "girl"), [young] = who("young"), [granny] = who("granny"), [older] = who("kidB");
-      assert.ok(dancers.length >= 1 && dancers.length + who("granny", "young", "kidB").length === list.length, at);
-      assert.ok(list.every(([, , out]) => out >= 0), `${at}: nobody nearer than the edge of the fire's place`);
-      if (young) {
-        assert.ok(granny && granny[1] === young[1] && young[2] - granny[2] === BESIDE && BESIDE <= 40, `${at}: the grandmother right beside the youngest, nearer the fire`);
-        assert.ok(near + young[2] <= Math.min(...free[young[1]]), `${at}: the torch stays on the screen`);
-        for (const [n, s, out] of dancers) {
-          assert.ok(near + out + 2 * STEP <= free[s][0] + 1, `${at}: room to dance`);
-          if (s === young[1]) assert.ok(granny[2] - out - 2 * STEP >= 26, `${at}: ${n} keeps clear of them`);
+  test("`again`: nobody is ever over the fire, on the way, at a turn or going off", () => {
+    // px left and right of a figure's middle that are drawn, facing right
+    const extent = (who, pose) => {
+      const rows = I.figure(who, pose, "", 0).rows, cols = rows.flatMap((r) => [...r].map((c, i) => (c === "." ? null : i)).filter((i) => i != null));
+      return [(Math.min(...cols) + 1) * 2 - 32, (Math.max(...cols) + 2) * 2 - 32];
+    };
+    const FIRE = 18; // half the small fire's sprite
+    for (const w of [230, 300, 374]) for (const warm of [false, true]) {
+      const p = I.againPlan(0, w, warm);
+      const check = (x, d, tip) => {
+        const b = I.reach("little", "both", "boy", "reachOn", tip);
+        for (const [who, pose, cx] of [["little", "both", x], ["boy", "reachOn", x + d * b], ["grandpa", "stand", x + d * (b - 16)]]) {
+          const [l, r] = extent(who, pose), x0 = cx + (d > 0 ? l : -r), x1 = cx + (d > 0 ? r : -l);
+          assert.ok(x1 <= p.fx - FIRE || x0 >= p.fx + FIRE, `${w} px: ${who} at ${Math.round(x0 - p.fx)}..${Math.round(x1 - p.fx)} from the fire`);
         }
-      } else assert.ok(!older, `${at}: no child without a grown-up`);
-      if (older) assert.ok(older[1] === young[1] && older[2] - young[2] >= 60 && near + older[2] <= Math.min(...free[older[1]]), `${at}: the older child beyond the youngest`);
-      // with room on both sides, or one long one, every child who was asked comes
-      if (free[-1][0] > near + 110 && free[1][0] > near + 110 && Math.min(free[-1][1], free[1][1]) > near + 110) { all++; assert.equal(who("young", "kidB").length, kids, at); }
-      if (!young) few++;
+      };
+      const up = I.torch("little", "both", 3).tip;
+      const leg = (x0, x1, d, tip) => { for (let i = 0; i <= Math.abs(x1 - x0); i++) check(x0 + Math.sign(x1 - x0) * i, d, tip); check(x1, d, tip); };
+      leg(p.from, p.near, -1, up);
+      leg(p.near, p.at, -1, "fire");
+      let x = p.at;
+      check(x, -1, up);
+      for (const [d, to] of p.stops) { check(x, d, up); leg(x, to, d, up); x = to; }
+      assert.ok(p.stops[0][1] - p.at >= 40, "they step back before they turn");
+      leg(x, w + 60, 1, up);
     }
-    assert.ok(all > 20 && few > 0, `${all} with everybody, ${few} without children`);
+  });
+  test("every flame stays 12 px clear of the shelter and of the house", () => {
+    // drawn cells of a sprite as px from its left edge and above its foot
+    const cells = (rows) => rows.flatMap((r, j) => [...r].map((c, i) => (c === "." ? null : { x: i * 2, up: (rows.length - 1 - j) * 2 })).filter(Boolean));
+    const HALF = 14, LEAN = 14; // a flame's half width, and how far the wind bends it
+    const shed = cells(I.ART.shed.frames[0]);
+    // the roof is all that is drawn away from the post and its brace
+    const roof = Math.min(...shed.filter((c) => c.x > 36).map((c) => c.up));
+    // a lila dipped into the fire: its head 4 px under the hand, the flame 20 px over that
+    for (const who of ["sis", "boy", "little"]) {
+      const top = I.torch(who, "give", 3, 0).hand.up - 4 + 20;
+      assert.ok(roof - top >= 12, `${who}: the dipped flame to ${top}, the roof from ${roof}`);
+    }
+    // the held flames rise from beside the fire: the roof stops short of them
+    const right = I.SHED_DX + Math.max(...shed.map((c) => c.x + 2));
+    assert.ok(right <= -4, `the roof ends ${right} from the fire`);
+    const house = Math.max(...cells(I.ART.house.frames[0]).map((c) => c.x + 2));
+    for (const w of [I.HOUSE_FROM, 374, 600]) for (const warm of [false, true]) {
+      const p = I.againPlan(0, w, warm), k = Math.min(1, w / 340), left = Math.max(0, (w - 340) / 2) + 10 * k + I.HOUSE_DX;
+      assert.ok(p.fx - HALF - LEAN - (left + house) >= 12, `${w} px: the house ends ${p.fx - left - house} from the fire`);
+    }
+  });
+  test("what stands in the yard is low: under the strip, and the shelter under the held flames", () => {
+    const h = (k) => I.ART[k].frames[0].length * 2;
+    // the set's box reaches 98 px above the card; the raised flames about 118
+    for (const k of ["house", "houseSnow", "awning", "awningSnow", "shed", "shedSnow"]) assert.ok(h(k) <= 98, `${k} is ${h(k)} px`);
+    for (const k of ["shed", "shedSnow"]) assert.ok(h(k) <= I.SHED_H && I.SHED_H <= I.FLAME_FLOOR, `${k} is ${h(k)} px`);
   });
 });
