@@ -1,0 +1,15 @@
+Sunday dawn, second sequence, horns: four women in a row, the first blows with her horn raised, the others lowered | targul-de-fete-ro:day,sunny,dawn,rising:1,18,2027-07-18
+Sunday dawn, second sequence, horns: four horns raised together, four marks side by side | targul-de-fete-ro:day,sunny,dawn,rising:1,18,2027-07-18
+Sunday dawn, second sequence, horns: horns upright like staffs, climbers behind with hats in their hands | targul-de-fete-ro:day,sunny,dawn,rising:1,18,2027-07-18
+Sunday morning, second sequence, fair: tubs, pails and spoons on a cloth, a woman with a spoon, a boy with a pail on his head | targul-de-fete-ro:day,sunny,morning,rising:1,18,2027-07-18
+Sunday afternoon, second sequence, dance: two couples turning hand in hand, a fiddler on a tub | targul-de-fete-ro:day,sunny,afternoon,rising:0,18,2027-07-18
+Sunday small hours, climb: a file climbing behind a lantern | targul-de-fete-ro:day,clear-night,night,rising:1,18,2027-07-18
+Sunday dusk, down: half-full panniers, a boy asleep on shoulders, horns upright last | targul-de-fete-ro:day,partlycloudy,dusk,rising:0,18,2027-07-18
+Sunday night, hen: a yellow hen on a nest of three eggs on an empty meadow | targul-de-fete-ro:day,clear-night,night,rising:0,18,2027-07-18
+Saturday afternoon, village: four players, one horn sounding, two children with fingers in their ears | targul-de-fete-ro:lead,sunny,afternoon,rising:0,18,2027-07-17
+Saturday dusk, camp: a hobbled horse, people sitting round a lantern, no fire | targul-de-fete-ro:lead,partlycloudy,dusk,rising:0,18,2027-07-17
+Rain, Sunday dawn, horns: dark cloaks, no umbrella | targul-de-fete-ro:day,rainy,dawn,rising:1,18,2027-07-18
+Storm, Sunday dawn, horns: the players on the path by a rock, horns stood upright, waiting | targul-de-fete-ro:day,lightning-rainy,dawn,rising:1,18,2027-07-18
+Fog, Sunday dawn, horns: sound marks vanishing into white | targul-de-fete-ro:day,fog,dawn,rising:1,18,2027-07-18
+A 200 px card, Sunday dawn, horns: two players | targul-de-fete-ro:day,sunny,dawn,rising:1,18,2027-07-18
+390 px with no wide card, Sunday morning: three players along the bottom edge, horns raised at a slant, sounding in turn | targul-de-fete-ro:day,sunny,morning,rising:1,18,2027-07-18

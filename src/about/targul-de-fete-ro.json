@@ -1,0 +1,66 @@
+{
+  "id": "targul-de-fete-ro",
+  "summary": "Târgul de fete, the Girls' Fair, is held high on Mount Găina in the Apuseni mountains of Transilvania, on the Sunday nearest 20 July, on a date the county sets. First recorded in 1816, it brought the people of the scattered mountain hamlets together once a year to trade, and the young to meet and marry. The girls were taken in marriage, never bought. The women horn players of Avram Iancu open it with the tulnic, a long wooden horn.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "The Saturday before: the way up",
+      "phases": {
+        "small": "hen",
+        "dawn": "pack",
+        "morning": "pack",
+        "afternoon": ["village", "set-off"],
+        "dusk": "camp",
+        "night": ["camp", "hen"]
+      },
+      "weather": {
+        "clear": "A fine day for the way up the mountain.",
+        "cloudy": "Cloud over the way up the mountain.",
+        "rain": "Rain on the way up: hoods on, and on they go.",
+        "storm": "A storm over the way up the mountain: the show keeps off the open top.",
+        "snow": "Snow on the way up: coats and hoods for the walkers.",
+        "fog": "The way up goes into the cloud.",
+        "hot": "A hot day for the climb up the mountain."
+      }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "The Sunday on Mount Găina",
+      "phases": {
+        "small": "climb",
+        "dawn": ["climb", "horns"],
+        "morning": ["horns", "fair"],
+        "afternoon": ["fair", "dance", "horns"],
+        "dusk": "down",
+        "night": "hen"
+      }
+    }
+  ],
+  "scenes": {
+    "hen": "A yellow hen sits on a nest of three eggs on the empty meadow, gets up, turns the eggs and sits again. One source says the mountain is named for a golden hen that was seen to nest on its summit.",
+    "pack": "In a yard at the mountain's foot a cooper loads tubs and a pail into the panniers of a small horse. Horses carried the loads up the mountain; as the fair is told, families once brought a daughter's dowry up that way. The loading is the show's own.",
+    "village": "Four women horn players walk into the village, swing down their long wooden horns and sound them one after another, while two children stop their ears. On the Saturday the fair opens in the village of Avram Iancu at the mountain's foot.",
+    "set-off": "A family and the cooper with his loaded horse start up the path, and the boy who runs ahead is called back. On the Saturday people set off up the mountain.",
+    "camp": "At dusk the walkers rest round a small lantern on the last level place, the horse grazing and the girl asleep. The night on the way is the show's own bridge between setting off on Saturday and reaching the top before daybreak.",
+    "climb": "Before light a file goes up the last steep stretch behind a lantern. People used to climb the mountain before daybreak on the Sunday.",
+    "horns": "Four women in black headscarves stand in a row at the meadow's edge and sound the tulnic, a long wooden horn, one after another and then together. It opens the fair on Sunday morning; one source says they answer each other like a dialogue. In the afternoon the show has them play again.",
+    "fair": "A cooper sets out tubs, pails and spoons on a cloth, a weaver lays out blankets, and a mother tries a wooden spoon and pays for it. A craftsmen's fair fills the Sunday; the wares shown here are the show's own choice.",
+    "dance": "Two couples turn with their hands joined to a fiddler sitting on a tub. There is folk singing and dancing on the mountain until evening.",
+    "down": "At dusk the file goes down the path, the panniers half full, a boy asleep on his father's shoulders and the horn players last. The way home is the show's own."
+  },
+  "weather": {
+    "clear": "A clear day on the meadow: the horns sound out over the far ridges.",
+    "cloudy": "A grey sky over the meadow, and the horns sound out under it.",
+    "rain": "Rain on the meadow: the horn players wear dark cloaks and the wares stand in the wet.",
+    "storm": "In a storm nobody stands on the open top: the meadow's scenes move below it, by a rock.",
+    "snow": "Snow on the meadow, and the players' black and red stand out against it.",
+    "fog": "Cloud lies on the top, and the sound of the horns goes off into white."
+  },
+  "sources": [
+    { "publisher": "Adevărul", "title": "Târgul de Fete de pe Muntele Găina, locul unde locuitorii din Apuseni se întâlneau pentru a-şi găsi perechea", "url": "https://adevarul.ro/stiri-locale/alba-iulia/targul-de-fete-de-pe-muntele-gaina-locul-unde-1722667.html" },
+    { "publisher": "Alba24", "title": "Târgul de Fete, cea mai mare sărbătoare populară din România, deschis de cântecul unic al tulnicăreselor", "url": "https://alba24.ro/targul-de-fete-cea-mai-mare-sarbatoare-populara-din-romania-deschis-de-cantecul-unic-al-tulnicareselor-666231.html" },
+    { "publisher": "Agerpres", "title": "Alba: Cerere în căsătorie, la Târgul de Fete de pe Muntele Găina", "url": "https://agerpres.ro/2025/07/20/alba-cerere-in-casatorie-la-targul-de-fete-de-pe-muntele-gaina--1469859" },
+    { "publisher": "Alba24", "title": "19-20 iulie: Program Târgul de Fete de pe Muntele Găina. Legende și tradiții, legate de cel mai înalt platou al Apusenilor", "url": "https://alba24.ro/19-20-iulie-program-targul-de-fete-de-pe-muntele-gaina-legende-si-traditii-legate-de-cel-mai-inalt-platou-al-apusenilor-1091208.html" },
+    { "publisher": "Newsweek România", "title": "Tulnicăreasa din Munții Apuseni recunoscută de UNESCO ca „tezaur viu”: „E muzică terapeutică”", "url": "https://newsweek.ro/cultura/video-tulnicareasa-din-muntii-apuseni-recunoscuta-de-unesco-ca-tezaur-viu-e-muzica-terapeutica" }
+  ]
+}
