@@ -234,14 +234,14 @@ addFacts(SHOW_FACTS);
 const withHolidays = (m) => Object.freeze(Object.fromEntries(Object.entries(m).filter(([c]) => !EMPTY_CALENDARS.includes(c))));
 // The calendars a show can name, with their names for people. Their order
 // here is the order the stored shows.cultures is written in (groupsText).
-const CULTURES = withHolidays({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States", uk: "United Kingdom", sweden: "Sweden" });
+const CULTURES = withHolidays({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States", uk: "United Kingdom", sweden: "Sweden", mexico: "Mexico" });
 // The order people are offered the calendars in (the editor's "Add a
 // calendar"; the README's calendar table follows it): every key of
 // CULTURES, once.
-const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia", "uk", "sweden"].filter((c) => !EMPTY_CALENDARS.includes(c)));
+const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia", "uk", "sweden", "mexico"].filter((c) => !EMPTY_CALENDARS.includes(c)));
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
 // calendar belongs to.
-const CULTURE_COUNTRY = withHolidays({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US", uk: "GB", sweden: "SE" });
+const CULTURE_COUNTRY = withHolidays({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US", uk: "GB", sweden: "SE", mexico: "MX" });
 // ---- the home's calendar (docs/DECISIONS.md, "Choosing shows")
 // A card without shows.cultures follows the calendar of its home's country
 // when Skyfolk has one, else no calendar (the everyday shows still play);

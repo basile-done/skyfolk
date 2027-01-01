@@ -284,6 +284,31 @@ test("factsOf names every rule kept as data, and refuses DATE.custom", () => {
   assert.throws(() => factsOf(fake("zz-custom", DATE.custom("x", (y) => [[y, 1, 1]]))), /weekdaysBefore, hebrew, lunarNewYear, midAutumn, diwali or islamic/);
 });
 
+// The dates of Mexico's holidays that move: the first main day of each year as
+// the research gives it, 2027 to 2031. The others keep one date every year.
+describe("Mexico's dates", () => {
+  const DATES = [
+    ["Carnaval de Mazatlán", DATE.westernEaster(-52, 6), "02-04 02-24 02-08 02-28 02-20", 6],
+    ["Brinco del Chinelo and Carnaval de Tlaxcala", DATE.westernEaster(-49, 3), "02-07 02-27 02-11 03-03 02-23", 3],
+    ["La Samaritana", DATE.westernEaster(-23), "03-05 03-24 03-09 03-29 03-21"],
+    ["Viernes de Dolores and Día de las Flores", DATE.westernEaster(-9), "03-19 04-07 03-23 04-12 04-04"],
+    ["Jueves de Corpus", DATE.westernEaster(60), "05-27 06-15 05-31 06-20 06-12"],
+    ["Convite de Locos", DATE.weekdayOnOrAfter(6, 13, 0, 1), "06-13 06-18 06-17 06-16 06-15"],
+    ["Guelaguetza", DATE.weekdayOnOrAfter(7, 17, 1, 1), "07-19 07-17 07-23 07-22 07-21"],
+    ["Huey Atlixcáyotl", DATE.nthWeekday(9, 0, -1), "09-26 09-24 09-30 09-29 09-28"],
+    ["La Alborada", DATE.weekdayOnOrAfter(9, 28, 6), "10-02 09-30 09-29 09-28 10-04"],
+    ["Paseo del Pendón", DATE.weekdayOnOrAfter(12, 17, 0), "12-19 12-17 12-23 12-22 12-21"],
+  ];
+  for (const [name, r, want, days = 1] of DATES) test(`${name}: 2027 to 2031, kept as data`, () => {
+    want.split(" ").forEach((d, i) => {
+      const occ = r.occ(2027 + i);
+      assert.deepEqual(occ.map((o) => iso(o.start)), [`${2027 + i}-${d}`]);
+      assert.equal(occ[0].end - occ[0].start + 1, days);
+    });
+    asData(r, [2027, 2028, 2030]);
+  });
+});
+
 // The dates of Sweden's holidays that move (docs/DECISIONS.md, "The Sweden
 // calendar"): the first main day of each year as the research gives it, 2027
 // to 2031.
