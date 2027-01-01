@@ -1,0 +1,32 @@
+{
+  "id": "nawrez-ro",
+  "summary": "Nawrez (in Turkish Nevruz), on 21 March, is the spring new year of the Tatars of Dobrogea, a day of the Tatar minority in Romania by law since 2015. Children and young people in small groups carry a budding branch hung with snowdrops from house to house and say Nawrez verses; the hosts give eggs, coins and sweets and tie embroidered handkerchiefs and towels to the branch. One source says the name means new.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "21 March: Nawrez",
+      "phases": { "small": "sill", "dawn": "dress", "morning": "round", "afternoon": ["round", "clean"], "dusk": "share", "night": "sill" }
+    }
+  ],
+  "scenes": {
+    "sill": "A dish of green shoots stands on a lit window sill and a cat smells at it and sneezes. Eggs are dyed and wheat is sprouted in a dish for Nawrez; one source says the wheat is there so that every house has something green. The branch leaning by the door and the cat are the show's own.",
+    "dress": "At a door a child ties snowdrops to the tip of a bare budding branch before setting out, puts two in her hair and another looks into an empty bag. One source tells of the branch being dressed with snowdrops; the hour, and the bag, are the show's own.",
+    "round": "Three children in plain new clothes carry the branch to a gate and say the verses. The host gives an egg, a coin or sweets and ties a white cloth to the branch, which grows fuller from gate to gate. A child hands back snowdrops, as one source tells. Which gift comes at which gate is the show's own.",
+    "clean": "An old man whitewashes the trunk of his tree and a woman sweeps her doorstep. House, yard and stables are cleaned for the new year and tree trunks are whitewashed. Old things are also burned in a small fire that people jump over to leave illness and trouble behind; the show leaves the fire out.",
+    "share": "The children sit on a doorstep and share out what they were given, and two knock their eggs together. One source says the gifts are shared at the end of the day, and another that eggs are dyed in onion skins and knocked together. How they are dealt is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the children put their hoods up, the gate's small roof shelters the branch while the cloth is tied, and the cloths hang straight. The show's own.",
+    "storm": "In a storm the children hurry from gate to gate, the eldest holds the branch low in both hands and the cloths stream from it. The show's own.",
+    "exceptional": "In wild weather the children hurry and hold the branch low in both hands, and the cloths stream from it. The show's own.",
+    "snow": "In snow the children walk with hoods up and a little snow lies on them and on the gate; the snowdrops stay on the branch. The show's own.",
+    "fog": "In fog the windows at the gates are lit. The show's own.",
+    "freezing": "When it is freezing, everybody wears a scarf and breath shows. The show's own.",
+    "hot": "When it is very warm the coats are open and there is sweat on the brow. The show's own."
+  },
+  "sources": [
+    { "publisher": "Radio România Constanța", "title": "21 Martie - Sărbătoarea primăverii - Nawrez la popoarele turcice", "url": "https://www.radioconstanta.ro/2026/03/20/21-martie-sarbatoarea-primaverii-nawrez-la-popoarele-turcice/" },
+    { "publisher": "Puterea", "title": "Ce sărbătoare au marcat tătarii din Tulcea și care sunt tradițiile specifice", "url": "https://www.puterea.ro/ce-sarbatoare-au-marcat-tatarii-din-tulcea-si-care-sunt-traditiile-specifice/" },
+    { "publisher": "Radio România Constanța", "title": "Tătarii din Dobrogea și din întreaga lume marchează astăzi Nawrez-ul - Sărbătoarea Primăverii", "url": "https://www.radioconstanta.ro/2023/03/21/tatarii-din-dobrogea-si-din-intreaga-lume-marcheaza-astazi-nawrez-ul-sarbatoarea-primaverii/" }
+  ]
+}

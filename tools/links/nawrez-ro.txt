@@ -1,0 +1,14 @@
+Morning, round, beat 4: the eldest tilts the branch, a woman ties a white handkerchief | nawrez-ro:day:0,sunny,morning,rising:1,10,2027-03-21
+Morning, round, beat 2: verses at three mouths, the branch upright | nawrez-ro:day:0,sunny,morning,rising:1,11,2027-03-21
+Morning, round, beat 5: three snowdrops from the girl to the host | nawrez-ro:day:0,sunny,morning,rising:1,12,2027-03-21
+Afternoon, the fourth round: five cloths, fewer snowdrops | nawrez-ro:day:0,sunny,afternoon,rising:0,12,2027-03-21
+Dawn, dress: snowdrops tied to the bare branch, an empty bag | nawrez-ro:day:0,sunny,dawn,rising:1,7,2027-03-21
+Afternoon, second sequence, clean: the whitewashed trunk, green shoots on a sill | nawrez-ro:day:0,sunny,afternoon,rising:0,11,2027-03-21
+Dusk, share: eggs and coins dealt on the doorstep | nawrez-ro:day:0,partlycloudy,dusk,rising:0,9,2027-03-21
+Night, sill: the dish on the lit sill, the full branch by the door | nawrez-ro:day:0,clear-night,night,rising:0,6,2027-03-21
+Rain, round: hoods up, the branch under the gate roof | nawrez-ro:day:0,rainy,morning,rising:1,9,2027-03-21
+Storm, round: the branch held low in both hands | nawrez-ro:day:0,lightning-rainy,morning,rising:1,9,2027-03-21
+Snow, round: snow on the gateposts, snowdrops on the branch | nawrez-ro:day:0,snowy,morning,rising:1,freezing,-3,2027-03-21
+Every link: no fire, no building of worship, no flag (the small hours) | nawrez-ro:day:0,clear-night,night,rising:1,4,2027-03-21
+A 180 px card: one gate, two children | nawrez-ro:day:0,sunny,morning,rising:1,13,2027-03-21
+390 px with no wide card: three in file along the bottom edge | nawrez-ro:day:0,sunny,morning,rising:1,14,2027-03-21
