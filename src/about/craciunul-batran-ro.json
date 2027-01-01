@@ -1,0 +1,30 @@
+{
+  "id": "craciunul-batran-ro",
+  "summary": "The Ukrainian villages of Maramureș and the Danube Delta keep Christmas by the old calendar, on 7 January: Crăciun pe rit vechi, also called Crăciunul bătrân, the old Christmas. The eve, 6 January, is a fast day with a supper of meatless dishes, twelve where the old ways are held, and that evening children carol from house to house and are met with apples, bread and nuts. Meat returns to the table on Christmas Day, after the night service.",
+  "days": [
+    { "match": { "part": "lead" }, "title": "6 January: the eve", "phases": { "small": "home", "dawn": "home", "morning": "lay", "afternoon": "lay", "dusk": "carol", "night": ["carol", "supper"] } },
+    { "match": { "part": "day" }, "title": "7 January: Christmas by the old calendar", "phases": { "small": "home", "dawn": "home", "morning": "feast", "afternoon": ["feast", "visit"], "dusk": "elders-carol", "night": ["elders-carol", "home"] } }
+  ],
+  "scenes": {
+    "home": "A house with a lit window and its gate standing a little open; an old woman passes inside with a lamp. Early on 7 January the family comes in at the gate, a child asleep on a shoulder. This quiet moment is the show's own. One villager says the gate is not shut until 20 January, so that carollers may come in.",
+    "lay": "Indoors, a wisp of hay goes on the bare table, a white cloth over it, and then the small dishes of the eve's supper. One source says the hay under the cloth recalls the manger.",
+    "carol": "Children in winter coats sing at a gate. The host comes out and puts an apple, a round loaf and nuts into their hands, and everything goes into a cloth bag. They carry nothing else.",
+    "supper": "The family sits behind the table of twelve meatless dishes and passes the first one round, each taking a spoonful, while the child counts. Through the window the carollers' heads go by.",
+    "feast": "Christmas Day: the fast is over, a roast steams in the middle of the table, the father carves and plates go round.",
+    "visit": "An old neighbour comes in at the open gate with a round loaf under his arm and is greeted with both hands. This visit is the show's own.",
+    "elders-carol": "In the evening two men and a woman sing at a gate while the children watch; an old man listens with his cap in his hand and gives each an apple. One source says the grown-ups carol on the first and second evening of Christmas."
+  },
+  "weather": {
+    "rain": "In rain the carollers put their hoods up and the bag goes under a coat.",
+    "storm": "In a storm the carollers sing under a porch roof at the gate, hoods up.",
+    "snow": "When it snows, snow lies on shoulders and gate, and the carollers leave small footprints.",
+    "freezing": "In frost breath shows with the singing, and the host warms the smallest child's mittens.",
+    "hot": "In the heat the coats are open and the caps put away, and the window stands open."
+  },
+  "sources": [
+    {"publisher": "Agerpres", "title": "Tulcea: Comunităţile de ucraineni fac pregătiri pentru Crăciunul bătrân", "url": "https://agerpres.ro/social/2025/01/06/tulcea-comunitatile-de-ucraineni-fac-pregatiri-pentru-craciunul-batran--1410491"},
+    {"publisher": "Agerpres", "title": "Aproximativ 40.000 de etnici ucraineni sărbătoresc \"Crăciunul bătrân\"", "url": "https://jurnalul.ro/stiri/locale/aproximativ-40-000-de-etnici-ucraineni-sarbatoresc-craciunul-batran-704651.html"},
+    {"publisher": "eMaramureș", "title": "Crăciun: Ucrainenii din Maramureș se pregătesc pentru întâmpinarea Crăciunului pe stil vechi", "url": "https://www.emaramures.ro/craciun-ucrainenii-din-maramures-se-pregatesc-pentru-intampinarea-craciunului-pe-stil-vechi"},
+    {"publisher": "Digi24", "title": "Ucrainienii din Maramureş sărbătoresc Crăciunul pe rit vechi", "url": "https://www.digi24.ro/regional/digi24-oradea/ucrainienii-din-maramures-sarbatoresc-craciunul-pe-rit-vechi-180317"}
+  ]
+}

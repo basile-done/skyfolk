@@ -1,0 +1,14 @@
+Eve, dusk, clear: the red apple into the smallest one's two hands | craciunul-batran-ro:lead:0,partlycloudy,dusk,rising:0,2,2027-01-06
+Eve, dusk: notes from three mouths, the host with folded hands | craciunul-batran-ro:lead:0,sunny,dusk,rising:0,2,2027-01-06
+Eve, dusk: nuts into cupped mittens, the loaf in the middle child's arms | craciunul-batran-ro:lead:0,cloudy,dusk,rising:0,2,2027-01-06
+Eve, night, second sequence: the supper behind twelve dishes | craciunul-batran-ro:lead:0,clear-night,night,rising:0,2,2027-01-06
+Eve, morning: the cloth over the hay, then four dishes | craciunul-batran-ro:lead:0,sunny,morning,rising,2,2027-01-06
+Christmas morning: the roast, the father carving, the child's plate | craciunul-batran-ro:day:0,sunny,morning,rising,2,2027-01-07
+Christmas afternoon, second sequence: the old man with his loaf at the gate | craciunul-batran-ro:day:0,sunny,afternoon,rising:0,2,2027-01-07
+Christmas dusk: the grown-ups sing, the children watch | craciunul-batran-ro:day:0,partlycloudy,dusk,rising:0,2,2027-01-07
+Christmas, small hours: the family comes in, the child asleep | craciunul-batran-ro:day:0,clear-night,night,rising:1,2,2027-01-07
+Eve, dusk, snow: three rows of small footprints | craciunul-batran-ro:lead:0,snowy,dusk,rising:0,freezing,-3,2027-01-06
+Eve, dusk, -12 degrees: breath with each note, mittens rubbed | craciunul-batran-ro:lead:0,sunny,dusk,rising:0,freezing,-12,2027-01-06
+Eve, dusk, rain: hoods, the bag under a coat | craciunul-batran-ro:lead:0,rainy,dusk,rising:0,4,2027-01-06
+Eve, dusk, on cards of 190 px: the gate, two children, the host | craciunul-batran-ro:lead:0,partlycloudy,dusk,rising:0,2,2027-01-06
+Eve, dusk, on a phone with no wide card: three children walk, the host with the apple | craciunul-batran-ro:lead:0,partlycloudy,dusk,rising:0,2,2027-01-06
