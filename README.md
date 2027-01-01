@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 261 small pixel-art shows
+- **Holidays come to life.** Around holidays, 294 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. On the days in between, 80 small everyday shows take turns, each
@@ -28,7 +28,7 @@ here? Go to the [Quick start](#quick-start).
 | Netherlands (`netherlands`) | 29 | 18 |
 | Germany (`germany`) | 42 | 25 |
 | United States (`usa`) | 48 | 34 |
-| Romania (`romania`) | 27 | 9 |
+| Romania (`romania`) | 60 | 34 |
 | France (`france`) | 31 | 17 |
 | Portugal (`portugal`) | 23 | 14 |
 | Serbia (`serbia`) | 27 | 10 |

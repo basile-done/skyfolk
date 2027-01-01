@@ -13,6 +13,20 @@ A new calendar, **Sweden** (`sweden`), opens with twenty-five shows:
   Medeltidsveckan (Gotland), Surströmmingspremiär (Norrland), Mårtensafton
   (Skåne) and Gävlebocken (Gästrikland).
 
+The **Romania** calendar (`romania`) grows by thirty-three shows, from
+twenty-seven to sixty:
+
+- **In the whole country:** Ziua Ursului, Lăsata Secului, Sântoader, Mucenicii,
+  Buna Vestire, Sângeorz, Înălțarea Domnului (Ispas) and Probejenia.
+- **In one region:** Iordănitul, Udatul Ionilor, Trifonul viilor, Udatul,
+  Plugarul, Udătoriul, Boul înstruțat, Târgul de fete, Târgul de la Negreni,
+  Focul lui Sumedru, Moșoaiele, Pițărăi and Jocul Urșilor.
+- **Of the country's communities:** Crăciun pe rit vechi and Malanca (the
+  Ukrainians), Urzelnlauf, Maiblasen and Kronenfest (the Transylvanian Saxons),
+  Aprószentek, Húsvét and Ezer Székely Leány Napja (the Hungarians), Nawrez and
+  Ramazan Bayram (the Tatars and the Turks), Purim and Pesah (the Jewish
+  communities). Each plays in the regions where it is kept.
+
 Also new:
 
 - **78 small everyday shows**, for the days without a holiday: a sausage dog

@@ -167,7 +167,7 @@ IJsheiligen show, as Germany's Eisheilige does.
 
 </details>
 
-**Romania** (`romania`). Until
+**Romania** (`romania`; the regional shows name their region). Until
 0.3.0 these ids had no `-ro` (`christmas` for Crăciun, `paste`, `rusalii`,
 …); the old ids still work wherever you give an id (`shows:`, `seasons:`,
 `seasonal_preview`, preview links), and the visual editor writes the new
@@ -183,28 +183,61 @@ ones when you save.
 | `mos-nicolae-ro` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
 | `ignat-ro` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
 | `craciun-ro` | Crăciun, Christmas: the fir tree and the baking, carollers on the eve, Moș Crăciun and his sleigh in the night, then presents and the carollers' star | 21–27 Dec (days 24–27 Dec) |
+| `pitarai-ro` | Pițărăi (Oltenia, Transilvania, Banat): before sunrise children with banded hazel sticks and small bags go from gate to gate and are given bread rings, apples and nuts | 24 Dec |
+| `mosoaiele-ro` | Moșoaiele (Dobrogea, Luncavița): a silent masker with ram's horns, paper flowers and cowbells goes in at the gate before the carollers | 24 Dec |
+| `aproszentek-ro` | Aprószentek (Transilvania, Székely villages): two boys with a ribboned willow switch wish health at the doors, with one light touch on the shoulder after a nod, and a girl ties on a ribbon | 28 Dec |
 | `anul-nou-ro` | Anul Nou, New Year: Plugușorul, the goat and the bear dancing at nightfall, a child's sparkler under the midnight fireworks, a sorcova in the morning | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
+| `jocul-ursilor-ro` | Jocul Urșilor (Moldova): dancers in whole brown bear costumes with red tassels stamp and sway in the yard to their keeper's drum | 31 Dec |
 | `boboteaza-ro` | Boboteaza and Sf. Ion: frost and icicles, children calling from door to door on the eve, basil under a pillow that night, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
+| `craciunul-batran-ro` | Crăciun pe rit vechi (Maramureș, Dobrogea; Ukrainian villages): hay under the cloth, children carolling at a gate for apples, bread and nuts, a supper of twelve meatless dishes | 6–7 Jan (day 7 Jan) |
+| `iordanitul-ro` | Iordănitul (Oltenia, Muntenia): a band of lads with a drum lifts everybody called Ion three times and sprinkles him with basil | 7 Jan |
+| `udatul-ionilor-ro` | Udatul Ionilor (Transilvania, Tălmăcel): a procession of horses, oxen and a decked float goes to the stream, where everybody called Ion or Ioana is set in the water, boots and all | 7 Jan |
+| `melanca-ro` | Malanca (Dobrogea, Maramureș; Ukrainian villages): wishes at a door and ring loaves on the eve, a coin in the cheese pie, then grain thrown over the threshold, and three hens for the rest | 13–14 Jan |
+| `urzelnlauf-ro` | Urzelnlauf (Transilvania, Agnita): shaggy masked Urzeln with cowbells and long whips run ahead of the guild parade and hand out doughnuts from wooden tongs | The last Sunday of January |
+| `trifonul-viilor-ro` | Trifonul viilor (Oltenia, Muntenia, Dobrogea): a vine grower cuts a few shoots, pours last year's wine at the vine's foot and twists a wreath for his cap | 1 Feb |
+| `ziua-ursului-ro` | Ziua Ursului: the bear looks out of his den for his shadow; in sunshine he sighs and goes back in, on a grey day he knocks the den down and dances | 2 Feb |
 | `dragobete-ro` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
 | `martisor-ro` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
 | `opt-martie-ro` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
+| `mucenici-ro` | Mucenicii: dough figures of eight, sticks beaten on the ground to call the warmth, the plough at the gate | 9 Mar |
+| `nawrez-ro` | Nawrez (Dobrogea; the Tatars' spring new year): three children carry a budding branch hung with snowdrops from gate to gate | 21 Mar |
+| `buna-vestire-ro` | Buna Vestire: a young woman hears the year's first cuckoo, a coin in her pocket, and counts its calls on her fingers | 25 Mar |
+| `ramazan-bayram-ro` | Ramazan Bayram (Dobrogea): children go from door to door for baklava, and the family calls on the grandparents | The three days after Ramadan |
 | `maslenita-ro` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
+| `lasata-secului-ro` | Lăsata Secului: two fires on two cards answer each other, and lads and girls shout verses from one to the other | The last Sunday before Lent (Orthodox Easter − 49 days) |
 | `cucii-ro` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
+| `santoader-ro` | Sântoader: a girl washes her long hair with herbs so that it grows like a horse's mane, and the finest horse of the parade gets a red rosette | Friday and Saturday (day Orthodox Easter − 43 days) |
+| `purim-ro` | Purim (București, Transilvania): a family in crowns and a lion suit puts on a little show in a hall, and the next day children carry covered plates of pastries to the neighbours | 14 Adar and the evening before |
+| `husvet-ro` | Húsvét (Transilvania, Crișana): eggs dyed red on Sunday; on Monday three boys say a rhyme at the gate and sprinkle the girl with a few drops of scent | Western Easter Sunday and Monday |
 | `lazarelul-ro` | Lăzărelul (Muntenia, Dobrogea): girls rehearse the chain dance; on the day the chain, one girl dressed as a bride, winds from yard to yard and shares out eggs, flour and coins; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
 | `florii-ro` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
+| `pesah-ro` | Pesah (București, Transilvania, Moldova, Oltenia): the long table of the first evening, then eight days with flat bread in the house | 15–22 Nisan and the day before |
 | `paste-ro` | Paște, Orthodox Easter: eggs dyed red; in Easter Sunday's small hours the candle light carried home from a small church far off; the hare's small presents, red eggs knocked together, the lamb | Holy Thursday to the Thursday after (days Sunday–Tuesday) |
+| `udatul-ro` | Udatul (Transilvania): a very small boy sprinkles scent on a girl's bowed head and is given a red egg and a coin | Orthodox Easter Monday |
+| `plugarul-ro` | Plugarul (Transilvania, Țara Făgărașului): the year's first ploughman is found in his hay, decked with green wheat and carried to the stream on a harrow | Orthodox Easter Monday |
+| `udatoriul-ro` | Udătoriul (Maramureș, Șurdești): a coin is hidden in a log, the lads split wood until it drops out, and the first ploughman is splashed and splashes back | Orthodox Easter Monday |
+| `sangeorz-ro` | Sângeorz: green willow at the gate, the door and the stable, and a game with a nettle stalk | 23 Apr |
 | `junii-brasovului-ro` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
 | `caloianul-ro` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
 | `paparuda-ro` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
 | `unu-mai-ro` | 1 Mai, Labour Day: the first grill of the year out on the grass, with mici, a ball game, a beach by the sea | 1 May |
 | `armindeni-ro` | Armindeni (Transilvania, Banat, Bucovina, Moldova): a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
+| `maiblasen-ro` | Maiblasen (Transilvania; the Saxons' towns and villages): five bandsmen climb a hill before sunrise and play the spring in, then march through the street | 1 May |
 | `sambra-oilor-ro` | Sâmbra oilor (Maramureș, Țara Oașului): the fold built, the ewes milked and each one's milk measured and tallied, a meal and a dance, then the flock climbs to the mountain | Friday to Tuesday (day the first Sunday of May; the Sunday after when that is Orthodox Easter) |
 | `tanjaua-ro` | Tânjaua de pe Mara (Maramureș): pairs of lads at dressed yoke poles pull the first ploughman on his little cart to the stream for a splash, then dance by a carved gate | Friday to Monday (day the second Sunday of May) |
+| `ispas-ro` | Înălțarea Domnului (Ispas): branches by the door, lovage on the sill, and red eggs carried to the neighbours | The Thursday 39 days after Orthodox Easter |
 | `unu-iunie-ro` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
 | `rusalii-ro` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
+| `boul-instrutat-ro` | Boul înstruțat (Transilvania, Someș valley): oxen wear a crown of purple flowers through the village, and at dusk it is danced and pulled apart | Orthodox Pentecost Sunday |
 | `sanziene-ro` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
+| `kronenfest-ro` | Kronenfest (Transilvania; the Saxons' crown feast): a trunk with a ring of flowers and oak leaves is raised, and a lad climbs it and throws sweets to the children | 29 Jun |
+| `ezer-szekely-leany-napja-ro` | Ezer Székely Leány Napja (Transilvania): girls and lads walk up to the meadow between two hills and dance in the dress of their villages | The first Saturday of July |
+| `targul-de-fete-ro` | Târgul de fete (Transilvania, Muntele Găina): women sound long wooden horns on the mountain top, then a fair and dancing | Saturday and Sunday (day the first Sunday from 17 Jul on) |
 | `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first apples taken to church, the first honey | 18–22 Jul (day 20 Jul) |
+| `probejenia-ro` | Probejenia: a family carries the first grapes home and shares them with two neighbours, while the storks get ready to leave | 6 Aug |
 | `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors, a straw hat changed for a cap | 13–17 Aug (day 15 Aug) |
+| `targul-de-la-negreni-ro` | Târgul de la Negreni (Crișana, Transilvania): a great autumn fair of old things laid out on blankets, with a train rolling through the middle | Thursday to Sunday (days the second weekend of October) |
+| `focul-lui-sumedru-ro` | Focul lui Sumedru (Muntenia, Oltenia, Transilvania): a brushwood fire on a hill, baskets for the children and an ember for the orchard | 25–26 Oct |
 
 </details>
 
