@@ -1,0 +1,14 @@
+Morning, clear, the pouring: a man in a dark coat and fur cap bent at a bare vine on a plain stake, tipping a flat round flask; a thin red stream; a dark patch; a boy holding the canes | trifonul-viilor-ro:day,sunny,morning,rising:1,3,2027-02-01
+Morning, clear, the cutting: small shears at a cane, one cane already in his free hand, a pale cut end | trifonul-viilor-ro:day,sunny,morning,rising:1,2,2027-02-01
+Morning, clear, the end of the cut: a ring of twisted canes going onto the fur cap | trifonul-viilor-ro:day,partlycloudy,morning,rising:1,3,2027-02-01
+Afternoon, clear, second sequence, wreaths: two men with wreaths on their caps; a hand straightening the lopsided one | trifonul-viilor-ro:day,sunny,afternoon,rising:0,3,2027-02-01
+Dusk, plant: a boy pushing one cane upright into the ground | trifonul-viilor-ro:day,partlycloudy,dusk,rising:0,3,2027-02-01
+Dawn, walk-out: man and boy walking out; a hand on a stump | trifonul-viilor-ro:day,sunny,dawn,rising:1,3,2027-02-01
+Night, rows: bare rows; a hare; a dark patch and four pale ends on one vine | trifonul-viilor-ro:day,clear-night,night,rising:0,3,2027-02-01
+Morning, snow, the pouring: a pale plum patch in the snow | trifonul-viilor-ro:day,snowy,morning,rising:1,freezing,-3,2027-02-01
+Morning, rain, the pouring: no umbrella; hood and collars up, the boy holding the canes | trifonul-viilor-ro:day,rainy,morning,rising:1,4,2027-02-01
+Morning, storm, the pouring: his back to the wind, the boy close beside him | trifonul-viilor-ro:day,lightning-rainy,morning,rising:1,4,2027-02-01
+Morning, 10 degrees: a fingertip at a cut end, one drop of sap | trifonul-viilor-ro:day,sunny,morning,rising:1,10,2027-02-01
+Every scene, morning: the flask never at a mouth; no robe, cross, pail or fire | trifonul-viilor-ro:day,cloudy,morning,rising:1,3,2027-02-01
+Morning, a narrow card, the pouring: one vine, the man, the flask | trifonul-viilor-ro:day,sunny,morning,rising:1,4,2027-02-01
+Morning, a phone with no wide card: the man twisting canes along the bottom edge, a boy with one cane | trifonul-viilor-ro:day,windy,morning,rising:1,3,2027-02-01

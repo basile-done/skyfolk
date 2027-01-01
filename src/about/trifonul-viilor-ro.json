@@ -1,0 +1,38 @@
+{
+  "id": "trifonul-viilor-ro",
+  "summary": "Trifonul viilor, on 1 February, is Saint Trifon's day and the vine growers' day in the wine villages of Oltenia, Muntenia and Dobrogea. The men go out to the bare vineyard, cut a few vine shoots as a token pruning and pour last year's wine at the foot of a vine as a gift, so that the harvest will be rich and pests stay away. The vines are also blessed that day.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "1 February: the vine growers' day",
+      "phases": {
+        "small": "rows",
+        "dawn": "walk-out",
+        "morning": "cut-and-pour",
+        "afternoon": ["cut-and-pour", "wreaths"],
+        "dusk": "plant",
+        "night": "rows"
+      }
+    }
+  ],
+  "scenes": {
+    "rows": "The bare rows stand at night and a hare comes by, sits and lopes off; after the day one vine has cut ends and a dark patch at its foot. This scene is the show's own.",
+    "walk-out": "A vine grower and a boy walk out to the vineyard in the early light, a flat wooden flask at the man's side, and he lays a hand on the first vine. This walk is the show's own.",
+    "cut-and-pour": "The grower cuts vine shoots, the token pruning of the year, and pours a little wine at the vine's foot as a gift. Then he twists the shoots into a wreath and wears it on his cap, as is done in Oltenia and Muntenia.",
+    "wreaths": "Two neighbours meet between the rows, each with a wreath of vine shoots on his cap; one straightens the other's lopsided one, and they shake hands.",
+    "plant": "A boy pushes a cut shoot into the ground at the end of the row. One source calls such a planted shoot the vine's luck."
+  },
+  "weather": {
+    "clear": "The grower stands out among the bare rows under a clear sky.",
+    "rain": "In the rain the grower turns up his collar and goes on with his work among the dripping stakes.",
+    "storm": "In a storm the grower keeps his back to the wind while he works in his rows.",
+    "snow": "Snow gathers on the stumps, and the wine leaves a plum-coloured patch in the snow.",
+    "mild": "Warm enough for a drop of sap at a cut end: one source says the sap starts to move on this day and the vine wakes.",
+    "freezing": "In hard frost the grower blows on his fingers before the first cut."
+  },
+  "sources": [
+    { "publisher": "Muzeul Viticulturii și Pomiculturii Golești", "title": "The Vineyards' Trifon Day - Agrarian Ritual, Faith, and Viticultural Tradition at Golești Museum", "url": "https://muzeulgolesti.ro/en/evenimente/trifonul-viilor-ritual-agrar-credinta-si-traditie-viticola-la-muzeul-golesti/" },
+    { "publisher": "Adevărul", "title": "Sărbătoarea Trifului în Dobrogea: ziua în care se dă de pomană gândacilor şi se stropesc viile cu apă sfinţită", "url": "https://adevarul.ro/stiri-locale/tulcea/sarbatoarea-trifului-in-dobrogea-ziua-in-care-se-1684615.html" },
+    { "publisher": "Digi24", "title": "Sărbătoarea Trifonului, la Segarcea. Preoţii au stropit viile cu agheasmă, pentru belșug", "url": "https://www.digi24.ro/regional/digi24-craiova/sarbatoarea-trifonului-la-segarcea-preotii-au-stropit-viile-cu-agheasma-pentru-belsug-354429" }
+  ]
+}
