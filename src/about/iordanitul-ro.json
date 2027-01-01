@@ -1,0 +1,59 @@
+{
+  "id": "iordanitul-ro",
+  "summary": "Iordănitul is kept on 7 January, Saint John's day, in villages of Oltenia and Muntenia. From early morning bands of young men go from house to house, lift everyone named Ion or Ioana three times and sprinkle them with basil dipped in holy water kept from Boboteaza, the day before. It is explained as a cleansing that brings health and luck for the year: the water purifies and the basil protects. The hosts thank the band with hot wine, sweet bread and coins.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "phases": {
+        "small": "still",
+        "dawn": "gather",
+        "morning": "lift",
+        "afternoon": [
+          "lift",
+          "girl",
+          "thanks"
+        ],
+        "dusk": "dance",
+        "night": "still"
+      }
+    }
+  ],
+  "scenes": {
+    "still": "A gate in the winter night, where a dog looks out underneath, yawns and goes back in. Once the day's round is over, a sprig of basil sits behind the latch. The gate and the dog are the show's own.",
+    "gather": "Four lads meet with a small pail and a bunch of basil, try the drum and set off. One report says the basil and the holy water are borrowed from the priest; the show leaves him out and shows only the lads.",
+    "lift": "The band calls at a gate, lifts Ion three times to the beat of the drum, shakes basil from the pail over him, and gets sweet bread and coins while hot wine steams on a bench. The show lifts only the men, and lifts the old Ion gently, to the chest.",
+    "girl": "On the road the band meets a girl, who bows her head for a few drops from the basil and walks on. Unmarried girls are sprinkled too; one source says it helps them find a husband. Nobody lifts her.",
+    "thanks": "At the next gate the lads stand eating their slices of sweet bread, and the tray with hot wine steams untouched on the bench. The hosts thank the band with food, hot wine and money.",
+    "dance": "In a yard the lads, both Ions and a wife hold hands in a half ring and dance while the drum beats. One source tells of a round dance in the yard at the end of a visit."
+  },
+  "weather": {
+    "rain": "In rain the band goes its round with hoods up and a cloth tied over the drum.",
+    "storm": "In a storm the band hurries, the lifts are quick and low, and the dancers stand close.",
+    "snow": "Snow settles on shoulders and gateposts while the band goes its round.",
+    "freezing": "In the frost the hosts have hot wine waiting for the band, and it steams on the bench.",
+    "hot": "In unusual warmth the lads go in their shirts and the coats hang over the fence."
+  },
+  "sources": [
+    {
+      "publisher": "Euronews România",
+      "title": "Iordănitul de Sfântul Ioan. Cum este păstrată tradiția care trezește satele oltenești",
+      "url": "https://www.euronews.ro/articole/iordanitul-de-sfantul-ioan-traditia-care-trezeste-satele-oltenesti"
+    },
+    {
+      "publisher": "Digi24",
+      "title": "Tradiţia Iordănitului, încă păstrată în Oltenia",
+      "url": "https://www.digi24.ro/regional/digi24-craiova/traditia-iordanitului-inca-pastrata-in-oltenia-180384"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Tradiţii şi obiceiuri de Sfântul Ioan",
+      "url": "https://adevarul.ro/stiri-locale/cluj-napoca/traditii-si-obiceiuri-de-sfantul-ioan-ziua-1590763.html"
+    },
+    {
+      "publisher": "Știrile ProTV",
+      "url": "https://stirileprotv.ro/divers/obiceiuri-traditii-si-superstitii-de-anul-nou-cum-este-marcata-la-romani-ultima-zi-din-an.html"
+    }
+  ]
+}
