@@ -1,0 +1,15 @@
+Afternoon: the yoked pair with the purple crown, a girl on tiptoe touches it | boul-instrutat-ro:day:0,sunny,afternoon,rising:0,21
+Afternoon: two riders ahead of the pair | boul-instrutat-ro:day:0,sunny,afternoon,rising:0,21
+Afternoon: the leader stays his ox, the second girl reaches | boul-instrutat-ro:day:0,sunny,afternoon,rising:0,21
+Afternoon, second sequence: both oxen at a bucket in the shade, an old man's hand on a white face | boul-instrutat-ro:day:0,sunny,afternoon,rising:0,21
+Dawn: three girls bind purple flowers on a frame of pale rods | boul-instrutat-ro:day:0,sunny,dawn,rising:1
+Morning, second sequence: water poured along a back, a brush on a flank | boul-instrutat-ro:day:0,sunny,morning,rising:1
+Morning, third sequence: the crown stood on the yoke, a girl ties it | boul-instrutat-ro:day:0,sunny,morning,rising:1
+Dusk: the crown held high, hands pulling flowers, the oxen grazing at the end | boul-instrutat-ro:day:0,partlycloudy,dusk,rising:0
+Dusk, the end: a child with a peony in both hands, a bare frame | boul-instrutat-ro:day:0,partlycloudy,dusk,rising:0
+Night: two oxen in the stall, one purple flower on a horn | boul-instrutat-ro:day:0,clear-night,night,rising:0
+Afternoon, rain: no umbrella, a girl reaches, her shawl slipped back | boul-instrutat-ro:day:0,rainy,afternoon,rising:0,21
+Afternoon, storm: the pair under a barn roof, hands on necks | boul-instrutat-ro:day:0,lightning-rainy,afternoon,rising:0,21
+Afternoon, 30 degrees: a hat fans an ox's face | boul-instrutat-ro:day:0,sunny,afternoon,rising:0,30
+Afternoon, a narrow card: heads, crown, one leader, one girl | boul-instrutat-ro:day:0,sunny,afternoon,rising:0,21
+Afternoon, no wide card: the pair walks the bottom edge, a girl touches the crown | boul-instrutat-ro:day:0,sunny,afternoon,rising:0,21

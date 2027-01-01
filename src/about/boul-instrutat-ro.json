@@ -1,0 +1,64 @@
+{
+  "id": "boul-instrutat-ro",
+  "summary": "Boul înstruțat, the decked ox, is kept on Rusalii Sunday in a few villages of the Someș valley in northern Transilvania, such as Mintiu Gherlii, Batin and Figa. After church the finest ox, or a yoked pair, is washed and dressed with flowers, green leaves and coloured ribbons and led along the village street with fiddlers and dancers. Girls try to touch the flowers between its horns, and the first to do so is said to be the first to marry. At the end the crown is taken off, danced and pulled apart over the crowd. Înstruțat and împănat both mean decked or adorned; pana is the flower crown.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Rusalii Sunday: the decked ox",
+      "phases": {
+        "dawn": "crown",
+        "morning": [
+          "crown",
+          "wash",
+          "yoke"
+        ],
+        "afternoon": [
+          "walk",
+          "stand"
+        ],
+        "dusk": "petals",
+        "night": "stall"
+      }
+    }
+  ],
+  "scenes": {
+    "crown": "In a yard three girls bind purple flowers onto a frame of hazel rods, lobe by lobe. One sets a red rose in, looks, and moves it. One publisher says the flowers are gathered on the Friday and the crown is made on Sunday morning.",
+    "wash": "Two lads wash the oxen: one pours water along a back, the other brushes a flank, and a cloth goes over the white face until both shine. Washing in the morning is the show's own timing.",
+    "yoke": "The yoke is laid over the two necks, two lads carry the finished crown over, one of them stands it on the yoke between the heads, and a girl ties it at both sides. The scene follows photographs from Mintiu Gherlii, where one publisher shows the crown on the yoke between two oxen; at Batin a single ox is decked.",
+    "walk": "The walk through the village: riders and fiddlers go first, the yoked pair follows with the crown, a lad at each ox's head, and the villagers come behind. Girls step out and reach up to touch the crown. Two publishers tell of riders; which girls reach up is the show's own choice.",
+    "stand": "The pair stands in the shade, drinks from a bucket, and an old man strokes a white face. The scene is the show's own.",
+    "petals": "At the street's end a lad lifts the crown off and two carry it to a stand, the oxen are unyoked and led aside to graze, and the crown is danced once round and pulled apart into flowers over the crowd.",
+    "stall": "By night the two oxen rest in their stall, one lying and chewing, one standing. After the day a purple flower is still caught on a horn. The scene is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the girls and village women draw shawls over their heads and drops fall from the crown.",
+    "storm": "In a storm the oxen are not led through the streets: the pair stands under a barn roof.",
+    "snow": "In snow a thin white lies on the crown and on the hats.",
+    "cold": "In the cold the lads wear dark jackets and the oxen's breath shows.",
+    "hot": "On a hot day one leader fans his ox with his hat."
+  },
+  "sources": [
+    {
+      "publisher": "Centrul Județean pentru Conservarea și Promovarea Culturii Tradiționale Cluj",
+      "title": "Înstruțatul / împănatul boului",
+      "url": "https://traditiivii.ro/en/domains/instrutatul-impanatul-boului/"
+    },
+    {
+      "publisher": "Actual de Cluj",
+      "title": "Împănatul Boului la Mintiu Gherlii de Rusalii, care e programul",
+      "url": "https://actualdecluj.ro/impanatul-boului-la-mintiu-gherlii-de-rusalii-care-e-programul/"
+    },
+    {
+      "publisher": "Actual de Cluj",
+      "title": "„Înstruțatul boului”, tradiția de Rusalii din câteva sate din Cluj",
+      "url": "https://actualdecluj.ro/instrutatul-boului-traditia-de-rusalii-din-cateva-sate-din-cluj-ramanem-surprinsi-de-faptul-ca-acesta-a-dainuit-pana-in-zilele-noastre/"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Coridă românească păstrată cu sfinţenie de sute de ani la Figa, de Rusalii",
+      "url": "https://adevarul.ro/stiri-locale/bistrita/foto-corida-romaneasca-pastrata-cu-sfintenie-de-1542132.html"
+    }
+  ]
+}
