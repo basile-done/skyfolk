@@ -3,46 +3,105 @@
   "summary": "Materice is the mothers' day of Serbian Orthodox families, on the second Sunday before Christmas (7 January). In the morning the children tie their mother's feet with a cord or a scarf, and she buys her freedom with cakes and sweets. The Sunday before, Detinjci, the parents tie the children; the Sunday after, Oci, it is the father's turn. The tying stands for the bonds of the family.",
   "days": [
     {
-      "match": { "part": "day", "which": 3 },
+      "match": {
+        "part": "day",
+        "which": 3
+      },
       "title": "Detinjci, the children's Sunday",
-      "phases": { "small": "ready", "dawn": "creep", "morning": "children", "afternoon": "rest", "dusk": "rest", "night": "rest" }
-    },
-    {
-      "match": { "part": "day", "which": 2 },
-      "title": "Materice, the mothers' Sunday",
-      "phases": { "small": "ready", "dawn": "creep", "morning": "mother", "afternoon": "lunch", "dusk": "rest", "night": "rest" },
-      "weather": {
-        "rain": "In rain the neighbour who calls in the morning arrives with an umbrella and puts it away at the door.",
-        "storm": "In a storm the neighbour who calls in the morning arrives with an umbrella and puts it away at the door.",
-        "snow": "In snow the neighbour who calls in the morning comes in with snow on her headscarf and shoulders and is tied at the door.",
-        "freezing": "On a freezing morning the neighbour comes in with snow on her headscarf and shoulders and is tied at the door."
+      "phases": {
+        "small": "catbed",
+        "dawn": "packets",
+        "morning": [
+          "toll",
+          "freed"
+        ],
+        "afternoon": "teddy",
+        "dusk": "plan",
+        "night": "corner"
       }
     },
     {
-      "match": { "part": "day", "which": 1 },
+      "match": {
+        "part": "day",
+        "which": 2
+      },
+      "title": "Materice, the mothers' Sunday",
+      "phases": {
+        "small": "baked",
+        "dawn": "tiptoe",
+        "morning": [
+          "mother",
+          "neighbour"
+        ],
+        "afternoon": "lunch",
+        "dusk": "half",
+        "night": "hiding"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "which": 1
+      },
       "title": "Oci, the fathers' Sunday",
-      "phases": { "small": "ready", "dawn": "creep", "morning": "father", "afternoon": "rest", "dusk": "rest", "night": "rest" }
+      "phases": {
+        "small": "boot",
+        "dawn": "snore",
+        "morning": [
+          "father",
+          "knot"
+        ],
+        "afternoon": "parcels",
+        "dusk": "ball",
+        "night": "blanket"
+      }
     }
   ],
   "scenes": {
-    "ready": "Before dawn, by lamplight, two of the family lay things out on the table: a gift, then the scarf that will be used for the tying. The gift is the child's saved sweets on Detinjci, the mother's plate of cakes, sweets and an apple on Materice, a parcel from the father on Oci. For Materice one source says the cord or scarf is got ready beforehand and another the gifts; this quiet moment, and the same on the other two Sundays, is the show's own.",
-    "creep": "At dawn the ones who will do the tying tiptoe with the scarf up behind the ones who will be tied, who sit turned to the table, and stop short, not making a sound. On Materice the children get up early to creep up on their mother; this moment at dawn is the show's own.",
-    "children": "The parents tie a scarf in a loose bow round their children's feet. The children laugh and hold out the sweets they saved; the bows come off and the sweets are handed over. On Detinjci the parents tie the children in the morning, and the children buy themselves free with a small treat.",
-    "mother": "The children creep up and tie a scarf in a loose bow round their mother's feet. She looks surprised, they wish her a happy feast, and she buys her freedom with cakes and sweets; the apple on her plate is named by one source. A neighbour is tied the same way and pays with cakes; so are aunts and grandmothers. That it happens at the door is the show's own.",
-    "father": "The mother hands over the scarf and helps the children tie their father's feet while he dozes. He scolds for show, then laughs and gives them presents to be let go. One source says fathers were best caught asleep and scolded for show; the parcels are the show's own.",
-    "lunch": "The mother brings a pot to the table, where bread and plain bowls wait, and sits down with the family. The festive lunch of Materice has no meat, because the fast before Christmas is still being kept. No dishes are recorded, so the pot and the bread are the show's own.",
-    "rest": "The scarf lies on the table beside the sweets or a present while the family rests; from dusk the lamp is lit, and in the evening the children doze under blankets. This quiet time is the show's own."
+    "catbed": "Before dawn the mother gets the red scarf out from under the sleeping cat. The family, the room, the cat and the red of the scarf are the show's own.",
+    "packets": "The children have their little bags of sweets ready to buy themselves free with. The boy eats all of his before anybody ties him. The show's own.",
+    "toll": "On Detinjci the parents tie their children's feet, and the children buy themselves free with a small treat. The boy has no treat left, so he pays with a hug, which is the show's own.",
+    "freed": "The boy sits ready on the bench, asks to be tied with a cough, and pays with one of his blue socks. The show's own.",
+    "teddy": "The boy ties his teddy bear and waits to be paid. His sister pays for it with a cake. The show's own.",
+    "plan": "At dusk the children fold the scarf behind their mother's back and plan next Sunday. The show's own.",
+    "corner": "The boy has fallen asleep holding the scarf, and his mother lays it over him. The show's own.",
+    "baked": "Before dawn the mother sets out the cakes she will buy herself free with. The show's own.",
+    "tiptoe": "The children creep up with the scarf while their mother pretends not to hear. The show's own.",
+    "mother": "On Materice the children tie their mother's feet in the morning. She acts surprised and buys herself free with cakes.",
+    "neighbour": "Aunts, grandmothers and neighbours are tied the same way, and pay with cakes or sweets.",
+    "lunch": "The family sits down to a festive lunch without meat, and the boy ties his grandmother under the table. What stands on the table is the show's own.",
+    "half": "One cake is left. The boy takes it, thinks again and shares it with his mother. The show's own.",
+    "hiding": "The father hides the scarf and the string before his own Sunday. One source says fathers hid every cord in the house for days beforehand.",
+    "boot": "Before dawn the children find the scarf under the cushion and the string in the boot. The show's own.",
+    "snore": "At dawn the mother and the children creep up on the father while he snores in the armchair. The show's own.",
+    "father": "On Oci it is the father's turn: tied to a chair while he dozes, he scolds for show and pays with presents.",
+    "knot": "The boy's bow has turned into a knot, and the grandmother opens it with one finger. The show's own.",
+    "parcels": "The presents are tried out in the afternoon: blue mittens and a wooden top that the cat likes too. The show's own.",
+    "ball": "The grandmother winds the long string into a ball, and the cat lies on the other end. The show's own.",
+    "blanket": "The boy lays the scarf over his sleeping father's feet like a blanket. The show's own."
   },
   "weather": {
-    "hot": "In the heat the people indoors sweat a little."
+    "rain": "Drops run down the window; the neighbour comes in with her hood up.",
+    "storm": "A branch lashes behind the window and the cat hides under the bench.",
+    "snow": "Snow on the sill and on the neighbour's hood and shoulders.",
+    "fog": "The panes are grey and the lamp is lit.",
+    "freezing": "Frost in the corners of the panes, and the neighbour has a red nose."
   },
   "sources": [
-    { "publisher": "Srpska pravoslavna crkva", "title": "Посебне недеље поводом празника Рођења Христовог – Детињци, Материце, Оци", "url": "https://spc.rs/posebne-nedelje-povodom-praznika-rodjenja-hristovog-detinjci-materice-oci-4/" },
-    { "publisher": "RTS", "title": "Danas su Materice - da li znate koji su običaji", "url": "https://www.rts.rs/lat/vesti/drustvo/3791292/danas-su-materice---da-li-znate-koji-su-obicaji.html" },
-    { "publisher": "Večernje novosti", "title": "Danas su Materice, jedan od najlepših porodičnih praznika", "url": "https://www.novosti.rs/drustvo/vesti/1559738/danas-materice-jedan-najlepsih-porodicnih-praznika-ove-obicaje-treba-ispostovati-ljubav-blagostanje" },
-    { "publisher": "Wikipedia", "title": "Serbian Christmas traditions", "url": "https://en.wikipedia.org/wiki/Serbian_Christmas_traditions" },
-    { "publisher": "Telegraf", "title": "Materice, dan kad deca vezuju majke", "url": "https://www.telegraf.rs/vesti/srbija/4028460-danas-slavimo-najveci-hriscanski-praznik-majki-i-zena" },
-    { "publisher": "Wikipedia (sr)", "title": "Детињци", "url": "https://sr.wikipedia.org/wiki/Детињци" },
-    { "publisher": "Telegraf", "title": "Oci: deco, ranom zorom po kanape", "url": "https://www.telegraf.rs/vesti/srbija/3439921-deco-ranom-zorom-po-kanape-danas-je-jedini-praznik-kada-valja-da-vas-ocevi-izgrde" }
+    {
+      "publisher": "Serbian Orthodox Church",
+      "title": "Detinjci, Materice, Oci",
+      "url": "https://spc.rs/posebne-nedelje-povodom-praznika-rodjenja-hristovog-detinjci-materice-oci-4/"
+    },
+    {
+      "publisher": "RTS",
+      "title": "Danas su Materice",
+      "url": "https://www.rts.rs/lat/vesti/drustvo/3791292/danas-su-materice---da-li-znate-koji-su-obicaji.html"
+    },
+    {
+      "publisher": "Telegraf",
+      "title": "Oci: deco, ranom zorom po kanape",
+      "url": "https://www.telegraf.rs/vesti/srbija/3439921-deco-ranom-zorom-po-kanape-danas-je-jedini-praznik-kada-valja-da-vas-ocevi-izgrde"
+    }
   ]
 }
