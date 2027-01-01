@@ -1,13 +1,16 @@
-Small hours: the cat asleep under the bare table | stir-up-sunday-gb:day,clear-night,night,rising,cold,3
-Dawn: the empty bowl carried to the table | stir-up-sunday-gb:day,partlycloudy,dawn,cool,6
-Morning: fruit, peel, breadcrumbs, spice and sugar come out | stir-up-sunday-gb:day,sunny,morning,cool,8
-Afternoon: each stirs in turn with eyes shut, the coin after the first | stir-up-sunday-gb:day,cloudy,afternoon,cool,8
-Dusk: the mixture into the pot, then it steams | stir-up-sunday-gb:day,clear-night,dusk,cool,6
-Evening: the pot put away on the shelf, where it stays | stir-up-sunday-gb:day,clear-night,night,rising:0,cold,3
-Rain in the glass of the kitchen door | stir-up-sunday-gb:day,rainy,afternoon,cool,7
-Storm in the glass of the door | stir-up-sunday-gb:day,lightning-rainy,afternoon,cool,8
-Snow and frost in the glass of the door | stir-up-sunday-gb:day,snowy,afternoon,freezing,-4
-Fog in the glass of the door | stir-up-sunday-gb:day,fog,morning,cold,2
-Wind: the branch and leaves | stir-up-sunday-gb:day,windy,afternoon,cool,9
-Exceptional: a brown haze | stir-up-sunday-gb:day,exceptional,morning,mild,14
-Heat: a drop on each brow | stir-up-sunday-gb:day,sunny,afternoon,hot,31
+Afternoon, first sequence, stir, beat 3: a small boy on a stool leaning on a spoon that does not move | stir-up-sunday-gb:day,sunny,afternoon,rising:0,7,2027-11-21
+Afternoon, first sequence, stir, beat 4: old hands over small ones on one spoon | stir-up-sunday-gb:day,sunny,afternoon,rising:0,7,2027-11-21
+Afternoon, first sequence, stir, beat 5: eyes shut tight, four people and a cat waiting | stir-up-sunday-gb:day,sunny,afternoon,rising:0,7,2027-11-21
+Afternoon, second sequence, coin: a silver coin on dark mixture, five heads bent over it | stir-up-sunday-gb:day,sunny,afternoon,rising:0,7,2027-11-21
+Afternoon, third sequence, basin: a white basin with a knotted cloth, a boy with his head in a bowl | stir-up-sunday-gb:day,sunny,afternoon,rising:0,7,2027-11-21
+Morning, mixture: a white cloud, white glasses | stir-up-sunday-gb:day,sunny,morning,rising:1,7,2027-11-21
+Dusk, steam: a pudding drawn on a misted pane, a boy before the stove | stir-up-sunday-gb:day,partlycloudy,dusk,rising:0,7,2027-11-21
+Night, first sequence, shelf: a basin on a high shelf, a hand with five fingers up | stir-up-sunday-gb:day,clear-night,night,rising:0,7,2027-11-21
+Night, second sequence, wait: a boy in pyjamas and a grandmother, both smelling | stir-up-sunday-gb:day,clear-night,night,rising:0,7,2027-11-21
+Small hours, mouse: a bowl upside down and a mouse at its rim | stir-up-sunday-gb:day,clear-night,night,rising:1,7,2027-11-21
+Afternoon, first sequence, rain: drops on the panes, no umbrella | stir-up-sunday-gb:day,rainy,afternoon,rising:0,7,2027-11-21
+Dusk, -3 degrees: frost in the corners of a misted pane | stir-up-sunday-gb:day,partlycloudy,dusk,rising:0,freezing,-3,2027-11-21
+Afternoon, first sequence, 27 degrees: an open window, bare feet | stir-up-sunday-gb:day,sunny,afternoon,rising:0,27,2027-11-21
+Afternoon, first sequence, on a 220 px card: the grandmother, the boy, the bowl; no window | stir-up-sunday-gb:day,sunny,afternoon,rising:0,7,2027-11-21
+Afternoon, 390 px with no wide card: a bowl and a boy with a spoon along the bottom | stir-up-sunday-gb:day,sunny,afternoon,rising:0,7,2027-11-21
+In the code: the spoon goes round the same way for everyone | stir-up-sunday-gb:day,sunny,afternoon,rising:0,7,2027-11-21
