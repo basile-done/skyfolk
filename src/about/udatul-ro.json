@@ -1,0 +1,38 @@
+{
+  "id": "udatul-ro",
+  "summary": "Udatul, the watering, is the sprinkling of Easter Monday in Transilvania, on the second day of Orthodox Easter. Boys and young men go from house to house, say a short verse and sprinkle the girls and women with perfume, and are given red eggs. Hungarians and Saxons of the region keep the custom too, on the Western Easter Monday.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Easter Monday",
+      "phases": {
+        "small": "sill",
+        "dawn": "ready",
+        "morning": "gardener",
+        "afternoon": ["gardener", "lad", "well"],
+        "dusk": "bag",
+        "night": "sill"
+      }
+    }
+  ],
+  "scenes": {
+    "sill": "A house front at night, a flower pot with one red flower on the sill and a cat walking round it. The show's own quiet picture; after the afternoon call a cut flower lies beside the pot.",
+    "ready": "At his own door a mother sets a cap a size too big on her small boy, straightens his waistcoat and gives him a tiny bottle of scent. The show's own.",
+    "gardener": "A very small boy knocks under a window and says the verse, that he is the little gardener come to water the flower there (“Eu sunt micul grădinar”). The girl bows her head, he sprinkles two drops, and is given a red egg and a coin.",
+    "lad": "An older lad calls at a second house, says a shorter verse and sprinkles a girl, who gives him a red egg; her grandmother offers cake, and he leaves the flower from his cap on the sill.",
+    "well": "By a well a grandmother tells two girls how it was done before, with fresh well water, and they cover their hair. One source says so; the bucket stays on its rim.",
+    "bag": "At dusk the boy sits on his doorstep, sets his red eggs in a row, lays the coins by them and counts on his fingers. The show's own."
+  },
+  "weather": {
+    "rain": "On his round the boy wears a rain coat far too big for him, and the girl holds her palm out into the rain.",
+    "storm": "He hurries from door to door, and at the well the three stand close under its roof.",
+    "snow": "Snow lies on sills and roofs, and the flower pot stands inside the pane.",
+    "freezing": "Breath shows, the pot stands behind the glass and the boy blows on his fingers first.",
+    "hot": "His waistcoat hangs open and the grandmother fans herself with the empty plate."
+  },
+  "sources": [
+    { "publisher": "Alba24", "title": "Udatul fetelor din a doua zi de Paști: obicei vechi din Ardeal", "url": "https://alba24.ro/udatul-fetelor-din-a-doua-zi-de-pasti-obicei-vechi-din-ardeal-cum-s-a-trecut-de-la-galeata-cu-apa-la-sticluta-cu-parfum-974196.html" },
+    { "publisher": "Adevărul", "title": "Obiceiuri şi tradiţii în a doua zi de Paşte, în Mărginime", "url": "https://adevarul.ro/stiri-locale/sibiu/obiceiuri-si-traditii-in-a-doua-zi-de-paste-in-1614928.html" },
+    { "publisher": "Adevărul", "title": "„La strochit”, cu Junii Brașovului", "url": "https://adevarul.ro/stiri-locale/brasov/la-strochit-cu-junii-brasovului-obiceiul-2259223.html" }
+  ]
+}

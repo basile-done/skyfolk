@@ -1,0 +1,14 @@
+Morning, clear, gardener: a small boy on tiptoe under a window, two drops falling, a girl bowing beside a pot with one red flower, a red egg | udatul-ro:day:0,sunny,morning,rising:1,16,2027-05-03
+Morning, gardener: his cap off, a finger pointing at the flower, sound marks at his mouth | udatul-ro:day:0,sunny,morning,rising:1,16,2027-05-03
+Morning, gardener: an egg in one hand, the grandmother's coin going into the other | udatul-ro:day:0,sunny,morning,rising:1,16,2027-05-03
+Afternoon, second sequence, lad: his cap in one hand, a cut flower laid by the pot, the older girl, the grandmother with the plate | udatul-ro:day:0,sunny,afternoon,rising:0,16,2027-05-03
+Afternoon, third sequence, well: a grandmother's hand lifted, two girls covering their hair, the bucket on the rim | udatul-ro:day:0,sunny,afternoon,rising:0,16,2027-05-03
+Dusk, bag: a boy on a doorstep, a row of red eggs, coins beside them | udatul-ro:day:0,partlycloudy,dusk,rising:0,16,2027-05-03
+Dawn, ready: a mother setting a big cap on a small head | udatul-ro:day:0,sunny,dawn,rising:1,16,2027-05-03
+Night, sill: a flower pot and a cat on a lit sill | udatul-ro:day:0,clear-night,night,rising:0,16,2027-05-03
+Morning, rain, gardener: a rain coat far too big, the hood pushed back, no umbrella, the girl's palm out | udatul-ro:day:0,rainy,morning,rising:1,16,2027-05-03
+Morning, storm, gardener: the girl holding the window with one hand, two drops on her hair | udatul-ro:day:0,lightning-rainy,morning,rising:1,16,2027-05-03
+Morning, wind, gardener: a cap two steps ahead of the boy | udatul-ro:day:0,windy,morning,rising:1,16,2027-05-03
+Morning, -2 degrees, gardener: the flower pot behind the pane, breath | udatul-ro:day:0,sunny,morning,rising:1,freezing,-2,2027-05-03
+Morning, a 190 px card, gardener: window, girl and boy, no door | udatul-ro:day:0,sunny,morning,rising:1,16,2027-05-03
+Morning, 390 px with no wide card: a crouching older girl and the small boy along the bottom edge | udatul-ro:day:0,sunny,morning,rising:1,16,2027-05-03
