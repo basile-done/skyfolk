@@ -152,11 +152,11 @@ export const FILE_SECONDS = {
   "seasons/saint-jean-fr.test.mjs": 1208, "seasons/saint-martin-fr.test.mjs": 422, "seasons/saint-medard-fr.test.mjs": 670, "seasons/saint-nicolas-fr.test.mjs": 401,
   "seasons/sainte-catherine-fr.test.mjs": 610, "seasons/schieweschlawe-fr.test.mjs": 473, "seasons/touloulou-fr.test.mjs": 677, "seasons/toussaint-fr.test.mjs": 449,
   "seasons/vaval-fr.test.mjs": 349, "seasons/vingt-deux-me-fr.test.mjs": 381,
-  // The Serbian shows of 0.3.4.
-  "seasons/bele-poklade-rs.test.mjs": 291, "seasons/bogojavljenje-rs.test.mjs": 330, "seasons/dan-primirja-rs.test.mjs": 529, "seasons/duzijanca-rs.test.mjs": 372,
-  "seasons/ivanjdan-rs.test.mjs": 247, "seasons/korindjanje-rs.test.mjs": 175, "seasons/lazarice-rs.test.mjs": 392, "seasons/lilanje-rs.test.mjs": 281,
-  "seasons/materice-rs.test.mjs": 254, "seasons/mladenci-rs.test.mjs": 362, "seasons/osmi-mart-rs.test.mjs": 304, "seasons/procka-rs.test.mjs": 330,
-  "seasons/srpska-nova-godina-rs.test.mjs": 391, "seasons/sveti-trifun-rs.test.mjs": 400, "seasons/tucanijada-rs.test.mjs": 128, "seasons/vodeni-ponedeljak-rs.test.mjs": 414,
+  // The Serbian shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
+  "seasons/bele-poklade-rs.test.mjs": 419, "seasons/bogojavljenje-rs.test.mjs": 446, "seasons/dan-primirja-rs.test.mjs": 344, "seasons/duzijanca-rs.test.mjs": 453,
+  "seasons/ivanjdan-rs.test.mjs": 238, "seasons/korindjanje-rs.test.mjs": 377, "seasons/lazarice-rs.test.mjs": 424, "seasons/lilanje-rs.test.mjs": 491,
+  "seasons/materice-rs.test.mjs": 863, "seasons/mladenci-rs.test.mjs": 401, "seasons/osmi-mart-rs.test.mjs": 419, "seasons/procka-rs.test.mjs": 388,
+  "seasons/srpska-nova-godina-rs.test.mjs": 314, "seasons/sveti-trifun-rs.test.mjs": 672, "seasons/tucanijada-rs.test.mjs": 96, "seasons/vodeni-ponedeljak-rs.test.mjs": 504,
   // The Dutch, German and Portuguese shows of 0.3.4.
   "seasons/dia-di-rincon-nl.test.mjs": 299, "seasons/groningens-ontzet-nl.test.mjs": 240, "seasons/keti-koti-nl.test.mjs": 266, "seasons/meierblis-nl.test.mjs": 243,
   "seasons/ouwe-sunderklaas-nl.test.mjs": 628, "seasons/pinksterbruidjes-nl.test.mjs": 267, "seasons/sint-piter-nl.test.mjs": 270, "seasons/strao-nl.test.mjs": 209,
