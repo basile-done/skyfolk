@@ -1,0 +1,15 @@
+Afternoon second sequence climb: lad hooked on the crown, sweets falling | kronenfest-ro:day:0,sunny,afternoon,rising:0,22,2027-06-29
+Afternoon climb beat 3: lad halfway with rope loop, heads up | kronenfest-ro:day:0,sunny,afternoon,rising:0,22,2027-06-29
+Afternoon climb beat 5: wide wave, arms up | kronenfest-ro:day:0,sunny,afternoon,rising:0,22,2027-06-29
+Afternoon climb beats 7 and 8: child holds a sweet, lad slides down | kronenfest-ro:day:0,sunny,afternoon,rising:0,22,2027-06-29
+Afternoon march: band in blue, couples arm in arm | kronenfest-ro:day:0,sunny,afternoon,rising:0,22,2027-06-29
+Dusk dance: ring round the trunk | kronenfest-ro:day:0,partlycloudy,dusk,rising:0,22,2027-06-29
+Dusk coffee: pot, loaf cake, child with sweets | kronenfest-ro:day:0,partlycloudy,dusk,rising:0,22,2027-06-29
+Dawn raise: trunk half raised on poles | kronenfest-ro:day:0,sunny,dawn,rising:1,22,2027-06-29
+Morning bind: two girls and a child with a small ring | kronenfest-ro:day:0,sunny,morning,rising:1,22,2027-06-29
+Small hours green: trunk on trestles, hedgehog | kronenfest-ro:day:0,clear-night,night,rising:1,22,2027-06-29
+Afternoon third sequence 32 degrees: nobody dances, couples fan | kronenfest-ro:day:0,sunny,afternoon,rising:0,32,2027-06-29
+Afternoon rain climb: sweets in an upturned cap | kronenfest-ro:day:0,rainy,afternoon,rising:0,22,2027-06-29
+Afternoon storm climb: nobody on the trunk, sweets from an apron | kronenfest-ro:day:0,lightning-rainy,afternoon,rising:0,22,2027-06-29
+Afternoon fog climb: sweets out of the fog | kronenfest-ro:day:0,fog,afternoon,rising:0,22,2027-06-29
+Afternoon narrow phone: band and couple along the bottom edge | kronenfest-ro:day:0,sunny,afternoon,rising:0,22,2027-06-29

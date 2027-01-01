@@ -1,0 +1,28 @@
+{
+ "id": "kronenfest-ro",
+ "summary": "The Kronenfest, the crown feast, is the midsummer feast of the Transylvanian Saxons, kept around 29 June, the day of Saints Peter and Paul, in a few villages such as Mălâncrav (Malmkrog) and Cârța (Kerz). A crown of flowers and oak leaves is fixed to the top of a tall planed trunk; a young man climbs it and throws sweets down to the children. Each village chooses its own Sunday.",
+ "scenes": {
+  "green": "A hedgehog trundles over the empty green. Before dawn the long trunk lies on two trestles with its crown already on the end; at night it stands, and a few sweets nobody found lie in the grass. This quiet moment is the show's own.",
+  "raise": "Lads lift the trunk with poles while a guest steadies its foot, and it goes up in three stages; then they stamp the earth round it. The trunk is set up by people of the village; one report says this is done the day before, and the show plays it on the day.",
+  "bind": "Two girls and a child sit on a bench and bind oak leaves and flowers onto a small ring, which the child tries on. The women and girls of the parish bind the crown, as one source says. The small ring is the show's own.",
+  "march": "A brass band in blue leads couples in white and dark to the green, and the children skip beside them. Couples in Saxon festive dress walk through the village behind a band; the sources do not describe the dress, so the show keeps it plain.",
+  "climb": "A lad takes off his boots and climbs the bare trunk with a rope round his waist, resting on the way. At the crown he waves and throws sweets down, and the children run to gather them. In a storm he stays on the ground.",
+  "dance": "The couples and children dance in a ring round the foot of the trunk while the band plays. In great heat they sit in the shade and fan themselves, as one report of a very hot feast says people sat and watched.",
+  "coffee": "Two guests sit at a table with a coffee pot and a cake, and a child with a fist of sweets is given a slice as well. One source says the guests are served coffee with Striezel and Hanklich, Saxon festive cakes."
+ },
+ "days": [
+  { "match": { "part": "day" }, "phases": { "small": "green", "dawn": "raise", "morning": ["bind", "green"], "afternoon": ["march", "climb", "dance"], "dusk": ["dance", "coffee"], "night": "green" } }
+ ],
+ "weather": {
+  "clear": "From the afternoon the lad climbs for the sweets in the crown; before that the crown waits on its trunk.",
+  "rain": "The trunk is wet, so the climb is slower, and one child catches sweets in a cap.",
+  "storm": "Nobody climbs in a storm today: the sweets are handed out below.",
+  "fog": "The crown is hidden in the fog, and the sweets fall out of it.",
+  "hot": "Nobody dances in great heat; the couples sit and fan themselves."
+ },
+ "sources": [
+  { "publisher": "Evangelische Kirche A.B. in Rumänien", "title": "Kronenfest", "url": "https://traditionen.evang.ro/braeuche/1-kronenfest" },
+  { "publisher": "Evangelische Kirche A.B. in Rumänien", "title": "Kronenfest in Malmkrog", "url": "https://traditionen.evang.ro/braeuche/48-kronenfest" },
+  { "publisher": "Allgemeine Deutsche Zeitung für Rumänien", "title": "Blasmusik, Volkstanz und Hanklich", "url": "https://adz.news/artikel/artikel/blasmusik-volkstanz-und-hanklich" }
+ ]
+}
