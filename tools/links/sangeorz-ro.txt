@@ -1,0 +1,16 @@
+Morning, clear, gate: the man presses an upright leafy branch to a gatepost with both hands; more branches lean on the fence; the other post bare | sangeorz-ro:day,sunny,morning,rising:1,15,2027-04-23
+Morning, gate: a girl with a nettle and a lad at the card's end behind the man at his post; then both posts dressed, the man behind the gate, hands on hips | sangeorz-ro:day,partlycloudy,morning,rising:1,15,2027-04-23
+Morning, second sequence, house: a branch beside the door and one at a window; the grandmother at the door points at the second window | sangeorz-ro:day,sunny,morning,rising:1,16,2027-04-23
+Afternoon, nettle: a girl on tiptoe behind a lad, the nettle at the back of his hand | sangeorz-ro:day,sunny,afternoon,rising:0,15,2027-04-23
+Afternoon, nettle: the lad touches her sleeve with the stalk; both laugh | sangeorz-ro:day,partlycloudy,afternoon,rising:0,15,2027-04-23
+Afternoon, second sequence, awake: the grandmother nods on the bench; the girl's hand at her shoulder | sangeorz-ro:day,sunny,afternoon,rising:0,16,2027-04-23
+Dusk, stable: a branch beside the half door; the cow's muzzle stretched to it; the man's hand on her neck | sangeorz-ro:day,partlycloudy,dusk,rising:0,15,2027-04-23
+Dawn, cut: a billhook, a willow, two branches on his arm | sangeorz-ro:day,sunny,dawn,rising:1,12,2027-04-23
+Small hours, still: bare posts, the dog at the gate | sangeorz-ro:day,clear-night,night,rising:1,10,2027-04-23
+Night, still: dressed posts | sangeorz-ro:day,clear-night,night,rising:0,10,2027-04-23
+Afternoon, first sequence on a fresh page, nettle: gate and house dressed, stable bare | sangeorz-ro:day,cloudy,afternoon,rising:0,15,2027-04-23
+Morning, rain, gate: no umbrella; a branch shaken or pressed | sangeorz-ro:day,rainy,morning,rising:1,12,2027-04-23
+Afternoon, storm, nettle: two young people in a doorway | sangeorz-ro:day,lightning-rainy,afternoon,rising:0,12,2027-04-23
+Morning, snow, gate: green branches against white | sangeorz-ro:day,snowy,morning,rising:1,freezing,-3,2027-04-23
+Morning, a 240 px card, gate: the gate only (shoot with cols at 500 px) | sangeorz-ro:day,sunny,morning,rising:1,14,2027-04-23
+Morning, 390 px with no wide card, the walk: the man with an armful along the bottom; a girl chasing a lad past him (shoot with 4 columns) | sangeorz-ro:day,sunny,morning,rising:1,17,2027-04-23

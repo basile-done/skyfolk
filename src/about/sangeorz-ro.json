@@ -1,0 +1,59 @@
+{
+  "id": "sangeorz-ro",
+  "summary": "Sângeorz is the folk name of Saint George's day, 23 April. In the morning the head of the household sets green branches of willow, beech or oak at the gateposts, the doors, the windows and the stables, to keep harm away from people, animals and crops; they are kept through the year, as a remedy or in the animals' feed. Young people touch one another on the sly with a nettle stalk, to be quick and hard-working all summer. The show stays on 23 April; one source says that in the week before Easter the Church keeps the saint on Easter Monday.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "23 April: Saint George's day",
+      "phases": {
+        "small": "still",
+        "dawn": "cut",
+        "morning": [
+          "gate",
+          "house"
+        ],
+        "afternoon": [
+          "nettle",
+          "awake"
+        ],
+        "dusk": "stable",
+        "night": "still"
+      }
+    }
+  ],
+  "scenes": {
+    "still": "The household at night, the branches at their places once the day has come to its end; before dawn the posts are still bare. A small dog noses under the gate and lies down there. This quiet scene is the show's own.",
+    "cut": "At a willow the man cuts branch after branch with a billhook and lays them on his arm, then sets off for the gate. The cutting scene is the show's own.",
+    "gate": "The man of the house leans his armful on the fence and presses a green branch upright against each gatepost. Behind him a girl touches a lad's hand with a nettle stalk and both run off. How the branches are fastened is not told, so no string is shown.",
+    "house": "The man sets a branch beside the door and one at a window, and later at the other window. A grandmother at the door points out the one still bare. She is the show's own.",
+    "nettle": "A girl creeps up behind a lad and touches his hand with a nettle stalk; he picks it up, runs after her and touches her sleeve, and both laugh. The touch is held to make young people quick and hard-working all summer.",
+    "awake": "A grandmother nods off on the bench until a girl taps her shoulder: nobody should sleep during the day, or they will be sleepy all year. The grandmother is the show's own.",
+    "stable": "The last branch goes up beside the stable's half door, to guard the animals. The cow stretches for the leaves, so the man sets it higher and pats her neck. The cow is the show's own."
+  },
+  "weather": {
+    "rain": "In the rain the man turns his collar up and shakes each branch before it goes up; the young people put up their hoods.",
+    "storm": "In a storm everyone hurries, hoods up, and the nettle game moves into the doorway of the house.",
+    "snow": "Snow settles on the gate and the roofs, and the willow branches stay green against it.",
+    "clear": "Once the branches are up, they stand green at their places under the open sky.",
+    "freezing": "In the frost breath shows as the household goes about its branches."
+  },
+  "sources": [
+    {
+      "publisher": "Alba24",
+      "title": "Sfântul Gheorghe, sărbătorit în 23 aprilie: tradiții și superstiții. De ce se pun ramuri verzi la poartă",
+      "url": "https://alba24.ro/sfantul-gheorghe-sarbatorit-in-23-aprilie-traditii-si-superstitii-de-ce-se-pun-ramuri-verzi-la-poarta-ferestre-si-usi-975162.html"
+    },
+    {
+      "publisher": "HotNews",
+      "title": "Sfântul Gheorghe, celebrat pe 23 aprilie, unul dintre cei mai îndrăgiţi în rândul creştinilor",
+      "url": "https://hotnews.ro/sfntul-gheorghe-celebrat-pe-23-aprilie-unul-dintre-cei-mai-ndragiti-n-rndul-crestinilor-262605"
+    },
+    {
+      "publisher": "TVR",
+      "title": "Peste un milion de români poartă numele Sfântului Mucenic Gheorghe",
+      "url": "https://tvrinfo.ro/peste-un-milion-de-romani-poarta-numele-sfantului-mucenic-gheorghe-conform-normelor-canonice-ale-ortodoxiei-ei-sunt-sarbatoriti-in-a-doua-zi-a-sfintelor-pasti_903243/"
+    }
+  ]
+}
