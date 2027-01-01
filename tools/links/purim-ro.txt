@@ -1,0 +1,15 @@
+Purim morning gifts, beat 2: the king holds the covered plate out at the door, princess and lion behind | purim-ro:day:0,sunny,morning,rising:1,9,2027-03-23
+Purim morning gifts, beat 4: two sweets fall into the lion's cupped hands | purim-ro:day:0,sunny,morning,rising:1,9,2027-03-23
+Purim morning gifts, beat 5: a second covered plate passes to the princess | purim-ro:day:0,sunny,morning,rising:1,9,2027-03-23
+Purim afternoon, fourth sequence, swap: three covered plates on the doorstep, a pastry at the lion's mouth | purim-ro:day:0,sunny,afternoon,rising:0,9,2027-03-23
+Evening before, night, hall beat 3: drawn-back curtain, king lion princess, the crown over one eye, four heads | purim-ro:lead:0,clear-night,night,rising:0,9,2027-03-22
+Evening before, night, hall beat 4: hands clapping above heads, a half-mask on a stick | purim-ro:lead:0,clear-night,night,rising:0,9,2027-03-22
+Evening before, dusk, walk: a family in file, a cook's tall hat, a lion holding his tail | purim-ro:lead:0,partlycloudy,dusk,rising:0,9,2027-03-22
+Evening before, morning, make: dough, filling from a spoon, six pale pastries, nobody eating | purim-ro:lead:0,sunny,morning,rising:1,9,2027-03-22
+Evening before, night, second sequence, walk-home: the lion asleep on the cook's shoulder | purim-ro:lead:0,clear-night,night,rising:0,9,2027-03-22
+Purim night, quiet: a paper crown on the sill | purim-ro:day:0,clear-night,night,rising:0,9,2027-03-23
+Purim morning, rain, gifts beat 2: rain capes, a crown under a hood, no umbrella | purim-ro:day:0,rainy,morning,rising:1,9,2027-03-23
+Evening before, night, rain, hall beat 2: rain on the window only | purim-ro:lead:0,rainy,night,rising:0,9,2027-03-22
+Purim morning, -5 degrees, gifts beat 2: open coats, crowns over wool caps | purim-ro:day:0,sunny,morning,rising:1,freezing,-5,2027-03-23
+No glass, bottle or drinking | purim-ro:day:0,sunny,dusk,rising:0,9,2027-03-23
+Purim morning, 390 px with no wide card: the family along the bottom, a plate handed over | purim-ro:day:0,sunny,morning,rising:1,9,2027-03-23

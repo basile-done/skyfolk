@@ -1,0 +1,71 @@
+{
+  "id": "purim-ro",
+  "summary": "Purim, on 14 Adar in late February or March, is called the merriest Jewish festival. It begins the evening before, when the scroll of Esther is read in the synagogues and the community gathers. It recalls Esther, a young Jewish woman who became queen of Persia. In Romania people come to the synagogue dressed as kings, princesses and other characters, and the evening is part service and part show.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "The evening that begins Purim",
+      "phases": {
+        "small": "quiet",
+        "dawn": "quiet",
+        "morning": "make",
+        "afternoon": "make",
+        "dusk": [
+          "dress-up",
+          "walk"
+        ],
+        "night": [
+          "hall",
+          "walk-home"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "14 Adar: Purim",
+      "phases": {
+        "small": "quiet",
+        "dawn": "quiet",
+        "morning": "gifts",
+        "afternoon": [
+          "gifts",
+          "swap"
+        ],
+        "dusk": "gifts",
+        "night": "quiet"
+      }
+    }
+  ],
+  "scenes": {
+    "make": "At a kitchen table a mother lays out rounds of dough, a small child puts filling on each, and she folds them onto a plate, six in all. One source names the Purim cake, the hamantasch, filled with honey, nuts or poppy seed. Nobody tastes anything yet.",
+    "dress-up": "At home the costumes go on: a paper crown is set on the little king's head and the father tries a tall cook's hat that flops. The dressing up is the show's own scene.",
+    "walk": "The family walks to the hall in costume: a king, a princess, a lion holding his own tail, a father as a cook and a mother with a half-mask on a stick. Kings and princesses are named by the pages; the lion and the cook are the show's own.",
+    "hall": "In a plain hall the children give a little show on a low platform: the cook draws the curtain, the king bows, the princess curtsies, the lion roars and the audience claps. People come in costume on the evening that begins Purim. The hall is the show's own stand-in, not a prayer room.",
+    "walk-home": "The family walks home after the evening, the lion asleep on the cook's shoulder. The walk home is the show's own scene.",
+    "gifts": "The children carry a covered plate of small pastries to a neighbour, who takes it, gives the smallest one two sweets and sends back a plate of their own. One source says families, friends and neighbours send each other gifts of food and children are given sweets.",
+    "swap": "The plates the children were given are set in a row on the doorstep, and the lion takes one pastry and eats it. This is the show's own scene.",
+    "quiet": "At night and in the first light a paper crown, or on the day before the folded lion suit, lies on the window sill, and a cat comes to look at it. This is the show's own scene."
+  },
+  "weather": {
+    "rain": "In the rain the family walks in plain rain capes, the king's crown making bumps under his hood.",
+    "storm": "In a storm the family hurries along in capes, close behind one another.",
+    "snow": "When it snows the family wears coats, open over the costumes, and caps under the crowns.",
+    "hot": "On a hot day the king carries his cloak over his arm and the lion fans himself with his tail."
+  },
+  "sources": [
+    {
+      "publisher": "Alba24",
+      "title": "Sărbătoarea evreiască Purim, la Sinagoga din Alba Iulia",
+      "url": "https://alba24.ro/video-sarbatoarea-evreiasca-purim-la-sinagoga-din-alba-iulia-semnificatiile-evenimentului-si-traditiile-comunitatii-1122633.html"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Purim, cea mai veselă sărbătoare evreiască, celebrată la Braşov",
+      "url": "https://adevarul.ro/stiri-locale/brasov/purim-cea-mai-vesela-sarbatoare-evreiasca-1074256.html"
+    }
+  ]
+}
