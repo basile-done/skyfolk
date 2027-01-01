@@ -7,21 +7,23 @@
         "part": "day",
         "day": 0
       },
-      "title": "24 December: Christmas Eve",
+      "title": "Christmas Eve",
       "phases": {
         "small": "tree",
         "dawn": "tree",
-        "morning": "tree",
-        "afternoon": "pies",
-        "dusk": "hang",
-        "night": "visit"
-      },
-      "weather": {
-        "rain": "In rain Father Christmas comes under an umbrella in the evening; the tree, the table and the hearth are indoors.",
-        "storm": "In a storm Father Christmas hurries under an umbrella in the evening; the rest of the day is indoors.",
-        "snow": "In snowfall Father Christmas comes in the evening with snow on his hood; the rest of the day is indoors.",
-        "fog": "In fog the tree's lights are lit, and a warm glow goes with Father Christmas in the evening.",
-        "freezing": "When it is freezing you can see Father Christmas's breath as he comes in the evening."
+        "morning": "pies",
+        "afternoon": [
+          "pies",
+          "tree"
+        ],
+        "dusk": [
+          "hang",
+          "listen"
+        ],
+        "night": [
+          "hang",
+          "listen"
+        ]
       }
     },
     {
@@ -29,21 +31,23 @@
         "part": "day",
         "day": 1
       },
-      "title": "25 December: Christmas Day",
+      "title": "Christmas Day",
       "phases": {
         "small": "visit",
-        "dawn": "stocking",
-        "morning": "stocking",
-        "afternoon": "cracker",
+        "dawn": "stockings",
+        "morning": [
+          "stockings",
+          "tree"
+        ],
+        "afternoon": [
+          "crackers",
+          "joke"
+        ],
         "dusk": "pudding",
-        "night": "evening"
-      },
-      "weather": {
-        "rain": "In rain Father Christmas comes under an umbrella in the small hours; the stocking and the dinner are indoors.",
-        "storm": "In a storm Father Christmas hurries under an umbrella in the small hours; the stocking and the dinner are indoors.",
-        "snow": "In snowfall Father Christmas comes in the small hours with snow on his hood; the stocking and the dinner are indoors.",
-        "fog": "In fog the tree's lights are lit, and a warm glow goes with Father Christmas in the small hours.",
-        "freezing": "When it is freezing you can see Father Christmas's breath as he comes in the small hours; the dinner is indoors."
+        "night": [
+          "coin",
+          "crowns"
+        ]
       }
     },
     {
@@ -51,35 +55,43 @@
         "part": "day",
         "day": 2
       },
-      "title": "26 December: Boxing Day",
+      "title": "Boxing Day",
       "phases": {
         "small": "tree",
-        "dawn": "leftovers",
-        "morning": "leftovers",
-        "afternoon": "walk",
-        "dusk": "leftovers",
-        "night": "leftovers"
-      },
-      "weather": {
-        "rain": "In rain the two carry umbrellas on their afternoon walk; the tree and the leftovers are indoors.",
-        "storm": "In a storm the two hurry under umbrellas on their afternoon walk; the tree and the leftovers are indoors.",
-        "snow": "In snowfall there is snow on the two on their afternoon walk; the tree and the leftovers are indoors.",
-        "fog": "In fog the tree's lights are lit, and a warm glow goes with the two on their afternoon walk.",
-        "freezing": "When it is freezing you can see breath on the afternoon walk, and the grown-up may slip on the ice."
+        "dawn": "tree",
+        "morning": "football",
+        "afternoon": [
+          "football",
+          "walk"
+        ],
+        "dusk": "walk",
+        "night": "crowns"
       }
     }
   ],
   "scenes": {
-    "tree": "A child and a grown-up come up to a decorated Christmas tree, which stands indoors; its small lights glow from dusk. In Victorian times trees carried candles and trinkets, according to one source. The bare top is the show's own.",
-    "pies": "A plate of mince pies is carried to the table and set down. Mince pies, small covered pies, are eaten through the Christmas season, according to one source; bringing them out on the afternoon of the 24th is the show's own choice.",
-    "hang": "A child carries a long stocking to the fireplace and hangs it there; where there is room, a grown-up looks on. On Christmas Eve children hang up a stocking by the fireplace for Father Christmas to fill with small presents overnight. The hearth is cold in the show.",
-    "visit": "Father Christmas, an old bearded man in a long robe trimmed with white fur, a ring of holly on his head and a staff in his hand, walks to the fireplace, fills the stocking and goes. His gown is red in modern pictures and other colours in older ones; the show draws it green.",
-    "stocking": "The child takes a small present out of the full stocking while a grown-up looks on. The stocking hung on Christmas Eve is found filled; Father Christmas is said to have filled it in the night.",
-    "cracker": "Two sit at the dinner table and pull two crackers, paper tubes twisted at both ends, one after the other until each comes apart. In a cracker are a paper crown, a small gift and a slip with a joke (from the second only the crown is shown); the crowns, a little too big or too small, are worn through the meal. The first were made by a London sweet-maker in 1847. The dish is roast turkey with potatoes and sprouts. Where no card is wide enough, the two stand at the bottom of the screen.",
-    "pudding": "A round dark pudding with a sprig of holly on top is carried to the table with a low blue flame round it. By custom it is made weeks ahead, warmed on the day, doused in brandy and lit. One source says the holly stands for the crown of thorns.",
-    "evening": "The two sit on at the table in their paper crowns, a plate of mince pies between them. A quiet end to Christmas Day; the scene is the show's own.",
-    "leftovers": "A slow day with the paper crowns askew: a plate of leftovers is carried to the table and the two sit down to it. Boxing Day, the 26th, is a public holiday; the leftovers and the crowns still on are the show's own.",
-    "walk": "The two go for a slow walk over the cards in the weather of the day, their paper crowns askew, and stop to look about. The walk is the show's own way to spend Boxing Day."
+    "tree": "The tree stands lit, its top bare, and the cat touches one red ball with a paw. Britain's Christmas tree came from Germany through the royal household; this quiet moment is the show's own.",
+    "pies": "Mince pies, eaten through the season as one source has it, go from the plate one by one until the grandmother looks underneath it.",
+    "hang": "On Christmas Eve the children hang up stockings for Father Christmas to fill; the boy brings one of his father's, longer than himself.",
+    "listen": "In the dark two heads look round the door to see whether anybody has come. This is the show's own.",
+    "visit": "In the night Father Christmas, an old English figure of good cheer in a long fur-trimmed gown with holly on his head, fills the stockings. The green of the gown is the show's choice.",
+    "stockings": "On Christmas morning the children empty their stockings, one of them head first. The family is the show's own.",
+    "crackers": "At dinner each cracker, a paper tube pulled by two until it snaps, gives up a paper crown, a small gift and a joke. Tom Smith of London first made them in 1847. The paper crowns are said by one source to come from Twelfth Night parties.",
+    "joke": "The joke from the cracker is read out and nobody laughs, until the grandmother cannot stop. This is the show's own telling.",
+    "pudding": "The Christmas pudding, made weeks before, is topped with holly, doused in brandy, lit and carried to the table with low blue flames.",
+    "coin": "A silver coin stirred into the pudding on Stir-up Sunday turns up in the boy's slice, and is said to bring luck. The family's surprise is the show's own.",
+    "crowns": "In the evening the father sleeps in the armchair in his paper crown and the cat wears another. This is the show's own.",
+    "football": "Boxing Day is known for football fixtures, as one source has it; this game in the park, with two coats for a goal, is the show's own. The day's name is said to come from the Christmas boxes once given.",
+    "walk": "The family take the air in coats and paper crowns and meet another party in the same. This walk is the show's own."
+  },
+  "weather": {
+    "rain": "Drops run down the window pane. Out of doors hoods go up with the crowns on top, the ball sprays and the father slides farther.",
+    "storm": "As in rain, and out of doors everyone holds a crown on, the grandmother with both hands.",
+    "snow": "Flakes fall at the window, and out of doors the goal is white and the rolling ball grows.",
+    "fog": "The window is grey, the tree's lights have small discs, and the stranger on the walk comes out of the grey crown first.",
+    "exceptional": "Drawn as a storm.",
+    "freezing": "Frost sits in the corners of the pane and breath shows out of doors.",
+    "hot": "From 25 degrees the window stands open, no fire is lit and nobody wears a waistcoat or coat."
   },
   "sources": [
     {
@@ -88,59 +100,19 @@
       "url": "https://www.gov.uk/bank-holidays"
     },
     {
+      "publisher": "English Heritage",
+      "title": "Victorian Christmas Traditions",
+      "url": "https://www.english-heritage.org.uk/christmas/victorian-christmas-traditions/"
+    },
+    {
       "publisher": "Historic UK",
       "title": "Christmas Crackers",
       "url": "https://www.historic-uk.com/CultureUK/Christmas-Crackers/"
     },
     {
       "publisher": "Historic UK",
-      "title": "Stir-Up Sunday",
-      "url": "https://www.historic-uk.com/CultureUK/Stir-Up-Sunday/"
-    },
-    {
-      "publisher": "Historic UK",
       "title": "British seasonal celebrations and their roots in folklore",
       "url": "https://www.historic-uk.com/CultureUK/BritishSeasonalCelebrations/"
-    },
-    {
-      "publisher": "Historic UK",
-      "title": "The History of the British Christmas Dinner",
-      "url": "https://www.historic-uk.com/CultureUK/History-British-Christmas-Dinner/"
-    },
-    {
-      "publisher": "Historic UK",
-      "title": "A Victorian Christmas",
-      "url": "https://www.historic-uk.com/HistoryUK/HistoryofEngland/A-Victorian-Christmas/"
-    },
-    {
-      "publisher": "English Heritage",
-      "title": "Victorian Christmas Traditions",
-      "url": "https://www.english-heritage.org.uk/christmas/victorian-christmas-traditions/"
-    },
-    {
-      "publisher": "English Heritage",
-      "title": "Christmas crafts and traditions",
-      "url": "https://www.english-heritage.org.uk/christmas/christmas-traditions"
-    },
-    {
-      "publisher": "Wikipedia",
-      "title": "Christmas in the United Kingdom",
-      "url": "https://en.wikipedia.org/wiki/Christmas_in_the_United_Kingdom"
-    },
-    {
-      "publisher": "Wikipedia",
-      "title": "Christmas tree",
-      "url": "https://en.wikipedia.org/wiki/Christmas_tree"
-    },
-    {
-      "publisher": "Wikipedia",
-      "title": "Christmas cracker",
-      "url": "https://en.wikipedia.org/wiki/Christmas_cracker"
-    },
-    {
-      "publisher": "Wikipedia",
-      "title": "Christmas pudding",
-      "url": "https://en.wikipedia.org/wiki/Christmas_pudding"
     },
     {
       "publisher": "Wikipedia",
@@ -149,8 +121,8 @@
     },
     {
       "publisher": "Wikipedia",
-      "title": "Mince pie",
-      "url": "https://en.wikipedia.org/wiki/Mince_pie"
+      "title": "Christmas pudding",
+      "url": "https://en.wikipedia.org/wiki/Christmas_pudding"
     }
   ]
 }

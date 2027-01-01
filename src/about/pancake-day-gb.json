@@ -1,18 +1,19 @@
 {
   "id": "pancake-day-gb",
-  "summary": "Pancake Day is Shrove Tuesday, the day before Lent begins, 47 days before Easter. Across the United Kingdom households fry thin pancakes, a habit that began as a way to use up the eggs, butter and fat that the Lenten fast forbade. In some towns people still run pancake races, frying pan in hand, and one source says a few towns keep an old game of street football.",
+  "summary": "Pancake Day is Shrove Tuesday, the day before Lent begins, 47 days before Easter. Across the United Kingdom households fry thin pancakes, a habit that began as a way to use up the eggs, butter and fat that the Lenten fast forbade. In some towns people still run pancake races, frying pan in hand, and a few keep an old game of street football.",
   "days": [
     {
       "match": {
         "part": "day"
       },
-      "title": "Pancake Day",
+      "title": "Shrove Tuesday: Pancake Day",
       "phases": {
-        "small": "eve",
+        "small": "eggs",
         "dawn": "batter",
         "morning": [
           "bell",
-          "batter"
+          "batter",
+          "rope"
         ],
         "afternoon": [
           "race",
@@ -21,36 +22,29 @@
         "dusk": "toss",
         "night": [
           "toss",
-          "empty"
+          "last"
         ]
-      },
-      "noon": "race"
+      }
     }
   ],
   "scenes": {
-    "eve": "In the small hours the pancakes are still to come: flour, eggs and a lemon wait on the table, and someone sleeps beside them. This moment is the show's own.",
-    "empty": "The day ends quietly in the evening: a table with an empty frying pan and a lemon, and someone sitting beside it, full. This moment is the show's own.",
-    "batter": "A cook in an apron drops eggs into a jug of flour, whisks a pale batter and leaves it to stand. Pancakes were a way to use up eggs, butter and fat, which the fast of Lent forbade from the next day.",
-    "bell": "A bell in a church tower is rung to announce Shrove Tuesday, a name that comes from being shriven, or confessing, before Lent.",
-    "race": "Runners in kitchen aprons, with a scarf or a hat on their heads, race across the cards, each tossing a pancake in a frying pan. At Olney, one source says, the apron and the scarf or hat are the rule.",
-    "rope": "On a seafront road a thick rope is turned by a person at each end, and ten people jump it in a row. This is the custom of one seaside town, Scarborough, where the seafront is closed to traffic and people skip together with long ropes.",
-    "toss": "A cook flips a thin pancake high above the frying pan and catches it, and a child eats one straight from the pan. Once in the day one may land on the floor: that is the show's own joke."
+    "eggs": "Before dawn the kitchen waits: eggs, flour, a lemon and the clean pan, with a cat that thinks better of it. This quiet moment is the show's own.",
+    "batter": "A father and his two children make the batter. Pancakes used up the eggs, butter and fat that were not allowed in Lent. The family is the show's own.",
+    "bell": "The pancake bell is rung. It once called people to church to be shriven, that is, to confess before Lent, and in some places it is still rung.",
+    "race": "The pancake race: women in aprons and headscarves run with frying pans to the church door; the best known is at Olney, where a legend dates it to 1445. There the first to arrive serves her pancake to the bell-ringer. Who wins here is the show's own.",
+    "rope": "At Scarborough the seafront is closed to traffic and people skip together with long ropes.",
+    "toss": "Pancakes are tossed to turn them and eaten hot from the pan, here with lemon and sugar; one source names golden syrup too.",
+    "last": "The end of the jug makes one very small pancake, which is shared. This is the show's own."
   },
   "weather": {
-    "rain": "In rain the bell ringer has a hood up, the runners splash, the rope slaps spray off the wet road, and rain runs down the kitchen window.",
-    "storm": "In a storm the sea runs high, the rope turns slower and bows in the wind, and the runners hurry and toss their pancakes lower.",
-    "snow": "In snow there is snow on heads and on the road, and the kitchen window shows it falling.",
-    "fog": "In fog the kitchen lamp, the lamps on the seafront and the church doorway are lit.",
-    "exceptional": "In exceptional weather the sea runs high, the rope turns slower and the runners hurry.",
-    "freezing": "When it is freezing, breath shows out of doors and one runner slips and drops a pancake.",
-    "hot": "When it is hot the runners and the skippers wear dark glasses while it is dry, and the cook's brow drips."
+    "rain": "Hooded rain coats, aprons tied over them; the rope throws drops and nobody holds an umbrella.",
+    "storm": "Pancakes fly low and lean, the rope turns slowly and the sea runs high.",
+    "snow": "Coats under the aprons and snow on scarves, tower and railing.",
+    "fog": "The lamp over the church door is lit and the sea is hidden.",
+    "freezing": "Breath shows, and steam rises from pancakes out of doors.",
+    "hot": "Sleeves are rolled up and the kitchen window stands open."
   },
   "sources": [
-    {
-      "publisher": "Wikipedia",
-      "title": "Shrove Tuesday",
-      "url": "https://en.wikipedia.org/wiki/Shrove_Tuesday"
-    },
     {
       "publisher": "English Heritage",
       "title": "Pancake Day Traditions",
@@ -60,6 +54,11 @@
       "publisher": "Historic UK",
       "title": "Pancake Day",
       "url": "https://www.historic-uk.com/CultureUK/Pancake-Day/"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Shrove Tuesday",
+      "url": "https://en.wikipedia.org/wiki/Shrove_Tuesday"
     }
   ]
 }

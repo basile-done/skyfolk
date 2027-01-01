@@ -1,10 +1,15 @@
-17 Jan, small hours: one grown-up rubs their hands by the sleeping robin; bare trees | wassail-gb:day,clear-night,night,rising,2
-17 Jan, dusk: villagers walk into the orchard with pans, the singer begins; no toast on the tree yet | wassail-gb:day,sunny,dusk,4
-17 Jan, evening: round the big apple tree, singing and banging, a slice of toast hung | wassail-gb:day,clear-night,night,rising:0,3
-17 Jan, evening, freezing: rime on the twigs, breath, hands rubbed | wassail-gb:day,clear-night,night,rising:0,freezing,-5
-17 Jan, evening, snow: snow on the limbs, hats and cards | wassail-gb:day,snowy,night,rising:0,freezing,-4
-17 Jan, evening, rain: two umbrellas, the pans still banged | wassail-gb:day,rainy,night,rising:0,6
-17 Jan, evening, storm: everyone hurries, the toast swings, the robin flat | wassail-gb:day,lightning-rainy,night,rising:0,6
-17 Jan, evening, windy: the hung slice of toast swings | wassail-gb:day,windy,night,rising:0,8
-17 Jan, dusk, fog: the villagers walk in and bang in the fog | wassail-gb:day,fog,dusk,3
-17 Jan, evening, hot: the same winter clothes, small drops | wassail-gb:day,clear-night,night,rising:0,hot,31
+17 January night, sing: five round a big bare apple tree banging pans and lids, sound marks | wassail-gb:day,clear-night,night,rising:0,4,2027-01-17
+17 January night, sing: everybody still, the small boy banging on alone with shut eyes | wassail-gb:day,clear-night,night,rising:0,4,2027-01-17
+17 January night, toast: a girl held up, hanging a slice of toast on the low limb | wassail-gb:day,clear-night,night,rising:0,4,2027-01-17
+17 January night, toast: cider running from the jug onto the roots | wassail-gb:day,clear-night,night,rising:0,4,2027-01-17
+17 January night, toast: a robin at the far end of the limb, five faces looking up | wassail-gb:day,clear-night,night,rising:0,4,2027-01-17
+17 January night, noise: a file round the tree, toast on the limb, the old man drumming on the jug | wassail-gb:day,clear-night,night,rising:0,4,2027-01-17
+17 January dusk, arrive: a hand on the trunk, the boy with his hat over his eyes | wassail-gb:day,partlycloudy,dusk,rising:0,4,2027-01-17
+17 January small hours, robin: a round robin alone on the limb, no toast | wassail-gb:day,clear-night,night,rising:1,4,2027-01-17
+17 January night, rain: hoods and caps, drops jumping off the pans, no umbrella | wassail-gb:day,rainy,night,rising:0,6,2027-01-17
+17 January night, storm: a swaying crown, a swinging toast, a close group | wassail-gb:day,lightning-rainy,night,rising:0,6,2027-01-17
+17 January night, snow: snow on the limbs, a load on the father's hat | wassail-gb:day,snowy,night,rising:0,freezing,-3,2027-01-17
+17 January night, fog: the crown lost in grey | wassail-gb:day,fog,night,rising:0,4,2027-01-17
+17 January night, 26 degrees: open coats, a bare tree | wassail-gb:day,clear-night,night,rising:0,26,2027-01-17
+17 January dusk, a narrow dashboard with no wide card: five along the bottom, the toast in front | wassail-gb:day,partlycloudy,dusk,rising:0,4,2027-01-17
+17 January night, every scene: no lantern, no fire, no gun, no cup | wassail-gb:day,clear-night,night,rising:0,4,2027-01-17

@@ -1,17 +1,15 @@
-24 Dec, small hours: the two stop by the tree, a bare fireplace | christmas-gb:day,clear-night,night,rising,3
-24 Dec, morning: the tree indoors | christmas-gb:day,cloudy,morning
-24 Dec, afternoon: mince pies carried to the table | christmas-gb:day,sunny,afternoon
-24 Dec, dusk: the child hangs the long stocking by the fireplace | christmas-gb:day,cloudy,dusk
-24 Dec, snowy evening: Father Christmas in his long green robe and holly fills it | christmas-gb:day,snowy,night,rising:0,freezing,-6
-25 Dec, small hours, rain: Father Christmas under an umbrella | christmas-gb:day:1,rainy,night,rising,6
-25 Dec, morning: a present out of the full stocking | christmas-gb:day:1,sunny,morning
-25 Dec, afternoon: the two pull a cracker across the dinner table; crowns, a toy and a slip | christmas-gb:day:1,cloudy,afternoon
-25 Dec, hot afternoon: the crackers, the indoor look | christmas-gb:day:1,sunny,afternoon,hot,33
-25 Dec, dusk: the pudding carried in with holly and a low blue flame | christmas-gb:day:1,clear-night,dusk
-25 Dec, evening: mince pies, crowns on | christmas-gb:day:1,cloudy,night,rising:0
-26 Dec, small hours: the tree, crowns askew | christmas-gb:day:2,clear-night,night,rising
-26 Dec, morning: leftovers, crowns askew | christmas-gb:day:2,cloudy,morning
-26 Dec, afternoon: a walk in the frost | christmas-gb:day:2,sunny,afternoon,freezing,-4
-26 Dec, stormy afternoon: the walk under umbrellas | christmas-gb:day:2,lightning-rainy,afternoon
-26 Dec, snowy afternoon: the walk | christmas-gb:day:2,snowy,afternoon,freezing,-3
-26 Dec, dusk in fog: leftovers | christmas-gb:day:2,fog,dusk
+25 December, dusk, pudding beat 2: a dark round pudding with holly and low blue flames, carried by the grandmother, four in paper crowns looking | christmas-gb:day:1,partlycloudy,dusk,rising:0,5,2027-12-25
+25 December, afternoon, crackers beat 2: five with crossed arms, four crackers between them | christmas-gb:day:1,sunny,afternoon,rising:0,5,2027-12-25
+25 December, afternoon, crackers beat 4: a tiny crown on the father, a crown down to the boy's nose | christmas-gb:day:1,cloudy,afternoon,rising:0,5,2027-12-25
+25 December, afternoon, second sequence (about 36 s), joke: the grandmother shaking with laughter | christmas-gb:day:1,partlycloudy,afternoon,rising:0,5,2027-12-25
+25 December, small hours, visit beat 3: a tall old man in a long green gown with holly on his head, looking into a very long sock | christmas-gb:day:1,clear-night,night,rising:1,5,2027-12-25
+25 December, dawn, stockings: a boy in a stocking up to his armpits | christmas-gb:day:1,sunny,dawn,rising:1,5,2027-12-25
+25 December, night, coin: a silver coin between two fingers | christmas-gb:day:1,clear-night,night,rising:0,5,2027-12-25
+24 December, dusk, hang: a striped stocking and a huge sock, a man with one bare foot | christmas-gb:day:0,partlycloudy,dusk,rising:0,5,2027-12-24
+24 December, night, second sequence (about 26 s), listen: two heads one above the other at a door | christmas-gb:day:0,clear-night,night,rising:0,5,2027-12-24
+24 December, morning, pies: a grandmother looking under an empty plate | christmas-gb:day:0,sunny,morning,rising:1,5,2027-12-24
+26 December, morning, football: a ball between two feet, a father in a paper crown | christmas-gb:day:2,sunny,morning,rising:1,5,2027-12-26
+26 December, dusk, walk: two parties in paper crowns nodding | christmas-gb:day:2,partlycloudy,dusk,rising:0,5,2027-12-26
+26 December, afternoon, storm: hooded coats, crowns held on, no umbrella | christmas-gb:day:2,lightning-rainy,afternoon,rising:0,6,2027-12-26
+25 December, small hours, snow: flakes at the window (cards of 440 px or more), none on the green gown | christmas-gb:day:1,snowy,night,rising:1,freezing,-3,2027-12-25
+25 December, dusk, on a narrow dashboard: the grandmother and the pudding along the bottom | christmas-gb:day:1,partlycloudy,dusk,rising:0,4,2027-12-25

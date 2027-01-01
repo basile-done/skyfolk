@@ -27,6 +27,35 @@ Also new:
   plays in each window; before, the first in the alphabet always won. Only the
   show whose turn it is is loaded. The "what's on today" card and the editor
   say that they take turns.
+- Fourteen shows of the United Kingdom are drawn anew, closer to how each day is
+  kept:
+  - **Calennig**: three children take the apple on its sticks from door to door,
+    and the bread and cheese they are given is shared on a wall.
+  - **Wassailing**: the village sings to the biggest apple tree, and the girl who
+    is lifted up hangs the toast for the robin.
+  - **Up Helly Aa**: the squad draws its ship on two ropes, laughs at the Bill,
+    and stands in a ring round the fire after dark.
+  - **Pancake Day**: the batter is whisked, the race is run to the church door,
+    and a whole seafront skips with one rope.
+  - **Easter**: each of the four days has its own scenes, from the buns on Good
+    Friday to the eggs rolled down the hill on Monday.
+  - **May Day**: morris dancers leap under the tower, and the ribbons of the
+    maypole end in a knot that has to be undone.
+  - **'Obby 'Oss**: the horse comes out of its stable with a painted mask, and
+    everybody in white dances behind it.
+  - **Notting Hill Carnival**: a family steel band rolls by, with children in
+    wings on the Sunday and dancers in feathers on the Monday.
+  - **Braemar Gathering**: the caber turns end over end, the hammer flies, and a
+    girl dances to one piper.
+  - **Abbots Bromley Horn Dance**: the horns come out of the church, pass through
+    each other in two rows and go home at dusk.
+  - **Halloween**: the turnip is hollowed and lit, apples are ducked for, and
+    nobody gets a sweet without a song or a poem.
+  - **Stir-up Sunday**: everybody stirs once and wishes, and the coin goes in.
+  - **Christmas**: the stockings, the crackers and the blue flames of the
+    pudding, and a game of football in the park on Boxing Day.
+  - **Hogmanay**: the torches, the swept house, the ring at midnight and the
+    first visitor of the year with a piece of coal.
 
 ## 0.3.6
 

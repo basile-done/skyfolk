@@ -1,807 +1,1223 @@
-// stir-up-sunday-gb: Stir-up Sunday, the last Sunday before Advent (United Kingdom; in the morning the ingredients come out, in the afternoon the bowl goes from hand to hand and each of the family stirs with eyes shut to make a wish while a silver coin drops in, at dusk the mixture goes into the pot and steams, in the evening the pot is put away on a shelf)
+// stir-up-sunday-gb: Stir-up Sunday, the last Sunday before Advent (in the kitchen a family stirs the Christmas pudding in turn, each with a wish, the smallest on a stool; a silver coin goes in; the pudding is put to steam and set up on a high shelf)
 //
-// One kitchen on one card, one decoration, seen from one of its two corners:
-//   the table (the small hours to the afternoon), the family behind it;
-//   the stove and the dresser (dusk and the evening), a clock on the
-//   dresser's counter and a shelf on its top.
-// Each corner is 53 art px wide, so it stands on a card of 112 px. Where a
-// card has the room and nothing much would be covered, the kitchen door
-// stands beside it (71 art px): the custom is indoors, and the weather shows
-// in the door's glass. With no card wide enough that has the room above it
-// (one row of cards right under the weather strip), or none at all, the
-// kitchen stands on the bottom edge of the screen.
-//
-// The story, by time of day (plan() decides; the unit tests pin it):
-//   the small hours "asleep" (the cat under the bare table), dawn "wake"
-//   (the empty bowl carried in), morning "gather" (dried fruit, peel,
-//   breadcrumbs, sugar and spice brought out, then looked over), afternoon
-//   "stir" (mum, the girl, dad and the boy in turn, eyes shut, the spoon the
-//   same way round for each; mum drops the coin in after her turn; the bowl
-//   goes back along the table), dusk "pot" (the mixture from the bowl into
-//   the pot, the lid on), then "steam" (someone comes to look, in turn), the
-//   evening "shelve" (the pot carried up to the shelf), then "kept".
-// "pot" and "shelve" play once a day: the card keeps what the date has seen.
-//
-// A scene is a pure function of its time and its turn: state(scene, t, turn),
-// and every sequence starts from what the one before it left standing.
-// layers() turns a state into the pictures to draw. What only breathes (the
-// steam, the weather, the cat asleep) runs on a clock of its own that does
-// not stop between sequences.
+// An indoor scene on one card: window and stove at one end, the table in the
+// middle, the high shelf at the free end. On a card of 180 to 300 px only the
+// table, the bowl, the grandmother and the boy; with no card for it the
+// grandmother carries the bowl along the bottom of the screen, the boy behind
+// her with the spoon. The bowl stands still in the middle of the table and the
+// people change places to come to it, so nobody stands before it. The layers at
+// the table are always the same: the people behind it, the bowl whole and in
+// front of them, then only the spoon and the hands that hold it. The
+// prayer is not acted, nobody drinks and nothing is counted out. The family,
+// the kitchen, the hours and the weather are the show's own.
 
-// ---- art. All frames are in art px on the kitchen's grid; scale 2.
+// ---- art
 const SU_PAL = {
-  ...PAL, S: "#d99a74", P: "#e98f86", // skin's shade, a cheek
-  Q: "#efe6d2", q: "#c9bb9c", B: "#4a6fb0", // cream crockery, its shade, the bowl's band
-  M: "#6b3d22", m: "#94603a", h: "#3f2416", // the mixture, its light, a dark lump
-  G: "#b9c0c8", V: "#e6ebf0", W: "#8a5a34", H: "#b07c4c", // metal, its shine, wood and its light
-  I: "#3b3f46", i: "#5d636d", E: "#e07b2a", F: "#f7b23c", // iron, the fire behind the little door
-  J: "#8fa89c", j: "#647d72", f: "#6f7884", // the kitchen door and its shade; a coin's dark edge
-  R: "#a8402f", t: "#7d2c20", U: "#3d7a57", T: "#2f5e43", X: "#d1a12d", Y: "#a47c1c", Z: "#4f6b95", z: "#394f72", // jumpers and their shade
-  K: "#4a4f5c", L: "#343843", // trousers
-  A: "#a7aeb8", C: "#6d7580", // cloud
-  1: "#232c4d", 2: "#e4a98c", 3: "#9fcdf0", 4: "#d98a62", 5: "#8d97a5", // the sky: night, dawn, day, dusk, grey
-  6: "#d8eefb", // frost: ice blue, never the snow's white
+  ...PAL, S: "#a96f4b", q: "#6b4029", m: "#a4544c", M: "#5a2620", G: "#b9bdc8", h: "#3a2418", K: "#221a1f",
+  D: "#453a66", A: "#f3ead6", f: "#d2455a", F: "#4a78c0", R: "#b6532c", r: "#8e3c1f", V: "#3f7d4c", v: "#2a5635", i: "#d3e3ef",
+  Y: "#f0c22e", I: "#c28f12", T: "#3b7f8e", E: "#cf372d", Q: "#96241e", c: "#ece4cf", L: "#3d4256", B: "#33241f",
+  W: "#ffffff", x: "#4f2c19", z: "#30180c", O: "#ee8a24", p: "#e8cc92", j: "#642446", J: "#a5641f", 8: "#8e3a22",
+  N: "#ecdba9", n: "#fbf2d2", U: "#c0a468", t: "#6e451d", l: "#c9985a", Z: "#d7dee9", X: "#8793a8",
+  C: "#8f949f", d: "#656a76", P: "#e79a9a", H: "#565c68", 9: "#8b93a3", 7: "#3a3c46", a: "#ffdc7a",
+  1: "#74addc", 2: "#41719f", 3: "#3a5480", 4: "#6e4c3a", 5: "#d9d2c2", 6: "#a9998b", b: "#a9713d",
 };
-const W = 53, WIDE = 71, FLOOR = 42, H = FLOOR + 1, PW = 27, PC = 13; // the kitchen's art size, without and with the door; a person's picture and its centre column
-const TABLE_Y = 31, STOVE_Y = 29, DRESSER_X = 36, DRESSER_Y = 13, DOOR_X = 55, DOOR_Y = 5;
-const SLOT = [8, 20, 32, 44]; // mum, the girl, dad, the boy: their places at the table
-const FAMILY = [
-  { id: "mum", adult: true, hair: "W", hairL: "H", style: "bun", top: "R", shade: "t", apron: true, legs: "K" },
-  { id: "girl", adult: false, hair: "a", hairL: "b", style: "tails", top: "X", shade: "Y", legs: "Z" },
-  { id: "dad", adult: true, hair: "h", hairL: "a", style: "short", top: "Z", shade: "z", legs: "L" },
-  { id: "boy", adult: false, hair: "b", hairL: "l", style: "tuft", top: "U", shade: "T", legs: "K" },
-];
-const headTop = (p) => (p.adult ? 6 : 9);
+const SU_H = 46, FLOOR = 45, TOP = 36; // the stage's height; the row the feet stand on; the table's top row
+const SU_W = { wide: 150, mid: 90, walk: 46 };
 
-// The head, 17 × 15 (the head itself 11 × 11 in its middle). Frames: 0 eyes
-// open, 1 shut and smiling, 2 looking left, 3 right, 4 up (to the right), 5 a yawn.
-const FACES = ["open", "shut", "left", "right", "up", "yawn"];
-function head(p, face) {
-  const g = grid(17, 15), [P, L, V] = pen(g), c = 8, y0 = 3;
-  [5, 9, 11, 11, 11, 11, 11, 11, 11, 9, 5].forEach((w, i) => L(c - (w >> 1), c + (w >> 1), y0 + i, "s"));
-  V(c + 5, y0 + 4, y0 + 7, "S"); V(c + 4, y0 + 8, y0 + 9, "S"); L(c - 2, c + 2, y0 + 10, "S");
-  // hair: the crown and the sides, then each one's own shape
-  L(c - 2, c + 2, y0, p.hair); L(c - 4, c + 4, y0 + 1, p.hair); L(c - 5, c + 5, y0 + 2, p.hair);
-  V(c - 5, y0 + 3, y0 + 5, p.hair); V(c + 5, y0 + 3, y0 + 5, p.hair);
-  L(c - 2, c, y0 + 1, p.hairL);
-  if (p.style === "bun") { L(c - 2, c + 2, y0 - 1, p.hair); L(c - 1, c + 1, y0 - 2, p.hair); P(c, y0 - 2, p.hairL); V(c - 5, y0 + 6, y0 + 8, p.hair); V(c + 5, y0 + 6, y0 + 8, p.hair); L(c - 4, c - 2, y0 + 3, p.hair); }
-  if (p.style === "tails") { for (const d of [-1, 1]) { V(c + d * 6, y0 + 4, y0 + 9, p.hair); V(c + d * 7, y0 + 5, y0 + 8, p.hair); P(c + d * 6, y0 + 3, "r"); P(c + d * 6, y0 + 4, "r"); } L(c - 4, c + 4, y0 + 3, p.hair); P(c, y0 + 3, "s"); }
-  if (p.style === "short") { L(c + 1, c + 4, y0 + 3, p.hair); }
-  if (p.style === "tuft") { P(c - 1, y0 - 1, p.hair); P(c + 1, y0 - 1, p.hair); P(c + 2, y0 - 2, p.hair); L(c - 4, c - 1, y0 + 3, p.hair); L(c + 2, c + 4, y0 + 3, p.hair); }
-  const ey = y0 + 5, look = face === "left" ? -1 : face === "right" || face === "up" ? 1 : 0, lift = face === "up" ? -1 : 0;
-  for (const d of [-1, 1]) {
-    const x = c + d * 3 - (d > 0 ? 1 : 0) + look;
-    if (face === "shut") { L(c + d * 3 - 1, c + d * 3 + 1, ey + 1, "k"); }
-    else if (face === "yawn") { L(x, x + 1, ey + 1, "k"); }
-    else { L(x, x + 1, ey + lift, "k"); L(x, x + 1, ey + 1 + lift, "k"); P(x, ey + lift, "n"); }
+// ---- the five people and the cat. Each is drawn by one function of its own,
+// standing with its middle at x and its feet on row `feet`, facing the viewer
+// or turned (face -1 left, 1 right). p: face, eyes ("o" open, "s" shut, "t"
+// shut tight), mouth ("n", "o", "flat", "smile"), lean (px the head and
+// shoulders go sideways), dip (px they go down), legs ("st", "w1", "w2",
+// "sit", "tip", "kick"), tip (px on tiptoe), wx. The arms are not part of
+// the body: each function returns where its shoulders are, how long its arm
+// is and what colours it has, and suArm draws them after the things.
+function suFace(g, cx, top, p, dark) {
+  const [P, H] = pen(g), f = p.face || 0, skin = dark ? "S" : "s", line0 = dark ? "K" : "q", mouth = dark ? "M" : "m";
+  H(cx - 3, cx + 2, top + 1, skin);
+  for (let y = 2; y <= 5; y++) H(cx - 4, cx + 3, top + y, skin);
+  H(cx - 3, cx + 2, top + 6, skin); H(cx - 2, cx + 1, top + 7, skin);
+  const a = cx - 2 + f, b = cx + 1 + f;
+  if (p.eyes === "s") { H(a - 1, a, top + 4, line0); H(b, b + 1, top + 4, line0); }
+  else if (p.eyes === "t") { // screwed shut: two chevrons
+    P(a - 1, top + 2, line0); P(a, top + 3, line0); P(a - 1, top + 4, line0);
+    P(b + 1, top + 2, line0); P(b, top + 3, line0); P(b + 1, top + 4, line0);
+  } else { P(a, top + 3, "K"); P(a, top + 4, "K"); P(b, top + 3, "K"); P(b, top + 4, "K"); }
+  const mx = cx - 1 + f;
+  if (p.mouth === "o") { H(mx, mx + 1, top + 5, mouth); H(mx, mx + 1, top + 6, mouth); }
+  else if (p.mouth === "flat") H(mx - 1, mx + 2, top + 6, line0);
+  else if (p.mouth === "smile") { P(mx - 1, top + 5, mouth); H(mx, mx + 1, top + 6, mouth); P(mx + 2, top + 5, mouth); }
+  else H(mx, mx + 1, top + 6, mouth);
+}
+// Legs from row y0 down to the feet; o: ch (leg colour), shoe, wide, p (the pose), wx.
+function suLegs(g, cx, y0, feet, p, o) {
+  const [P, H] = pen(g), pose = p.legs || "st", wx = p.wx || {};
+  const shoe = wx.hot ? o.skin : wx.cold ? "5" : o.shoe || "B", sock = wx.cold ? "5" : null;
+  if (pose === "sit") { // sitting on the floor, knees drawn up in front, facing p.face
+    const d = p.face || 1;
+    for (const w of [0, 1]) { line(g, cx, feet - 1 - w, cx + d * 6, feet - 7 - w, o.ch); line(g, cx + d * 6, feet - 7 - w, cx + d * 8, feet - 1 - w, o.ch); }
+    H(cx - 3, cx + 2, feet - 1, o.ch); H(cx - 3, cx + 2, feet, o.ch);
+    H(Math.min(cx + d * 7, cx + d * 10), Math.max(cx + d * 7, cx + d * 10), feet, shoe);
+    return;
   }
-  P(c - 4, y0 + 7, "P"); P(c + 4, y0 + 7, "P");
-  if (face === "yawn") { L(c - 1, c + 1, y0 + 7, "d"); L(c - 1, c + 1, y0 + 8, "d"); }
-  else if (face === "shut") { P(c - 2, y0 + 7, "d"); L(c - 1, c + 1, y0 + 8, "d"); P(c + 2, y0 + 7, "d"); }
-  else L(c - 1, c + 1, y0 + 8, "d");
-  return out(g);
-}
-
-// Where the two hands are in a pose, [x from the person's centre, row]
-// (l: the hand on the left of the screen, r: on the right). The bowl's sides
-// are 7 from its middle; no hand reaches further than that sideways when a
-// person stands at rest, stirs or carries, so four fit on the narrow table.
-const KNOB = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const a = (k * Math.PI) / 4; return [Math.round(5 * Math.sin(a)), Math.round(-1.4 * Math.cos(a))]; }); // the spoon's handle, clockwise from the back
-const KNOB_Y = 21;
-const REST = { l: [-7, 29], r: [7, 29] };
-const OUT = [-4, -1, 2, 5, 8], UP = [24, 21, 18, 15, 12]; // the right hand going out to the shelf, then up to it
-const POSES = {
-  rest: REST,
-  "hold-8": { l: REST.l, r: [-1, 27] }, "hold-4": { l: [-11, 27], r: [3, 27] }, hold0: { l: [-7, 27], r: [7, 27] },
-  hold4: { l: [-3, 27], r: [11, 27] }, hold8: { l: [1, 27], r: REST.r },
-  ...Object.fromEntries(KNOB.map(([x, y], k) => [`stir${k}`, { l: [-7, 27], r: [x + 1, KNOB_Y + y] }])),
-  carryBowl: { l: [-7, 23], r: [7, 23] },
-  carry2: { l: [-4, 26], r: [4, 26] }, set2: { l: [-4, 30], r: [4, 30] },
-  coinUp: { l: [-4, 20], r: [7, 27] }, coinOver: { l: [-4, 22], r: [7, 27] },
-  yawn: { l: [-7, 20], r: [7, 20] }, away: { l: [-6, 34], r: [6, 34], hidden: true }, // the hands down behind the table
-  lift: { l: [-12, 20], r: [2, 20] }, tip: { l: [-7, 13], r: [-9, 19] }, // the bowl over the pot
-  potSide: { l: [-7, 27], r: REST.r }, carryPot: { l: [-7, 27], r: [7, 27] },
-  lidOver: { l: [-2, 19], r: REST.r }, lidOn: { l: [-9, 21], r: REST.r },
-  // the right hand under the left side of a pot or a lid, out to the shelf and up
-  ...Object.fromEntries(OUT.map((x, k) => [`out${k}`, { l: REST.l, r: [x, 27] }])),
-  ...Object.fromEntries(UP.map((y, k) => [`up${k}`, { l: REST.l, r: [OUT[4], y] }])),
-  warm: { l: [-8, 18], r: REST.r }, point: { l: REST.l, r: [8, 22] }, pointUp: { l: REST.l, r: [7, 17] },
-  think: { l: [-1, 18], r: [3, 26] }, sniff: { l: [2, 25], r: [7, 25] }, // a thing held up to the nose
-};
-const POSE_NAMES = Object.keys(POSES);
-const WALKS = ["rest", "carryBowl", "carry2", "carryPot"]; // poses that are also walked
-// The body's frames: every pose standing, then each walking pose's two steps.
-const BODY_FRAMES = [...POSE_NAMES.map((n) => [n, 0]), ...WALKS.flatMap((n) => [[n, 1], [n, 2]])];
-const bodyFrame = (pose, step = 0) => (step ? POSE_NAMES.length + WALKS.indexOf(pose) * 2 + step - 1 : POSE_NAMES.indexOf(pose));
-function body(p, [name, step]) {
-  const g = grid(PW, H), [P, L, V] = pen(g), pose = POSES[name], c = PC, t = headTop(p) + 11, hip = 33;
-  // legs and shoes (the walk: feet apart, then together)
-  const spread = [2, 4, 1][step];
-  for (const d of [-1, 1]) {
-    const foot = c + d * spread;
-    for (let y = hip; y <= FLOOR - 2; y++) { const x = Math.round(c + d * 2 + ((foot - c - d * 2) * (y - hip)) / (FLOOR - 2 - hip)); L(x - 1, x + (d > 0 ? 1 : 0), y, p.legs); }
-    L(foot - 2, foot + 1, FLOOR - 1, "k"); L(foot - 2, foot + 1, FLOOR, "k");
-  }
-  // the jumper: shoulders, a shaded right side, a collar
-  for (let y = t; y <= hip; y++) { const w = y === t ? 3 : y === t + 1 ? 5 : y < hip - 3 ? 5 : 4; L(c - w, c + w, y, p.top); L(c + w - 1, c + w, y, p.shade); }
-  L(c - 2, c + 2, t, "w"); P(c, t + 1, "w");
-  if (p.apron) { for (let y = t + 6; y <= hip + 2; y++) L(c - 3, c + 3, y, "Q"); L(c - 3, c + 3, t + 9, "q"); V(c - 3, t + 1, t + 5, "Q"); V(c + 3, t + 1, t + 5, "Q"); }
-  // sleeves to the hands, an elbow out to the side
-  for (const [side, d] of [["l", -1], ["r", 1]]) {
-    const [hx, hy] = pose[side], sx = c + d * 5, sy = t + 2, ex = Math.round((sx + c + hx) / 2) + d * 2, ey = Math.round((sy + hy) / 2) + 1;
-    for (const o of [0, 1]) { line(g, sx, sy + o, ex, ey + o, o ? p.shade : p.top); line(g, ex, ey + o, c + hx, hy + o, o ? p.shade : p.top); }
-  }
-  return out(g);
-}
-// The hands alone, on the same grid: drawn over the bowl and what they hold.
-function hands(p, [name]) {
-  const g = grid(PW, H), [, L] = pen(g), pose = POSES[name];
-  if (pose.hidden) return out(g);
-  for (const side of ["l", "r"]) { const [x, y] = pose[side]; L(PC + x - 1, PC + x + 1, y, "s"); L(PC + x - 1, PC + x, y + 1, "s"); L(PC + x + 1, PC + x + 1, y + 1, "S"); }
-  return out(g);
-}
-
-// The mixing bowl, 15 × 7, wide open so the mixture shows. Frames: 0 empty,
-// 1 with the mixture.
-const BOWL = [0, 1].map((k) => {
-  const g = grid(15, 7), [P, L] = pen(g), in_ = k ? "M" : "q";
-  L(3, 11, 0, "Q"); L(1, 13, 1, "Q"); L(0, 14, 2, "Q"); L(0, 14, 3, "Q");
-  L(3, 11, 1, in_); L(1, 13, 2, in_); L(2, 12, 3, in_);
-  if (k) { P(3, 2, "h"); P(9, 1, "h"); P(11, 2, "m"); P(5, 1, "m"); P(4, 3, "m"); P(10, 3, "h"); }
-  L(1, 13, 4, "B"); L(2, 12, 5, "Q"); L(4, 10, 6, "q"); P(13, 3, "q"); P(12, 5, "q");
-  return out(g);
-});
-// The bowl tipped to the left, 13 × 13, its open side down to the left.
-// Frames: 0 the mixture sliding out, 1 the last of it, 2 empty.
-const TIP = [0, 1, 2].map((k) => {
-  const g = grid(13, 13), [P] = pen(g), nx = -0.8, ny = 0.6;
-  for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
-    const dx = x - 6, dy = y - 6, r = Math.hypot(dx, dy), d = dx * nx + dy * ny;
-    if (r > 6.4 || d > 1.2) continue;
-    P(x, y, d > -0.9 ? (r > 5.2 ? "Q" : k === 0 || (k === 1 && dy > 0) ? "M" : "q") : d < -2.2 && d > -3.6 ? "B" : d < -5 ? "q" : "Q");
-  }
-  if (k === 0) { P(4, 4, "m"); P(6, 8, "h"); P(7, 7, "m"); }
-  return out(g);
-});
-// The mixture falling from the bowl into the pot, 7 × 8, two frames.
-const FALL = [
-  ["...MMM.", "..MMhM.", "..MmMM.", ".MMMMM.", "..MMM..", "..MhM..", ".MMMM..", "..MmM.."],
-  ["...MMM.", "..MmMM.", ".MMMM..", "..MhMM.", "..MMMM.", "...MM..", "..MMmM.", "..MMM.."],
-];
-// The spoon in the bowl, 13 × 8 (row 0 = art row 20): 8 frames, the handle
-// and the swirl in the mixture going round.
-const SPOON = KNOB.map(([kx, ky]) => {
-  const g = grid(13, 8), [P, L] = pen(g), x = 6 + kx, y = 1 + ky, mx = 6 + Math.round(-kx * 0.5), my = 5 + (ky > 0 ? 1 : 0);
-  line(g, x, y, mx, my, "G");
-  L(x, x + 1, y, "V"); P(6 + Math.round(kx * 0.6), 6, "m"); P(mx - 1, my, "m"); // the swirl: only ever in the full bowl
-  return out(g);
-});
-// The silver coin, 7 × 7: 0 whole, 1 whole with a glint, 2 going under.
-const COIN_ART = [
-  ["..fff..", ".fVVVf.", "fVCCCGf", "fVCnGGf", "fVCGGGf", ".fGGGf.", "..fff.."],
-  ["..fff..", ".fnnVf.", "fnVnCGf", "fnnnCVf", "fVCCnnf", ".fVnnf.", "..fff.."],
-  [".......", ".......", ".......", "..fff..", ".fVVVf.", "fVCCCGf", "fVCnGGf"],
-];
-// The ingredients, 7 × 7, foot on the bottom row: dried fruit, peel,
-// breadcrumbs in small dishes, a paper bag of sugar, a jar of spice (5 wide).
-const dish = (rows) => [".......", ".......", ...rows, "BQQQQQB", ".qqqqq."];
-const ITEMS = {
-  fruit: dish([".......", "..hdh..", ".dhrhd."]),
-  peel: dish(["....E..", ".E.EFE.", "EFEEFEE"]),
-  crumbs: dish([".......", "..lyl..", ".lylyl."]),
-  sugar: [".l...l.", ".lllll.", "llllllH", "lnnnnlH", "lnnnnlH", "llllllH", "llllllH"],
-  spice: [".....", ".WWW.", ".HHH.", "GmMmG", "GMmMG", "GmMmG", "GGGGG"],
-};
-// The pot, 14 × 9: 0 covered (a lid with its knob, two handles), 1 open and
-// empty, 2 open with the mixture in it. Its lid alone, 14 × 4.
-const LID = [["......GG......", "...iiiiiiii...", ".iiiiiiiiiiii.", ".GGGGGGGGGGGG."]];
-const POT_BODY = ["IIIIIIIIIIIIII", "I.IiIIIIIIII.I", "I.IiIIIIIIII.I", "..IIIIIIIIII..", "...IIIIIIII..."], NONE = "..............";
-const POT = [
-  [...LID[0], ...POT_BODY],
-  [NONE, NONE, "..iiiiiiiiii..", ".ikkkkkkkkkki.", ...POT_BODY],
-  [NONE, NONE, "..iiiiiiiiii..", ".iMmMMhMMmMMi.", ...POT_BODY],
-];
-// Steam: three soft puffs, each rounder than the one before, white with a
-// grey edge, so that they read on a white card and on a dusk sky.
-const STEAM = [
-  [["..CCC..", ".CVnVC.", ".CnnVC.", "..CCC.."]],
-  [["..CCCC...", ".CVnnVCC.", "CVnnnnVVC", "CVVnnVVAC", ".CCAAACC.", "...CCC..."]],
-  [["...CCCC...", ".CCVnnVC..", "CVVnnnnVCC", "CVnnnnnVVC", "CAVVnnVVAC", ".CCAAAACC.", "...CCCC..."]],
-];
-// The stove, 16 × 14, with a steady glow behind its little door.
-const STOVE = [(() => {
-  const g = grid(16, 14), [P, L, V] = pen(g);
-  L(0, 15, 0, "i"); for (let y = 1; y <= 11; y++) L(1, 14, y, "I");
-  L(2, 13, 2, "i"); for (let y = 4; y <= 9; y++) L(3, 9, y, "E");
-  L(4, 8, 8, "F"); L(5, 7, 7, "F"); V(5, 4, 9, "I"); V(7, 4, 9, "I"); L(2, 10, 3, "i"); L(2, 10, 10, "i");
-  P(12, 5, "G"); P(12, 8, "G"); for (const x of [2, 3, 12, 13]) V(x, 12, 13, "I");
-  return out(g);
-})()];
-// The kitchen table, 53 × 12.
-const TABLE = [(() => {
-  const g = grid(53, 12), [, L, V] = pen(g);
-  L(0, 52, 0, "H"); L(0, 52, 1, "W"); L(2, 50, 2, "a");
-  for (const x of [2, 3, 49, 50]) V(x, 3, 11, "W");
-  return out(g);
-})()];
-// The dresser, 17 × 30: a shelf on its top, a counter, two cupboard doors.
-const DRESSER = [(() => {
-  const g = grid(17, 30), [P, L, V] = pen(g);
-  L(0, 16, 0, "H"); L(0, 16, 1, "W");
-  for (let y = 2; y <= 14; y++) { L(2, 14, y, "a"); L(0, 1, y, "W"); L(15, 16, y, "W"); }
-  L(0, 16, 15, "H"); L(0, 16, 16, "W");
-  for (let y = 17; y <= 27; y++) L(0, 16, y, "W");
-  for (const x of [1, 9]) { for (let y = 19; y <= 26; y++) L(x, x + 6, y, "b"); L(x, x + 6, 19, "H"); V(x, 19, 26, "H"); }
-  P(6, 22, "Q"); P(10, 22, "Q"); L(0, 2, 28, "a"); L(14, 16, 28, "a"); L(0, 2, 29, "a"); L(14, 16, 29, "a");
-  return out(g);
-})()];
-// The kitchen door, 16 × 38, as tall as the grown-ups: a glazed upper half
-// (the window goes there), a brass handle on its plate, two panels, a sill.
-const DOOR = [(() => {
-  const g = grid(16, 38), [P, L, V] = pen(g);
-  for (let y = 0; y < 38; y++) { L(1, 14, y, "J"); P(0, y, "j"); P(15, y, "j"); }
-  L(0, 15, 0, "j");
-  for (const x of [2, 8]) { L(x, x + 5, 23, "j"); L(x, x + 5, 34, "j"); V(x, 23, 34, "j"); V(x + 5, 23, 34, "j"); }
-  V(13, 17, 21, "Y"); L(10, 13, 18, "X"); P(13, 17, "X");
-  L(0, 15, 36, "W"); L(0, 15, 37, "a");
-  return out(g);
-})()];
-// The door's glass, 14 × 13: the sky (night, dawn, day, dusk, grey) behind a frame,
-// then what the weather does in it on a clear overlay (two
-// frames each), with the sun high, the sun low at the sill, or the moon.
-const SKY = ["1", "2", "3", "4", "5"].map((c) => {
-  const g = grid(14, 13), [, L] = pen(g);
-  for (let y = 0; y < 13; y++) L(0, 13, y, y === 0 || y === 12 ? "W" : c);
-  for (let y = 1; y < 12; y++) { g[y][0] = "W"; g[y][13] = "W"; }
-  return out(g);
-});
-const KINDS = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "windy", "exceptional"];
-function cloud(P, L, x, y, ch) { L(x + 2, x + 4, y, ch); L(x + 1, x + 6, y + 1, ch); L(x, x + 7, y + 2, ch); }
-const ORBS = ["day", "low", "moon"];
-function weatherPane(kind, at, f) {
-  const g = grid(14, 13), [P, L, V] = pen(g);
-  const orb = () => {
-    if (at === "low") { L(4, 5, 7, "F"); L(3, 6, 8, "F"); for (const y of [9, 10, 11]) L(2, 7, y, "y"); }
-    else if (at === "moon") { L(8, 9, 2, "V"); L(7, 8, 3, "V"); L(7, 8, 4, "V"); L(8, 9, 5, "V"); P(3, 3, "n"); P(5, 8, "n"); P(11, 8, "n"); }
-    else { L(8, 9, 2, "y"); for (let y = 3; y <= 4; y++) L(7, 10, y, "y"); L(8, 9, 5, "y"); }
-  };
-  if (kind === "clear") { orb(); if (at === "day") { P(3 + f, 8, "n"); P(4 + f, 8, "n"); } }
-  if (kind === "partly") { orb(); cloud(P, L, 2 + f, 5, "w"); }
-  if (kind === "cloudy") { cloud(P, L, 1 + f, 2, "A"); cloud(P, L, 5 - f, 6, "w"); L(1, 12, 10, "A"); }
-  if (kind === "rain" || kind === "storm") {
-    const heavy = kind === "storm";
-    cloud(P, L, 1, 1, heavy ? "C" : "A"); cloud(P, L, 5, 2, heavy ? "C" : "A"); if (heavy) L(1, 12, 1, "C");
-    for (let x = 2; x <= 11; x += heavy ? 2 : 3) for (let y = 5 + ((x + f * 2) % 4); y <= 10; y += 4) { P(x, y, "v"); P(heavy ? x - 1 : x, y + 1, "u"); }
-  }
-  if (kind === "snow") { cloud(P, L, 2, 1, "A"); for (const [x, y] of [[2, 5], [6, 4], [10, 6], [4, 8], [8, 8], [11, 3]]) P(x + (f && y % 2), Math.min(10, y + f), "n"); L(1, 12, 11, "n"); L(3, 7, 10, "n"); }
-  if (kind === "fog") for (let y = 2; y <= 10; y += 2) { L(1 + ((y / 2 + f) % 3), 10 + ((y / 2 + f) % 3), y, "w"); L(1, 12, y + 1, "A"); }
-  if (kind === "windy") { line(g, 1, 10, 7, 6 + f, "a"); line(g, 7, 6 + f, 11, 5 + f, "a"); P(6, 5 + f, "e"); P(9, 4 + f, "e"); for (const [x, y] of [[3, 3], [8, 9], [10, 2]]) P(x + f * 2, y + f, "l"); L(2 + f, 6 + f, 2, "w"); L(6 - f, 9 - f, 8, "w"); }
-  if (kind === "exceptional") { for (let y = 2; y <= 10; y++) for (let x = 1; x <= 12; x++) if ((x + y * 3 + f * 2) % 5 === 0) P(x, y, "l"); L(1, 12, 10, "l"); L(1, 12, 11, "b"); }
-  // the glazing bars
-  V(7, 1, 11, "W"); L(1, 12, 6, "W");
-  return out(g);
-}
-const WEATHER = KINDS.flatMap((k) => ORBS.flatMap((at) => [0, 1].map((f) => weatherPane(k, at, f))));
-const weatherFrame = (kind, at, f) => (KINDS.indexOf(kind) * ORBS.length + ORBS.indexOf(at)) * 2 + f;
-// The frost, a touch in each corner of the glass, behind what the weather does.
-const FROST = [(() => {
-  const g = grid(14, 13), [P] = pen(g);
-  for (const [x, y, dx, dy] of [[1, 1, 1, 1], [12, 1, -1, 1], [1, 11, 1, -1], [12, 11, -1, -1]]) { P(x, y, "6"); P(x + dx, y, "6"); P(x, y + dy, "6"); }
-  return out(g);
-})()];
-// The clock, 9 × 9: eight places of its long hand.
-const CLOCK = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
-  const g = grid(9, 9), [P, L] = pen(g), a = (k * Math.PI) / 4;
-  [3, 5, 7, 7, 7, 5, 3].forEach((w, i) => L(4 - (w >> 1), 4 + (w >> 1), 1 + i, "Q"));
-  line(g, 4, 4, 4 + Math.round(3 * Math.sin(a)), 4 - Math.round(3 * Math.cos(a)), "k"); line(g, 4, 4, 5, 5, "r"); P(4, 4, "k");
-  return out(g);
-});
-// The lantern on the ledge over the door, 7 × 5: 0 unlit, 1 lit.
-const LAMP = [0, 1].map((f) => ["..RRR..", ".RRRRR.", f ? ".tFyFt." : ".tqqqt.", f ? ".tyyyt." : ".tqQqt.", ".RRRRR."]);
-// The cat, 15 × 9: 0 and 1 curled asleep (breathing), 2 stretching.
-const CAT = [
-  ["...............", "...............", ".E...E.........", ".EE.EE.........", ".EEEEE.ttEtt...", "EEEEEEEEtEEtEE.", "EkkEkkEEEEEEEEt", "EEEPEEEEEEEEEtt", ".QQQEtttttttttt"],
-  ["...............", ".E...E.........", ".EE.EE..tEt....", ".EEEEEEEtEEtE..", "EEEEEEEEtEEtEE.", "EkkEkkEEEEEEEEE", "EEEEEEEEEEEEEEt", "EEEPEEEEEEEEEtt", ".QQQEtttttttttt"],
-  [".............t.", ".E...E.......t.", ".EE.EE......tt.", ".EEEEE......E..", "EEkEkEEEEEEEE..", "EEEPEEtEEtEEE..", ".QQQEEEEEEEEE..", "..EE.E...E..EE.", "..QQ.QQ..QQ.QQ."],
-];
-// The wish: a small star, 0 small, 2 full.
-const STAR = [[".......", "...y...", "..yny..", "...y...", "......."], ["...y...", "...y...", "..yny..", "...y...", "...y..."], ["...y...", "..yny..", "yynnnyy", "..yny..", "...y..."]];
-const DROP = [["g.", "nv", "vu"]];
-const SPLASH = [[".m.....m.", "...m.m...", "m.......m"]];
-
-const art = (frames, o) => ({ frames, pal: SU_PAL, ...o });
-const ART = {
-  ...Object.fromEntries(FAMILY.flatMap((p) => [
-    [p.id, art(BODY_FRAMES.map((f) => body(p, f)))],
-    [`${p.id}Head`, art(FACES.map((f) => head(p, f)))],
-    [`${p.id}Hands`, art(BODY_FRAMES.map((f) => hands(p, f)))],
-  ])),
-  bowl: art(BOWL), tip: art(TIP), fall: art(FALL, { ring: false }), spoon: art(SPOON), coin: art(COIN_ART),
-  ...Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, art([v])])),
-  pot: art(POT), lid: art(LID), ...Object.fromEntries(STEAM.map((f, i) => [`steam${i}`, art(f, { ring: false })])),
-  stove: art(STOVE), table: art(TABLE), dresser: art(DRESSER), door: art(DOOR),
-  sky: art(SKY), weather: art(WEATHER, { ring: false }), frost: art(FROST, { ring: false }), clock: art(CLOCK), lamp: art(LAMP), cat: art(CAT),
-  star: art(STAR), drop: art(DROP, { ring: false }), splash: art(SPLASH, { ring: false }),
-};
-const sprites = lazyArt(ART);
-
-// ---- the story's choices (pure; unit-tested)
-const PHASES = ["asleep", "wake", "gather", "stir", "steam", "kept"]; // by cell: the small hours … the evening
-const OPENS = { steam: ["pot", "potted"], kept: ["shelve", "shelved"] }; // what comes first, once a day, and its mark
-const TABLE_SCENES = ["asleep", "wake", "gather", "stir"]; // the others are at the stove
-const SKY_AT = [0, 1, 2, 2, 3, 0]; // the glass's sky by cell
-function weatherKind(ctx) {
-  const f = ctx.family;
-  if (f === "rain" || f === "storm" || f === "snow" || f === "fog" || f === "exceptional") return f;
-  return windOf(ctx) >= 2 ? "windy" : f;
-}
-// st: what the date has seen (diaryOf): { potted, shelved }.
-function plan(ctx, st) {
-  const c = cell(ctx), kind = weatherKind(ctx), grey = !["clear", "partly", "windy"].includes(kind), night = c === 0 || c === 5;
-  const scene = PHASES[c], [opener, mark] = OPENS[scene] || [];
-  return {
-    cell: c, scene, opener: opener && !(st && st[mark]) ? opener : null, kind,
-    // a low sun at dawn and dusk; the moon at night, and once Home Assistant calls it a clear night
-    orb: night || (ctx.condition === "clear-night" && (c === 1 || c === 4)) ? "moon" : c === 1 || c === 4 ? "low" : "day",
-    sky: grey && !night ? 4 : SKY_AT[c],
-    frost: ctx.band === "freezing", sweat: ctx.band === "hot",
-    lamp: evening(ctx), // the room's lamp: never for the fog outside
-  };
-}
-// Does this scene carry on from what the last one left standing (else the
-// one picture fades over the other)?
-const NEXT = { pot: "steam", shelve: "kept" };
-const follows = (last, scene) => (last === scene && !NEXT[scene]) || NEXT[last] === scene;
-
-// ---- the scenes (pure): state(scene, t, turn) → who is where and what they
-// hold. turn: how many times the scene has played before (0 the first).
-const PHASE = 150, ROUNDS = 2; // ms a spoon's eighth of a turn; turns each
-const TURN = { grip: 400, stir: ROUNDS * 8 * PHASE, smile: 500, pass: 900 }; // one person's turn
-const STIR_FROM = 900; // the family at their places
-const COIN = { up: 1700, fall: 700, sink: 400, stir: 8 * PHASE };
-const COIN_MS = Object.values(COIN).reduce((a, b) => a + b, 0);
-// mum stirs, drops the coin in, and only then does the bowl move on
-const turnStart = (i) => STIR_FROM + i * (TURN.grip + TURN.stir + TURN.smile + TURN.pass) + (i ? COIN_MS : 0);
-const COIN_FROM = turnStart(0) + TURN.grip + TURN.stir + TURN.smile;
-const COIN_END = COIN_FROM + COIN_MS;
-const BACK = 800; // the bowl back along the table, one place at a time
-const BACK_FROM = turnStart(3) + TURN.grip + TURN.stir + TURN.smile;
-const WALK = 45; // ms a px
-const STOVE_POT = [8, 28], SHELF_POT = [44, 12]; // the pot's middle and foot
-const BOWL_Y = 30; // the bowl's foot on the table
-const BY_STOVE = 22, BY_SHELF = 29, GUEST = 34, WAY_IN = 44; // where mum stands at the stove and at the dresser, who comes to look, and where people come in
-const who = (i, x, o = {}) => ({ i, x: Math.round(x), pose: "rest", step: 0, face: "open", op: 1, ...o });
-const blink = (t, i) => t > 1000 && (t % 3700) > 3550 - i * 400 && (t % 3700) < 3700 - i * 400;
-const ease = (t, from, ms) => Math.max(0, Math.min(1, (t - from) / ms));
-const lerp = (a, b, k) => Math.round(a + (b - a) * k);
-const during = (t, a, b) => t >= a && t < b;
-// The last of [[from, value], …] that has begun by t (else undefined).
-const stage = (t, list) => { let v; for (const [from, x] of list) if (t >= from) v = x; return v; };
-// A walk from x0 to x1 starting at from: where, and the step while moving.
-function walking(t, from, x0, x1, pace = WALK) {
-  const ms = Math.max(1, Math.abs(x1 - x0) * pace), k = ease(t, from, ms);
-  return { x: lerp(x0, x1, k), step: k > 0 && k < 1 ? 1 + (Math.floor((t - from) / 180) % 2) : 0, done: k >= 1, end: from + ms };
-}
-// The bowl from hand to hand: one place on, in four steps.
-const PASS = [0, 4, 8, 12], GIVE = ["hold0", "hold4", "hold8", "rest"], TAKE = ["rest", "hold-8", "hold-4", "hold0"];
-const GIVE_BACK = ["hold0", "hold-4", "hold-8", "rest"], TAKE_BACK = ["rest", "hold8", "hold4", "hold0"];
-const passing = (t, from, ms) => Math.max(0, Math.min(3, Math.floor((t - from) / (ms / 4))));
-
-// Dusk: the mixture into the pot. Mum holds the bowl over it, the girl takes
-// the empty bowl away, mum fetches the lid from the shelf; then it steams.
-const POT_AT = { lift: 1300, tip: 1700, fall: 2100, last: 3300, empty: 3900, down: 4300, chest: 4700, low: 5000, pass: 5300, away: 6500 };
-const LID_FROM = 7700, LID_STEP = 170, LID_WALK = 70;
-const LID_AT = LID_FROM + (BY_SHELF - BY_STOVE) * LID_WALK + 300; // at the shelf, the hand going up
-const LID_HELD = LID_AT + 5 * LID_STEP + 250; // the lid in the hand, coming down
-const LID_BACK = LID_HELD + 10 * LID_STEP + 200; // back to the stove
-const LID_ON = LID_BACK + (BY_SHELF - BY_STOVE) * LID_WALK + 350;
-const POT_DONE = LID_ON + 400; // the lid is on
-// The evening: the pot from the stove up to the shelf.
-const SHELVE_WALK = 3000, SHELVE_OUT = SHELVE_WALK + (BY_SHELF - BY_STOVE) * 80 + 300, SHELVE_UP = SHELVE_OUT + 5 * 220 + 200;
-const SHELVED = SHELVE_UP + 4 * 300; // it stands on the shelf
-const KEPT = [20, 31]; // mum and the boy, looking up at it
-const DUR = {
-  asleep: 12000, wake: 12000, gather: 17900, stir: BACK_FROM + 3 * BACK + 900,
-  pot: POT_DONE + 3200, steam: 15000, shelve: SHELVED + 5000, kept: 13000,
-};
-// Who comes to look at the pot at dusk, turn and turn about.
-const GUESTS = [3, 2, 1];
-const STATES = {
-  asleep: () => ({ cat: "sleep" }),
-  wake(t, turn) {
-    const bowl = (x, y) => ({ x, y, full: false, spoon: null });
-    if (turn > 0) {
-      // the bowl stands there and mum waits for the day: she yawns and sets
-      // the bowl straight, or thinks it over; the cat stretches
-      const odd = turn % 2, m = who(0, SLOT[2], { face: blink(t, 0) ? "shut" : "open" });
-      if (odd ? during(t, 3000, 4800) : during(t, 7000, 8800)) m.pose = m.face = "yawn";
-      else if (during(t, 5500, 6700) || (odd && during(t, 8000, 9500))) m.face = "left";
-      if (odd ? during(t, 9800, 11200) : during(t, 2200, 4500)) m.pose = odd ? "hold0" : "think";
-      return { people: [m], cat: (odd ? during(t, 7500, 10000) : during(t, 9200, 11200)) ? "stretch" : "sleep", bowl: bowl(SLOT[2], BOWL_Y) };
+  const step = pose === "w1" ? 2 : pose === "w2" ? 0 : 1, up = p.tip || 0, n = feet - y0;
+  [-1, 1].forEach((side) => {
+    let base = side < 0 ? cx - 3 : cx + 1, end = feet;
+    for (let k = 0; k <= n - up; k++) {
+      const y = y0 + k, d = pose === "w1" ? Math.round((side * step * k) / n) : 0;
+      let x = base + d, c = o.ch;
+      if (pose === "kick" && side > 0) { x = base + Math.round(k * 0.7); if (k > n - 3) break; }
+      if (sock && k > n - 5) c = sock;
+      H(x, x + 1, y, c);
+      end = y;
+      if (k >= n - up - 1) { H(x - (side < 0 ? 1 : 0), x + 1 + (side > 0 ? 1 : 0), y, shoe); }
     }
-    const w = walking(t, 1200, WAY_IN, SLOT[2], 90), set = w.end + 500, m = who(0, w.x, { step: w.step, op: ease(t, 500, 600) }), down = t >= set;
-    m.pose = !down ? "carryBowl" : t < set + 500 ? "hold0" : during(t, set + 2200, set + 4000) ? "yawn" : "rest";
-    m.face = m.pose === "yawn" ? "yawn" : blink(t, 0) ? "shut" : "open";
-    return { people: [m], cat: during(t, 8000, 10500) ? "stretch" : "sleep", bowl: { ...bowl(w.x, down ? BOWL_Y : 26), op: m.op } };
-  },
-  gather(t, turn) {
-    // [who, when, where, the things carried: name, x from the middle]
-    const list = [[0, 500, SLOT[0], [["bowl", 0]]], [1, 3700, SLOT[1], [["fruit", -1], ["peel", 7]]], [2, 6900, 34, [["crumbs", 1]]], [3, 10100, SLOT[3], [["sugar", -1], ["spice", 6]]]];
-    const people = [], items = [];
-    let bowl = null;
-    if (turn > 0) {
-      // everything stands on the table and is looked over: the boy holds up
-      // the spice and dad the breadcrumbs, or the girl the peel and mum the bowl
-      const odd = turn % 2, i = odd ? 3 : 1, name = odd ? "spice" : "peel", up = during(t, 3000, 8000);
-      const j2 = odd ? 2 : 0, lift = !during(t, 10300, 14600) ? 0 : during(t, 10550, 14350) ? 2 : 1; // the second thing: in hand, then up
-      for (const [j, , x, things] of list) {
-        const p = who(j, x, { pose: "away", face: blink(t, j) ? "shut" : "open" });
-        if (up) {
-          if (j === i) { p.pose = "sniff"; p.face = during(t, 4000, 6000) ? "shut" : "open"; }
-          else p.face = j < i ? "right" : "left";
-        } else if (lift) {
-          if (j === j2) p.pose = lift === 2 ? (odd ? "carry2" : "carryBowl") : odd ? "set2" : "hold0";
-          else if (during(t, 10900, 13600)) p.face = j < j2 ? "right" : "left";
-        }
-        people.push(p);
-        for (const [n, dx] of things) {
-          const y = j === j2 && lift === 2 ? 26 : BOWL_Y;
-          if (n === "bowl") bowl = { x: x + dx, y, full: false, spoon: null };
-          else items.push({ name: n, x: x + dx, y: up && n === name ? 27 : y });
-        }
-      }
-      return { people, items, bowl };
-    }
-    for (const [i, from, x, things] of list) {
-      if (t < from) continue;
-      const w = walking(t, from + 400, i === 1 ? WAY_IN - 2 : WAY_IN, x), p = who(i, w.x, { step: w.step, op: ease(t, from, 400) }), big = things[0][0] === "bowl";
-      p.pose = t < w.end + 250 ? (big ? "carryBowl" : "carry2") : t < w.end + 900 ? (big ? "hold0" : "set2") : "away";
-      p.face = blink(t, i) ? "shut" : during(t, 14500, 17000) && i !== 0 ? "left" : "open";
-      people.push(p);
-      const y = t < w.end + 250 ? 26 : t < w.end + 500 ? 28 : BOWL_Y;
-      for (const [name, dx] of things) {
-        if (name === "bowl") bowl = { x: w.x + dx, y, full: false, spoon: null, op: p.op };
-        else items.push({ name, x: w.x + dx, y, op: p.op });
-      }
-    }
-    return { people, items, bowl };
-  },
-  stir(t) {
-    // no blinking here: shut eyes mean the wish, and nothing else
-    const people = FAMILY.map((_, i) => who(i, SLOT[i]));
-    const bowl = { x: SLOT[0], y: BOWL_Y, full: true, spoon: 0 };
-    people[0].pose = "hold0";
-    let star = null, coin = null, splash = false;
-    for (let i = 0; i < 4; i++) {
-      const a = turnStart(i), stirFrom = a + TURN.grip, stirTo = stirFrom + TURN.stir, passFrom = stirTo + TURN.smile + (i ? 0 : COIN_MS);
-      if (t < a) break;
-      bowl.x = SLOT[i];
-      const p = people[i];
-      p.pose = "hold0";
-      if (t >= a + 150 && t < stirTo + 100) p.face = "shut";
-      if (t >= stirFrom && t < stirTo) {
-        const k = Math.floor((t - stirFrom) / PHASE) % 8;
-        p.pose = `stir${k}`;
-        bowl.spoon = k;
-        if (t >= stirFrom + 500) star = { i, x: SLOT[i], rise: Math.min(2, Math.floor((t - stirFrom - 500) / 250)) };
-      } else if (t >= stirTo && t < stirTo + TURN.smile) star = { i, x: SLOT[i], rise: 2 };
-      if (i < 3 && t >= passFrom && t < passFrom + TURN.pass) {
-        // hand to hand: the giver lets go as the taker takes hold
-        const k = passing(t, passFrom, TURN.pass);
-        bowl.x = SLOT[i] + PASS[k];
-        p.pose = GIVE[k];
-        people[i + 1].pose = TAKE[k];
-      }
-    }
-    if (t >= COIN_FROM && t < COIN_END) {
-      // held up in front of the red jumper, everyone looking, then let go over the bowl
-      const p = people[0], c = SLOT[0], fallFrom = COIN_FROM + COIN.up, sinkFrom = fallFrom + COIN.fall, stirFrom = sinkFrom + COIN.sink;
-      bowl.spoon = 0; p.face = "open"; star = null;
-      if (t < stirFrom) for (const q of people.slice(1)) q.face = "left";
-      if (t < fallFrom) { p.pose = "coinUp"; coin = { x: c, y: 20, f: during(t, COIN_FROM + 600, COIN_FROM + 1100) ? 1 : 0 }; }
-      else if (t < sinkFrom) { p.pose = "coinOver"; coin = { x: c, y: lerp(20, 26, Math.floor(ease(t, fallFrom, COIN.fall) * 7) / 7), f: 0 }; }
-      else if (t < stirFrom) { coin = { x: c, y: 24, f: 2 }; splash = true; }
-      else { const k = Math.floor((t - stirFrom) / PHASE) % 8; p.pose = `stir${k}`; bowl.spoon = k; }
-    } else if (t >= BACK_FROM) {
-      // the bowl goes back from hand to hand, ready for the next turn
-      for (let j = 3; j > 0; j--) {
-        const from = BACK_FROM + (3 - j) * BACK;
-        if (t < from) break;
-        const k = passing(t, from, BACK);
-        people[j].pose = GIVE_BACK[k];
-        people[j - 1].pose = TAKE_BACK[k];
-        bowl.x = SLOT[j] - PASS[k];
-      }
-    }
-    return { people, bowl, star, coin, splash };
-  },
-  pot(t) {
-    const A = POT_AT, m = who(0, BY_STOVE), g = who(1, GUEST), s = { people: [m, g], cat: "sleep", pot: { x: STOVE_POT[0], y: STOVE_POT[1], f: t < A.fall + 500 ? 1 : 2 } };
-    const full = t < A.last, held = (x, y) => { s.bowl = { x, y, full, spoon: null }; };
-    m.face = t < A.down ? "left" : blink(t, 0) ? "shut" : "open";
-    g.face = t < A.chest ? "left" : blink(t, 1) ? "shut" : "open";
-    if (t < A.lift) { m.pose = "carryBowl"; held(BY_STOVE, 26); }
-    else if (t < A.tip || during(t, A.down, A.chest)) { m.pose = "lift"; held(BY_STOVE - 5, 23); }
-    else if (t < A.down) {
-      m.pose = "tip"; s.tip = t < A.last ? 0 : t < A.empty ? 1 : 2;
-      if (during(t, A.fall, A.empty)) s.fall = true;
-    } else if (t < A.low) { m.pose = "carryBowl"; held(BY_STOVE, 26); }
-    else if (t < A.away) {
-      const k = passing(t, A.pass, TURN.pass);
-      m.pose = GIVE[k]; g.pose = TAKE[k]; held(BY_STOVE + PASS[k], BOWL_Y);
-    } else {
-      // the girl takes the empty bowl out
-      const w = walking(t, A.away + 200, GUEST, WAY_IN, 80), op = 1 - ease(t, w.end - 300, 500);
-      Object.assign(g, { x: w.x, step: w.step, pose: "carryBowl", op });
-      held(w.x, 26); s.bowl.op = op;
-      if (op <= 0) { s.people = [m]; s.bowl = null; }
-    }
-    // the lid: down from the shelf and onto the pot
-    let lid = { x: SHELF_POT[0], y: SHELF_POT[1], up: true };
-    if (t >= LID_FROM) { const w = walking(t, LID_FROM, BY_STOVE, BY_SHELF, LID_WALK); m.x = w.x; m.step = w.step; m.face = w.done ? "up" : "open"; }
-    if (t >= LID_AT) m.pose = `up${Math.min(4, Math.floor((t - LID_AT) / LID_STEP))}`;
-    if (t >= LID_HELD) {
-      const k = Math.min(9, Math.floor((t - LID_HELD) / LID_STEP));
-      m.pose = k < 5 ? `up${4 - k}` : `out${9 - k}`;
-      m.face = "open";
-      lid = k < 5 ? { x: SHELF_POT[0], y: UP[4 - k] } : { x: BY_SHELF + OUT[9 - k] + 7, y: 27 };
-    }
-    if (t >= LID_BACK) { const w = walking(t, LID_BACK, BY_SHELF, BY_STOVE, LID_WALK); m.x = w.x; m.step = w.step; m.pose = "carryPot"; lid = { x: w.x, y: 26 }; }
-    if (t >= LID_ON - 200) { m.pose = "lidOver"; m.step = 0; lid = { x: 14, y: 19 }; }
-    if (t >= LID_ON) { m.pose = "lidOn"; lid = { x: STOVE_POT[0], y: 23 }; }
-    if (t >= POT_DONE) { m.pose = "rest"; m.face = during(t, POT_DONE + 300, POT_DONE + 2400) ? "left" : "open"; }
-    if (t >= LID_ON) { s.pot.f = 0; lid = null; }
-    s.lid = lid;
-    s.steam = ease(t, POT_DONE + 500, 2000);
-    return s;
-  },
-  steam(t, turn) {
-    // someone comes to look at the pot, and mum holds a hand to its warmth
-    const i = GUESTS[turn % 3], m = who(0, BY_STOVE, { face: blink(t, 0) ? "shut" : "open" }), people = [m];
-    const w = walking(t, 1400, WAY_IN, GUEST, 80), o = walking(t, 12000, GUEST, WAY_IN, 80), g = who(i, t < 12000 ? w.x : o.x, { step: w.step || o.step });
-    g.op = Math.min(ease(t, 1000, 500), 1 - ease(t, o.end - 300, 500));
-    g.face = during(t, 2400, 6500) ? "left" : blink(t, i) ? "shut" : "open";
-    let cat = "sleep";
-    const warm = i === 2 ? during(t, 8500, 11000) : during(t, 3500, 6500);
-    if (warm) { m.pose = "warm"; m.face = "left"; }
-    if (i === 3) { // the boy points at the clock
-      if (during(t, 7500, 10000)) { g.pose = "point"; g.face = "right"; }
-      if (during(t, 7900, 10500)) m.face = "right";
-    } else if (i === 2) { // dad thinks it over, the cat stretches
-      if (during(t, 3500, 6500)) g.pose = "think";
-      if (during(t, 6000, 8300)) cat = "stretch";
-      if (during(t, 6500, 8300)) g.face = "right";
-      if (during(t, 9000, 10500)) g.face = "left";
-    } else { // the girl breathes in the steam and is glad
-      if (during(t, 4000, 6500)) g.face = "shut";
-      if (during(t, 7500, 9500)) g.pose = "yawn";
-      if (during(t, 7000, 9500)) m.face = "right";
-    }
-    if (g.op > 0) people.push(g);
-    return { people, steam: 1, cat };
-  },
-  shelve(t) {
-    // mum takes the pot off the stove, carries it along and sets it up on the shelf
-    const m = who(0, BY_STOVE), [sx, sy] = STOVE_POT, k = (from) => t >= from, people = [m];
-    let pot = { x: sx, y: sy };
-    if (k(1200)) m.pose = "potSide";
-    if (k(2000)) { m.pose = "carryPot"; pot = { x: lerp(sx, BY_STOVE, ease(t, 2000, 800)), y: sy }; }
-    if (k(SHELVE_WALK)) { const w = walking(t, SHELVE_WALK, BY_STOVE, BY_SHELF, 80); m.x = w.x; m.step = w.step; pot = { x: w.x, y: sy }; }
-    if (k(SHELVE_OUT)) { const j = Math.min(4, Math.floor((t - SHELVE_OUT) / 220)); m.pose = `out${j}`; pot = { x: BY_SHELF + OUT[j] + 7, y: 28 }; }
-    if (k(SHELVE_UP)) { const j = Math.min(4, Math.floor((t - SHELVE_UP) / 300)); m.pose = `up${j}`; pot = { x: SHELF_POT[0], y: UP[j] }; }
-    if (k(SHELVED + 700)) m.pose = "rest";
-    if (k(SHELVED + 1200)) { const w = walking(t, SHELVED + 1200, BY_SHELF, KEPT[0], 80); m.x = w.x; m.step = w.step; }
-    if (k(SHELVED + 2200)) people.push(who(3, KEPT[1], { op: ease(t, SHELVED + 2200, 700) }));
-    if (blink(t, 0)) m.face = "shut";
-    if (during(t, SHELVED + 700, SHELVED + 1200) || during(t, SHELVED + 2300, SHELVED + 4300)) for (const p of people) p.face = "up";
-    return { people, pot, steam: 1 - ease(t, 0, 1800), cat: "sleep" };
-  },
-  kept(t, turn) {
-    const people = [who(0, KEPT[0]), who(3, KEPT[1])], [m, b] = people, n = turn % 3;
-    for (const p of people) p.face = blink(t, p.i) ? "shut" : during(t, 1800, 6000) || during(t, 9500, 12000) ? "up" : "open";
-    if (n === 0 && during(t, 7000, 8800)) b.pose = b.face = "yawn";
-    if (n === 0 && during(t, 7600, 9200)) m.face = "right";
-    if (n === 1 && during(t, 3000, 5500)) b.pose = "pointUp";
-    if (n === 1 && during(t, 6500, 8800)) { m.face = "right"; b.face = "left"; } // a look at each other: it is done
-    if (n === 2 && during(t, 6500, 9000)) for (const p of people) p.face = "right";
-    if (n === 2 && during(t, 2500, 5000)) m.pose = "think";
-    const cat = (n === 2 && during(t, 6500, 9000)) || (n === 1 && during(t, 9300, 11800)) || (n === 0 && during(t, 2500, 5000));
-    return { people, pot: { x: SHELF_POT[0], y: SHELF_POT[1] }, cat: cat ? "stretch" : "sleep" };
-  },
-};
-function state(scene, t, turn = 0) {
-  const s = STATES[scene](Math.max(0, Math.min(DUR[scene], t)), turn);
-  const pot = TABLE_SCENES.includes(scene) ? null : { x: STOVE_POT[0], y: STOVE_POT[1], f: 0 };
-  return { people: [], items: [], bowl: null, tip: null, fall: false, lid: null, steam: 0, star: null, coin: null, splash: false, cat: null, ...s, pot: pot && { ...pot, ...s.pot } };
-}
-
-// ---- the pictures of a moment, back to front: [{ key, sp, f, x, y, op }]
-// (x, y: art px of the frame's top left; the ring outline is one px more).
-// P.door: the door stands beside it. amb: the clock of what only breathes.
-const PUFFS = 4, PUFF_MS = 3600;
-function layers(P, scene, t, turn = 0, amb = t) {
-  const s = state(scene, t, turn), tick = Math.floor(amb / 400) % 2, table = TABLE_SCENES.includes(scene), L = [];
-  const add = (key, sp, f, x, y, op = 1) => { if (op > 0) L.push({ key, sp, f, x, y, op }); };
-  const foot = (key, sp, f, cx, fy, op) => { const fr0 = ART[sp].frames[0]; add(key, sp, f, cx - (fr0[0].length >> 1), fy - fr0.length + 1, op); };
-  if (P.door) {
-    add("door", "door", 0, DOOR_X, DOOR_Y);
-    add("sky", "sky", P.sky, DOOR_X + 1, DOOR_Y + 2);
-    if (P.frost) add("frost", "frost", 0, DOOR_X + 1, DOOR_Y + 2); // behind the weather, so it hides none of it
-    add("weather", "weather", weatherFrame(P.kind, P.orb, tick), DOOR_X + 1, DOOR_Y + 2);
-    add("lamp", "lamp", P.lamp ? 1 : 0, DOOR_X + 4, DOOR_Y - 5);
-  }
-  if (!table) {
-    add("dresser", "dresser", 0, DRESSER_X, DRESSER_Y);
-    add("clock", "clock", Math.floor(amb / 1500) % 8, DRESSER_X + 4, DRESSER_Y + 6);
-  }
-  if (s.lid && s.lid.up) foot("lid", "lid", 0, s.lid.x, s.lid.y); // on the shelf, behind whoever stands there
-  const bodies = s.people.map((p) => ({ p, f: FAMILY[p.i], frame: bodyFrame(p.pose, p.step), x: p.x - PC }));
-  for (const b of bodies) add(`body-${b.f.id}`, b.f.id, b.frame, b.x, 0, b.p.op);
-  if (table) add("table", "table", 0, 0, TABLE_Y);
-  else add("stove", "stove", 0, 0, STOVE_Y);
-  for (const b of bodies) add(`head-${b.f.id}`, `${b.f.id}Head`, Math.max(0, FACES.indexOf(b.p.face)), b.p.x - 8, headTop(b.f) - 3, b.p.op);
-  if (s.fall) add("fall", "fall", Math.floor(amb / 160) % 2, STOVE_POT[0] - 4, 16);
-  if (s.pot) foot("pot", "pot", s.pot.f, s.pot.x, s.pot.y);
-  if (s.lid && !s.lid.up) foot("lid", "lid", 0, s.lid.x, s.lid.y);
-  if (s.steam > 0) for (let j = 0; j < PUFFS; j++) {
-    // it climbs from the lid, grows, sways a little and thins out
-    const k = (amb / PUFF_MS + j / PUFFS) % 1, n = k < 0.25 ? 0 : k < 0.6 ? 1 : 2, a = Math.min(1, k * 8) * Math.min(1, (1 - k) * 1.8) * s.steam;
-    foot(`steam-${j}`, `steam${n}`, 0, STOVE_POT[0] + Math.round(1.5 * Math.sin(k * 7 + j)) + (n === 2 ? 1 : 0), 19 - Math.round(k * 13), Math.round(a * 20) / 20);
-  }
-  for (const it of s.items) foot(`item-${it.name}`, it.name, 0, it.x, it.y, it.op);
-  if (s.bowl) {
-    foot("bowl", "bowl", s.bowl.full ? 1 : 0, s.bowl.x, s.bowl.y, s.bowl.op);
-    if (s.bowl.spoon != null) add("spoon", "spoon", s.bowl.spoon, s.bowl.x - 6, s.bowl.y - 10, s.bowl.op);
-  }
-  if (s.tip != null) add("tip", "tip", s.tip, STOVE_POT[0] - 5, 6);
-  if (s.splash) add("splash", "splash", 0, s.coin.x - 4, 22);
-  if (s.coin) add("coin", "coin", s.coin.f, s.coin.x - 3, s.coin.y - 3);
-  for (const b of bodies) add(`hands-${b.f.id}`, `${b.f.id}Hands`, b.frame, b.x, 0, b.p.op);
-  if (s.cat) add("cat", "cat", s.cat === "stretch" ? 2 : Math.floor(amb / 1300) % 2, table ? 12 : 37, FLOOR - 8);
-  if (s.star) add("star", "star", s.star.rise, s.star.x - 3, 2 - Math.min(2, s.star.rise), 1);
-  // the heat: a drop on the brow, sliding down the temple
-  if (P.sweat) for (const b of bodies) add(`sweat-${b.f.id}`, "drop", 0, b.p.x + 4, headTop(b.f) + 3 + (Math.floor(amb / 700 + b.p.i) % 3), b.p.op);
-  return L;
-}
-
-// ---- the kitchen on its card (one decoration), or on the screen's bottom edge
-const INSET = 1, SINK = 4, BOX_H = (H + 2) * 2, UP_PX = BOX_H - SINK; // the box holds the outlines too
-const boxW = (door) => ((door ? WIDE : W) + 2) * 2;
-const ROOM = { narrow: boxW(false) + 2 * INSET, wide: boxW(true) + 2 * INSET }; // the narrowest cards for the kitchen, and for the kitchen with its door
-const SLIGHT = 300; // covering no more than this (px², text and icons in full) is next to nothing: the door may come too
-function paintBox(S, el, data) {
-  const list = layers(data.plan, data.scene, data.t, data.turn, data.amb), old = new Map([...el.children].filter((n) => n.dataset.k).map((n) => [n.dataset.k, n]));
-  let prev = null;
-  for (const l of list) {
-    const sp = S[l.sp], ring = ART[l.sp].ring === false ? 0 : 1;
-    let n = old.get(l.key);
-    if (n && n.dataset.sp !== l.sp) { n.remove(); old.delete(l.key); n = null; } // a puff grown to the next picture
-    if (!n) { n = frameEl(sp, l.f, 0, 0, { attrs: `data-k="${l.key}" data-sp="${l.sp}" data-f="${l.f}"` }); }
-    old.delete(l.key);
-    const tf = `translate(${(l.x + 1 - ring) * 2}px,${(l.y + 1 - ring) * 2}px)`;
-    if (n.style.transform !== tf) n.style.transform = tf;
-    if (n.style.opacity !== String(l.op)) n.style.opacity = String(l.op);
-    if (n.dataset.f !== String(l.f)) { setFrame(n, sp, l.f); n.dataset.f = String(l.f); }
-    // keep the drawing order
-    const after = prev ? prev.nextSibling : el.firstChild;
-    if (n !== after) el.insertBefore(n, after);
-    prev = n;
-  }
-  for (const n of old.values()) n.remove();
-  // the two steady glows: the stove's door and the lit lamp
-  const glow = (key, on, size, x, y) => {
-    let g = el.querySelector(`[data-glow="${key}"]`);
-    if (!on) { if (g) g.remove(); return; }
-    if (!g) el.insertAdjacentHTML("beforeend", steadyGlowHtml(size, x, y, { opacity: 0.55, attrs: `data-glow="${key}"`, bg: "radial-gradient(circle,rgba(255,180,70,.75),rgba(255,160,60,0) 68%)" }));
-  };
-  glow("stove", !TABLE_SCENES.includes(data.scene), 24, 15, (STOVE_Y + 8) * 2);
-  glow("lamp", data.plan.door && data.plan.lamp, 20, (DOOR_X + 9) * 2 - 1, (DOOR_Y - 1) * 2);
-}
-// Which card, and with the door or without: the place that covers least of
-// what the card above shows. → { c, door } or null: no card is wide enough
-// with the whole kitchen's room above it. On one row of cards right under the
-// strip a box would be lowered into the card and the family stand on nothing,
-// so such cards (the core's stand-ins, never in forPass) are left alone.
-function placeFor(run) {
-  const cards = DECOR.forPass(run.owner), own = ownCard(run), least = (door) => {
-    const need = door ? ROOM.wide : ROOM.narrow, spec = { zone: "centre-top", w: boxW(door), h: BOX_H, inset: INSET, sink: SINK }, spot = spotNeed(spec);
-    const fit = cards.filter((c) => c.width >= need && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75 && (c.room != null ? c.room : c.top - KEEP.y) >= UP_PX);
-    const cost = Math.min(...fit.map((c) => blankCost(c, spot))), c = pickCard(fit.filter((q) => blankCost(q, spot) <= cost + 1), need, { own, spot: spec });
-    return c && { c, door, cost };
-  };
-  const wide = least(true), narrow = least(false);
-  return wide && (!narrow || wide.cost <= Math.max(SLIGHT, narrow.cost)) ? wide : narrow;
-}
-// On the screen's bottom edge the door comes too where the screen is wide
-// enough and no card lies in the kitchen's place (over cards, the smaller one).
-function doorOnScreen(run) {
-  const foot = Math.min(innerHeight, keepClear(run.owner).floor), half = boxW(true) / 2, mid = innerWidth / 2;
-  return innerWidth >= ROOM.wide && !DECOR.forDecor(run.owner).some((c) => c.top < foot && c.top + c.height > foot - BOX_H && c.left < mid + half && c.left + c.width > mid - half);
-}
-// The kitchen standing on the screen's bottom edge, above a strip that is
-// down there; it leaves with the window.
-function onScreen(run, data) {
-  const floor = keepClear(run.owner).floor, el = document.createElement("div"), w = boxW(data.plan.door);
-  el.dataset.sfFixed = "";
-  el.dataset.kitchen = "";
-  el.style.cssText = `position:absolute;left:50%;bottom:${Number.isFinite(floor) ? Math.max(0, innerHeight - floor) : 0}px;margin-left:-${w / 2}px;width:${w}px;height:${BOX_H}px`;
-  run.stage.appendChild(el);
-  paintBox(sprites(), el, data);
-  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
-  run.atEnd(() => run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 1500, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove()));
-  return { el, data, dead: false };
-}
-const kitEls = (kit) => (kit.el ? [kit.el] : boxesOf(kit).map((b) => b.el));
-const kitOn = (kit) => !!kit && !kit.dead && kitEls(kit).length > 0;
-// The kitchen of this window: the one that stands, else a new one opening on data.
-function kitchenOn(run, H0, data) {
-  if (kitOn(H0.kit)) return H0.kit;
-  if (H0.kit && !H0.kit.dead) DECOR.retire(H0.kit);
-  const at = placeFor(run), S = sprites();
-  data.plan.door = at ? at.door : doorOnScreen(run);
-  H0.last = null; // it opens on this scene
-  H0.kit = at && run.decorate({
-    id: "kitchen", zone: "centre-top", w: boxW(at.door), h: BOX_H, inset: INSET, sink: SINK, pick: onCardEl(at.c.el), grow: fadeIn, leave: fadeOut,
-    data, draw: (box) => paintBox(S, box.el, box.data),
+    if (up) H(base, base + 1, end + 1, shoe); // the toes it stands on
+    if (up > 1) for (let y = end + 2; y <= feet; y++) H(base, base + 1, y, shoe);
+    if (pose === "kick" && side > 0) H(base + Math.round((n - 3) * 0.7), base + Math.round((n - 3) * 0.7) + 2, y0 + n - 2, shoe);
   });
-  if (H0.kit && H0.kit.dead) return null; // the date has moved on
-  if (!kitOn(H0.kit)) { if (H0.kit) DECOR.retire(H0.kit); H0.kit = onScreen(run, data); }
-  return H0.kit;
 }
-// Another scene that does not carry on from the last: the picture as it is
-// fades out over the new one, never a cut.
-function crossFade(run, kit) {
-  const S = sprites();
-  for (const el of kitEls(kit)) {
-    const was = el.cloneNode(true), o = { duration: 900, easing: "ease-in-out", fill: "forwards" }, gone = () => was.remove();
-    for (const n of was.querySelectorAll("[data-k]")) n.removeAttribute("data-k");
-    el.parentNode.insertBefore(was, el);
-    paintBox(S, el, kit.data);
-    run.fx(was, [{ opacity: 1 }, { opacity: 0 }], o).finished.then(gone, gone);
-    run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { ...o, fill: "none" });
+const suHead = (top, p) => ({ top: top + (p.dip || 0) - (p.tip || 0), lean: p.lean || 0 });
+const suCoat = (g, x0, x1, y0, y1, ch) => { const [, H, V] = pen(g); for (let y = y0; y <= y1; y++) H(x0, x1, y, ch); V(Math.round((x0 + x1) / 2), y0, y1, "K"); };
+function suGrandmother(g, x, feet, p = {}) {
+  const [P, H] = pen(g), { top, lean } = suHead(feet - 26, p), hx = x + lean, wx = p.wx || {};
+  if (p.legs !== "sit") suLegs(g, x, feet - 6, feet, p, { ch: "D", skin: "s" });
+  for (let y = top + 8; y <= feet - 6; y++) {
+    const d = Math.round((lean * (feet - 6 - y)) / 12), w = y < top + 10 ? 4 : y < top + 19 ? 6 : 5;
+    H(x + d - w, x + d + w - 1, y, "D");
+    if (y >= top + 11) { H(x + d - 4, x + d + 3, y, "A"); for (let k = x + d - 4; k <= x + d + 3; k++) if ((k + y * 2) % 4 === 0) P(k, y, y % 2 ? "f" : "F"); }
+    else if (y >= top + 8) { P(x + d - 2, y, "A"); P(x + d + 1, y, "A"); }
   }
+  if (wx.coat) suCoat(g, x - 6, x + 5, top + 9, feet - 5, "4");
+  H(hx - 3, hx + 2, top - 2, "G"); H(hx - 3, hx + 2, top - 1, "G"); // the bun
+  H(hx - 4, hx + 3, top, "G"); H(hx - 5, hx + 4, top + 1, "G");
+  suFace(g, hx, top, p, false);
+  H(hx - 4, hx + 3, top + 1, "G"); P(hx - 5, top + 2, "G"); P(hx + 4, top + 2, "G"); P(hx - 5, top + 3, "G"); P(hx + 4, top + 3, "G");
+  return { sl: [x + Math.round(lean / 2) - 5, top + 10], sr: [x + Math.round(lean / 2) + 4, top + 10], len: 13, sleeve: wx.coat ? "4" : "D", skin: "s", flour: true, short: !!wx.hot };
 }
-
-const STEP_MS = 75;
-const SEEN = { pot: ["potted", POT_DONE], shelve: ["shelved", SHELVED] }; // the marks, and when what they stand for has happened
-// The one painter of a window: it goes on between sequences, so that the
-// steam, the weather in the door's glass and the cat's breath never stop.
-async function painter(run, H0) {
-  const S = sprites();
-  while (await run.sleep(STEP_MS)) {
-    if (!kitOn(H0.kit)) continue;
-    const d = H0.kit.data, now = performance.now(), mark = SEEN[d.scene];
-    d.t = Math.min(DUR[d.scene], now - H0.from);
-    d.amb = now - H0.born;
-    for (const el of kitEls(H0.kit)) paintBox(S, el, d);
-    // marked the moment it is seen, never when the sequence ends
-    if (mark && d.t >= mark[1] && !H0.D.st[mark[0]] && (H0.kit.el || DECOR.state === "shown")) diaryMark(H0.D, mark[0]);
+function suMother(g, x, feet, p = {}) {
+  const [P, H, V] = pen(g), { top, lean } = suHead(feet - 28, p), hx = x + lean, wx = p.wx || {};
+  if (p.legs !== "sit") suLegs(g, x, feet - 10, feet, p, { ch: "L", skin: "s" });
+  for (let y = top + 8; y <= feet - 10; y++) { const d = Math.round((lean * (feet - 10 - y)) / 10); H(x + d - (y < top + 10 ? 3 : 4), x + d + (y < top + 10 ? 2 : 3), y, y === feet - 10 ? "r" : "R"); }
+  H(hx - 1, hx, top + 8, "s");
+  if (wx.coat) suCoat(g, x - 5, x + 4, top + 9, feet - 7, "3");
+  H(hx - 3, hx + 2, top - 1, "h"); H(hx - 4, hx + 3, top, "h");
+  suFace(g, hx, top, p, false);
+  H(hx - 4, hx + 3, top + 1, "h"); H(hx - 1 + (p.face || 0), hx + 3, top + 2, "h"); V(hx - 5, top + 1, top + 5, "h"); V(hx + 4, top + 1, top + 5, "h"); P(hx - 4, top + 2, "h");
+  return { sl: [x + Math.round(lean / 2) - 4, top + 10], sr: [x + Math.round(lean / 2) + 3, top + 10], len: 13, sleeve: wx.coat ? "3" : "R", skin: "s", short: !!wx.hot };
+}
+function suFather(g, x, feet, p = {}) {
+  const [P, H, V] = pen(g), { top, lean } = suHead(feet - 29, p), hx = x + lean, f = p.face || 0;
+  if (p.legs !== "sit") suLegs(g, x, feet - 11, feet, p, { ch: "L", skin: "S" });
+  for (let y = top + 8; y <= feet - 11; y++) {
+    const d = Math.round((lean * (feet - 11 - y)) / 10), w = y < top + 10 ? 4 : 5;
+    H(x + d - w, x + d + w - 1, y, "V"); P(x + d - 1, y, y < top + 13 ? "i" : "v"); P(x + d, y, y < top + 13 ? "i" : "V");
+    if (y > top + 12 && y % 3 === 0) P(x + d, y, "n");
   }
-}
-async function play(run, ctx) {
-  if (!(await run.settle(900))) return false;
-  const H0 = run.sus || (run.sus = { born: performance.now(), turns: {}, D: diaryOf(run, "suDate", { turns: {} }) });
-  const P = plan(ctx, H0.D.st), scene = P.opener || P.scene;
-  // whose turn it is: at the pot the whole evening's, else this window's
-  const turns = TABLE_SCENES.includes(scene) ? H0.turns : H0.D.turns, turn = turns[scene] || 0;
-  const now = { plan: { ...P, door: false }, scene, turn, t: 0, amb: performance.now() - H0.born }, had = H0.kit;
-  H0.from = performance.now();
-  const kit = kitchenOn(run, H0, now);
-  if (!kit) return run.sleep(1000);
-  turns[scene] = turn + 1;
-  if (kit === had) {
-    now.plan.door = kit.data.plan.door;
-    Object.assign(kit.data, now);
-    if (H0.last && !follows(H0.last, scene)) {
-      if (TABLE_SCENES.includes(scene)) { kit.data.turn = 0; turns[scene] = 1; }
-      crossFade(run, kit);
+  H(hx - 4, hx + 3, top, "K"); H(hx - 3, hx + 2, top - 1, "K");
+  suFace(g, hx, top, p, true);
+  H(hx - 4, hx + 3, top + 1, "K"); P(hx - 5, top + 2, "K"); P(hx + 4, top + 2, "K");
+  // the beard round the chin, with a small mouth of its own
+  V(hx - 5, top + 4, top + 5, "h"); V(hx + 4, top + 4, top + 5, "h");
+  H(hx - 4, hx - 3, top + 5, "h"); H(hx + 2, hx + 3, top + 5, "h"); H(hx - 4, hx + 3, top + 6, "h"); H(hx - 3, hx + 2, top + 7, "h"); H(hx - 2, hx + 1, top + 8, "h");
+  if (p.mouth === "o") { H(hx - 1 + f, hx + f, top + 6, "m"); H(hx - 1 + f, hx + f, top + 7, "m"); } else H(hx - 1 + f, hx + f, top + 6, "m");
+  // glasses: two clear lenses in thin silver rims, the eyes seen through them; white with flour after the cloud
+  for (const [x0, eye, out1] of [[hx - 3 + f, 1, -1], [hx + 1 + f, 0, 2]]) {
+    H(x0, x0 + 1, top + 2, "X"); H(x0, x0 + 1, top + 5, "X"); P(x0 + out1, top + 3, "X"); P(x0 + out1, top + 4, "X");
+    for (let y = 3; y <= 4; y++) {
+      H(x0, x0 + 1, top + y, p.flour ? "W" : "i");
+      if (!p.flour && (p.eyes !== "s" || y === 4)) { P(x0 + eye, top + y, "K"); if (p.eyes === "s") P(x0 + 1 - eye, top + y, "K"); }
     }
   }
-  H0.last = scene;
-  if (!H0.painting) { H0.painting = true; painter(run, H0); }
-  for (;;) {
-    if (!(await run.sleep(STEP_MS)) || kit.dead) return false;
-    if (performance.now() - H0.from >= DUR[scene]) return true;
+  H(hx - 1 + f, hx + f, top + 3, "X");
+  return { sl: [x + Math.round(lean / 2) - 5, top + 10], sr: [x + Math.round(lean / 2) + 4, top + 10], len: 14, sleeve: "V", skin: "S", short: !!(p.wx && p.wx.hot) || !!p.rolled };
+}
+function suDaughter(g, x, feet, p = {}) {
+  const [P, H, V] = pen(g), { top, lean } = suHead(feet - 24, p), hx = x + lean, f = p.face || 0;
+  if (p.legs !== "sit") suLegs(g, x, feet - 7, feet, p, { ch: "T", skin: "S" });
+  for (let y = top + 8; y <= feet - 6; y++) {
+    const d = Math.round((lean * (feet - 6 - y)) / 10), w = y < top + 13 ? 3 : y < feet - 9 ? 4 : 5;
+    H(x + d - w, x + d + w - 1, y, "Y");
+    if (y === feet - 6) H(x + d - w, x + d + w - 1, y, "I");
+  }
+  H(hx - 2, hx + 1, top + 8, "T"); H(hx - 3, hx - 3, top + 9, "T"); H(hx + 2, hx + 2, top + 9, "T");
+  H(hx - 4, hx + 3, top, "h"); H(hx - 3, hx + 2, top - 1, "h");
+  suFace(g, hx, top, p, true);
+  H(hx - 4, hx + 3, top + 1, "h"); V(hx - 5, top + 1, top + 5, "h"); V(hx + 4, top + 1, top + 5, "h");
+  // one long plait over the shoulder away from the way she looks: three wide, pinched at every third row, tied in red
+  const side = f > 0 ? -1 : 1, px = hx + (side > 0 ? 4 : -5), braid = (y, a0, a1, c) => H(px + Math.min(a0 * side, a1 * side), px + Math.max(a0 * side, a1 * side), y, c);
+  for (let k = 0; k < 12; k++) {
+    const y = top + 6 + k;
+    if (k % 3 === 2) braid(y, 1, 1, "h");
+    else { braid(y, 0, 2, "h"); P(px + side * (k % 3 === 0 ? 0 : 1) + side * (k % 6 < 3 ? 0 : 1), y, "4"); }
+  }
+  braid(top + 18, 0, 2, "f"); braid(top + 19, 1, 1, "h");
+  return { sl: [x + Math.round(lean / 2) - 4, top + 10], sr: [x + Math.round(lean / 2) + 3, top + 10], len: 12, sleeve: "T", skin: "S", short: !!(p.wx && p.wx.hot) };
+}
+// The boy's body as he sits, facing left (the head is drawn as always).
+const SU_SIT = [
+  ".....EEE...FFFF..",
+  "....QEEEE..FFFFF.",
+  "....QQ.EEE.FFFFF.",
+  "...QQ...EEEFFFFF.",
+  "...QQ....EEEFFFF.",
+  "..QQ......EEEFFF.",
+  "..QQ.......EEEEE.",
+  ".BBB.......EEEEE.",
+  "BBBB.......EEEEE.",
+];
+function suSon(g, x, feet, p = {}) {
+  const [P, H, V] = pen(g), pj = !!p.pyjamas, sit = p.legs === "sit", { top, lean } = suHead(feet - (sit ? 16 : 19), p), hx = x + lean, wx = p.wx || {};
+  const trousers = pj ? "1" : "E", shirt = pj ? "1" : "F", d = p.face || 1;
+  if (sit) { // on the floor, seen from the side: the back upright, a knee raised under the chin, the shin down to a shoe
+    const rows = (pj ? SU_SIT.map((r) => r.replace(/[EF]/g, "1").replace(/Q/g, "2").replace(/B/g, "S")) : SU_SIT);
+    suPlace(g, rows, d < 0 ? x - 10 : x - 6, feet - 8, d > 0);
+  } else {
+    suLegs(g, x, feet - 6, feet, p, { ch: trousers, skin: "S", shoe: pj ? "S" : "B" });
+    for (let y = top + 8; y <= feet - 6; y++) {
+      const off = Math.round((lean * (feet - 6 - y)) / 8);
+      H(x + off - 4, x + off + 3, y, y >= top + 11 ? trousers : shirt);
+      if (pj && y % 3 === 0) H(x + off - 4, x + off + 3, y, "2");
+      if (!pj && y < top + 11) { P(x + off - 3, y, "E"); P(x + off + 2, y, "E"); }
+    }
+    if (wx.coat) suCoat(g, x - 5, x + 4, top + 9, feet - 4, "2");
+    else if (!pj) { P(x - 2, top + 11, "a"); P(x + 1, top + 11, "a"); }
+  }
+  H(hx - 3, hx + 2, top, "K");
+  suFace(g, hx, top, p, true);
+  // black curls, a bumpy head of them
+  H(hx - 4, hx + 3, top, "K"); H(hx - 5, hx + 4, top + 1, "K");
+  for (const k of [-4, -2, 0, 2]) { P(hx + k, top - 1, "K"); P(hx + k + 1, top - 1, "K"); if (k !== 0) P(hx + k, top - 2, "K"); }
+  V(hx - 5, top + 2, top + 3, "K"); V(hx + 4, top + 2, top + 3, "K"); P(hx - 4, top + 2, "K");
+  const sleeve = wx.coat && !sit ? "2" : shirt;
+  if (sit) return { sl: [x - d * 3, top + 9], sr: [x - d * 3, top + 9], len: 12, sleeve, skin: "S", short: !!wx.hot };
+  return { sl: [x + Math.round(lean / 2) - 4, top + 10], sr: [x + Math.round(lean / 2) + 3, top + 10], len: 12, sleeve, skin: "S", short: !!wx.hot };
+}
+// The grey cat: "sleep" curled up, "sit" (turned to face), "yawn".
+const SU_CAT = {
+  sleep: ["................", "..C...C.........", "..CC.CC.CCCCC...", "..CCCCCCCCCCCCC.", "..CkkCkkCCdCCdC.", "..CCPCCCCCCCCCCC", "..CCCCCCCCCCCCCd", "...CCCddddddddd."],
+  sit: [".C....C.....", ".CC..CC.....", ".CCCCCC.....", ".CkCCkC.....", ".CCPPCC.....", "..CCCC......", "..CCCCCC....", ".CCCdCCCC...", ".CCCCCCCCd..", ".CC.CC.CCCdd"],
+  yawn: [".CC..CC.....", ".CCCCCC.....", ".CqqCqq.....", ".CmmmmC.....", ".CmPPmC.....", "..CmmC......", "..CCCCCC....", ".CCCdCCCC...", ".CCCCCCCCd..", ".CC.CC.CCCdd"],
+};
+function suCat(g, x, feet, pose = "sit", flip = false) {
+  const rows = SU_CAT[pose] || SU_CAT.sit;
+  suPlace(g, rows, x - (rows[0].length >> 1), feet - rows.length + 1, flip);
+}
+const suPlace = (g, rows, x0, y0, flip) => {
+  const w = rows[0].length;
+  rows.forEach((row, y) => { for (let i = 0; i < w; i++) { const ch = row[flip ? w - 1 - i : i]; if (ch !== "." && g[y0 + y] && x0 + i >= 0 && x0 + i < g[0].length) g[y0 + y][x0 + i] = ch; } });
+};
+const SU_FIGS = { grandmother: suGrandmother, mother: suMother, father: suFather, daughter: suDaughter, son: suSon };
+
+// An arm of one length from the shoulder to the hand, the elbow bent outward
+// and down; two px thick, the hand 2 × 2. up: the sleeve pushed up.
+function suArm(g, s, h, a, o = {}) {
+  const [P, H] = pen(g), len = a.len, dx = h[0] - s[0], dy = h[1] - s[1], d = Math.min(len, Math.hypot(dx, dy)) || 1;
+  const mx = s[0] + dx / 2, my = s[1] + dy / 2, bend = Math.sqrt(Math.max(0, (len / 2) ** 2 - (d / 2) ** 2)), n = Math.hypot(dx, dy) || 1;
+  let ex = -dy / n, ey = dx / n;
+  const side = o.side || 1, raised = dy < -Math.abs(dx);
+  if (raised ? ex * side < 0 : ey * 1 + ex * side * 0.6 < 0) { ex = -ex; ey = -ey; }
+  const straight = dy > 0 && Math.abs(dx) <= 3, b = straight ? 0 : bend * 0.8;
+  const el = [Math.round(mx + ex * b), Math.round(my + ey * b)];
+  const fore = a.short ? a.skin : a.sleeve;
+  for (const [k, l] of [[0, 0], [1, 0], [0, 1]]) { line(g, s[0] + k, s[1] + l, el[0] + k, el[1] + l, a.sleeve); line(g, el[0] + k, el[1] + l, h[0] + k, h[1] + l, fore); }
+  if (o.fist === false) return;
+  H(h[0], h[0] + 1, h[1], a.skin); H(h[0], h[0] + 1, h[1] + 1, a.skin);
+  if (a.flour) { P(h[0], h[1], "W"); P(h[0] + 1, h[1] + 1, "W"); }
+}
+
+// ---- things
+const SU_BOWL = [
+  ".nnnnnnnnnnnnnnnnnnnn.",
+  "nnUUUUUUUUUUUUUUUUUUnn",
+  "nnnUUUUUUUUUUUUUUUUnnn",
+  "nnnnnnnnnnnnnnnnnnnnnn",
+  ".NNNNNNNNNNNNNNNNNNUU.",
+  "..NNNNNNNNNNNNNNNNUU..",
+  "....NNNNNNNNNNNNUU....",
+  ".......UUUUUUUU.......",
+];
+// Upside down on the table: nothing of its inside to be seen.
+const SU_BOWL_DOWN = [
+  ".......UUUUUUUU.......",
+  "....NNNNNNNNNNNNUU....",
+  "..NNNNNNNNNNNNNNNNUU..",
+  "..NNNNNNNNNNNNNNNNUU..",
+  ".NNNNNNNNNNNNNNNNNNUU.",
+  ".UUUUUUUUUUUUUUUUUUUU.",
+  "nNNNNNNNNNNNNNNNNNNNNn",
+  "nnnnnnnnnnnnnnnnnnnnnn",
+];
+// The bowl with its far rim on row y, its middle at cx; fill 0 (empty) to 3 (full).
+// The mixture stays inside the rim.
+function suBowl(g, cx, y, fill) {
+  const [P] = pen(g);
+  suPlace(g, SU_BOWL, cx - 11, y);
+  if (fill <= 0) return;
+  const bits = ["O", "p", "j", "O", "p"];
+  for (let row = fill > 1 ? 1 : 2; row <= 2; row++) for (let i = row; i < 22 - row; i++) {
+    const x = cx - 11 + i;
+    if (i === 1 && row === 1) continue;
+    if (i === 20 && row === 1) continue;
+    const k = (i * 7 + row * 5) % 11;
+    P(x, y + row, k === 0 ? bits[(i + row) % bits.length] : fill > 2 && k === 5 ? "J" : "x");
+  }
+  if (fill > 2) for (const [dx, ch] of [[-6, "x"], [-5, "x"], [-4, "O"], [-1, "x"], [0, "x"], [1, "p"], [4, "x"], [5, "j"]]) P(cx + dx, y, ch);
+}
+// The same bowl upside down, its rim on the table; tilt lifts its right edge.
+function suBowlDown(g, cx, tilt = 0) {
+  SU_BOWL_DOWN.forEach((row, y) => { for (let i = 0; i < row.length; i++) if (row[i] !== ".") { const x = cx - 11 + i, yy = TOP - 8 + y - Math.round((tilt * i) / 21); if (g[yy]) g[yy][x] = row[i]; } });
+}
+// The white basin: n px of mixture, cloth 0 none, 1 laid on, 2 tied; knot: 0 none,
+// 1 seen from the side (one ear), 2 both ears forward. (x, y) its middle and its foot.
+const SU_BASIN = ["nnnnnnnnnnnn", "WWWWWWWWWWWn", ".WWWWWWWWWn.", ".WWWWWWWWWn.", "..WWWWWWWn..", "...ZZZZZZ..."];
+function suBasin(g, x, y, o) {
+  const [P, H] = pen(g);
+  suPlace(g, SU_BASIN, x - 6, y - 5);
+  if (!o.cloth) {
+    if (o.fill > 0) H(x - 5, x + 4, y - 5, "x");
+    if (o.fill > 1) { H(x - 4, x + 3, y - 6, "x"); P(x - 2, y - 6, "O"); P(x + 2, y - 5, "p"); }
+    if (o.fill > 2) { H(x - 2, x + 1, y - 7, "x"); P(x, y - 6, "j"); P(x + 1, y - 7, "O"); }
+    return;
+  }
+  H(x - 4, x + 3, y - 8, "i"); H(x - 6, x + 5, y - 7, "c"); H(x - 7, x + 6, y - 6, "i"); P(x - 7, y - 5, "i"); P(x + 6, y - 5, "i"); P(x - 7, y - 4, "c"); P(x + 6, y - 4, "c");
+  if (o.cloth > 1) H(x - 6, x + 5, y - 4, "E"); // the string under the rim
+  if (o.knot === 2) { // two ears, forward
+    H(x - 1, x, y - 9, "c"); for (const [dx, d] of [[-2, -1], [1, 1]]) { P(x + dx, y - 9, "i"); P(x + dx + d, y - 10, "i"); P(x + dx + d * 2, y - 11, "i"); P(x + dx + d * 2, y - 10, "c"); P(x + dx + d, y - 9, "c"); }
+  } else if (o.knot === 1) { H(x + 2, x + 3, y - 9, "c"); P(x + 3, y - 10, "i"); P(x + 4, y - 11, "i"); P(x + 4, y - 10, "c"); }
+}
+// A little dish with what is in it (colour), its foot on row y.
+function suDish(g, x, y, ch, level = 2) {
+  const [P, H] = pen(g);
+  H(x - 4, x + 3, y - 1, "Z"); H(x - 3, x + 2, y, "X");
+  if (level > 0) H(x - 3, x + 2, y - 2, ch);
+  if (level > 1) { H(x - 2, x + 1, y - 3, ch); H(x - 1, x, y - 4, ch); P(x - 1, y - 2, ch === "O" ? "Y" : "p"); P(x + 1, y - 3, ch === "O" ? "Y" : "x"); }
+}
+function suSpoon(g, s) {
+  const [P, H] = pen(g);
+  line(g, s[0], s[1], s[2], s[3], "l"); line(g, s[0] + 1, s[1], s[2] + 1, s[3], "b");
+  H(s[0] - 1, s[0] + 2, s[1], "b"); H(s[0] - 1, s[0] + 2, s[1] + 1, "b"); H(s[0], s[0] + 1, s[1] + 2, "t");
+}
+const suCoin = (g, x, y, glint) => { const [P, H] = pen(g); H(x - 1, x + 1, y, "Z"); H(x - 1, x + 1, y + 1, "X"); P(x - (glint ? 0 : 1), y, "W"); if (glint) P(x, y - 1, "W"); };
+function suStool(g, x, y) { // the seat on row y
+  const [, H, V] = pen(g);
+  H(x - 6, x + 5, y, "l"); H(x - 6, x + 5, y + 1, "b");
+  V(x - 5, y + 2, FLOOR, "t"); V(x + 4, y + 2, FLOOR, "t"); if (FLOOR - y > 6) H(x - 5, x + 4, y + 5, "t");
+}
+// A steam puff with its blue-grey edge, about 10 × 8 px on screen.
+const SU_PUFF = ["..XX...", ".XWWX..", "XWWWWXX", "XWWWWWX", ".XXWWX.", "...XX.."];
+// A small mouse, facing left.
+const SU_MOUSE = ["......66....", ".....6PP6...", "...666666...", ".66k666666..", "P6666666666P", "..6..6..6.PP"];
+// An open hand held up, n fingers raised (0–5): big enough to count.
+function suFingers(g, x, y, n) {
+  const [, H, V] = pen(g);
+  H(x, x + 10, y, "S"); H(x, x + 10, y + 1, "S"); H(x + 1, x + 9, y + 2, "S");
+  [5, 7, 7, 5].slice(0, Math.min(4, n)).forEach((h, k) => { V(x + k * 3, y - h, y - 1, "S"); V(x + k * 3 + 1, y - h, y - 1, "S"); });
+  if (n > 4) { H(x + 11, x + 13, y + 1, "S"); H(x + 12, x + 13, y, "S"); H(x + 13, x + 14, y - 1, "S"); }
+}
+const SU_ART = Object.fromEntries(Object.entries(SU_FIGS).map(([name, fig]) => [name, {
+  pal: SU_PAL,
+  frames: ["st", "w1", "st", "w2"].map((legs) => { const g = grid(22, 36); fig(g, 11, 34, { legs }); return out(g); }),
+}]));
+SU_ART.cat = { pal: SU_PAL, frames: [SU_CAT.sit, SU_CAT.yawn] };
+SU_ART.basin = { pal: SU_PAL, frames: [SU_BASIN] };
+lazyArt(SU_ART);
+
+// ---- the story (pure; the unit tests pin it down)
+const suWeather = (ctx) => {
+  const f = ctx.family, storm = f === "storm" || f === "exceptional", rain = f === "rain" || storm, snow = f === "snow", fog = f === "fog";
+  const hot = ctx.temperature >= 25, cold = ctx.band === "freezing", wind = windOf(ctx);
+  return { rain, storm, snow, fog, wind: wind >= 2 && !storm, hot, cold, frost: cold, lamp: lampsLit(ctx), coat: rain || storm || wind >= 2 || cold || ctx.band === "cold", phase: ctx.phase };
+};
+// The scenes of a part of the day, in their order (the first opens).
+function sceneOf(ctx) {
+  if (ctx.phase === "night") return smallHours(ctx) ? ["mouse"] : ["shelf", "wait"];
+  if (ctx.phase === "dawn") return ["mouse"];
+  if (ctx.phase === "morning") return ["mixture"];
+  if (ctx.phase === "dusk") return ctx.lastPhase === "dusk" ? ["steam", "shelf", "wait"] : ["steam"];
+  return ["stir", "coin", "basin"];
+}
+// The k-th sequence (from 0) of this part of the day. On a narrower card the
+// shelf is not there: from dusk on the wait plays in every sequence.
+function planOf(ctx, k = 0, mode = "wide") {
+  const list = sceneOf(ctx);
+  if (mode === "walk") return "walk";
+  const scene = ctx.phase === "afternoon" || list.length > 3 ? (k === 0 ? list[0] : list[1 + ((k - 1) % (list.length - 1))]) : list[Math.min(k, list.length - 1)];
+  return mode === "mid" && (scene === "steam" || scene === "shelf") ? "wait" : scene;
+}
+const SU_SECONDS = { mouse: 12, mixture: 28, stir: 38, coin: 24, basin: 26, steam: 22, shelf: 26, wait: 18 };
+const secondsOf = (scene, mode, wx = {}) => (mode === "mid" && scene === "stir" ? 24 : scene === "shelf" && wx.snow ? 31 : SU_SECONDS[scene]);
+
+// A value along [time, value] points: numbers and arrays of numbers slide.
+function at(t, ...pts) {
+  if (t <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [t1, v1] = pts[i], [t0, v0] = pts[i - 1];
+    if (t > t1) continue;
+    const k = t1 === t0 ? 1 : (t - t0) / (t1 - t0);
+    return Array.isArray(v0) ? v0.map((v, j) => Math.round(v + (v1[j] - v) * k)) : typeof v0 === "number" ? Math.round(v0 + (v1 - v0) * k) : k < 1 ? v0 : v1;
+  }
+  return pts[pts.length - 1][1];
+}
+const between = (t, a, b) => t >= a && t < b;
+// How far round the bowl the spoon is (radians): it only ever grows, so it goes
+// one way for everyone: clockwise seen from above, from the right to the front
+// to the left to the back.
+const spoonTurn = (t, from, to, turns = 1) => (Math.max(0, Math.min(1, (t - from) / (to - from))) * turns) * Math.PI * 2;
+// The spoon in the bowl at cx: [foot x, foot y, top x, top y] for the angle.
+const spoonAt = (cx, a, top = 17) => [Math.round(cx + 3 * Math.cos(a)), 29 + Math.round(Math.sin(a)), Math.round(cx + 4 * Math.cos(a)), top + Math.round(2 * Math.sin(a))];
+const gripOf = (s, k) => [Math.round(s[2] + (s[0] - s[2]) * k), Math.round(s[3] + (s[1] - s[3]) * k)];
+// Where a figure's shoulders are, for a pose (the same numbers the figure draws with).
+function shoulders(who, pose) {
+  const g = grid(8, 8);
+  return SU_FIGS[who](g, pose.x, pose.feet, pose);
+}
+const person = (x, o = {}) => ({ x, feet: FLOOR, face: 0, eyes: "o", mouth: "n", legs: "st", lean: 0, dip: 0, tip: 0, l: null, r: null, ...o });
+// A hand at rest at its side.
+const restOf = (who, pose) => { const a = shoulders(who, pose); return { l: [a.sl[0] - 1, a.sl[1] + a.len - 2], r: [a.sr[0] + 1, a.sr[1] + a.len - 2] }; };
+const lookAt = (from, to) => (to > from + 3 ? 1 : to < from - 3 ? -1 : 0);
+
+// ---- the scenes: each gives the whole picture at time t (s). mode "wide" or "mid".
+// The bowl stands at `bowl`; `L` and `R` are where one stands to stir it.
+const PLACE = {
+  wide: { father: 38, mother: 79, daughter: 93, grandmother: 24, son: 108, cat: 138, table: [31, 101], shelf: 137, pot: 11, bowl: 66, L: 52, R: 79, over: 60 },
+  mid: { grandmother: 28, son: 59, cat: 81, table: [12, 74], bowl: 44, L: 28, R: 59, over: 38 },
+};
+const SU_STOOL = 10;
+const family = (mode) => (mode === "mid" ? ["grandmother", "son"] : ["father", "mother", "daughter", "grandmother", "son"]);
+function room(mode, people) {
+  return { people, bowl: null, basin: null, spoon: null, dishes: [], bits: [], coin: null, stool: null, cat: { x: PLACE[mode].cat, pose: "sit" }, pot: { lid: 0, steam: 0 }, mouse: null, fingers: null, mist: 0, draw: 0, dim: 0, lamp: false, door: false, kids: {} };
+}
+const standing = (mode, over = {}) => Object.fromEntries(family(mode).map((n) => [n, person(PLACE[mode][n], over[n])]));
+
+// A person on the way along [time, x] points: the legs go while the place changes.
+function walkTo(p, t, ...pts) {
+  p.x = at(t, ...pts);
+  if (at(t + 0.15, ...pts) !== p.x) { p.legs = Math.floor(t * 5) % 2 ? "w1" : "w2"; p.face = at(t + 0.15, ...pts) > p.x ? 1 : -1; }
+}
+function sceneMouse(t, mode, wx, mem = {}) {
+  const s = room(mode, {}), cx = PLACE[mode].bowl, pad = mem.pad || 0, end = PLACE[mode].table[0] + 4;
+  const tilt = at(t, [1.5, 0], [2, 3], [2.6, 0], [3.8, 0], [4.3, 4], [4.9, 1], [5.4, 4], [8, 4], [8.6, 0]);
+  s.bowl = { x: cx, kind: "down", tilt };
+  s.cat = { x: PLACE[mode].cat, pose: "sleep" };
+  s.dim = 0.2;
+  if (t >= 5.2) {
+    // out from under the bowl, a look at the cat, along the table, down its leg and away: behind the stove, or off the card
+    const away = mode === "mid" ? -pad - 10 : 10;
+    const x = at(t, [5.2, cx + 6], [6.2, cx + 14], [7.8, cx + 14], [9.9, end], [10.6, end], [11.9, away]);
+    const y = at(t, [9.9, TOP], [10.6, FLOOR]);
+    s.mouse = { x, y: y - (between(t, 7.8, 9.9) && Math.floor(t * 6) % 2 ? 1 : 0), flip: t < 7.8, a: 1, low: t >= 10.4 };
+  }
+  return s;
+}
+
+const DISH_X = { wide: { j: 46, p: 77, peel: 89, J: 97, 8: 36, egg: 41 }, mid: { j: 18, p: 24, peel: 68 } };
+// The morning: raisins, breadcrumbs (a white cloud), the peel piece by piece.
+function sceneMixture(t, mode, wx) {
+  const wide = mode !== "mid", bx = PLACE[mode].bowl, D = DISH_X[mode];
+  const P = standing(mode, wide ? { mother: { x: 34 }, daughter: { x: 49 }, father: { x: 66 }, son: { x: 81, feet: FLOOR - SU_STOOL }, grandmother: { x: 101 } } : { grandmother: { x: 27 }, son: { x: 59, feet: FLOOR - SU_STOOL } });
+  const s = room(mode, P);
+  s.stool = P.son.x;
+  const fill = t < 5.4 ? 0 : t < 12.2 ? 1 : t < 20 ? 2 : 3;
+  s.bowl = { x: bx, fill };
+  const pour = wide ? "daughter" : "grandmother", flourer = wide ? "father" : "grandmother";
+  // the raisins
+  const rest = [D.j, TOP - 1], high = [bx - 9, 26];
+  const dj = at(t, [2, rest], [3.6, high], [6.6, high], [8, rest]);
+  const tipped = between(t, 4.6, 6.6);
+  s.dishes.push({ x: dj[0], y: dj[1], ch: "j", level: t < 5.4 ? 2 : t < 6.2 ? 1 : 0, tip: tipped });
+  if (between(t, 1, 8.6)) { const g = P[pour], grip = [dj[0] - 3, dj[1] - 1]; const hand = wide ? "r" : "l", r0 = restOf(pour, g)[hand]; g[hand] = at(t, [1, r0], [2, grip], [8, grip], [8.6, r0]); g.face = 1; }
+  if (tipped) for (let k = 0; k < 5; k++) s.bits.push([bx - 7 + ((k * 3) % 6), 25 + ((k * 2 + Math.floor(t * 9)) % 6), "j"]);
+  // the breadcrumbs, from above
+  const crumbs = [D.p, TOP - 1], over = [bx + (wide ? 1 : -7), 28];
+  const dc = at(t, [8.6, crumbs], [10.2, over], [12.8, over], [14.4, crumbs]);
+  const falling = between(t, 10.4, 12.6);
+  s.dishes.push({ x: dc[0], y: dc[1], ch: "p", level: t < 11.4 ? 2 : t < 12.4 ? 1 : 0, tip: falling });
+  if (between(t, 8.2, 15)) {
+    const g = P[flourer], r0 = restOf(flourer, g), k = (a, b) => at(t, [8.2, b], [8.6, a], [14.4, a], [15, b]);
+    g.r = k([dc[0] + (wide ? 3 : -3), dc[1] - 1], r0.r);
+    if (wide) g.l = k([dc[0] - 4, dc[1] - 1], r0.l);
+  }
+  if (falling) for (let k = 0; k < 7; k++) s.bits.push([dc[0] - 4 + ((k * 5) % 9), dc[1] - 2 + ((k * 3 + Math.floor(t * 10)) % 5), k % 2 ? "p" : "W"]);
+  if (between(t, 11.2, 15)) s.cloud = { x: bx, y: 21, r: at(t, [11.2, 3], [12.2, 9], [14, 9], [15, 3]) };
+  if (wide && t >= 11.8) P.father.flour = true;
+  if (wide && between(t, 11.6, 14)) P.father.mouth = "o";
+  // the peel: piece by piece; every third piece goes into the boy
+  const peel = { x: at(t, [22.4, D.peel], [23.6, D.peel + (wide ? 5 : 4)]), y: TOP - 1 };
+  s.dishes.push({ x: peel.x, y: peel.y, ch: "O", level: t < 19 ? 2 : 1 });
+  const son = P.son, mouth = [son.x, son.feet - 19 + 7], drop = [bx + (wide ? 8 : 7), 26];
+  if (between(t, 14.6, 23)) {
+    const k = (t - 14.6) / 2, n = Math.floor(k), u = k - n, eat = n % 3 === 2, to = eat ? mouth : drop, from = [D.peel - 2, TOP - 5];
+    const h = t < 22.6 ? at(u, [0, from], [0.2, from], [0.6, to], [0.75, to], [1, from]) : at(t, [22.6, from], [23, restOf("son", son).r]);
+    son.r = h;
+    if (u > 0.15 && u < 0.68 && t < 22.6) s.bits.push([h[0], h[1] - 1, "O", 2]);
+    if (!eat && u >= 0.68 && u < 0.9 && t < 22.6) s.bits.push([drop[0], 27 + Math.round((u - 0.68) * 14), "O", 2]);
+    son.face = eat && u > 0.35 && u < 0.85 ? 0 : -1;
+    if (eat && u > 0.55 && u < 0.95) son.mouth = "o";
+  }
+  // the grandmother moves the dish a hand's width, looking the other way
+  const gm = P.grandmother;
+  if (!wide) walkTo(gm, t, [17, 27], [21.2, 75]);
+  if (between(t, 21.6, 24.8)) {
+    const grip = [peel.x + 3, peel.y - 1], r0 = restOf("grandmother", gm).l;
+    gm.l = at(t, [21.6, r0], [22.4, grip], [23.6, grip], [24.8, r0]);
+  }
+  if (t >= 21.2) gm.face = 1;
+  if (wide) { for (const k of ["J", "8"]) s.dishes.push({ x: D[k], y: TOP - 1, ch: k, level: 2 }); s.eggs = D.egg - 6; }
+  for (const n of Object.keys(P)) if (!P[n].face && n !== pour) P[n].face = lookAt(P[n].x, bx);
+  if (between(t, 23.6, 28)) son.mouth = "smile";
+  return s;
+}
+
+// The heart: the spoon stands, they stir one after another, the boy's turn.
+// The bowl does not move: each comes to it from the side, and takes the spoon
+// out of the hand of the one before.
+function sceneStir(t, mode, wx) {
+  const wide = mode !== "mid", M = PLACE[mode], bx = M.bowl;
+  const P = standing(mode), s = room(mode, P), son = P.son, gm = P.grandmother;
+  const b = wide ? 22 : 6, first = wide ? "mother" : "grandmother", up = wide ? 20.4 : 4.4;
+  s.bowl = { x: bx, fill: 3 };
+  s.stool = M.R;
+  s.cat = { x: M.cat, pose: "sit" };
+  // where everybody is
+  if (wide) {
+    walkTo(P.father, t, [3.2, M.father], [4.8, M.L], [12, M.L], [13.6, M.father]);
+    walkTo(P.mother, t, [18, M.R], [19.6, 96]);
+    walkTo(P.daughter, t, [13.6, M.daughter], [16.4, M.L + 2], [24.4, M.L + 2], [26.6, 22]);
+    walkTo(gm, t, [24.4, M.grandmother], [27.4, M.over]);
+    walkTo(son, t, [18.6, M.son], [20.4, M.R]);
+  } else walkTo(gm, t, [8.2, M.L], [9.8, M.over]);
+  // the spoon leans towards whoever holds it
+  // (it tips over only when the one before has let go)
+  const toSon = [[b + 1.2, -4], [b + 1.8, 0], [b + 1.9, 0], [b + 2, 3]];
+  const tiltAt = (u) => (wide ? at(u, [5, 4], [5.6, -4], [10.9, -4], [11.4, 0], [11.7, 0], [12.2, 4], [16.9, 4], [17.4, 0], [17.7, 0], [18.2, -4], ...toSon) : at(u, [b + 1.9, -4], [b + 2, 3]));
+  const tilt = tiltAt(t);
+  const sink = at(t, [0.6, -2], [2, 0]);
+  const spoonOn = (a, lean = tilt) => { const sp = spoonAt(bx, a); return [sp[0], sp[1] + sink, sp[2] + lean, sp[3] + sink]; };
+  let angle = -Math.PI / 2;
+  const turns = wide ? [["father", 5], ["mother", 11], ["daughter", 17]] : [];
+  for (const [who, from] of turns) if (between(t, from, from + 6)) angle = -Math.PI / 2 + spoonTurn(t, from + 0.6, from + 3.4);
+  if (t >= b + 1) angle = -Math.PI / 2 + spoonTurn(t, b + 7, b + 10);
+  const wishing = t >= b + 10.6;
+  if (wishing) angle = -Math.PI / 2;
+  const spoon = spoonOn(angle);
+  // a hand on the spoon from `from` until the next has it, at `till`
+  const hold = (who, side, from, till, k) => {
+    if (!between(t, from, till + 0.4)) return;
+    const g = P[who], r0 = restOf(who, g)[side], grip = gripOf(t < till ? spoon : spoonOn(angle, tiltAt(till)), k);
+    g[side] = t < from + 0.6 ? at(t, [from, r0], [from + 0.6, grip]) : t < till ? grip : at(t, [till, grip], [till + 0.4, r0]);
+    g.face = side === "r" ? 1 : -1;
+  };
+  hold(first, wide ? "l" : "r", 0, wide ? 2.6 : b + 1.9, wide ? 0.25 : 0.35);
+  for (const [who, from] of turns) {
+    const g = P[who], side = who === "mother" ? "l" : "r", till = who === "daughter" ? b + 1.9 : from + 6.7;
+    hold(who, side, from, till, who === "daughter" ? 0.65 : 0.25);
+    if (between(t, from + 0.6, from + 3.4)) g.lean = Math.round(Math.cos(angle));
+    if (between(t, from + 3.5, from + 4.6)) { g.eyes = "s"; g.face = 0; }
+    if (who === "daughter" && between(t, from, from + 5.5)) g.mouth = "flat";
+    if (between(t, from, from + 6)) { s.turner = who; s.angle = angle; }
+  }
+  if (wide) P.father.rolled = t >= 4.2;
+  // 3: the boy climbs on the stool and takes the spoon
+  son.feet = at(t, [up, FLOOR], [up + 0.4, FLOOR - 5], [up + 0.8, FLOOR - 5], [up + 1.2, FLOOR - SU_STOOL]);
+  if (between(t, up, up + 1.2)) son.legs = Math.floor(t * 5) % 2 ? "w1" : "st";
+  if (t >= up + 1.2) son.face = -1;
+  if (t >= b + 1) {
+    const grip = gripOf(spoon, wide ? 0.55 : 0.6), under = [Math.max(grip[0] + 2, son.x - 9), grip[1] + 2];
+    son.l = at(t, [b + 1, restOf("son", son).l], [b + 1.8, grip]);
+    son.r = at(t, [b + 1, restOf("son", son).r], [b + 1.8, under]);
+    s.angle = wishing ? Math.PI * 1.5 : angle; // gone round once and stood again: the same place on the circle
+    s.turner = "son";
+    // pulling, then the whole body against it
+    if (between(t, b + 2, b + 3.4)) { son.lean = Math.floor(t * 4) % 2; son.mouth = "flat"; }
+    if (between(t, b + 3.4, b + 6.6)) { son.lean = at(t, [b + 3.4, 0], [b + 4, -5]); son.dip = at(t, [b + 3.4, 0], [b + 4, 1]); son.legs = t > b + 3.8 ? "kick" : "st"; son.eyes = "s"; son.mouth = "flat"; s.lean = son.lean; }
+    // 4: the grandmother's hands over his
+    if (between(t, b + 6, b + 11)) {
+      const over = [grip[0], grip[1] - 1], side = [over[0] - 3, over[1] + 2], r0 = restOf("grandmother", gm);
+      const reach = (a, rest) => (t < b + 7 ? at(t, [b + 6, rest], [b + 7, a]) : t < b + 10.2 ? a : at(t, [b + 10.2, a], [b + 11, rest]));
+      gm.r = reach(over, r0.r); gm.l = reach(side, r0.l);
+      gm.lean = at(t, [b + 6, 0], [b + 7, 2], [b + 10.2, 2], [b + 11, 0]); gm.face = 1;
+    }
+    // 5: the wish: eyes screwed shut, everybody waits
+    if (wishing) { son.eyes = "t"; son.mouth = "flat"; son.face = 0; son.dip = 1; s.wish = true; } // both hands stay on the spoon
+    if (t >= b + 11) for (const n of Object.keys(P)) if (n !== "son" && P[n].legs === "st") P[n].face = lookAt(P[n].x, son.x);
+  }
+  if (t >= b + 12.6 && t < b + 15) s.cat.pose = "yawn";
+  s.spoon = spoon;
+  for (const n of Object.keys(P)) if (!P[n].face && n !== "son" && P[n].eyes === "o") P[n].face = lookAt(P[n].x, bx);
+  return s;
+}
+
+// The coin: out of the apron pocket, rubbed, dropped in, pushed under.
+function sceneCoin(t, mode, wx, mem = {}) {
+  const wide = mode !== "mid", bx = PLACE[mode].bowl;
+  const P = standing(mode, wide ? { mother: { x: 35 }, daughter: { x: 48 }, father: { x: 63 }, son: { x: PLACE.wide.R, feet: FLOOR - SU_STOOL }, grandmother: { x: 95 } } : { grandmother: { x: 27 }, son: { x: 59, feet: FLOOR - SU_STOOL } });
+  const s = room(mode, P), son = P.son, gm = P.grandmother;
+  s.stool = son.x;
+  s.bowl = { x: bx, fill: 3 };
+  let spoon = [bx - 5, 31, bx - 10, 19];
+  // the hand that meets the boy's: the grandmother stands to one side of him
+  const near = wide ? "l" : "r", gside = wide ? -1 : 1;
+  const pocket = [gm.x + (wide ? -4 : 3), 36], chest = [gm.x + gside * 5, 29], give = wide ? [son.x + 7, 27] : [44, 26];
+  const hold = wide ? [bx + 6, 25] : [bx + 3, 23]; // beside the father, never before his face
+  s.coin = null;
+  if (between(t, 1.6, 9.6)) {
+    const h = at(t, [1.6, restOf("grandmother", gm)[near]], [2.6, pocket], [3.6, pocket], [4.6, chest], [8, chest], [9, give]);
+    gm[near] = h;
+    if (t >= 3.4) s.coin = [h[0], h[1] - 2];
+    if (between(t, 5, 8)) { // rubbed bright with the other hand
+      const other = near === "l" ? "r" : "l";
+      gm[other] = [h[0] + (Math.floor(t * 7) % 2 ? 2 : -1) * gside, h[1] - 1];
+      s.rub = true;
+    }
+    gm.face = between(t, 2.4, 3.8) ? 0 : gside;
+  }
+  const got = wide ? "r" : "l";
+  if (between(t, 8.4, 9.6)) son[got] = at(t, [8.4, restOf("son", son)[got]], [9, give]);
+  if (between(t, 9.6, 13.4)) son.l = at(t, [9.6, give], [10.8, hold], [12.8, hold], [13.4, restOf("son", son).l]);
+  if (between(t, 9.6, 10.4) && wide) son.r = at(t, [9.6, give], [10.4, restOf("son", son).r]);
+  if (between(t, 9.2, 12.6)) { const h = t < 9.6 ? son[got] : son.l; s.coin = [h[0], h[1] - 2]; }
+  if (between(t, 8.4, 13.4)) son.face = t < 10 ? (wide ? 1 : -1) : -1;
+  if (between(t, 9.6, 10.4)) gm[near] = at(t, [9.6, give], [10.4, restOf("grandmother", gm)[near]]);
+  // from his fingers over the rim into the mixture
+  const lies = [bx + 2, 29];
+  if (t >= 12.6) s.coin = at(t, [12.6, [hold[0], hold[1] - 2]], [13.3, lies]);
+  if (between(t, 13.3, 17)) s.glint = Math.floor(t * 3) % 2 === 0;
+  // all bend over it
+  if (between(t, 13.4, 16.6)) for (const n of Object.keys(P)) {
+    const g = P[n], d = lookAt(g.x, lies[0]), k = at(t, [13.4, 0], [14, 1000], [16, 1000], [16.6, 0]) / 1000;
+    g.lean = Math.round(d * (n === "son" ? 2 : 3) * k); g.dip = n === "daughter" ? 0 : Math.round(2 * k); g.face = d;
+  }
+  // pushed under with the spoon
+  const pusher = wide ? "daughter" : "grandmother", w = P[pusher];
+  if (between(t, 16.6, 21)) {
+    const stand = [bx - 10, 19], top = at(t, [16.6, stand], [17.6, [bx - 7, 19]], [18.4, [bx - 4, 20]], [19.4, [bx - 4, 22]], [20.2, stand]);
+    const foot = at(t, [16.6, [bx - 5, 31]], [17.6, [bx + 2, 29]], [18.4, [bx + 2, 30]], [19.4, [bx + 2, 32]], [20.2, [bx - 5, 31]]);
+    spoon = [foot[0], foot[1], top[0], top[1]];
+    const grip = gripOf(spoon, 0.45);
+    w.r = t < 17.2 ? at(t, [16.6, restOf(pusher, w).r], [17.2, grip]) : t < 20.2 ? grip : at(t, [20.2, grip], [21, restOf(pusher, w).r]);
+    w.lean = at(t, [16.6, 0], [17.4, 3], [20.2, 3], [21, 0]);
+    w.face = 1;
+  }
+  // it sinks: down into the mixture, then nothing of it
+  if (t >= 18.4) s.coin = t < 19.4 ? [lies[0], at(t, [18.4, lies[1]], [19.4, 30])] : null;
+  if (t >= 18.9) s.sinking = true;
+  if (t >= 19.4) s.sunk = true;
+  // a finger on the outside of the bowl, where the coin is thought to be
+  const pointer = mem.coins && wide ? "daughter" : "son", p = P[pointer];
+  if (t >= 20.6) {
+    const side = p.x < bx ? "r" : "l", spot = [p.x < bx ? bx - 8 : bx + 7, 33];
+    p[side] = at(t, [20.6, restOf(pointer, p)[side]], [21.6, spot]);
+    p.face = lookAt(p.x, bx);
+    s.finger = pointer;
+    if (t >= 21.6) s.point = [spot[0], spot[1]];
+    p.dip = pointer === "son" ? 1 : 0; p.lean = side === "r" ? 1 : -1;
+  }
+  s.spoon = spoon;
+  for (const n of Object.keys(P)) if (!P[n].face && P[n].eyes === "o") P[n].face = lookAt(P[n].x, bx);
+  return s;
+}
+
+// The basin: spoon by spoon, the cloth and the knot, into the pot; the boy and the empty bowl.
+function sceneBasin(t, mode, wx, mem = {}) {
+  const wide = mode !== "mid", pad = mem.pad || 0;
+  const P = standing(mode, wide ? { father: { x: 37 }, mother: { x: 57 }, daughter: { x: 93 }, grandmother: { x: 81 }, son: { x: 119 } } : { grandmother: { x: 39 }, son: { x: 68 } });
+  const s = room(mode, P), son = P.son;
+  const bowl0 = wide ? PLACE.wide.bowl : 26, basinX = wide ? 47 : 52;
+  const spooner = wide ? "mother" : "grandmother", sp = P[spooner];
+  s.pot = { lid: between(t, wide ? 17.6 : 99, 21) ? 1 : 0, steam: 0 };
+  const fill = Math.max(0, 3 - Math.floor(Math.max(0, t - 1) / 2.2)), inBasin = Math.min(3, Math.floor(Math.max(0, t - 1.4) / 2.2));
+  let basin = { x: basinX, y: TOP - 1, fill: inBasin, cloth: 0, knot: 0 };
+  let bowl = { x: bowl0, fill };
+  if (between(t, 1, 9.6)) {
+    // spoon by spoon: low over the table, the hand under the chin
+    const u = ((t - 1) / 2.2) % 1, side = wide ? 1 : -1;
+    const from = [bowl0 - side * 6, 30], to = [basinX + side * 3, 30], mid = [Math.round((from[0] + to[0]) / 2), 28];
+    const tip = at(u, [0, from], [0.2, from], [0.45, mid], [0.7, to], [0.85, to], [1, from]);
+    const top = [tip[0] + (tip[0] > sp.x ? -4 : 4), tip[1] - 3];
+    s.spoon = [tip[0], tip[1], top[0], top[1]];
+    sp[top[0] >= sp.x ? "r" : "l"] = [top[0], top[1] + 1];
+    sp.face = lookAt(sp.x, tip[0]) || 1;
+    if (u > 0.15 && u < 0.85 && t < 9.2) s.bits.push([tip[0] - 1, tip[1], "x", 3]);
+  }
+  if (wide) {
+    walkTo(P.mother, t, [9.6, 57], [11.8, 93]);
+    walkTo(P.daughter, t, [10, 93], [11.8, 58]);
+  }
+  // the cloth and the string
+  const tier = wide ? "father" : "grandmother", ti = P[tier];
+  if (t >= 9.8) basin.cloth = t < 12.4 ? 1 : 2;
+  if (between(t, 9.6, 15.4)) {
+    const k = Math.floor(t * 4) % 2;
+    ti.r = [basinX - 6 + (between(t, 11, 14.2) ? k : 0), 28];
+    ti.l = wide ? [basinX - 9 - k, 31] : [basinX - 11, 30];
+    ti.face = 1;
+  }
+  const lender = wide ? "daughter" : "son", le = P[lender];
+  if (between(t, 12.2, 14.8)) {
+    const side = le.x > basinX ? "l" : "r", spot = [basinX + (side === "l" ? 2 : -2), 27];
+    le[side] = at(t, [12.2, restOf(lender, le)[side]], [13, spot], [14.2, spot], [14.8, restOf(lender, le)[side]]);
+    le.face = lookAt(le.x, basinX);
+    if (between(t, 13, 14.2)) s.knotFinger = lender;
+  }
+  if (t >= 14) basin.knot = 2;
+  if (wide) {
+    // the father carries the basin to the stove, lifts the lid, and in it goes
+    const fa = P.father, pot = PLACE.wide.pot;
+    if (t >= 15.4) {
+      fa.x = at(t, [15.8, 37], [17.6, 22]);
+      fa.legs = between(t, 15.8, 17.6) ? (Math.floor(t * 5) % 2 ? "w1" : "w2") : "st";
+      fa.face = -1;
+      const held = at(t, [15.4, [basinX, TOP - 1]], [16, [fa.x - 2, 33]], [17.6, [17, 30]], [18.4, [pot, 23]], [19.4, [pot, 23]], [20.4, [pot, 32]]);
+      if (t < 20.4) {
+        basin.x = t < 16 ? held[0] : t < 17.6 ? fa.x - 4 : held[0];
+        basin.y = held[1];
+        basin.carried = true;
+        fa.l = [basin.x - 6, basin.y - 3];
+        fa.r = t < 18.4 ? [basin.x + 4, basin.y - 2] : [basin.x + 5, basin.y - 4];
+      } else basin = null;
+      if (between(t, 20.4, 21)) { fa.l = [pot - 2, 24]; }
+      if (t >= 17.6 && t < 21) s.potHand = true;
+      if (t >= 21) { fa.x = at(t, [21, 22], [22, 24]); }
+    }
+    s.lidOff = between(t, 17.6, 21);
+  } else if (t >= 15.8) {
+    // the grandmother carries the basin off, past the card's edge
+    const gm = P.grandmother;
+    walkTo(gm, t, [17, 39], [21.4, -pad - 12]);
+    gm.face = -1;
+    basin.x = t < 17 ? at(t, [15.8, basinX], [17, 32]) : gm.x - 7;
+    basin.y = at(t, [15.8, TOP - 1], [17, 33]);
+    basin.carried = true;
+    gm.l = [basin.x - 6, basin.y - 3];
+    gm.r = [basin.x + (t < 17 ? 4 : 5), basin.y - 2];
+    if (t >= 21.4) basin = null;
+  }
+  // the empty bowl goes to the boy, never by itself
+  const lapX = wide ? 119 : 36;
+  if (wide) s.cat.x = 143;
+  if (t >= 9.6) bowl.fill = 0;
+  if (wide) walkTo(P.grandmother, t, [15, 81], [15.8, bowl0], [18, 105]);
+  if (wide && t >= 15.8) {
+    const mo = P.grandmother; // she takes it up in both hands and carries it to him
+    bowl = { x: at(t, [15.8, bowl0], [18, 105], [18.4, 105], [19.6, lapX - 2]), y: at(t, [18.4, TOP - 8], [19.6, 35]), fill: 0 };
+    if (t < 19.8) { mo.l = [Math.min(mo.x + 6, bowl.x - 9), bowl.y + 3]; mo.r = [Math.min(mo.x + 12, bowl.x + 9), bowl.y + 3]; s.holdBowl = ["grandmother"]; }
+    if (t >= 18) mo.face = 1;
+  }
+  // the boy goes to it, and sits down on the floor with it
+  const t0 = wide ? 16 : 18.6, t1 = wide ? 17.4 : 20;
+  if (t >= t0) {
+    walkTo(son, t, [t0, son.x], [t1, lapX]);
+    if (t >= t1) { son.face = -1; }
+  }
+  if (t >= (wide ? 18.4 : 20.6)) { son.legs = "sit"; son.front = true; son.face = -1; }
+  if (wide && t >= 19.4) {
+    son.l = [bowl.x - 6, Math.min(40, bowl.y + 4)];
+    son.r = [bowl.x + 8, Math.min(40, bowl.y + 4)];
+    (s.holdBowl = s.holdBowl || []).push("son");
+  }
+  if (!wide && t >= 20) {
+    bowl = { x: at(t, [20, bowl0], [20.6, lapX - 3]), y: at(t, [20, TOP - 8], [20.6, 31], [21.2, 35]), fill: 0 };
+    son.l = [bowl.x - 4, Math.min(40, bowl.y + 3)];
+    son.r = [bowl.x + 8, Math.min(40, bowl.y + 3)];
+    s.holdBowl = ["son"];
+  }
+  if (t >= 22) {
+    // his head in the bowl: he bends down into it until only the curls show
+    son.lean = at(t, [22, 0], [23.2, -3]);
+    son.dip = at(t, [22, 0], [23.2, 4]);
+    const cx = son.x + son.lean, rim = son.feet - 16 + son.dip + 3;
+    bowl = { x: at(t, [22, wide ? lapX - 2 : lapX - 3], [23.2, cx]), y: at(t, [22, 35], [23.2, rim]), fill: 0 };
+    son.l = [bowl.x - 7, bowl.y + 4]; son.r = [bowl.x + 8, bowl.y + 4];
+    if (t >= 23.2) s.headInBowl = true;
+  }
+  s.basin = basin;
+  s.bowl = bowl;
+  for (const n of Object.keys(P)) if (!P[n].face && P[n].eyes === "o") P[n].face = lookAt(P[n].x, n === "son" ? basinX : basin ? basin.x : basinX);
+  return s;
+}
+
+const SU_DRAWN = [28, 17, 4]; // the pudding on the pane: its middle and radius
+// Dusk: the pot rattles, the daughter draws on the misted pane, the boy watches the pot.
+function sceneSteam(t, mode) {
+  const P = { daughter: person(40, { feet: FLOOR - SU_STOOL }), son: person(35, { legs: "sit", face: -1, front: true }) };
+  const s = room(mode, P);
+  const rattle = t % 3 < 0.8 && Math.floor(t * 8) % 2;
+  s.pot = { lid: rattle ? 1 : 0, steam: 1 + (Math.floor(t * 4) % 6), rattle: !!rattle };
+  s.mist = 1;
+  s.stool = P.daughter.x;
+  s.lamp = true;
+  s.cat = { x: PLACE[mode].cat, pose: "sleep" };
+  const son = P.son;
+  son.lean = -1;
+  son.l = [son.x + 5, FLOOR - 1]; son.r = [son.x + 5, FLOOR - 1]; // the hands on the floor beside him: the knee, shin and shoe stay free
+  const d = P.daughter;
+  d.face = -1;
+  s.draw = Math.max(0, Math.min(1, (t - 3) / 10));
+  const a = -Math.PI / 2 + s.draw * Math.PI * 2, [px, py, pr] = SU_DRAWN, tip = [Math.round(px + pr * Math.cos(a)), Math.round(py + pr * Math.sin(a))];
+  if (between(t, 1.6, 15.5)) d.l = t < 3 ? at(t, [1.6, restOf("daughter", d).l], [3, tip]) : t < 13.4 ? tip : at(t, [14.2, tip], [15.5, restOf("daughter", d).l]);
+  if (t >= 15.5) d.mouth = "smile";
+  s.finger = "daughter";
+  return s;
+}
+
+// Night: up on to the shelf, and five weeks to count.
+function sceneShelf(t, mode, wx) {
+  const P = { father: person(100), son: person(103, { front: true }) };
+  const s = room(mode, P), fa = P.father, son = P.son;
+  son.x = 109;
+  s.cat = { x: 27, pose: "sit" };
+  s.lamp = true;
+  const from = [97, TOP - 1], shelf = [PLACE.wide.shelf, 11];
+  let basin = { x: from[0], y: from[1], fill: 3, cloth: 2, knot: 1 };
+  fa.x = at(t, [3.4, 88], [6, 132]);
+  if (between(t, 3.4, 6)) fa.legs = Math.floor(t * 5) % 2 ? "w1" : "w2";
+  fa.face = 1;
+  if (t >= 1.6) {
+    const p = at(t, [2.2, from], [3.4, [fa.x + 3, 32]]);
+    if (t < 3.4) basin.x = p[0], basin.y = p[1];
+    else if (t < 6) basin.x = fa.x + 3, basin.y = 32;
+    else { const q = at(t, [6.4, [135, 32]], [8.6, [137, 11]], [9.4, shelf]); basin.x = q[0]; basin.y = q[1]; }
+    if (t < 6) { fa.l = [basin.x - 7, basin.y - 3]; fa.r = [basin.x + 4, basin.y - 3]; }
+    else if (t < 12.6) { fa.l = [basin.x - 6, basin.y]; fa.r = [basin.x + 4, basin.y]; }
+  }
+  fa.tip = t >= 6 ? at(t, [6, 0], [7, 2], [13, 2], [14, 0]) : 0;
+  s.tiptoe = fa.tip > 0;
+  if (between(t, 6, 12.6)) {
+    const k = between(t, 10, 12.4) && Math.floor(t * 3) % 2 ? 1 : 0;
+    fa.l = [basin.x - 6 + k, basin.y]; fa.r = [basin.x + 4 - k, basin.y + k];
+  }
+  if (t >= 11.2) basin.knot = 2;
+  if (t >= 13) { fa.x = at(t, [13.6, 132], [15, 124]); fa.face = 1; if (between(t, 13.6, 15)) fa.legs = Math.floor(t * 5) % 2 ? "w1" : "w2"; if (t < 13.6) { const rest = restOf("father", fa); fa.l = at(t, [13, [basin.x - 6, basin.y]], [13.6, rest.l]); fa.r = at(t, [13, [basin.x + 4, basin.y]], [13.6, rest.r]); } }
+  s.basin = basin;
+  // five weeks, counted on his fingers
+  const count = (from0) => Math.max(0, Math.min(5, Math.floor((t - from0) / 1.1) + 1));
+  if (t >= 14) {
+    const again = wx.snow && t >= 22;
+    const n = again ? count(22.6) : count(15);
+    const hand = [son.x - 18, 28];
+    son.l = [hand[0] + 8, hand[1] + 2];
+    s.fingers = { x: hand[0], y: hand[1], n };
+    son.face = -1;
+    if (between(t, 20.8, 21.8) || (wx.snow && t >= 28.4 && t < 29.4)) { son.face = -1; son.lean = -1; }
+    if ((t >= 21.8 && !wx.snow) || (wx.snow && t >= 29.4)) { son.face = 1; son.lean = 2; s.looks = "basin"; }
+    else s.looks = "hand";
+  } else { son.face = 1; }
+  return s;
+}
+
+// The pyjamas: he only smells; so does she.
+function sceneWait(t, mode, wx, mem = {}) {
+  const wide = mode !== "mid";
+  const stoolX = wide ? 119 : 77, basin = wide ? { x: PLACE.wide.shelf, y: 11 } : { x: 62, y: TOP - 1 };
+  const edge = wide ? [126, 14] : [70, 34];
+  const P = { son: person(stoolX, { pyjamas: true, front: true }), grandmother: person(wide ? 104 : 14) };
+  const s = room(mode, P), son = P.son, gm = P.grandmother;
+  s.cat = { x: wide ? 27 : 38, pose: "sleep" };
+  s.lamp = true;
+  s.dim = 0.25;
+  s.door = wide;
+  s.stool = stoolX;
+  s.basin = { ...basin, fill: 3, cloth: 2, knot: 2 };
+  const start = wide ? 101 : SU_W.mid + (mem.pad || 0) + 8, stand = wide ? FLOOR - 12 : FLOOR - SU_STOOL;
+  s.stoolY = wide ? 12 : SU_STOOL;
+  son.x = at(t, [0.8, start], [3.4, stoolX], [13, stoolX], [15.6, wide ? 128 : start]);
+  son.feet = at(t, [3.4, FLOOR], [4.2, FLOOR - 6], [5, stand], [11, stand], [11.8, FLOOR - 6], [12.6, FLOOR]);
+  const walking = between(t, 0.8, 3.4) || between(t, 13, 15.6);
+  son.legs = walking || between(t, 3.4, 5) || between(t, 11, 12.6) ? (Math.floor(t * 5) % 2 ? "w1" : "w2") : "st";
+  son.face = between(t, 0.8, 3.4) ? (wide ? 1 : -1) : between(t, 13, 15.6) ? 1 : wide ? 1 : -1;
+  if (between(t, 5, 11)) {
+    const side = wide ? "r" : "l";
+    son[side] = at(t, [5, restOf("son", son)[side]], [5.8, edge], [10.4, edge], [11, restOf("son", son)[side]]);
+    if (between(t, 6, 10)) { son.eyes = "s"; son.dip = -1; son.lean = wide ? 2 : -2; s.smell = ["son"]; }
+  }
+  // the grandmother in the door; on a narrow card she comes in over its edge
+  s.fade = wide ? { son: at(t, [0, 0], [0.8, 1]), grandmother: at(t, [6.8, 0], [7.8, 1]) } : null;
+  if (!wide) walkTo(gm, t, [5.4, -(mem.pad || 0) - 10], [8.4, 14]);
+  gm.face = 1;
+  if (t >= 13) { gm.eyes = "s"; gm.dip = -1; gm.lean = 3; gm.face = 1; (s.smell = s.smell || []).push("grandmother"); }
+  if (t >= 15.6) son.face = wide ? -1 : 1;
+  return s;
+}
+const SU_SCENES = { mouse: sceneMouse, mixture: sceneMixture, stir: sceneStir, coin: sceneCoin, basin: sceneBasin, steam: sceneSteam, shelf: sceneShelf, wait: sceneWait };
+// The picture of `scene` at t seconds. Pure.
+function frameOf(scene, t, mode = "wide", wx = {}, mem = {}) {
+  const s = SU_SCENES[scene](t, mode, wx, mem);
+  for (const [n, p] of Object.entries(s.people)) {
+    p.wx = { hot: wx.hot, cold: wx.cold }; // indoors: no coat
+    const r = restOf(n, p);
+    if (!p.l) p.l = r.l;
+    if (!p.r) p.r = r.r;
+    if (wx.snow && scene === "shelf" && n === "son") p.snowCount = true;
+  }
+  if (wx.lamp && scene !== "mouse") s.lamp = true;
+  return s;
+}
+
+// ---- painting
+const SU_SKY = { night: "#1c2744", dawn: "#e9ab8c", morning: "#a5d4f6", afternoon: "#bfe0f6", dusk: "#8a6c9e" };
+const suCells = (w) => grid(w, SU_H);
+// A narrow card's canvas is as wide as the card, so that whoever leaves goes
+// past its edge: the whole stage moves in by `d` px at each side.
+function suShift(s, d) {
+  const x = (v) => v + d, pt = (p) => p && [p[0] + d, ...p.slice(1)];
+  const out = { ...s, people: Object.fromEntries(Object.entries(s.people).map(([n, p]) => [n, { ...p, x: x(p.x), l: pt(p.l), r: pt(p.r) }])) };
+  for (const k of ["bowl", "basin", "cat", "mouse", "cloud", "fingers"]) if (s[k]) out[k] = { ...s[k], x: x(s[k].x) };
+  if (s.stool != null) out.stool = x(s.stool);
+  if (s.eggs != null) out.eggs = x(s.eggs);
+  if (s.spoon) out.spoon = [x(s.spoon[0]), s.spoon[1], x(s.spoon[2]), s.spoon[3]];
+  out.dishes = s.dishes.map((i) => ({ ...i, x: x(i.x) }));
+  out.bits = s.bits.map(pt);
+  out.coin = pt(s.coin); out.point = pt(s.point);
+  return out;
+}
+function suPut(c, layer, o = {}) {
+  const w = layer[0].length, shade = o.shade || 0;
+  c.globalAlpha = o.a == null ? 1 : o.a;
+  const get = (x, y) => (layer[y] && layer[y][x]) || ".";
+  for (let y = 0; y < SU_H; y++) for (let x = 0; x < w; x++) {
+    let ch = get(x, y);
+    if (ch === "." && o.ring !== false && (get(x - 1, y) !== "." || get(x + 1, y) !== "." || get(x, y - 1) !== "." || get(x, y + 1) !== ".")) ch = "o";
+    if (ch === "." || (o.under && y >= TOP && x >= o.under[0] && x <= o.under[1]) || (o.cut && y >= o.cut[2] && x >= o.cut[0] && x <= o.cut[1])) continue;
+    let v = SF.hex2rgb(SU_PAL[ch]);
+    if (shade) v = v.map((k, i) => Math.round(k * (1 - shade) + [16, 20, 44][i] * shade));
+    c.fillStyle = `rgb(${v.join()})`;
+    c.fillRect(x, y, 1, 1);
+  }
+  c.globalAlpha = 1;
+}
+// The window over the stove: the weather outside, the steam inside.
+function suWindow(c, s, wx, t) {
+  const fill = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const x0 = 4, x1 = 38, y0 = 7, y1 = 30, w = x1 - x0, open = wx.hot && s.scene !== "steam", k = Math.floor(t * 6);
+  const sky = wx.fog ? (wx.phase === "night" ? "#565d6e" : "#c3c8ce") : wx.storm ? "#3c4256" : wx.phase === "night" ? SU_SKY.night : wx.rain ? "#7d8a9c" : wx.snow ? "#7f8fac" : SU_SKY[wx.phase] || SU_SKY.afternoon;
+  fill(x0 - 2, y0 - 2, w + 4, y1 - y0 + 4, "#3a2a20"); fill(x0 - 1, y0 - 1, w + 2, y1 - y0 + 2, "#f4ecdc");
+  fill(x0, y0, w, y1 - y0, sky);
+  if (wx.phase === "night" && !wx.fog && !wx.rain && !wx.snow) for (const [sx, sy] of [[4, 3], [13, 6], [24, 2], [30, 8]]) fill(x0 + sx, y0 + sy, 1, 1, "#e8ecff");
+  if (wx.storm || wx.wind) { // a bare branch outside
+    const bend = wx.storm ? [0, 3, -1, 4][k % 4] : Math.round(Math.sin(t * 2.4) * 2);
+    for (const [ax, ay, bx, by] of [[34, 16, 24, 11], [24, 11, 14, 9 + bend], [14, 9 + bend, 6, 10 + bend], [24, 11, 20, 4 + bend], [14, 9 + bend, 10, 3 + bend]]) {
+      const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1);
+      for (let i = 0; i <= n; i++) fill(x0 + Math.round(ax + ((bx - ax) * i) / n), y0 + Math.round(ay + ((by - ay) * i) / n), 2, 2, "#171210");
+    }
+  }
+  if (wx.rain) for (let i = 0; i < 16; i++) { const x = x0 + ((i * 13 + 3) % w), y = y0 + ((i * 7 + Math.floor(k / (1 + (i % 3)))) % (y1 - y0 - 4)); fill(x, y, 1, 4, "#d6ebff"); fill(x, y + 3, 2, 2, "#ffffff"); fill(x, y + 5, 2, 1, "#3f5f86"); }
+  if (wx.snow) {
+    for (let i = 0; i < 18; i++) fill(x0 + ((i * 13 + 2 + Math.floor((k + i) / 6) % 2) % (w - 1)), y0 + ((i * 5 + Math.floor(k / 3)) % (y1 - y0 - 4)), 2, 2, "#ffffff");
+    fill(x0, y1 - 3, w, 3, "#ffffff"); for (let x = 2; x < w - 6; x += 10) fill(x0 + x, y1 - 4, 6, 1, "#ffffff");
+    fill(x0, y1 - 1, w, 1, "#c3d0e6");
+  }
+  if (s.mist) { // misted over from the steam
+    c.globalAlpha = 0.72; fill(x0, y0, w, y1 - y0, "#dde4ea"); c.globalAlpha = 1;
+    // the pudding drawn with a finger: round, with what runs down over its top
+    const n = Math.round(s.draw * 40), [px, py, pr] = SU_DRAWN;
+    for (let i = 0; i <= n && s.draw > 0; i++) { const a = -Math.PI / 2 + (i / 40) * Math.PI * 2; fill(Math.round(px + pr * Math.cos(a)), Math.round(py + pr * Math.sin(a)), 2, 2, "#44597a"); }
+    if (s.draw >= 1) for (const [dx, dy] of [[-4, -1], [-3, 0], [-2, 1], [-1, 0], [0, -1], [1, 0], [2, 1], [3, 0], [4, -1]]) fill(px + dx, py + dy - 1, 1, 1, "#44597a");
+  }
+  if (wx.frost) {
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 9 - i; j++) {
+      const col = (i + j) % 3 === 2 ? "#a9cfe8" : "#f4fbff";
+      for (const [fx, fy] of [[x0 + j, y0 + i], [x1 - 1 - j, y0 + i], [x0 + j, y1 - 1 - i], [x1 - 1 - j, y1 - 1 - i]]) {
+        if ((fx - 10) ** 2 + (fy - y1) ** 2 < 64) continue; // melted in a round over the stove
+        fill(fx, fy, 1, 1, col);
+      }
+    }
+  }
+  if (open) { // the left leaf stands open: the air outside, and the leaf swung in
+    fill(x0, y0, 8, y1 - y0, wx.phase === "night" ? "#0b1020" : "#eaf7ff");
+    fill(x0, y1 - 4, 8, 4, "#4f7a4a");
+    fill(x0 + 8, y0 - 1, 1, y1 - y0 + 3, "#3a2a20"); fill(x0 + 9, y0 - 2, 4, y1 - y0 + 5, "#f4ecdc"); fill(x0 + 10, y0, 2, y1 - y0 + 1, "#bfe0f6"); fill(x0 + 13, y0 - 2, 1, y1 - y0 + 5, "#3a2a20");
+  } else { fill(x0 + (w >> 1), y0, 2, y1 - y0, "#f4ecdc"); }
+  fill(x0 - 3, y1 + 1, w + 6, 2, "#6e451d");
+  if (wx.snow) { fill(x0 - 3, y1, w + 6, 2, "#ffffff"); fill(x0 - 3, y1 + 1, w + 6, 1, "#c3d0e6"); }
+  if (wx.hot) { // a fly walking along the sill
+    const fx = x0 + 14 + Math.round(9 + 9 * Math.sin(t * 0.7));
+    fill(fx, y1 - 1, 3, 2, "#201810"); fill(fx - 1, y1 - 2, 2, 1, "#dfeaff"); fill(fx + 2, y1 - 2, 2, 1, "#dfeaff");
+  }
+}
+// Paint the picture s of the stage into the 2d context c.
+function paintRoom(c, scene, mode, wx, t, pad = 0) {
+  const s = pad ? suShift(scene, pad) : scene, W = SU_W[mode] + 2 * pad, wide = mode === "wide", shade = s.dim || 0;
+  const table_ = PLACE[mode].table.map((v) => v + pad);
+  c.clearRect(0, 0, W, SU_H);
+  const layer = (draw, o = {}) => { const g = suCells(W); draw(g, ...pen(g)); suPut(c, g, { shade, ...o }); };
+  if (wide) {
+    suWindow(c, s, wx, t);
+    if (s.door) layer((g, P, H, V) => { for (let y = 12; y <= FLOOR; y++) H(96, 112, y, y === 12 ? "b" : "7"); V(96, 12, FLOOR, "b"); V(112, 12, FLOOR, "b"); });
+    // the shelf, a jar at each end and the empty place in the middle
+    layer((g, P, H, V) => {
+      H(124, 149, 12, "l"); H(124, 149, 13, "b");
+      for (const [x, d] of [[126, 1], [147, -1]]) { V(x, 14, 19, "t"); line(g, x, 19, x + d * 5, 14, "t"); }
+      for (const [x, ch] of [[124, "j"], [145, "O"]]) { H(x + 1, x + 3, 6, "f"); H(x, x + 4, 7, "f"); for (let y = 8; y <= 11; y++) H(x + 1, x + 3, y, ch); P(x + 1, 9, "n"); }
+    });
+    // the stove and the tall pot
+    layer((g, P, H) => { for (let y = 36; y <= FLOOR; y++) H(2, 21, y, y === 36 ? "9" : "7"); H(5, 18, 39, "9"); for (let y = 40; y <= 43; y++) H(6, 17, y, "K"); H(8, 10, 42, "O"); H(13, 14, 43, "O"); });
+  }
+  // the lamp: it hangs still
+  const lx = (wide ? 64 : 45) + pad;
+  if (s.lamp) { c.fillStyle = "rgba(255,200,90,0.16)"; for (const r of [15, 10]) for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy) * 1.5); c.fillRect(lx - w, 10 + dy, w * 2 + 1, 1); } }
+  layer((g, P, H, V) => { V(lx, 0, 4, "k"); H(lx - 1, lx + 1, 5, "V"); H(lx - 2, lx + 2, 6, "V"); H(lx - 3, lx + 3, 7, "V"); H(lx - 4, lx + 4, 8, "v"); H(lx - 1, lx + 1, 9, s.lamp ? "a" : "g"); }, { shade: 0 });
+  // the stool, behind whoever stands on it
+  if (s.stool != null) layer((g) => suStool(g, s.stool, FLOOR - (s.stoolY || SU_STOOL) + 1));
+  const table = () => layer((g, P, H, V) => {
+    const [a, b] = table_;
+    H(a, b, TOP, "l"); H(a, b, TOP + 1, "l"); for (let y = TOP + 2; y <= TOP + 4; y++) H(a + 1, b - 1, y, "b"); H(a + 1, b - 1, TOP + 3, "t");
+    for (const x of [a + 2, b - 3]) for (let y = TOP + 5; y <= FLOOR; y++) H(x, x + 1, y, "t");
+  });
+  // people: those behind the table first
+  const names = Object.keys(s.people).filter((n) => !(s.fade && s.fade[n] === 0));
+  const anchors = {};
+  const body = (n) => {
+    const p = s.people[n], g = suCells(W);
+    anchors[n] = SU_FIGS[n](g, p.x, p.feet, p);
+    if (s.scene === "walk" && wx.snow) suSnowOn(g);
+    suPut(c, g, { shade, a: s.fade && s.fade[n] != null ? s.fade[n] : 1 });
+  };
+  const arms = (n) => {
+    const p = s.people[n], a = anchors[n], o = { a: s.fade && s.fade[n] != null ? s.fade[n] : 1, shade, under: p.front ? null : table_ }; // behind the table, an arm that hangs is hidden by it
+    for (const [side, key, sh] of [[-1, "l", a.sl], [1, "r", a.sr]]) layer((g) => suArm(g, sh, p[key], a, { side, fist: !(s.fingers && n === "son" && key === "l") }), o);
+  };
+  const walking = (n) => (/^w/.test(s.people[n].legs) ? 0 : 1); // who is on the way passes behind who stands
+  const back = names.filter((n) => !s.people[n].front).sort((a, b) => walking(a) - walking(b)), front = names.filter((n) => s.people[n].front);
+  back.forEach(body);
+  table();
+  // what stands on the table
+  layer((g, P, H) => {
+    if (s.eggs != null) for (const dx of [0, 4]) { H(s.eggs + dx, s.eggs + dx + 1, TOP - 3, "A"); H(s.eggs + dx - 1, s.eggs + dx + 2, TOP - 2, "A"); H(s.eggs + dx, s.eggs + dx + 1, TOP - 1, "c"); }
+    for (const d of s.dishes) if (d.y >= TOP - 1) suDish(g, d.x, d.y, d.ch, d.level);
+  });
+  const inPot = wide && s.basin && s.basin.y > 25 && s.basin.x < 18, carried = s.basin && s.basin.carried;
+  if (s.basin && !inPot && !carried) layer((g) => suBasin(g, s.basin.x, s.basin.y, s.basin));
+  // the mouse on the floor goes behind the stove
+  const mouse = () => layer((g) => suPlace(g, SU_MOUSE, s.mouse.x - 6, s.mouse.y - 6, s.mouse.flip), { shade: 0 });
+  if (s.mouse && s.mouse.low && wide) {
+    mouse();
+    layer((g, P, H) => { for (let y = 36; y <= FLOOR; y++) H(2, 21, y, y === 36 ? "9" : "7"); H(5, 18, 39, "9"); for (let y = 40; y <= 43; y++) H(6, 17, y, "K"); H(8, 10, 42, "O"); H(13, 14, 43, "O"); });
+  }
+  if (wide) {
+    if (inPot) layer((g) => suBasin(g, s.basin.x, s.basin.y, s.basin));
+    // the pot, in front of the basin that goes into it
+    layer((g, P, H, V) => {
+      for (let y = 27; y <= 35; y++) H(5, 17, y, y === 27 ? "9" : "H");
+      V(7, 28, 34, "9"); P(4, 29, "H"); P(18, 29, "H");
+      if (!s.lidOff) { const ly = 26 - (s.pot.lid ? 2 : 0); H(5, 17, ly, "9"); H(7, 15, ly - 1, "H"); H(10, 12, ly - 2, "7"); }
+    });
+    if (s.lidOff) layer((g, P, H) => { H(20, 30, 35, "9"); H(22, 28, 34, "H"); H(24, 26, 33, "7"); });
+    if (s.pot.steam) {
+      const k = s.pot.steam;
+      layer((g) => { for (const [x, d] of [[2, 0], [11, 3]]) { const u = (k + d) % 6; suPlace(g, SU_PUFF, x + Math.floor(u / 2), 20 - u * 2); } }, { ring: false, shade: 0 });
+    }
+  }
+  // arms and hands; then the bowl whole and in front of them all
+  const over = [...back].sort((a, b) => (a === "grandmother" ? 1 : 0) - (b === "grandmother" ? 1 : 0));
+  over.forEach(arms);
+  const lap = s.bowl && s.bowl.y > 30 && s.people.son && s.people.son.front;
+  if (s.bowl && !lap) {
+    const b = s.bowl;
+    if (b.kind === "down") layer((g) => suBowlDown(g, b.x, b.tilt));
+    else layer((g) => suBowl(g, b.x, b.y || TOP - 8, b.fill));
+  }
+  if (carried && !inPot) layer((g) => suBasin(g, s.basin.x, s.basin.y, s.basin));
+  layer((g) => {
+    for (const d of s.dishes) if (d.y < TOP - 1) {
+      suDish(g, d.x, d.y, d.ch, d.level);
+      if (d.tip) for (let y = 0; y < 3; y++) if (g[d.y - 1 + y]) g[d.y - 1 + y][d.x + 3] = "Z";
+    }
+  });
+  // the spoon's end is down in the bowl, behind its near rim
+  const rim = s.bowl && !lap && s.scene !== "basin" ? [s.bowl.x - 11, s.bowl.x + 10, TOP - 5] : null;
+  if (s.spoon) layer((g) => suSpoon(g, s.spoon), { cut: rim });
+  // the hands again, over what they hold
+  for (const n of over) {
+    const p = s.people[n], a = anchors[n];
+    if (s.spoon || s.basin || s.dishes.length || s.holdBowl) layer((g, P, H) => {
+      for (const h of [p.l, p.r]) {
+        const held = (s.holdBowl && s.holdBowl.includes(n)) || (s.spoon && suNear(h, s.spoon)) || s.dishes.some((d) => Math.abs(h[0] - d.x) < 3 && Math.abs(h[1] - d.y) < 3) || (s.basin && Math.abs(h[0] - s.basin.x) < 10 && Math.abs(h[1] - s.basin.y + 3) < 5);
+        if (held) { H(h[0], h[0] + 1, h[1], a.skin); H(h[0], h[0] + 1, h[1] + 1, a.skin); }
+      }
+    }, { a: s.fade && s.fade[n] != null ? s.fade[n] : 1 });
+  }
+  // who is in front of the table: the boy on the floor, or in his pyjamas
+  front.forEach(body);
+  if (lap) layer((g) => suBowl(g, s.bowl.x, s.bowl.y, s.bowl.fill));
+  front.forEach(arms);
+  if (s.fingers) layer((g) => suFingers(g, s.fingers.x, s.fingers.y, s.fingers.n));
+  // loose things: what falls, the coin, the mouse
+  if (s.bits.length) layer((g, P, H) => { for (const [x, y, ch, n = 1] of s.bits) for (let j = 0; j < n; j++) H(x, x + n - 1, y + j, ch); }, { ring: false });
+  if (s.coin) layer((g, P, H) => {
+    if (!s.sinking) suCoin(g, s.coin[0], s.coin[1], s.glint || s.rub);
+    else P(s.coin[0], s.coin[1], "Z"); // only an edge of it left above the mixture
+  }, { ring: !s.sinking && s.coin[1] < TOP - 8 });
+  if (s.point) layer((g, P, H) => { H(s.point[0], s.point[0] + 1, s.point[1], "S"); H(s.point[0], s.point[0] + 1, s.point[1] + 1, "S"); });
+  if (s.cloud) { // the white cloud of crumbs
+    const { x, y, r } = s.cloud;
+    layer((g, P, H) => {
+      for (const [dx, dy, k] of [[0, 0, 1], [-0.9, 0.2, 0.7], [0.9, 0.1, 0.7], [-0.3, -0.6, 0.6], [0.5, -0.5, 0.55]]) {
+        const rr = Math.max(1, Math.round(r * k * 0.7));
+        for (let j = -rr; j <= rr; j++) { const w = Math.round(Math.sqrt(rr * rr - j * j)); H(Math.round(x + dx * r) - w, Math.round(x + dx * r) + w, Math.round(y + dy * r) + j, "W"); }
+      }
+    }, { a: 0.85, ring: true });
+  }
+  if (s.cat) layer((g) => suCat(g, s.cat.x, FLOOR, s.cat.pose));
+  if (s.mouse && !s.mouse.low) mouse();
+  if (s.mouse && s.mouse.low && !wide) mouse();
+  if (s.smell) { // what comes off the pudding, to each nose
+    const k = Math.floor(t * 4) % 4;
+    layer((g, P, H) => {
+      for (const n of s.smell) {
+        const p = s.people[n], nose = [p.x + p.lean + (s.basin.x > p.x ? 6 : -7), p.feet - (n === "son" ? 14 : 22)];
+        for (let i = 0; i < 4; i++) { const u = (i * 4 + k) / 16, x = Math.round(s.basin.x + (nose[0] - s.basin.x) * u), y = Math.round(s.basin.y - 8 + (nose[1] - s.basin.y + 8) * u + (i % 2 ? 2 : -1)); H(x, x + 1, y, "J"); H(x + 1, x + 2, y + 1, "J"); }
+      }
+    }, { ring: false, shade: 0 });
+  }
+}
+const suNear = (h, s) => { const x = h[0] + 0.5, y = h[1] + 0.5, [ax, ay, bx, by] = s, dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - ax - k * dx, y - ay - k * dy) <= 2.5; };
+// Snow lying on whoever is out of doors: the top px of every column.
+function suSnowOn(g) {
+  for (let x = 0; x < g[0].length; x++) for (let y = 0; y < g.length; y++) if (g[y][x] !== ".") { if (y < 30) { g[y][x] = "i"; if (g[y + 1][x] !== ".") g[y + 1][x] = "W"; } break; }
+}
+// Along the bottom of the screen: the grandmother with the bowl, the boy behind with the spoon.
+function walkFrame(t, wx) {
+  const legs = Math.floor(t * 4) % 2 ? "w1" : "w2";
+  const P = { grandmother: person(31, { face: 1, legs, wx }), son: person(12, { face: 1, legs: legs === "w1" ? "w2" : "w1", wx }) };
+  const s = room("mid", P);
+  s.scene = "walk";
+  s.cat = null;
+  const gm = P.grandmother, son = P.son;
+  s.bowl = { x: 32, y: 31, fill: 3 };
+  gm.l = [20, 34]; gm.r = [43, 34];
+  s.spoon = [6, 17, 20, 34];
+  son.r = [15, 30]; son.l = [son.x - 6, son.feet - 4];
+  if (wx.cold) s.breath = [[38, 23], [19, 30]];
+  return s;
+}
+function paintWalk(c, t, wx) {
+  const s = walkFrame(t, wx);
+  c.clearRect(0, 0, SU_W.walk, SU_H);
+  const anchors = {};
+  const put = (draw, o) => { const g = grid(SU_W.walk, SU_H); draw(g); suPut(c, g, o || {}); };
+  for (const n of ["son", "grandmother"]) { const p = s.people[n]; put((g) => { anchors[n] = SU_FIGS[n](g, p.x, p.feet, p); if (wx.snow) suSnowOn(g); }); }
+  put((g) => suSpoon(g, s.spoon));
+  put((g) => suArm(g, anchors.son.sr, s.people.son.r, anchors.son, { side: 1 }));
+  put((g) => suArm(g, anchors.son.sl, s.people.son.l, anchors.son, { side: -1 }));
+  put((g) => suArm(g, anchors.grandmother.sl, s.people.grandmother.l, anchors.grandmother, { side: -1 }));
+  put((g) => suArm(g, anchors.grandmother.sr, s.people.grandmother.r, anchors.grandmother, { side: 1 }));
+  put((g) => suBowl(g, s.bowl.x, s.bowl.y, 3));
+  put((g) => { const [, H] = pen(g); for (const h of [s.people.grandmother.l, s.people.grandmother.r]) { H(h[0], h[0] + 1, h[1], "s"); H(h[0], h[0] + 1, h[1] + 1, "s"); } });
+  if (s.breath && Math.floor(t * 2) % 3 !== 2) put((g) => { for (const [x, y] of s.breath) suPlace(g, SU_PUFF, x, y - (Math.floor(t * 4) % 2)); }, { ring: false });
+  return s;
+}
+
+// ---- the stage on a card, or along the bottom of the screen
+const suPad = (cardWidth) => Math.max(0, Math.floor((Math.min(300, cardWidth) / 2 - SU_W.mid) / 2));
+function suPick(run) {
+  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= 2 * SU_H + 4);
+  for (const [mode, w] of [["wide", 2 * SU_W.wide], ["mid", 2 * SU_W.mid]]) {
+    const list = blankFirst(upperCards(cards, w, 0.9), { w, up: 2 * SU_H });
+    if (list.length) return { mode, el: list[0].el, pad: mode === "mid" ? suPad(list[0].el.getBoundingClientRect().width) : 0 };
+  }
+  return { mode: "walk", el: null, pad: 0 };
+}
+const suCanvas = (w) => {
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = SU_H;
+  cv.style.cssText = `display:block;width:${2 * w}px;height:${2 * SU_H}px;image-rendering:pixelated`;
+  return cv;
+};
+const canvasIn = (parent, w) => {
+  let cv = parent.querySelector("canvas");
+  if (!cv || cv.width !== w) { parent.textContent = ""; cv = suCanvas(w); parent.appendChild(cv); }
+  return cv;
+};
+// What the canvas says it shows, for the tests.
+function saysOf(s, mode, wx, t) {
+  const P = s.people;
+  return {
+    su: "kitchen", mode, scene: s.scene, t: t.toFixed(1),
+    who: Object.keys(P).filter((n) => !(s.fade && s.fade[n] === 0)).join(" "),
+    bowl: s.bowl ? (s.bowl.kind || "up") : "", fill: s.bowl && s.bowl.fill != null ? s.bowl.fill : "", turner: s.turner || "", angle: s.angle == null ? "" : s.angle.toFixed(2),
+    eyes: Object.entries(P).filter(([, p]) => p.eyes !== "o").map(([n, p]) => `${n}:${p.eyes}`).join(" "),
+    stool: P.son && P.son.feet < FLOOR ? 1 : 0, lean: P.son ? P.son.lean : 0, wish: s.wish ? 1 : 0, cat: s.cat ? s.cat.pose : "",
+    coin: s.coin ? s.coin.join() : "", finger: s.finger || "", cloud: s.cloud ? 1 : 0, flour: P.father && P.father.flour ? 1 : 0,
+    basin: s.basin ? `${s.basin.x},${s.basin.y}` : "", knot: s.basin ? s.basin.knot : "", head: s.headInBowl ? 1 : 0, draw: s.draw ? s.draw.toFixed(1) : "", mist: s.mist || 0,
+    fingers: s.fingers ? s.fingers.n : "", smell: (s.smell || []).join(" "), mouse: s.mouse ? 1 : 0, lamp: s.lamp ? 1 : 0, window: mode === "wide" ? (wx.hot && s.scene !== "steam" ? "open" : "shut") : "",
+    wx: Object.keys(wx).filter((k) => wx[k] === true).join(" "),
+  };
+}
+// Draw the stage as it is now; R.was fades out over it for a moment.
+function suShow(run) {
+  const R = run.su;
+  if (!R.scene) return;
+  const targets = R.d ? boxesOf(R.d).map((b) => b.el) : [];
+  for (const el of targets) {
+    const w = SU_W[R.mode] + 2 * R.pad, cv = canvasIn(el, w), c = cv.getContext("2d");
+    const s = frameOf(R.scene, R.t, R.mode, R.wx, R.mem);
+    s.scene = R.scene;
+    const k = R.was ? Math.min(1, R.t / 0.8) : 1;
+    if (k < 1) { // a cross-fade: what both pictures share stays solid
+      const next = suCanvas(w);
+      paintRoom(next.getContext("2d"), s, R.mode, R.wx, R.t, R.pad);
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.globalCompositeOperation = "lighter";
+      c.globalAlpha = 1 - k; c.drawImage(R.was, 0, 0);
+      c.globalAlpha = k; c.drawImage(next, 0, 0);
+      c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
+    } else paintRoom(c, s, R.mode, R.wx, R.t, R.pad);
+    Object.assign(cv.dataset, saysOf(s, R.mode, R.wx, R.t));
+    R.last = cv;
+  }
+}
+function suStage(run, at0) {
+  const R = run.su;
+  if (R.d && !R.d.dead) return;
+  R.d = run.decorate({
+    id: "su-kitchen", zone: "centre-top", at: 0.5, w: 2 * (SU_W[R.mode] + 2 * R.pad), h: 2 * SU_H, inset: 0, sink: 2, data: { el: at0.el },
+    pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
+    draw(box) { canvasIn(box.el, SU_W[R.mode] + 2 * R.pad); suShow(run); },
+    grow: (box) => fadeIn(box, 700),
+  });
+}
+// No card for the kitchen: the two go along the bottom of the screen.
+async function suWalk(run, wx) {
+  const el = document.createElement("div"), cv = suCanvas(SU_W.walk), w = 2 * SU_W.walk;
+  el.dataset.sfActor = "kitchen-walk";
+  el.dataset.sfFixed = "1";
+  el.style.cssText = `position:fixed;left:0;bottom:0;width:${w}px;height:${2 * SU_H}px;pointer-events:none;transform:translate(${-w}px,0px)`;
+  el.appendChild(cv);
+  run.stage.appendChild(el);
+  const ms = Math.round(Math.min(18000, ((innerWidth + w) / 45) * 1000));
+  let done = false;
+  run.move(el, [{ transform: `translate(${-w}px, 0px)` }, { transform: `translate(${innerWidth}px, 0px)` }], ms, "linear").then(() => { done = true; }, () => { done = true; });
+  for (let t = 0; !done; t += 0.125) {
+    paintWalk(cv.getContext("2d"), t, wx);
+    Object.assign(cv.dataset, { su: "kitchen", mode: "walk", scene: "walk", wx: Object.keys(wx).filter((k) => wx[k] === true).join(" ") });
+    if (!(await run.sleep(125))) return;
+  }
+  el.remove();
+}
+
+// ---- one sequence
+async function stirUp(run, ctx) {
+  if (!(await run.settle(1500))) return;
+  const R = run.su || (run.su = { d: null, scene: null, mode: null, was: null, last: null });
+  if (!R.mode) { const found = suPick(run); R.mode = found.mode; R.el = found.el; R.pad = found.pad; }
+  const wx = suWeather(ctx);
+  if (R.mode === "walk") { await suWalk(run, wx); await run.sleep(800); return; }
+  const D = diaryOf(run, "stirUp"), key = `n${cell(ctx)}`, k = D.st[key] || 0;
+  const scene = planOf(ctx, k, R.mode);
+  diaryMark(D, key, k + 1);
+  R.mem = { coins: D.st.coins || 0, pad: R.pad };
+  if (scene === "coin") diaryMark(D, "coins", (D.st.coins || 0) + 1);
+  let was = null;
+  if (R.last) { was = suCanvas(SU_W[R.mode] + 2 * R.pad); was.getContext("2d").drawImage(R.last, 0, 0); }
+  Object.assign(R, { scene, t: 0, wx, was });
+  suStage(run, { el: R.el });
+  if (!R.d || R.d.dead) return;
+  const total = secondsOf(scene, R.mode, wx);
+  for (let t = 0; t < total; t += 0.125) {
+    R.t = t;
+    suShow(run);
+    if (!(await run.sleep(125))) return;
   }
 }
 
@@ -809,16 +1225,20 @@ defineSeason({
   id: "stir-up-sunday-gb",
   name: "Stir-up Sunday",
   since: "0.3.4",
+  version: 2,
   cultures: ["uk"],
   date: DATE.weekdayOnOrAfter(11, 20, 0),
   region: "nationwide",
   parts: { lead: { days: 0 }, after: { days: 0 } },
-  play,
-  art: ART,
+  play: stirUp,
+  art: SU_ART,
   selftest: {
     part: "day",
-    weather: { condition: "cloudy", phase: "afternoon" },
-    decor: { name: "the kitchen", id: "kitchen", min: 1 },
+    weather: { condition: "sunny", phase: "afternoon" },
+    decor: { name: "the kitchen with the pudding bowl", id: "su-kitchen", min: 1 },
   },
-  internals: { ART, SU_PAL, FAMILY, POSES, KNOB, FACES, KINDS, DUR, SLOT, TURN, turnStart, COIN_FROM, COIN_END, COIN, BACK_FROM, BACK, PHASE, SHELF_POT, STOVE_POT, POT_DONE, SHELVED, SEEN, W, WIDE, H, ROOM, plan, state, layers, weatherKind, follows, headTop },
+  internals: {
+    SU_ART, SU_PAL, SU_W, SU_H, FLOOR, TOP, PLACE, sceneOf, planOf, frameOf, walkFrame, paintRoom, paintWalk, shoulders, secondsOf, suWeather, spoonTurn, spoonAt, saysOf,
+    suGrandmother, suMother, suFather, suDaughter, suSon, suCat,
+  },
 });

@@ -1,12 +1,15 @@
-Small hours: townspeople stand and sing | obby-oss-gb:day,clear-night,night,rising,cool,7
-Dawn: greenery carried along, a player tries notes | obby-oss-gb:day,sunny,dawn,cool,8
-Morning: the red-masked 'Oss dances behind its Teaser | obby-oss-gb:day,sunny,morning,mild,14
-Afternoon: the blue-masked 'Oss with its followers | obby-oss-gb:day,partlycloudy,afternoon,mild,16
-Dusk: the 'Oss goes home through its stable door | obby-oss-gb:day,sunny,dusk,cool,11
-Evening: the 'Oss goes home | obby-oss-gb:day,clear-night,night,cool,9
-Rain: wet shine, singer under an umbrella | obby-oss-gb:day,rainy,morning,cool,10
-Storm: pennants stream | obby-oss-gb:day,lightning-rainy,afternoon,mild,13
-Wind: pennants stream | obby-oss-gb:day,windy,morning,cool,11
-Snow: snow on heads and on the 'Oss | obby-oss-gb:day,snowy,morning,freezing,-3
-Fog: a soft glow about the followers | obby-oss-gb:day,fog,afternoon,cool,7
-Heat: sunglasses on the followers | obby-oss-gb:day,sunny,afternoon,hot,33
+Afternoon, first sequence: a black round whirling behind a dancer with a stick | obby-oss-gb:day,sunny,afternoon,rising:0,13
+Afternoon, first sequence: the little horse's head nose to nose with the Teaser | obby-oss-gb:day,partlycloudy,afternoon,rising:0,14
+Afternoon, second sequence (after the dance): flat on the ground, the Teaser kneeling | obby-oss-gb:day,cloudy,afternoon,rising:0,13
+Afternoon, second sequence: the 'Oss in the air, notes flying up | obby-oss-gb:day,sunny,afternoon,rising:0,15
+Morning, first sequence: a horse's head and a tilted black round in the open door | obby-oss-gb:day,sunny,morning,rising:1,13
+Dawn: a man on a ladder with a bough, a girl with flowers | obby-oss-gb:day,sunny,dawn,rising:1,10
+Small hours: five in coats, the girl singing with her eyes shut | obby-oss-gb:day,clear-night,night,rising:1,9
+Dusk, first sequence: the 'Oss turning before its open door | obby-oss-gb:day,partlycloudy,dusk,rising:0,13
+Night, second sequence (after the homecoming): the girl swaying with round empty arms | obby-oss-gb:day,clear-night,night,rising:0,11
+Rain: a ring of drops round the 'Oss, clear capes, no umbrella | obby-oss-gb:day,rainy,afternoon,rising:0,11
+Storm: the skirt pressed to one side, the 'Oss leaning | obby-oss-gb:day,lightning-rainy,afternoon,rising:0,11
+Snow: white flying off the black round | obby-oss-gb:day,snowy,afternoon,rising:0,freezing,-1
+Heat, second sequence: after the leap the girl fans with a leafy twig | obby-oss-gb:day,sunny,afternoon,rising:0,28
+Narrow screen with no wide card (shoot with --phone): Teaser, 'Oss and drummer | obby-oss-gb:day,sunny,afternoon,rising:0,12
+Every link: plain white, no sash or flag, only the dancer's feet under the frame | obby-oss-gb:day,windy,afternoon,rising:0,12

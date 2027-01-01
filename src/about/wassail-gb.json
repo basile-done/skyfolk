@@ -1,30 +1,60 @@
 {
   "id": "wassail-gb",
-  "summary": "Wassailing the orchard is a winter-evening custom of the cider country of the West of England. People go out to the apple trees, sing to them and bang pots and pans, and toast soaked in cider is hung in the branches. It is meant to drive off bad spirits and bring a good crop of apples. Carhampton in Somerset and Whimple in Devon keep it on 17 January, Old Twelfth Night; other orchards keep 5 or 6 January or a night of their own.",
+  "summary": "Wassailing the orchard is a winter-evening custom of the West of England's cider country. People go out to the apple trees, sing to them and bang pots and pans; toast soaked in cider is hung in the branches. It is meant to drive off bad spirits and bring a good crop of apples.",
   "days": [
     {
-      "match": { "part": "day" },
-      "title": "17 January, Old Twelfth Night: wassailing the orchard",
-      "phases": { "small": "quiet", "dawn": null, "morning": null, "afternoon": null, "dusk": "arrive", "night": "sing" }
+      "match": {
+        "part": "day"
+      },
+      "title": "17 January: Old Twelfth Night",
+      "phases": {
+        "small": "robin",
+        "dawn": null,
+        "morning": null,
+        "afternoon": null,
+        "dusk": "arrive",
+        "night": [
+          "sing",
+          "toast",
+          "noise"
+        ]
+      }
     }
   ],
   "scenes": {
-    "quiet": "One grown-up in winter clothes comes to the bare apple tree, rubs their hands and goes away again, while a robin sleeps on a low branch. The wassail is kept in the evening; this quiet visit, the robin and the small trees of the orchard are the show's own.",
-    "arrive": "Villagers walk into the orchard with a saucepan, pan lids and a slice of toast, gather by the biggest tree, sing and begin to bang. People go out to the trees on a winter evening and make as much noise as they can. The child, the robin and the small trees are the show's own.",
-    "sing": "Round the big apple tree the villagers sing and bang pots and pans, and someone hangs a slice of toast in the branches, where it stays; once three hang there, they only reach up to the limb. The noise is meant to drive off bad spirits and the song to bring a good crop. The toast is soaked in cider, and at Carhampton it is said to be for the robins. The child, the robin and the small trees are the show's own."
+    "arrive": "Villagers come into the orchard with saucepans and lids, and an old man lays his hand on the biggest apple tree. Carhampton in Somerset and Whimple in Devon keep their wassail on 17 January, Old Twelfth Night. The five people and the two young trees are the show's own.",
+    "sing": "They sing up into the bare branches, then bang pans and lids all at once; one small boy goes on a little too long. Singing to the trees and making noise is meant to drive off bad spirits and bring a good crop of apples. The old man's signals are the show's own.",
+    "toast": "A girl is lifted up to hang a slice of toast soaked in cider on a low limb, and cider is poured on the roots. One account from Carhampton says the toast is for the robins. The robin that comes to look is the show's own.",
+    "noise": "They walk once round the tree, banging as they go, and the old man drums on the empty jug. The noise is part of the custom; the walk round the tree is the show's own.",
+    "robin": "In the small hours a robin sits alone on the low limb and looks at the place where the toast will hang. One account says the toast is for the robins; this scene is the show's own."
   },
   "weather": {
-    "rain": "The show's own: at dusk and in the evening two of them hold umbrellas while the others keep banging, in the small hours the one grown-up holds one, and the robin crouches on its branch.",
-    "storm": "The show's own: everyone hurries and the robin flattens itself to the branch; in the evening the hung toast swings hard. The wassail goes on.",
-    "exceptional": "The show's own: everyone hurries and the robin flattens itself to the branch. The wassail goes on.",
-    "snow": "The show's own: snow lies on the branches, the hats and the card tops.",
-    "freezing": "The show's own: frost whitens the twigs, breath shows in the air and those with a free hand rub their hands.",
-    "hot": "The show's own: the same winter clothes, with small drops of sweat."
+    "rain": "Hoods go up and caps come down, and drops jump off the pans.",
+    "storm": "The crown of the tree sways, the toast swings on its string and everyone stands closer.",
+    "snow": "Snow lies on the limbs, and the first bang shakes a little down on the father's hat.",
+    "fog": "The top of the old tree is lost in the fog.",
+    "freezing": "The twigs turn white and the singers' breath shows."
   },
   "sources": [
-    { "publisher": "Wikipedia", "title": "Apple Wassail", "url": "https://en.wikipedia.org/wiki/Apple_Wassail" },
-    { "publisher": "National Trust", "title": "Wassailing: ritual and revelry", "url": "https://nationaltrust.org.uk/discover/history/art-collections/wassailing-ritual-and-revelry" },
-    { "publisher": "Historic UK", "title": "Wassailing", "url": "https://www.historic-uk.com/CultureUK/Wassailing/" },
-    { "publisher": "Calendar Customs", "title": "Carhampton Wassailing", "url": "https://calendarcustoms.com/articles/carhampton-wassailing/" }
+    {
+      "publisher": "Wikipedia",
+      "title": "Apple Wassail",
+      "url": "https://en.wikipedia.org/wiki/Apple_Wassail"
+    },
+    {
+      "publisher": "National Trust",
+      "title": "Wassailing: ritual and revelry",
+      "url": "https://nationaltrust.org.uk/discover/history/art-collections/wassailing-ritual-and-revelry"
+    },
+    {
+      "publisher": "Historic UK",
+      "title": "Wassailing",
+      "url": "https://www.historic-uk.com/CultureUK/Wassailing/"
+    },
+    {
+      "publisher": "Calendar Customs",
+      "title": "Carhampton Wassailing",
+      "url": "https://calendarcustoms.com/articles/carhampton-wassailing/"
+    }
   ]
 }

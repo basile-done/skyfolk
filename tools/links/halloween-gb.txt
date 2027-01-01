@@ -1,12 +1,15 @@
-Small hours: a grown-up with apples by the whole turnip | halloween-gb:day,clear-night,night,rising:1,cool,6
-Dawn: apples into the basin | halloween-gb:day,sunny,dawn,cool,6
-Morning: the turnip hollowed, scones tied on | halloween-gb:day,sunny,morning,cool,8
-Afternoon: face cut, dookin', scones | halloween-gb:day,cloudy,afternoon,cool,9
-Dusk: the turn at the door | halloween-gb:day,partlycloudy,dusk,cool,7
-Evening: the turn, the basin, the bitten scones | halloween-gb:day,clear-night,night,rising:0,cold,5
-Rain: umbrellas at the door | halloween-gb:day,rainy,dusk,cool,8
-Snow: snow on heads and roof | halloween-gb:day,snowy,dusk,freezing,-3
-Fog in the morning | halloween-gb:day,fog,morning,cold,3
-Wind: hems blown | halloween-gb:day,windy,dusk,cool,8
-Heat: the door ajar | halloween-gb:day,sunny,dusk,hot,33
-Freezing evening: breath and rubbed hands | halloween-gb:day,clear-night,night,rising:0,freezing,-7
+Night, turn: three guisers in home-made costumes, the neighbour with her bowl, the glowing turnip | halloween-gb:day,clear-night,night,rising:0,9,2027-10-31
+Night, turn: the boy juggling, an apple landing on his paper beak | halloween-gb:day,partlycloudy,night,rising:0,9,2027-10-31
+Night, second sequence, poem: the small ghost standing stiff, eyes to one side | halloween-gb:day,clear-night,night,rising:0,8,2027-10-31
+Night, second sequence, poem: arms flying under the sheet | halloween-gb:day,cloudy,night,rising:0,9,2027-10-31
+Night, third sequence, nuts: two hazelnuts at the edge of the fire, an old woman and a child | halloween-gb:day,clear-night,night,rising:0,7,2027-10-31
+Morning, hollow: a red-faced man with a spoon, a very small heap | halloween-gb:day,sunny,morning,rising:1,9,2027-10-31
+Afternoon, face: triangle eyes and nose in a purple and yellow turnip | halloween-gb:day,sunny,afternoon,rising:0,9,2027-10-31
+Afternoon, second sequence, apples: a girl with an apple in her teeth, hands behind her back | halloween-gb:day,partlycloudy,afternoon,rising:0,9,2027-10-31
+Afternoon, third sequence, scones: a scone on a string, treacle from ear to ear | halloween-gb:day,cloudy,afternoon,rising:0,9,2027-10-31
+Dusk, dress: the sheet with no eyes | halloween-gb:day,partlycloudy,dusk,rising:0,9,2027-10-31
+Night, rain: clear capes, no umbrella, a lit lantern | halloween-gb:day,rainy,night,rising:0,8,2027-10-31
+Night, storm: the small ghost holding on to a cloak | halloween-gb:day,lightning-rainy,night,rising:0,8,2027-10-31
+Night, snow: woolly hats over the costumes, snow on the lantern | halloween-gb:day,snowy,night,rising:0,freezing,-2,2027-10-31
+Night, a phone with no wide card: three guisers and a lantern along the bottom | halloween-gb:day,clear-night,night,rising:0,9,2027-10-31
+Every moment: a turnip, never a pumpkin, and no painted face | halloween-gb:day,clear-night,night,rising:0,10,2027-10-31

@@ -1,11 +1,16 @@
-Small hours: one man with a lantern at the shut door | horn-dance-gb:day,clear-night,night,rising,cool,10
-Dawn: dancers without horns gather by the door | horn-dance-gb:day,sunny,dawn,cool,9
-Morning: the six come out of the door, then dance | horn-dance-gb:day,sunny,morning,cool,12
-Afternoon: two lines, melodeon, triangle, hobby horse | horn-dance-gb:day,partlycloudy,afternoon,mild,18
-Dusk: a last dance, the horns go back in | horn-dance-gb:day,cloudy,dusk,cool,12
-Evening, nothing remembered: a last dance, the horns go back, then the shut door and a last tune | horn-dance-gb:day,clear-night,night,cool,11
-Rain: wet cloth, splashing steps | horn-dance-gb:day,rainy,afternoon,cool,12
-Snow: snow on hats and horns | horn-dance-gb:day,snowy,afternoon,freezing,-4
-Storm: quicker | horn-dance-gb:day,lightning-rainy,afternoon,mild,17
-Heat: sweat, shades | horn-dance-gb:day,sunny,afternoon,hot,32
-Fog in the morning: the lamp by the door | horn-dance-gb:day,fog,morning,cold,6
+Dusk, rows beat 2: two rows, wide horns at the shoulders | horn-dance-gb:day,partlycloudy,dusk,rising:0,16,2027-09-06
+Morning, second sequence, line: horns gliding past each other | horn-dance-gb:day,sunny,morning,rising:1,16,2027-09-06
+Dusk, rows beat 4: the bow, the snapping horse, the triangle | horn-dance-gb:day,partlycloudy,dusk,rising:0,16,2027-09-06
+Morning, fetch: a lad with horns on his knees in the door | horn-dance-gb:day,sunny,morning,rising:1,16,2027-09-06
+Afternoon, field: horns against a wall, a cow looking | horn-dance-gb:day,sunny,afternoon,rising:0,16,2027-09-06
+Night, back: horns going in at the lit door | horn-dance-gb:day,clear-night,night,rising:0,16,2027-09-06
+Night, second sequence, shut: a hat on a step | horn-dance-gb:day,clear-night,night,rising:0,16,2027-09-06
+Dawn, door: a boy alone before the shut door | horn-dance-gb:day,sunny,dawn,rising:1,16,2027-09-06
+Morning, rain: capes, water dripping from the tips | horn-dance-gb:day,rainy,morning,rising:1,13,2027-09-06
+Dusk, storm: lowered horns, a close pair of rows | horn-dance-gb:day,lightning-rainy,dusk,rising:0,13,2027-09-06
+Dusk, snow: snow along the horns, breath | horn-dance-gb:day,snowy,dusk,rising:0,freezing,-1,2027-09-06
+Morning, fog: horns out of the grey | horn-dance-gb:day,fog,morning,rising:1,11,2027-09-06
+Dusk, narrower card: two white, two brown | horn-dance-gb:day,partlycloudy,dusk,rising:0,16,2027-09-06
+Dusk, no wide card: one white, one brown and a boy along the bottom | horn-dance-gb:day,partlycloudy,dusk,rising:0,16,2027-09-06
+Wind: cloth, veil and tail to one side | horn-dance-gb:day,windy,dusk,rising:0,14,2027-09-06
+Heat: rolled sleeves and a jug at the farm | horn-dance-gb:day,sunny,afternoon,rising:0,27,2027-09-06

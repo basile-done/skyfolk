@@ -1,146 +1,161 @@
-// Christmas in the United Kingdom: the window on the calendar (24, 25 and 26
-// Dec, all main days), the scene each part and phase plays, where the figures stand
-// on cards of every width, and the sprite and content rules (hands level
-// across the table, what lies on it, Father Christmas's long gown).
+// Christmas (United Kingdom): 24 to 26 December, which scene plays in which
+// time of day, what the date remembers, the weather's choices, the things that
+// change hands, and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card, only } from "../env.mjs";
+import { T } from "../env.mjs";
 
-const S = T.season("christmas-gb");
+const ID = "christmas-gb";
+const S = T.season(ID);
 const I = S.internals;
-const { plan, PEOPLE, FATHER, TABLE, HEARTHS, CRACKER, HAND, PULL, XG_PAL } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
-const c = (part, phase, o = {}) => plan({ part, phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex: 0, daysToDay: part === "lead" ? 1 : 0, daysFromDay: 0, ...o });
-// [small hours, dawn, morning, afternoon, dusk, evening]
-const row = (part, o) => [c(part, "night", { ...o, rising: true }), ...["dawn", "morning", "afternoon", "dusk"].map((p) => c(part, p, o)), c(part, "night", { ...o, rising: false })].map((p) => p.scene);
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 1, family: "clear", condition: "sunny", band: "cold", temperature: 5, phase: "afternoon", rising: false, lastPhase: "night", ...extra });
+const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
+const table = (dayIndex) => CELLS.map(([phase, rising]) => I.sceneOf(ctx({ dayIndex, phase, rising })).join(" "));
+const at = (scene, t, mode = "big", wx = {}, mem = {}) => I.frameOf(scene, t, mode, wx, mem);
 
-describe("christmas-gb on the calendar", () => {
-  test("24, 25 and 26 Dec the days, nothing on 23 or 27 Dec, 2026–2035", () => {
-    for (let y = 2026; y <= 2035; y++) {
-      assert.equal(beat(y, 12, 23), null, `${y} 23`);
-      assert.deepEqual(beat(y, 12, 24), ["christmas-gb", "day", 0]);
-      assert.deepEqual(beat(y, 12, 25), ["christmas-gb", "day", 1]);
-      assert.deepEqual(beat(y, 12, 26), ["christmas-gb", "day", 2]);
-      assert.equal(beat(y, 12, 27), null, `${y} 27`);
+describe("Christmas on the calendar", () => {
+  test("2027 to 2031: the three days and nothing either side", () => {
+    for (let y = 2027; y <= 2031; y++) {
+      assert.equal(beat(y, 12, 23), null);
+      for (const [d, i] of [[24, 0], [25, 1], [26, 2]]) assert.deepEqual(beat(y, 12, d), [ID, "day", i]);
+      assert.equal(beat(y, 12, 27), null);
     }
   });
-  test("a United Kingdom show, nationwide; through the card and switched off", () => {
+  test("the card's facts", () => {
+    assert.deepEqual([S.name, S.since, S.version], ["Christmas (United Kingdom)", "0.3.4", 3]);
     assert.deepEqual(S.cultures, ["uk"]);
-    assert.deepEqual(S.region, ["nationwide"]);
-    const at = (date, cfg = only("christmas-gb")) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };
-    assert.deepEqual(at("2027-12-25"), ["christmas-gb", "day"]);
-    assert.deepEqual(at("2027-12-24"), ["christmas-gb", "day"]);
-    assert.equal(at("2027-12-27"), null);
-    assert.equal(at("2027-12-25", { seasons: { ...only("christmas-gb").seasons, "christmas-gb": false } }), null);
+    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
   });
 });
 
-describe("christmas-gb: the scene per part and phase", () => {
-  test("24 Dec", () => assert.deepEqual(row("day"), ["tree", "tree", "tree", "pies", "hang", "visit"]));
-  test("25 Dec (the small hours are still the Eve's night)", () => assert.deepEqual(row("day", { dayIndex: 1 }), ["visit", "stocking", "stocking", "cracker", "pudding", "evening"]));
-  test("26 Dec", () => assert.deepEqual(row("day", { dayIndex: 2 }), ["tree", "leftovers", "leftovers", "walk", "leftovers", "leftovers"]));
-  test("a lead-up day, should there be one, has no stocking and no Father Christmas", () => {
-    assert.ok(row("lead").every((s) => s === "tree"));
+describe("the story", () => {
+  test("the table of section 6", () => {
+    assert.deepEqual(table(0), ["tree", "tree", "pies", "pies tree", "hang listen", "hang listen"]);
+    assert.deepEqual(table(1), ["visit", "stockings", "stockings tree", "crackers joke", "pudding", "coin crowns"]);
+    assert.deepEqual(table(2), ["tree", "tree", "football", "football walk", "walk", "crowns"]);
   });
-  test("crowns: none before the crackers, on from dusk on the 25th, askew all the 26th", () => {
-    assert.equal(c("day", "afternoon", { dayIndex: 1 }).crown, "");
-    for (const phase of ["dusk", "night"]) assert.equal(c("day", phase, { dayIndex: 1 }).crown, "Crown");
-    for (const phase of PHASES) assert.equal(c("day", phase, { dayIndex: 2 }).crown, "Askew");
+  test("A then B: the first sequence is A, every later one B", () => {
+    assert.deepEqual([0, 1, 2, 3].map((k) => I.planOf(ctx(), k)), ["crackers", "joke", "joke", "joke"]);
+  });
+  test("the stockings are hung once: after dusk has shown it, the night only listens", () => {
+    const night = ctx({ dayIndex: 0, phase: "night" });
+    assert.equal(I.planOf(night, 0, {}), "hang");
+    assert.equal(I.planOf(night, 0, { hung: true }), "listen");
+  });
+  test("no night: the last light plays pudding, coin, then crowns", () => {
+    const c = ctx({ phase: "dusk", lastPhase: "dusk" });
+    assert.deepEqual([0, 1, 2, 3].map((k) => I.planOf(c, k)), ["pudding", "coin", "crowns", "crowns"]);
+  });
+  test("along the bottom of the screen, by day and hour", () => {
+    const w = (dayIndex) => CELLS.map(([phase, rising]) => I.walkerOf(ctx({ dayIndex, phase, rising })));
+    assert.deepEqual(w(0), ["children", "children", "children", "children", "children", "gown"]);
+    assert.deepEqual(w(1), ["gown", "cracker", "cracker", "cracker", "pudding", "pudding"]);
+    assert.deepEqual(w(2), Array(6).fill("ball"));
+  });
+  test("the room's widths", () => {
+    assert.deepEqual([90, 200, 371, 372, 439, 440].map(I.xmModeOf), ["walk", "mid", "mid", "wide", "wide", "big"]);
   });
 });
 
-// Every card from the narrowest that holds the thing to 700 px, the thing anywhere on it.
-function* cards(w) {
-  for (let width = w + 2 * I.EDGE; width <= 700; width += width < 260 ? 3 : 40) {
-    const lo = 20 + I.EDGE, hi = 20 + width - I.EDGE - w;
-    for (let k = 0; k <= 4; k++) if (hi >= lo) { const l = lo + ((hi - lo) * k) / 4; yield { t: { l, r: l + w }, L: { x0: 20 + 18, x1: 20 + width - 18 }, width }; }
-  }
-}
-describe("christmas-gb: where they stand, cards of 98 to 700 px", () => {
-  test("the table: one at each end, and what is carried is walked in 56 px or more", () => {
-    let n = 0;
-    for (const { t, L, width } of cards(92)) {
-      const g = I.atTable(t, L), mid = (t.l + t.r) / 2;
-      assert.deepEqual([...g.x].sort((a, b) => a - b), [mid - 28, mid + 28], `card ${width}`);
-      const from = g.door < 0 ? L.x0 : L.x1;
-      assert.ok(Math.abs(g.x[1] - from) >= 56, `card ${width}: the carrier walks ${Math.abs(g.x[1] - from)} px`);
-      assert.ok((g.x[1] - from) * g.door < 0, `card ${width}: in from the door`);
-      n++;
+describe("the scenes", () => {
+  test("crackers: five at the table, four pulled, two halves of each, the crowns after", () => {
+    assert.equal(Object.keys(at("crackers", 1).people).length, 5);
+    assert.deepEqual([at("crackers", 12).says.crackers, at("crackers", 12).says.crossed], [4, 5]);
+    assert.deepEqual([at("crackers", 18).says.halves, at("crackers", 18).says.bang, at("crackers", 18).people.son.eyes], [8, 1, "t"]);
+    assert.equal(at("crackers", 4).says.crowns, "");
+    assert.equal(at("crackers", 30).says.crowns, "father:tiny mother:on son:low daughter:on grandmother:on");
+    assert.equal(at("crackers", 12, "mid").says.crackers, 2);
+  });
+  test("dinner: no hand goes near the turkey's dish, and the slip stays in the hand", () => {
+    for (const mode of ["wide", "big", "mid"]) {
+      for (let t = 0; t <= 13; t += 0.5) {
+        const people = at("crackers", t, mode).people, x = people.son.x;
+        for (const [who, p] of Object.entries(people)) {
+          if (who === "son") continue; // behind the dish
+          for (const h of [p.l, p.r]) assert.ok(h[0] + 1 < x - 13 || h[0] > x + 12 || h[1] < 44, `${mode} ${t} s: ${who} at ${h}`);
+        }
+      }
+      assert.equal(at("joke", 16, mode).says.slip, "held");
     }
-    assert.ok(n > 200, "cards tried");
   });
-  test("the stocking: nobody in front of it, the two apart and on the card", () => {
-    const W = 48;
-    let alone = 0, two = 0;
-    assert.ok(I.atStocking({ l: 20 + 118 - I.EDGE - W, r: 20 + 118 - I.EDGE }, { x0: 38, x1: 120 }).x[1] != null, "at the right end of a 118 px card there is room for both");
-    for (let width = W + I.BY + 2 * I.EDGE; width <= 700; width += 3) {
-      for (const l of [20 + I.EDGE + I.BY, 20 + width - I.EDGE - W]) { // the fireplace as far left and as far right as it goes
-        const L = { x0: 38, x1: 20 + width - 18 }, { x } = I.atStocking({ l, r: l + W }, L);
-        assert.ok(x[0] + 12 <= l + 4, `card ${width}: the first stands clear of the stocking`);
-        assert.ok(x[0] - 16 >= 20, `card ${width}: on the card`);
-        if (x[1] == null) { alone++; continue; }
-        two++;
-        assert.ok(x[0] - x[1] >= 32 && x[1] >= L.x0, `card ${width}: apart, both on the card`);
+  test("visit: the stockings go from flat to full, and he is green", () => {
+    assert.deepEqual([at("visit", 0).says.striped, at("visit", 0).says.large], [0, 0]);
+    assert.deepEqual([at("visit", 33).says.striped, at("visit", 33).says.large], [2, 2]);
+    assert.equal(at("visit", 14).says.gown, "green");
+    assert.deepEqual([at("visit", 25.5).says.hush, at("visit", 25.5).says.cat], [1, "sit"]);
+    assert.equal(at("visit", 1).fire, false);
+  });
+  test("pudding: the lamp is turned down, the flames go out on the table", () => {
+    assert.equal(at("pudding", 10).says.pudding, "carried");
+    assert.equal(at("pudding", 23).says.flames, "1.00");
+    assert.equal(at("pudding", 30).says.flames, "0.00");
+    assert.equal(at("pudding", 10).says.lamp, "low");
+  });
+  test("pies: the plate is emptied and looked under", () => {
+    assert.equal(at("pies", 4).says.pies, 4);
+    assert.equal(at("pies", 14).says.pies, 0);
+    assert.equal(at("pies", 21).says.plate, "under");
+  });
+  test("football: the ball rolls between his feet before he throws himself after it", () => {
+    const some = (from, to) => { for (let t = from; t < to; t += 0.25) if (at("football", t).says.between) return t; return null; };
+    assert.ok(some(14, 20.6) != null);
+    assert.equal(at("football", 24).says.dive, 1);
+  });
+  test("heat: no fire, no coat; snow and storm out of doors", () => {
+    assert.equal(at("joke", 3, "big", { hot: true }).fire, false);
+    assert.equal(at("walk", 12, "wide", { hot: true }).says.coats, 0);
+    assert.equal(at("walk", 12, "wide", { rain: true }).says.hoods, 6);
+    const p = at("walk", 12, "wide", { storm: true, rain: true }).people.grandmother;
+    assert.ok(p.l && p.r, "both hands on the crown");
+  });
+  test("the fire is lit from dawn on Christmas Day, in the tree scene too", () => {
+    assert.equal(at("tree", 3, "big", {}, { fire: true }).fire, true);
+    assert.equal(at("tree", 3).fire, false);
+    assert.equal(at("tree", 3, "big", { hot: true }, { fire: true }).fire, false);
+  });
+  test("pies come in on their plate", () => {
+    assert.equal(at("pies", 1).says.pies, 4);
+  });
+  test("a row of cards: level tops side by side; the longest, then the lower", () => {
+    const c = (left, top, width) => ({ el: {}, left, top, width });
+    const row = I.xmRowOf([c(864, 558, 188), c(32, 238, 384), c(448, 238, 384), c(32, 558, 384), c(448, 558, 188), c(644, 558, 188), c(1060, 558, 188)]);
+    assert.deepEqual([row.left, row.top, row.span], [32, 558, 1216]);
+    assert.equal(I.xmRowOf([c(8, 238, 374), c(8, 366, 374)]), null);
+  });
+  test("along a row the ball and the boy come from its first end to the goal at the other", () => {
+    const mem = { W: 608 }, boy = (t) => at("football", t, "wide", {}, mem).people.son.x;
+    assert.ok(boy(1) < 60);
+    assert.ok(boy(30) > 450);
+    assert.ok(at("football", 27, "wide", {}, mem).says.ball > 400);
+    assert.equal(I.xmSeconds("football", 190), I.XM_SECONDS.football);
+    assert.equal(I.xmSeconds("football", 608), I.XM_SECONDS.football + 14);
+  });
+  test("along a row the two parties come from the two ends and meet on a card between", () => {
+    const mem = { W: 608, meet: 353 }, T = I.xmSeconds("walk", 608, 353) - I.XM_SECONDS.walk + 9;
+    const start = at("walk", 1, "wide", {}, mem).people, end = at("walk", T + 2, "wide", {}, mem).people;
+    assert.ok(start.grandmother.x < 60 && start.stranger.x > 540);
+    assert.deepEqual([end.grandmother.x, end.stranger.x], [339, 367]);
+    assert.ok([0.5, 1, 1.5, 2].some((a) => at("walk", T + a, "wide", {}, mem).says.nod === 1));
+  });
+  test("every scene draws on every width it plays on", () => {
+    for (const scene of Object.keys(I.XM_SECONDS)) for (const mode of ["big", "wide", "mid"]) {
+      for (let t = 0; t < I.XM_SECONDS[scene]; t += 0.5) {
+        const s = at(scene, t, mode);
+        assert.ok(s.people && s.things, `${scene} ${mode} ${t}`);
       }
     }
-    assert.ok(alone && two, "both cases met");
-  });
-  test("the tree: both beside it, or the child alone", () => {
-    const g = I.atTree({ l: 200, r: 240 }, { x0: 30, x1: 260 });
-    assert.deepEqual([g.door, ...g.x], [-1, 188, 154]);
-    assert.deepEqual(I.atTree({ l: 80, r: 120 }, { x0: 38, x1: 130 }).x, [68, null]);
   });
 });
 
-describe("christmas-gb: the pictures", () => {
-  test("every frame of a figure has one size; both hold their end of the cracker at one height", () => {
-    for (const [name, frames] of [...Object.entries(PEOPLE), ["father", FATHER], ["table", TABLE], ["hearth", HEARTHS], ["cracker", CRACKER]]) {
-      for (const f of frames) assert.deepEqual([f.length, ...new Set(f.map((r) => r.length))], [frames[0].length, frames[0][0].length], name);
+describe("sprites", () => {
+  test("every sheet: frames of one size, every colour in the palette", () => {
+    for (const [name, a] of Object.entries(I.XM_ART)) {
+      const [first] = a.frames;
+      for (const f of a.frames) {
+        assert.equal(f.length, first.length, name);
+        for (const row of f) { assert.equal(row.length, first[0].length, name); for (const ch of row) assert.ok(ch === "." || I.XM_PAL[ch], `${name} ${ch}`); }
+      }
     }
-    for (const who of ["grown", "child", "childCrown"]) assert.equal(PEOPLE[who][PULL][HAND[1]][HAND[0]], "s", who);
-  });
-  test("the hand on the cracker is under both chins, and the cracker lies below the turkey's back", () => {
-    for (const who of ["grown", "child", "childCrown"]) {
-      const f = PEOPLE[who][PULL], face = f.map((r, y) => (r.slice(3, 9).includes("s") ? y : -1));
-      assert.ok(Math.max(...face) < HAND[1], `${who}: chin at row ${Math.max(...face)}`);
-    }
-    // the cracker's seven rows round the hand's, on the table's grid (six rows lower)
-    const top = HAND[1] - 3 - (PEOPLE.grown[PULL].length - TABLE[1].length), free = TABLE[1].slice(0, top).join("");
-    assert.ok(free.split("").filter((ch) => ch === "x" || ch === "z").length >= 15, "most of the bird shows above it");
-  });
-  test("on the table: turkey, potatoes and sprouts; the toy and the slip only after the crackers; blue flame along the pudding's plate", () => {
-    const n = (f, ch) => TABLE[f].join("").split(ch).length - 1;
-    for (const f of [1, 5]) assert.ok(n(f, "x") > 20 && n(f, "f") >= 4 && n(f, "7") >= 8, `frame ${f}`);
-    assert.deepEqual([0, 1, 2, 3, 4].map((f) => n(f, "8")), [0, 0, 0, 0, 0]);
-    assert.ok(n(5, "8") >= 8 && n(5, "u") >= 4, "the slip and the toy lie on the cloth");
-    assert.ok(I.PUDDING.at(-2).split("").filter((ch) => ch === "4" || ch === "5").length >= 10);
-  });
-  test("the cloth in front of a passer-by is the table without its chairs", () => {
-    I.FRONT.forEach((f, k) => f.forEach((r, y) => [...r].forEach((ch, x) => assert.equal(ch, x >= 13 && x <= 30 ? TABLE[k][y][x] : ".", `${k}: ${x}, ${y}`))));
-  });
-  test("snow on Father Christmas leaves his holly in view", () => {
-    I.ART.fatherSnow.frames.forEach((f, k) => {
-      let n = 0;
-      f.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== "n") return; n++; assert.ok(!"3r".includes(FATHER[k][y - 1][x - 1]), `${k}: ${x}, ${y}`); }));
-      assert.ok(n >= 3, `frame ${k}: snow on him`);
-    });
-  });
-  test("every ink is in the palette", () => {
-    for (const [name, a] of Object.entries(I.ART)) {
-      for (const ch of new Set(a.frames.flat().join(""))) assert.ok(ch === "." || ch === "o" || XG_PAL[ch], `${name}: ${ch}`);
-    }
-  });
-  test("a paper crown changes only the head, and the child's is the wider one", () => {
-    const crownWidth = (who, k) => Math.max(...PEOPLE[who + "Crown"][6].slice(0, 9).map((r) => r.split(k).length - 1));
-    assert.ok(crownWidth("child", "y") > crownWidth("grown", "p"));
-    assert.deepEqual(PEOPLE.childCrown[6].slice(12), PEOPLE.child[6].slice(12));
-  });
-  test("Father Christmas: a gown to the feet in green, white fur at the hem, holly on his head", () => {
-    const f = FATHER[6], green = (r) => [...r].filter((ch) => ch === "1" || ch === "2").length;
-    for (let y = 16; y <= 21; y++) assert.ok(green(f[y]) >= 7, `row ${y}`);
-    assert.ok(f[22].includes("n".repeat(10)), "the fur hem just above the feet");
-    assert.ok(f.slice(0, 5).some((r) => r.includes("3")) && f.slice(0, 5).some((r) => r.includes("r")), "holly and its berries");
-    assert.ok(!f.some((r) => r.includes("rrr")), "no red coat");
   });
 });
