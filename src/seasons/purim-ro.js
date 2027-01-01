@@ -132,7 +132,7 @@ function figure(o, v, pose) {
     H(hx - 3, hx + 3, headTop + 1, "x"); H(hx - 3, hx + 3, headTop, "W"); H(hx - 3, hx + 3, headTop - 1, "W");
     for (let i = 2; i <= 6; i++) { const d = v.flop ? (i - 1) : 0, dy = v.flop ? Math.floor((i - 1) / 2) : 0; H(hx - 4 + d, hx + 4 + d, headTop - i + dy, i === 6 ? "x" : "W"); P(hx + d, headTop - i + dy, "x"); }
   }
-  if (v.snow) { if (!o.crown) H(hx - 2, hx + 1, headTop - (o.hat ? 7 : 2), "x"); H(cx - 5, cx - 3, sh, "n"); H(cx + 3, cx + 5, sh, "n"); H(cx - 5, cx - 4, sh + 1, "x"); H(cx + 4, cx + 5, sh + 1, "x"); }
+  if (v.snow) { H(cx - 5, cx - 3, sh, "n"); H(cx + 3, cx + 5, sh, "n"); H(cx - 5, cx - 4, sh + 1, "x"); H(cx + 4, cx + 5, sh + 1, "x"); }
   // the arms, one length, and two hands
   const hands = handsOf(arm, sh, A, legTop, headTop);
   if (o.cloak && v.hot) { // the cloak is folded over his forearm and hangs from it nearly to the ground, in long folds
