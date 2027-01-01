@@ -1,0 +1,61 @@
+{
+  "id": "pitarai-ro",
+  "summary": "The Pițărăi are the children who announce Christmas in Oltenia, Banat and western Transylvania. Before sunrise on 24 December they go from gate to gate with small bags, shout a short greeting and are given bread rings, apples and nuts, set ready for them beforehand. Many carry a hazel stick with white and dark bands winding round it. In the Jiu Valley the whole village walks behind tall poles hung with ribbons, kerchiefs, tassels and bells.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "24 December: Pițărăi",
+      "phases": {
+        "small": ["bake", "gather"],
+        "dawn": "round",
+        "morning": ["round", "embers", "poles"],
+        "afternoon": "share",
+        "dusk": "stick",
+        "night": "stick"
+      }
+    }
+  ],
+  "scenes": {
+    "bake": "Before light a woman takes the board out of the oven with six golden bread rings on it and moves them one by one into her basket. The cat on the stool stretches its neck towards them until she lifts a finger.",
+    "gather": "On the dark road a boy knocks his hazel stick on the ground, a girl and a small boy come to join him, she winds his scarf round him, and they set off together. In some villages of Gorj and Mehedinți, one source says, they set out already in the night.",
+    "round": "Three children stand at a gate and shout their greeting together. The host comes out with a basket, hangs a small bread ring on the smallest one's stick and gives the others a ring, an apple and nuts. Hanging it on the stick is the show's own.",
+    "embers": "In parts of Oltenia the children stir the embers of the hearth with their sticks and wish the house healthy people, fat animals and many chicks. Here an old man sits beside the hearth and nods, and gives the boy an apple.",
+    "poles": "In the Jiu Valley the whole village goes from house to house behind tall flags hung with ribbons, coloured kerchiefs, tassels and bells. One source says there is always an odd number of them; three lead the way here.",
+    "share": "On a bench by the house the three lay out what they were given. The small boy counts on his fingers and goes on with the girl's, and she breaks a ring and gives him the bigger half. This quiet afternoon is the show's own.",
+    "stick": "In the evening three banded sticks lean by a lit door, a bread ring still on the shortest. The cat comes, stands up against the stick and pats the ring until it swings. This quiet scene is the show's own."
+  },
+  "weather": {
+    "clear": "A clear 24 December: the children's round starts on the road before sunrise, and the gates and poles have a bright morning.",
+    "rain": "Rain today: the children have their hoods up and their bags under their coats, and there are no umbrellas, for their hands are busy.",
+    "storm": "A storm today: the children hurry from gate to gate and the tall poles are carried with their ribbons streaming.",
+    "snow": "Snow today: the sticks leave round holes beside the footprints, and the ribbons on the poles shake off the flakes.",
+    "fog": "Fog today: the children's calls come out of it before they do.",
+    "freezing": "A frosty 24 December: every shout at a gate leaves a puff of breath, and the warm rings steam.",
+    "mild": "A mild 24 December: the children go from gate to gate with their coats open and their scarves loose.",
+    "hot": "An unusually warm day: the children have their coats tied round their waists."
+  },
+  "sources": [
+    {
+      "publisher": "Agerpres",
+      "title": "DOCUMENTAR: Tradiţii de Crăciun",
+      "url": "https://agerpres.ro/documentare/2023/12/24/documentar-traditii-de-craciun--1223951"
+    },
+    {
+      "publisher": "Alba24",
+      "title": "Pițărăii de la Limba: tradiția colindatului în dimineața Ajunului de Crăciun",
+      "url": "https://alba24.ro/foto-video-pitaraii-de-la-limba-traditia-colindatului-in-dimineata-ajunului-de-craciun-pastrata-in-comuna-ciugud-1174422.html"
+    },
+    {
+      "publisher": "Bursa",
+      "title": "Piţărăii - vestitorii Crăciunului în Oltenia",
+      "url": "https://www.bursa.ro/pitaraii-vestitorii-craciunului-in-oltenia-00625160"
+    },
+    {
+      "publisher": "Știrile ProTV",
+      "title": "Tradiții și obiceiuri de Crăciun în România",
+      "url": "https://stirileprotv.ro/divers/traditii-si-obiceiuri-de-craciun-in-romania-ce-fac-oamenii-in-ajun-pentru-belsug-si-sanatate.html"
+    }
+  ]
+}

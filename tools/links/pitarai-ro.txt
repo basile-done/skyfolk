@@ -1,0 +1,15 @@
+Dawn, clear, round, beat 4: three children in plain winter coats at a gate, each with a straight stick banded cream and dark, bags on their shoulders; a woman with a basket hanging a plaited bread ring over the smallest one's stick | pitarai-ro:day:0,sunny,dawn,rising:1,2,2027-12-24
+Dawn, round, beat 2: sharp marks at three mouths, no notes; three sticks upright | pitarai-ro:day:0,sunny,dawn,rising:1,2,2027-12-24
+Dawn, round, beat 5: an apple and nuts going into a held-open bag | pitarai-ro:day:0,sunny,dawn,rising:1,2,2027-12-24
+Small hours, first sequence, bake: a board of golden rings; a cat stretching its neck; a raised finger | pitarai-ro:day:0,clear-night,night,rising:1,2,2027-12-24
+Small hours, second sequence, gather: a girl winding a scarf round a small boy; three sticks | pitarai-ro:day:0,clear-night,night,rising:1,2,2027-12-24
+Morning, second sequence, embers: a banded stick in low orange embers; two children well back behind an old man on a chair; no flame | pitarai-ro:day:0,sunny,morning,rising:1,2,2027-12-24
+Morning, third sequence, poles: three tall poles with a bunch of cloth, ribbons, kerchiefs and bells; no flat flag; villagers and children behind | pitarai-ro:day:0,sunny,morning,rising:1,2,2027-12-24
+Afternoon, share: three children on a bench; rings, apples and nuts laid out; a ring broken in two | pitarai-ro:day:0,sunny,afternoon,rising:0,2,2027-12-24
+Night, stick: three sticks by a door, a ring on the shortest, a cat reaching up to it | pitarai-ro:day:0,clear-night,night,rising:0,2,2027-12-24
+Dawn, snow, round, beat 1: footprints with round holes beside them | pitarai-ro:day:0,snowy,dawn,rising:1,freezing,-3,2027-12-24
+Dawn, rain, round, beat 4: hoods, no umbrella; bags as bumps under coats | pitarai-ro:day:0,rainy,dawn,rising:1,4,2027-12-24
+Morning, third sequence, storm, poles: poles carried upright clear of every face, ribbons streaming | pitarai-ro:day:0,lightning-rainy,morning,rising:1,4,2027-12-24
+Every link, here dusk: no star, no national flag, no folk dress, no notes at a mouth | pitarai-ro:day:0,partlycloudy,dusk,rising:0,2,2027-12-24
+Dawn, a narrow card, round, beat 4: one gate, two children, the host | pitarai-ro:day:0,sunny,dawn,rising:1,2,2027-12-24
+Dawn, a phone with no wide card, the walk along the bottom: three children with banded sticks; a woman with a basket | pitarai-ro:day:0,sunny,dawn,rising:1,2,2027-12-24
