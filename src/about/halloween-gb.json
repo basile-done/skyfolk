@@ -2,32 +2,31 @@
   "id": "halloween-gb",
   "summary": "Halloween, 31 October, has some of its oldest customs in Scotland. Children go guising: in costume they go from door to door and perform a song or a trick for sweets, carrying lanterns carved from turnips. At home people play dookin' for apples, lifting apples from a basin of water with their teeth.",
   "days": [
-    {
-      "match": { "part": "day" },
-      "title": "31 October: Halloween",
-      "phases": { "small": "rise", "dawn": "fill", "morning": "ready", "afternoon": "games", "dusk": "guising", "night": "guisingLate" }
-    }
+    { "match": { "part": "day" }, "title": "31 October: Halloween",
+      "phases": { "small": "turnip", "dawn": "turnip", "morning": ["hollow", "tub"], "afternoon": ["face", "apples", "scones"], "dusk": "dress", "night": ["turn", "poem", "nuts"] } }
   ],
   "scenes": {
-    "rise": "A grown-up with a sack of apples stands by a whole turnip on the doorstep and yawns; on a wide dashboard the empty basin stands nearby. The turnip will become a lantern and the apples are for dookin'. The quiet hour and the house are the show's own.",
-    "fill": "A grown-up drops apples into the basin one by one, and they float. They are for dookin' for apples. The hour is the show's own.",
-    "ready": "On the doorstep a grown-up hollows the turnip with a small knife, laid on the step after each cut, while a child watches, and another ties treacle scones on strings to a frame. The turnip will be a neep lantern. The frame and the hour are the show's own.",
-    "games": "The turnip gets triangular eyes and a nose. A child, hands behind the back, dips into the basin and comes up with an apple while a grown-up watches. Two children bite at treacle scones hanging on strings, without their hands. The hour and the frame for the strings are the show's own.",
-    "guising": "Three guisers in home-made costumes and plain masks stand at a door beside a lit turnip lantern. They sing, dance or juggle, and only then are given sweets, fruit and a coin. Such lanterns are said to keep evil spirits away. The house and the choice of turns are the show's own.",
-    "guisingLate": "The guisers go on doing their turns at the door beside the lit neep lantern, and are given something only afterwards. On a wide dashboard the basin of apples and the bitten scones stand nearby. The house and the hour are the show's own."
+    "turnip": "A big turnip with its leaves still on waits on the kitchen table. A mouse comes to have a look and goes away again. The mouse and the hour are the show's own.",
+    "hollow": "The father slices off the top and digs the turnip out with a spoon, which is slow, hard work, while his daughter holds it. This is how a neep or tumshie lantern begins. The family is the show's own.",
+    "tub": "A tub is filled with water and apples are let into it, ready for dookin'. The smallest pushes each one under and up it comes again.",
+    "face": "The father cuts two triangle eyes and a nose, sets a small candle inside and puts the lid back. Lanterns like this are said to keep evil spirits away. The turnip's colours are the show's own.",
+    "apples": "Dookin' for apples: with hands behind the back, a child bends over the tub and catches a floating apple in the teeth.",
+    "scones": "Scones dripping with treacle hang on strings, and the children bite at them without using their hands. The treacle goes everywhere.",
+    "dress": "The children put on home-made costumes and plain masks, said to be for passing unnoticed among spirits. The sheet goes on the wrong way round at first. Then the father lights the lantern.",
+    "turn": "Guising: at the neighbour's door nobody gets anything for nothing. First there is a juggle and a long song, and only then an apple, nuts, a sweet and a coin go into the bag. The neighbour is the show's own.",
+    "poem": "The smallest guiser has to say a poem and forgets how it begins. A whisper helps, the rest comes out very fast, and the neighbour claps and hands over a coin and a sweet.",
+    "nuts": "By the neighbour's fire two hazelnuts are laid side by side. One source tells of this as an old way of foretelling a match; here the two nuts only glow quietly."
   },
   "weather": {
-    "rain": "The guisers and whoever is at the doorstep put up umbrellas. This is the show's own, as is all its weather.",
-    "storm": "The guisers hurry along under umbrellas, and do their whole turn. This is the show's own.",
-    "snow": "Snow lies on heads, on the roof and on the cards. This is the show's own.",
-    "fog": "The windows are lit early, and the lantern's glow looks wider when it is lit. This is the show's own.",
-    "exceptional": "The walking figures hurry. This is the show's own.",
-    "freezing": "Breath shows out of doors, and the guisers rub their hands before their turn. This is the show's own.",
-    "cold": "The guisers rub their hands before their turn. This is the show's own.",
-    "hot": "The figures sweat, and the door stands ajar between visits. This is the show's own."
+    "rain": "The guisers wear short clear capes, the lamp over the door is lit and a little steam rises from the lantern.",
+    "storm": "Capes and cloaks blow to one side, the smallest holds on to the big girl's cloak and the singing is louder.",
+    "snow": "The guisers wear woolly hats over their costumes and the lantern has a cap of snow.",
+    "fog": "The guisers come out of the grey and the lantern has a wide still glow.",
+    "freezing": "Breath shows through masks and sheets, and the guisers stamp their feet before their turn.",
+    "hot": "Sleeves are short, feet are bare under the sheet and the neighbour's door stands open."
   },
   "sources": [
-    { "publisher": "Wikipedia", "title": "Halloween", "url": "https://en.wikipedia.org/wiki/Halloween" },
-    { "publisher": "National Trust for Scotland", "title": "6 Scottish Halloween traditions", "url": "https://www.nts.org.uk/stories/6-scottish-halloween-traditions" }
+    { "publisher": "National Trust for Scotland", "title": "6 Scottish Halloween traditions", "url": "https://www.nts.org.uk/stories/6-scottish-halloween-traditions" },
+    { "publisher": "Wikipedia", "title": "Halloween", "url": "https://en.wikipedia.org/wiki/Halloween" }
   ]
 }
