@@ -1,0 +1,28 @@
+{
+  "id": "aproszentek-ro",
+  "summary": "Aprószentek, Holy Innocents' Day on 28 December, is kept in Székely villages of Transylvania. Boys and young men go from house to house with a switch, say a rhyme and lightly tap the girls and women of each house as a wish for health, growth and luck. The girls tie ribbons to the switch and offer sweet bread. The custom is fading in many villages.",
+  "days": [
+    { "match": { "part": "day" }, "phases": { "small": "plait", "dawn": "plait", "morning": "round", "afternoon": ["round", "count"], "dusk": "home", "night": "home" } }
+  ],
+  "scenes": {
+    "plait": "By a lit shed door an old man plaits willow shoots while a boy watches. One source says the old men plait these switches for the lads. In many places one is made of eight willow shoots; some villages use a birch twig or a fir branch.",
+    "round": "Two boys call at a door and say their rhyme. The girl of the house smiles, nods and turns her shoulder, and only then is the switch lowered slowly to rest there once, as a wish for health. She ties on a ribbon and gives them kalács, a sweet braided bread.",
+    "count": "Between doors the boys stop, and the small one counts the ribbons. The switch grows more colourful from house to house; one source says the ribbons are mostly red. The counting is the show's own.",
+    "home": "In the evening the ribboned switch stands by the old man's door. He looks it over, and at night a cat reaches for the lowest ribbon. This quiet ending is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the boys go round in hooded coats and keep their heads covered, and the ribbons hang wet.",
+    "storm": "In a storm the boys hurry, hold the ribboned switch low in both hands and say the rhyme under a porch.",
+    "snow": "In snow the boys leave two lines of boot prints between the doors, and snow settles on their shoulders and the roofs.",
+    "freezing": "In the frost breath shows with the rhyme, the boys stamp their feet and the girl blows on her fingers before the switch is held out to her.",
+    "mild": "In mild weather the boys walk with their coats open.",
+    "warm": "On a warm day the coats are open.",
+    "hot": "In the heat the coats are open, and the small boy fans himself with his cap while he waits."
+  },
+  "sources": [
+    { "publisher": "Székelyhon", "title": "Aprószentek: korbács és kalács", "url": "https://szekelyhon.ro/aktualis/aproszentek-korbacs-es-kalacs" },
+    { "publisher": "Consiliul Județean Harghita", "title": "Crăciunul în Ținutul Secuiesc", "url": "https://visitharghita.com/ro/places/craciunul-in-tinutul-secuiesc-q7xgcn5hzgvrxw" },
+    { "publisher": "Hargita Népe", "title": "Aprószentekelés Külsőrekecsinben", "url": "https://hargitanepe.ro/hirek/szines/aproszentekeles-kulsorekecsinben" },
+    { "publisher": "Székelyhon", "url": "https://szekelyhon.ro/aktualis/amikor-buntetlenul-lehet-csapkodni-a-lanyokat" }
+  ]
+}

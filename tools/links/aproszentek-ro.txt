@@ -1,0 +1,15 @@
+Morning, fourth sequence: the girl ties a red ribbon on the tip of the curved switch, three already on it | aproszentek-ro:day:0,sunny,morning,rising,2,2027-12-28
+Morning: caps off, the rhyme at both mouths | aproszentek-ro:day:0,sunny,morning,rising,1,2027-12-28
+Morning: one light touch on her shoulder after her nod, the wish mark | aproszentek-ro:day:0,sunny,morning,rising,3,2027-12-28
+Morning: a slice of sweet bread for each boy | aproszentek-ro:day:0,sunny,morning,rising,4,2027-12-28
+Morning, third sequence, the grandmother's door: her arm held out, her finger on the small boy's head | aproszentek-ro:day:0,sunny,morning,rising,5,2027-12-28
+Afternoon, second sequence: the small boy counts the ribbons | aproszentek-ro:day:0,sunny,afternoon,2,2027-12-28
+Dusk: the ribboned switch stands by the door, the old man lifts a ribbon | aproszentek-ro:day:0,partlycloudy,dusk,2,2027-12-28
+Dawn: the old man plaits by a lit door, a boy watching | aproszentek-ro:day:0,sunny,dawn,rising,2,2027-12-28
+Night: the switch by the door, the cat at the lowest ribbon | aproszentek-ro:day:0,clear-night,night,rising:0,2,2027-12-28
+Afternoon, first sequence on a fresh page: three ribbons | aproszentek-ro:day:0,sunny,afternoon,6,2027-12-28
+Morning, snow: two lines of boot prints, the ribbons against white | aproszentek-ro:day:0,snowy,morning,rising,freezing,-3,2027-12-28
+Morning, rain: hooded coats, the ribbon tied under the door's roof | aproszentek-ro:day:0,rainy,morning,rising,4,2027-12-28
+Morning, storm: the switch low in both hands, the rhyme under the porch | aproszentek-ro:day:0,lightning-rainy,morning,rising,4,2027-12-28
+Morning, strong wind: the switch low at her shoulder, the ribbons to one side | aproszentek-ro:day:0,windy,morning,rising,2,2027-12-28
+No wide card: the walk along the bottom, one touch, one ribbon | aproszentek-ro:day:0,sunny,morning,rising,7,2027-12-28
