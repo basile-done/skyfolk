@@ -1,0 +1,30 @@
+{
+  "id": "ispas-ro",
+  "summary": "Ispas is the folk name of Ascension Day, the Thursday forty days after Orthodox Easter. It is the last day of the year for red eggs, dyed that morning and given away with Easter bread for the souls of the dead. In Romania the same Thursday is Heroes' Day, when the fallen soldiers are remembered.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Ascension Thursday: Ispas",
+      "phases": { "small": "quiet", "dawn": "green", "morning": ["dye", "give"], "afternoon": ["give", "greet"], "dusk": "greet", "night": "quiet" }
+    }
+  ],
+  "scenes": {
+    "quiet": "The house rests, and a cat comes to curl up on the doorstep. This scene is the show's own. By evening maple branches dress the door.",
+    "green": "Maple branches are fixed at the door and lovage is laid on the window sill, as houses are dressed on this day. Walnut leaves are tucked at the belt; one source says they keep back pain away.",
+    "dye": "A grandmother dyes eggs red on the morning of the feast, for the last time in the year. A child holds the basket, and a sweet Easter bread goes on top. Dyeing outdoors is the show's own.",
+    "give": "A child takes red eggs and Easter bread to the neighbours' gates, where they are given away for the souls of the dead. People greet with \"Hristos S-a înălțat!\" (Christ has ascended) and answer \"Adevărat S-a înălțat!\" (He has ascended indeed).",
+    "greet": "Two old neighbours with walnut leaves at their belts greet each other with the words of the day and stand a while together."
+  },
+  "weather": {
+    "rain": "The child makes the round in a hooded coat, with a cloth drawn over the eggs.",
+    "storm": "The branches at the door thrash, and the round is hurried.",
+    "snow": "Snow lies on the roof while the round goes on.",
+    "clear": "The round of eggs goes from gate to gate once the morning's dyeing is done.",
+    "freezing": "Breath shows in the cold as the eggs go round from the morning."
+  },
+  "sources": [
+    { "publisher": "Agerpres", "title": "Sărbătoare ortodoxă: Înălțarea Domnului (Ziua Eroilor) (21 mai)", "url": "https://agerpres.ro/documentare/2026/05/21/sarbatoare-ortodox-inaltarea-domnului-ziua-eroilor-21-mai--1558360" },
+    { "publisher": "Adevărul", "title": "Tradiții și superstiții de Înălțarea Domnului. Este și Ziua Eroilor", "url": "https://adevarul.ro/stiri-interne/societate/traditii-si-superstitii-de-inaltarea-domnului-2446865.html" },
+    { "publisher": "Alba24", "title": "Înălțarea Domnului 2026: ultima zi în care se mai vopsesc ouă roșii", "url": "https://alba24.ro/inaltarea-domnului-2026-21-mai-ultima-zi-in-care-se-mai-vopsesc-oua-rosii-traditii-obiceiuri-si-salutul-din-ziua-de-ispas-1138079.html" }
+  ]
+}

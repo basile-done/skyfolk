@@ -1,0 +1,14 @@
+Morning, second sequence, a red egg held out to the old man at a gate | ispas-ro:day:0,sunny,morning,rising:1,20,2027-06-10
+Morning, the old man with the egg, head bowed, a piece of bread passing | ispas-ro:day:0,sunny,morning,rising:1,21,2027-06-10
+Morning, first sequence, a red egg lifted from the pot on a spoon | ispas-ro:day:0,sunny,morning,rising:1,19,2027-06-10
+Dawn, a maple branch fixed beside the door, one already up | ispas-ro:day:0,sunny,dawn,rising:1,18,2027-06-10
+Dawn, lovage on the sill and a sprig tucked at a belt | ispas-ro:day:0,sunny,dawn,rising:1,19,2027-06-10
+Afternoon, second sequence, two old men greet | ispas-ro:day:0,sunny,afternoon,rising:0,20,2027-06-10
+Night: the dressed door, a lit window, a cat curled on the step | ispas-ro:day:0,clear-night,night,rising:0,16,2027-06-10
+Afternoon, first sequence, two eggs left in the basket | ispas-ro:day:0,sunny,afternoon,rising:0,21,2027-06-10
+Rain: a hooded coat, an egg from under the basket's cloth | ispas-ro:day:0,rainy,morning,rising:1,18,2027-06-10
+Storm: the stove under the eaves, a pot lid against the wind | ispas-ro:day:0,lightning-rainy,morning,rising:1,18,2027-06-10
+Wind: the branches and the sprigs lean | ispas-ro:day:0,windy,morning,rising:1,20,2027-06-10
+No church, grave, candle, monument or figure in the sky | ispas-ro:day:0,partlycloudy,dusk,rising:0,20,2027-06-10
+A narrow card: the dressed door and one egg handed over | ispas-ro:day:0,sunny,morning,rising:1,22,2027-06-10
+No wide card: the child and the old man meet along the bottom edge | ispas-ro:day:0,sunny,morning,rising:1,23,2027-06-10
