@@ -31,7 +31,13 @@ describe("the table", () => {
     }
     const romania = SEASONS.filter((s) => (s.cultures || []).includes("romania")).map((s) => s.id).sort();
     assert.ok(romania.every((id) => /-ro$/.test(id)), "every Romanian holiday has the -ro form");
-    assert.deepEqual(romania.filter((id) => !OLD.map(NEW).includes(id)), ["unu-mai-ro"], "shows added since 0.3.0 never had an old id");
+    assert.deepEqual(romania.filter((id) => !OLD.map(NEW).includes(id)), [
+      "aproszentek-ro", "boul-instrutat-ro", "buna-vestire-ro", "craciunul-batran-ro", "ezer-szekely-leany-napja-ro", "focul-lui-sumedru-ro", "husvet-ro",
+      "iordanitul-ro", "ispas-ro", "jocul-ursilor-ro", "kronenfest-ro", "lasata-secului-ro", "maiblasen-ro", "melanca-ro",
+      "mosoaiele-ro", "mucenici-ro", "nawrez-ro", "pesah-ro", "pitarai-ro", "plugarul-ro", "probejenia-ro",
+      "purim-ro", "ramazan-bayram-ro", "sangeorz-ro", "santoader-ro", "targul-de-fete-ro", "targul-de-la-negreni-ro", "trifonul-viilor-ro",
+      "udatoriul-ro", "udatul-ionilor-ro", "udatul-ro", "unu-mai-ro", "urzelnlauf-ro", "ziua-ursului-ro",
+    ], "shows added since 0.3.0 never had an old id");
   });
   test("showId: an old id gives its new one, anything else as it is; showById finds the show", () => {
     for (const old of OLD) {

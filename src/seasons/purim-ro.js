@@ -1009,7 +1009,7 @@ async function purim(run, ctx) {
 
 defineSeason({
   id: "purim-ro",
-  name: "Purim",
+  name: "Purim (Romania)",
   since: "0.3.7",
   cultures: ["romania"],
   region: ["București", "Transilvania"],
