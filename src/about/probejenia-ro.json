@@ -1,0 +1,55 @@
+{
+ "id": "probejenia-ro",
+ "summary": "Probejenia, 6 August, is the folk name of the feast of the Transfiguration, and the day the folk calendar turns from summer to autumn. The first grapes, with apples, pears and plums, are carried to church to be blessed and then shared with family, neighbours and the poor. Nobody is meant to eat grapes before this day, and it is a day for making peace.",
+ "days": [
+  {
+   "match": {
+    "part": "day"
+   },
+   "title": "6 August: Probejenia",
+   "phases": {
+    "small": "nest",
+    "dawn": "pick",
+    "morning": [
+     "carry",
+     "share"
+    ],
+    "afternoon": [
+     "share",
+     "river"
+    ],
+    "dusk": "porch",
+    "night": "nest"
+   }
+  }
+ ],
+ "scenes": {
+  "nest": "Storks stand on their nest on a chimney, and after dark the nest is empty and a child waves to it from a lit window. From Probejenia the storks are said to get ready to leave, and the first leaves begin to yellow. The child at the window is the show's own.",
+  "pick": "At dawn a grandmother cuts three bunches of grapes from a trellis into her basket, which already holds apples, a pear and plums. When the child reaches for one, she says not yet: grapes are not eaten before this day. The picking is the show's own.",
+  "carry": "The grandmother, with the full basket on her arm, walks in file with the mother and the child and goes through a plain gate. The first grapes and autumn fruit are taken to church to be blessed. The gate stands for where they go; no church is shown.",
+  "share": "Back through the gate, the child gets the first grape, with the old saying „Boabă nouă în gură veche”, a new grape in an old mouth. The fruit is shared with neighbours, who make peace over it, as people are meant to today. The two neighbours are the show's own.",
+  "river": "The child dips a foot in a stream and draws it back, and the mother holds out the shoes, while storks fly over. From this day nobody bathes in the rivers any more, for the water is held to turn cold.",
+  "porch": "At dusk the child carries the pillow in from the bed on the porch, and the mother follows with the blanket. From Probejenia on, nobody sleeps out on the porch any more."
+ },
+ "weather": {
+  "clear": "A sunny, fine 6 August is said to promise a fruitful, rich autumn.",
+  "rain": "Rain on 6 August is said to promise a gloomy autumn."
+ },
+ "sources": [
+  {
+   "publisher": "Institutul Național al Patrimoniului",
+   "title": "Pobrejenia (Schimbarea la Faţă a Domnului)",
+   "url": "https://cimec.ro/etnografie2/sarbatori-si-obiceiuri-traditionale/sarbatori-si-obiceiuri-de-vara/pobrejenia-schimbarea-la-fata-a-domnului/"
+  },
+  {
+   "publisher": "Ziarul Lumina",
+   "title": "Colivă de struguri la moşii Schimbării la Faţă",
+   "url": "https://ziarullumina.ro/societate/actualitate-sociala/coliva-de-struguri-la-mosii-schimbarii-la-fata-54839.html"
+  },
+  {
+   "publisher": "TVR",
+   "title": "6 august, Schimbarea la faţă a Domnului şi Probejania",
+   "url": "https://tvrinfo.ro/6-august-schimbarea-la-fata-a-domnului-si-probejania/"
+  }
+ ]
+}

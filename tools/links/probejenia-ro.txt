@@ -1,0 +1,14 @@
+Morning, clear, share: the first grape held to the child's mouth, sound marks, two storks on the nest | probejenia-ro:day:0,sunny,morning,rising:1,23,2027-08-06
+Morning, share, beat 4: the old man hands half a bunch to the young woman | probejenia-ro:day:0,sunny,morning,rising:1,22,2027-08-06
+Morning, share, beats 4 and 5: a handshake, a third stork alights, a yellow leaf falls | probejenia-ro:day:0,sunny,morning,rising:1,21,2027-08-06
+Dawn, pick: shears, a vine on a trellis, three bunches into the basket, the child refused | probejenia-ro:day:0,sunny,dawn,rising:1,23,2027-08-06
+Morning, carry: three in file through a plain gate | probejenia-ro:day:0,partlycloudy,morning,rising:1,23,2027-08-06
+Afternoon, river: a foot over the water strip, arms hugged, five storks above | probejenia-ro:day:0,sunny,afternoon,rising:0,23,2027-08-06
+Dusk, porch: the child carries a pillow through the house door | probejenia-ro:day:0,partlycloudy,dusk,rising:0,23,2027-08-06
+Night, clear, nest: an empty nest, six yellow leaves, the child waves at the lit window | probejenia-ro:day:0,clear-night,night,rising:0,23,2027-08-06
+Morning, clear, share: the grandmother shades her eyes and nods | probejenia-ro:day:0,sunny,morning,rising:1,19,2027-08-06
+Morning, rain, share: hooded capes, the cloth folded back, storks with heads drawn in | probejenia-ro:day:0,rainy,morning,rising:1,19,2027-08-06
+Morning, storm, share: under a porch roof | probejenia-ro:day:0,lightning-rainy,morning,rising:1,19,2027-08-06
+Afternoon, 31 degrees, river: no shiver, the mother shakes her head with the shoes | probejenia-ro:day:0,sunny,afternoon,rising:0,31,2027-08-06
+Morning, a narrow card, share: grandmother, child and one neighbour | probejenia-ro:day:0,sunny,morning,rising:1,18,2027-08-06
+Morning, a phone, the walk: grandmother and child along the bottom, three storks above | probejenia-ro:day:0,sunny,morning,rising:1,17,2027-08-06
