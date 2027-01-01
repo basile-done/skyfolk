@@ -1,0 +1,15 @@
+Night, clear, dance beat 2: three upright brown bears in a row with red tassels and boots, one foot up, keeper drumming, piper, woman and child | jocul-ursilor-ro:day,clear-night,night,rising:0,1,2027-12-31
+Night, dance beat 4: bears still, the keeper's cap lifted, marks over his own head | jocul-ursilor-ro:day,clear-night,night,rising:0,0,2027-12-31
+Night, dance beat 5: a braided loaf passing hands, the cub's paw raised to the child | jocul-ursilor-ro:day,clear-night,night,rising:0,2,2027-12-31
+Dusk, road: the band in file, piper first, the cub a step behind | jocul-ursilor-ro:day,partlycloudy,dusk,rising:0,1,2027-12-31
+Morning, ready: a bear costume with two red tassels folded on a bench, a belt beside it, the keeper's hand on a tassel | jocul-ursilor-ro:day,sunny,morning,rising:1,1,2027-12-31
+Small hours, quiet: a drum hanging on the fence by the gate | jocul-ursilor-ro:day,clear-night,night,rising:1,1,2027-12-31
+Night, third sequence, rest: five figures sitting on a low wall, costumes on | jocul-ursilor-ro:day,clear-night,night,rising:0,3,2027-12-31
+Night, snow, dance beat 2: a puff of snow from the shoulders, stamp marks | jocul-ursilor-ro:day,snowy,night,rising:0,freezing,-3,2027-12-31
+Night, rain, dance: hoods and shawls, no umbrella, drops off the drum | jocul-ursilor-ro:day,rainy,night,rising:0,4,2027-12-31
+Night, second sequence, fog, road: two red dots, then a bear's shape | jocul-ursilor-ro:day,fog,night,rising:0,1,2027-12-31
+Night, frost, dance: a breath cloud under each bear's jaw | jocul-ursilor-ro:day,clear-night,night,rising:0,freezing,-10,2027-12-31
+Night, storm, dance: four beats only | jocul-ursilor-ro:day,lightning-rainy,night,rising:0,4,2027-12-31
+Dusk: no chain, rope, darkened face or four-legged bear | jocul-ursilor-ro:day,sunny,dusk,rising:0,3,2027-12-31
+Night, a narrow card, dance: two bears and the keeper | jocul-ursilor-ro:day,clear-night,night,rising:0,5,2027-12-31
+Night, no wide card: keeper and two bears along the bottom edge, four stamps | jocul-ursilor-ro:day,cloudy,night,rising:0,1,2027-12-31

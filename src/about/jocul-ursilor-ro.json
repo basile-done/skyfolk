@@ -1,0 +1,32 @@
+{
+  "id": "jocul-ursilor-ro",
+  "summary": "Jocul Urșilor, the bear dance, belongs to New Year's Eve in Moldova, above all in and around Comănești in Bacău county. Dancers in bearskin costume, with red tassels by the ears, go from gate to gate behind a keeper and drummers, sway and stamp in each yard and wish the house a good year. The dance is held to clear the household of harm and bring plenty.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "31 December: New Year's Eve",
+      "phases": { "small": "quiet", "dawn": "quiet", "morning": "ready", "afternoon": ["ready", "road"], "dusk": ["road", "dance"], "night": ["dance", "road", "rest"] }
+    }
+  ],
+  "scenes": {
+    "quiet": "A gate and its yard, before the day begins. A drum hangs on the gatepost by its strap and a dog lies under it, lifts its head and lays it down again. This quiet scene is the show's own.",
+    "ready": "The keeper takes the drum down, tightens its strap and tries it. A bear costume lies ready on a bench, and he sets one of its red tassels straight. The skins are old, cared for and handed down from one generation to the next.",
+    "road": "The band goes on its way over the cards: a whistle player, the keeper with the drum and three bears, one of them a cub who falls behind and hurries after the others. Children join such bands, sometimes as the cub.",
+    "dance": "At a gate the bears sway and stamp to the drum, and the keeper lifts his cap and wishes the house a good year. The stamping is read as waking the soil. Long ago a live bear was led round instead. The loaf the woman hands over and the late cub are the show's own.",
+    "rest": "Between two gates the band sits on a low wall, costumes still on, and the keeper looks at the sky. This rest is the show's own."
+  },
+  "weather": {
+    "rain": "The bears' fur is darker, the people have their hoods and shawls up, and drops jump off the drum at each beat.",
+    "storm": "The band going round in the evening keeps close together and gives each gate four beats, not eight.",
+    "snow": "Snow lies on the bears until the first stamp shakes it off, and their stamps leave marks in the yard.",
+    "fog": "The bears come out of the fog tassels first.",
+    "freezing": "Breath shows at every mouth and from under each bear's jaw.",
+    "mild": "After their stamping the bears stand a while, out of breath.",
+    "hot": "Coats hang open, and at the evening rest one bear fans itself with a paw."
+  },
+  "sources": [
+    { "publisher": "Digi24", "title": "Unic în lume. Ritualul urșilor, obicei moștenit de la geto-daci", "url": "https://www.digi24.ro/stiri/actualitate/social/unic-in-lume-ritualul-ursilor-obicei-mostenit-de-la-geto-daci-641185" },
+    { "publisher": "Adevărul", "title": "Obiceiuri păstrate cu sfinţenie: Anul Nou este vestit moldovenilor prin „Jocul Ursului“ sau al „Caprei“", "url": "https://adevarul.ro/stiri-locale/iasi/obiceiuri-pastrate-cu-sfintenie-anul-nou-este-1677201.html" },
+    { "publisher": "Voice of America", "title": "Hundreds Dance In Bearskins For Romania's 'Dancing Bear Festival'", "url": "https://www.voanews.com/a/hundreds-dance-in-bearskins-for-romania-s-dancing-bear-festival-/7418297.html" }
+  ]
+}
