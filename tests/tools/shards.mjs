@@ -186,6 +186,14 @@ export const FILE_SECONDS = {
   "seasons/tail-kettle.test.mjs": 89, "seasons/the-fin.test.mjs": 92, "seasons/toad-crossing.test.mjs": 97, "seasons/too-hot-too-cold.test.mjs": 110, "seasons/tumbleweed.test.mjs": 118,
   "seasons/vacuum-rodeo.test.mjs": 133, "seasons/walking-teacup.test.mjs": 75, "seasons/walnut-captain.test.mjs": 100, "seasons/washing-line.test.mjs": 110, "seasons/woodlouse-bowls.test.mjs": 99,
   "seasons/worm-and-blackbird.test.mjs": 96, "seasons/wrong-hole.test.mjs": 101,
+  // The Swedish shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
+  "seasons/advent-se.test.mjs": 338, "seasons/alla-helgons-dag-se.test.mjs": 519, "seasons/cortegen-se.test.mjs": 379, "seasons/fettisdagen-se.test.mjs": 473,
+  "seasons/forsta-april-se.test.mjs": 177, "seasons/fruntimmersveckan-se.test.mjs": 690, "seasons/gavlebocken-se.test.mjs": 529, "seasons/jokkmokks-marknad-se.test.mjs": 453,
+  "seasons/jul-se.test.mjs": 757, "seasons/kanelbullens-dag-se.test.mjs": 402, "seasons/knutmasso-se.test.mjs": 809, "seasons/kraftskiva-se.test.mjs": 435,
+  "seasons/kristi-himmelsfardsdag-se.test.mjs": 161, "seasons/lucia-se.test.mjs": 257, "seasons/martensafton-se.test.mjs": 430, "seasons/medeltidsveckan-se.test.mjs": 552,
+  "seasons/midsommar-se.test.mjs": 681, "seasons/nyar-se.test.mjs": 334, "seasons/pask-se.test.mjs": 501, "seasons/samernas-nationaldag-se.test.mjs": 381,
+  "seasons/sista-april-se.test.mjs": 496, "seasons/surstromming-se.test.mjs": 565, "seasons/tjugondag-knut-se.test.mjs": 779, "seasons/vaffeldagen-se.test.mjs": 667,
+  "seasons/valborg-se.test.mjs": 619,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -284,6 +292,14 @@ export const SEASON_SECONDS = {
   snails: [176, 32, 38], "snow-bump": [199, 31, 38], stargazer: [134, 25, 31], "still-a-frog": [153, 24, 32], "storm-dog": [224, 29, 36], "tail-kettle": [155, 26, 28],
   "the-fin": [129, 26, 26], "toad-crossing": [133, 26, 35], "too-hot-too-cold": [195, 30, 33], tumbleweed: [148, 27, 27], "vacuum-rodeo": [192, 29, 30], "walking-teacup": [178, 28, 31],
   "walnut-captain": [168, 29, 30], "washing-line": [181, 27, 38], "woodlouse-bowls": [135, 31, 32], "worm-and-blackbird": [149, 28, 34], "wrong-hole": [108, 24, 30],
+  // The Swedish shows of 0.3.7, measured on a busy machine: upper bounds, until a full run measures them.
+  "advent-se": [337, 15, 94], "alla-helgons-dag-se": [293, 28, 108], "cortegen-se": [339, 20, 97], "fettisdagen-se": [337, 15, 67],
+  "forsta-april-se": [299, 13, 98], "fruntimmersveckan-se": [259, 18, 76], "gavlebocken-se": [314, 17, 79], "jokkmokks-marknad-se": [317, 16, 82],
+  "jul-se": [463, 16, 92], "kanelbullens-dag-se": [313, 15, 85], "knutmasso-se": [299, 20, 72], "kraftskiva-se": [301, 15, 75],
+  "kristi-himmelsfardsdag-se": [295, 23, 84], "lucia-se": [363, 17, 89], "martensafton-se": [263, 16, 70], "medeltidsveckan-se": [337, 23, 99],
+  "midsommar-se": [345, 19, 91], "nyar-se": [203, 18, 52], "pask-se": [483, 19, 59], "samernas-nationaldag-se": [256, 25, 77],
+  "sista-april-se": [303, 20, 81], "surstromming-se": [292, 19, 100], "tjugondag-knut-se": [366, 15, 80], "vaffeldagen-se": [365, 15, 88],
+  "valborg-se": [247, 17, 69],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one
