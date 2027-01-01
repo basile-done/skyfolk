@@ -1,0 +1,15 @@
+1 fair, beat 2: seller behind the checked blanket, a buyer holds a plate to the light | targul-de-la-negreni-ro:day:0,sunny,morning,rising:1,13,2027-10-09
+2 fair, beat 3: both standing, their hands meet in a handshake | targul-de-la-negreni-ro:day:0,sunny,morning,rising:1,12,2027-10-09
+3 fair, beats 4 and 5: a plate in brown paper, one fewer, a man up from the chair | targul-de-la-negreni-ro:day:0,sunny,morning,rising:1,11,2027-10-09
+4 train (second sequence): engine and two carriages on a line of their own, the buyers below at the ends | targul-de-la-negreni-ro:day:0,sunny,afternoon,rising:0,13,2027-10-09
+5 beads (third sequence): beads round a child's neck, the crank | targul-de-la-negreni-ro:day:0,sunny,afternoon,rising:0,12,2027-10-09
+6 Thursday dawn, arrive: the blanket spread, a box | targul-de-la-negreni-ro:lead:0,sunny,dawn,rising:1,13,2027-10-07
+7 Friday morning, lay-out: four plates, clock, cloth, chair; a plate moved | targul-de-la-negreni-ro:lead:1,sunny,morning,rising:1,13,2027-10-08
+8 Friday night, covered: cloth with four stones, the seller asleep | targul-de-la-negreni-ro:lead:1,clear-night,night,rising:0,13,2027-10-08
+9 Saturday dawn, uncover: cloth folded back, a sleeve on a plate | targul-de-la-negreni-ro:day:0,sunny,dawn,rising:1,13,2027-10-09
+10 Sunday dusk, pack: the blanket folded, the stool on the box | targul-de-la-negreni-ro:day:1,partlycloudy,dusk,rising:0,13,2027-10-10
+11 Sunday afternoon, fair: the young man carries the clock off | targul-de-la-negreni-ro:day:1,sunny,afternoon,rising:0,13,2027-10-10
+12 rain, fair: a clear sheet, the seller hooded, two buyers, no umbrella | targul-de-la-negreni-ro:day:0,rainy,morning,rising:1,13,2027-10-09
+13 fog, train (second sequence): a lamp out of the fog | targul-de-la-negreni-ro:day:0,fog,afternoon,rising:0,13,2027-10-09
+14 a 220 px card: short blanket, two plates, the clock, one buyer | targul-de-la-negreni-ro:day:0,sunny,morning,rising:1,10,2027-10-09
+15 390 px with no wide card: three buyers along the bottom | targul-de-la-negreni-ro:day:0,sunny,morning,rising:1,9,2027-10-09

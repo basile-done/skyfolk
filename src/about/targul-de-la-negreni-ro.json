@@ -1,0 +1,127 @@
+{
+  "id": "targul-de-la-negreni-ro",
+  "summary": "Târgul de la Negreni is a big autumn fair on the second weekend of October at Negreni, a village on the Crișul Repede where Cluj county meets Bihor. It was first recorded in 1815 and opens on the Thursday before. Thousands of sellers and buyers come: one part sells new clothes and everyday goods, the other is known across the country for antiques, old household things, painted plates and embroidery.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "Thursday: the fair opens",
+      "phases": {
+        "small": "field",
+        "dawn": "arrive",
+        "morning": "lay-out",
+        "afternoon": [
+          "lay-out",
+          "first-buyer"
+        ],
+        "dusk": "covered",
+        "night": "covered"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "Friday: more to set out",
+      "phases": {
+        "small": "covered",
+        "dawn": "uncover",
+        "morning": "lay-out",
+        "afternoon": [
+          "lay-out",
+          "first-buyer"
+        ],
+        "dusk": "covered",
+        "night": "covered"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Saturday of the fair",
+      "phases": {
+        "small": "covered",
+        "dawn": "uncover",
+        "morning": "fair",
+        "afternoon": [
+          "fair",
+          "train",
+          "beads"
+        ],
+        "dusk": "fair",
+        "night": "covered"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "Sunday of the fair",
+      "phases": {
+        "small": "covered",
+        "dawn": "uncover",
+        "morning": "fair",
+        "afternoon": [
+          "fair",
+          "train",
+          "beads"
+        ],
+        "dusk": "pack",
+        "night": "field"
+      }
+    }
+  ],
+  "scenes": {
+    "field": "The meadow is empty beside a strip of water, the rails run along one card and a hedgehog makes its way over the sleepers. After the fair it finds a crumb of gingerbread. The hedgehog is the show's own.",
+    "arrive": "A seller walks in with a rolled blanket, a box and a stool, sets the box down and shakes the blanket out on the grass. Sellers come from the Thursday and set out their things along the Crișul Repede.",
+    "lay-out": "The seller takes things out of his box one at a time and stands them on the blanket: painted plates, a wall clock, a cloth with a red and black line, a coffee mill and a chair. Which things lie there is the show's own choice.",
+    "first-buyer": "A young man with a rucksack stops, looks along the blanket and points at the clock. The seller shakes his head: not yet. He nods and walks on. This early caller is the show's own.",
+    "covered": "The goods sleep under a cloth held down with stones, while the seller dozes on his stool, wrapped in a second blanket, and a lamp glows at the table stall. The night watch is the show's own.",
+    "uncover": "The seller lifts the stones off, folds the cloth back and dusts the first plate with his sleeve. The morning routine is the show's own.",
+    "fair": "Buyers stroll in; one crouches, turns a plate over and holds it to the light. She and the seller bargain, each holding out a hand until they shake on it, then the plate is wrapped in brown paper and handed over, while others try the chair and listen to the clock.",
+    "train": "At the double mark the buyers step back and a train of an engine and two carriages rolls slowly through, with faces at the windows; a child waves and a hand waves back. The railway from Cluj to Oradea runs straight through the fairground.",
+    "beads": "A grandmother hangs a string of gingerbread beads round a child's neck, and later the child turns the crank of the coffee mill and holds the beads up. Gingerbread sold as strings of beads is told by one newspaper.",
+    "pack": "On Sunday evening the seller wraps the last plates into the box, folds the blanket, puts the stool on top and looks back over the trodden grass. The packing is the show's own."
+  },
+  "weather": {
+    "rain": "In rain a clear sheet covers the goods, the seller wears a hooded cape and only a couple comes to look.",
+    "storm": "In a storm the goods stay under the cloth; the seller lifts one corner to show a plate and holds it down with his foot.",
+    "snow": "When it snows, snow rests on shoulders, and the cloth gets a dusting that is brushed off in the morning.",
+    "fog": "In fog a steady lamp comes out of it first, and the train follows.",
+    "freezing": "In frost breath shows and the seller wears mittens and claps them.",
+    "hot": "In the heat coats are open and the seller fans himself with a plate."
+  },
+  "sources": [
+    {
+      "publisher": "Adevărul",
+      "title": "Trenurile care vor face o oprire suplimentară la Negreni, unul dintre cele mai vechi târguri din Ardeal",
+      "url": "https://adevarul.ro/stiri-locale/cluj-napoca/trenurile-care-vor-face-o-oprire-suplimentara-la-1896376.html"
+    },
+    {
+      "publisher": "Actual de Cluj",
+      "title": "Târgul de la Negreni, probabil cel mai vechi din România, e în weekend. Ce soluții ocolitoare au șoferii",
+      "url": "https://actualdecluj.ro/targul-de-la-negreni-probabil-cel-mai-vechi-din-romania-e-in-weekend-ce-solutii-ocolitoare-au-soferii/"
+    },
+    {
+      "publisher": "Actual de Cluj",
+      "title": "Etnologii din Cluj despre ”târgul de la Fechetău”, probabil cel mai vechi din România: ”are rădăcini adânci în tradiția târgurilor sătești”",
+      "url": "https://actualdecluj.ro/etnologii-din-cluj-despre-targul-de-la-fechetau-probabil-cel-mai-vechi-din-romania-are-radacini-adanci-in-traditia-targurilor-satesti/"
+    },
+    {
+      "publisher": "Actual de Cluj",
+      "title": "Secretul celui mai vechi târg din Transilvania, vechi de 400 de ani",
+      "url": "https://actualdecluj.ro/secretul-celui-mai-vechi-targ-din-transilvania-vechi-de-400-de-ani-si-organizat-in-weekend-la-cluj/"
+    },
+    {
+      "publisher": "Actual de Cluj",
+      "title": "Unul dintre cele mai longevive târguri din România, atestat de peste două secole, are loc weekendul viitor în comuna clujeană Negreni",
+      "url": "https://actualdecluj.ro/unul-dintre-cele-mai-longevive-targuri-din-romania-atestat-de-peste-doua-secole-are-loc-weekendul-viitor-in-comuna-clujeana-negreni/"
+    }
+  ]
+}
