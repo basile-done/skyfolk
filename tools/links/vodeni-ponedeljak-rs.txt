@@ -1,14 +1,18 @@
-Small hours: the hostess sets the glass jug by the well, the table bare | vodeni-ponedeljak-rs:day,clear-night,night,rising,8
-Dawn: the white cloth is spread and the gifts are laid | vodeni-ponedeljak-rs:day,sunny,dawn,rising,9
-Morning: carriage with bells, jug dipped and tipped over the laughing girl, flower, egg and cakes | vodeni-ponedeljak-rs:day,sunny,morning,mild,14
-Afternoon: the round with a short round dance, then the older man's bucket at the doorstep | vodeni-ponedeljak-rs:day,partlycloudy,afternoon,mild,17
-Dusk: the carriage drives home, flowers on every lapel | vodeni-ponedeljak-rs:day,partlycloudy,dusk,rising:0,13
-Evening: the drive home by lantern glow | vodeni-ponedeljak-rs:day,clear-night,night,rising:0,9
-Rain: each under an umbrella, the same few drops, no dance | vodeni-ponedeljak-rs:day,rainy,morning,cool,10
-Storm: no music, no dance, everyone hurries, the older man sprinkles by hand | vodeni-ponedeljak-rs:day,lightning-rainy,afternoon,12
-Snow: snow on the hats, the well and the table | vodeni-ponedeljak-rs:day,snowy,morning,cold,0
-Frost: the jug breaks a skin of ice on the bucket, collars up, a dance to warm up | vodeni-ponedeljak-rs:day,sunny,morning,freezing,-6
-Hot: the girl asks for more, the last drops of the jug | vodeni-ponedeljak-rs:day,sunny,morning,hot,31
-Windy and cold: collars up, hats held, the cloth flaps, the dance | vodeni-ponedeljak-rs:day,windy,morning,cold,7
-Fog: lantern glow by day | vodeni-ponedeljak-rs:day,fog,morning,cool,8
-Phone width, morning: the sprinkle and the gifts on a narrow card | vodeni-ponedeljak-rs:day,sunny,morning,mild,13
+Morning, arrive: two horses, an open carriage, three men in suits and hats, one with an accordion | vodeni-ponedeljak-rs:day:0,sunny,morning,rising:1,11,2027-03-29
+Morning, second sequence, sprinkle: a puddle round his shoes, the jug upside down, the girl bending forward | vodeni-ponedeljak-rs:day:0,sunny,morning,rising:1,11,2027-03-29
+Morning, second sequence, sprinkle: on his toes he tips the small jug, a few drops, the girl laughs | vodeni-ponedeljak-rs:day:0,sunny,morning,rising:1,11,2027-03-29
+Morning, second sequence, sprinkle: a tulip on a lapel, an egg and an orange in a hat | vodeni-ponedeljak-rs:day:0,sunny,morning,rising:1,11,2027-03-29
+Morning, third sequence, horse: a horse's head at the card's end with a tulip in its mouth | vodeni-ponedeljak-rs:day:0,sunny,morning,rising:1,11,2027-03-29
+Afternoon, buckets: a sheet of water on a white kerchief, the dog behind the skirt | vodeni-ponedeljak-rs:day:0,sunny,afternoon,rising:0,11,2027-03-29
+Afternoon, buckets: the dog shakes itself, drops to both sides | vodeni-ponedeljak-rs:day:0,sunny,afternoon,rising:0,11,2027-03-29
+Afternoon, second sequence, dance: four hand in hand, the musician in the doorway, two full glasses | vodeni-ponedeljak-rs:day:0,sunny,afternoon,rising:0,11,2027-03-29
+Dawn, cloth: a white cloth, tulips, eggs, the girl with a hand behind her ear | vodeni-ponedeljak-rs:day:0,sunny,dawn,rising:1,11,2027-03-29
+Dusk, home: the carriage crosses the card, a young man on the back seat waves his hat | vodeni-ponedeljak-rs:day:0,partlycloudy,dusk,rising:0,11,2027-03-29
+Night, turnabout: the girl on tiptoe with the small jug behind her mother | vodeni-ponedeljak-rs:day:0,clear-night,night,rising:0,11,2027-03-29
+Night, second sequence, quiet: the dog on the step, the kerchief on the rope | vodeni-ponedeljak-rs:day:0,clear-night,night,rising:0,11,2027-03-29
+Small hours, well: the dog by the well, a bare table, the jug on the rim | vodeni-ponedeljak-rs:day:0,clear-night,night,rising:1,11,2027-03-29
+Morning, second sequence, rain: overcoat and hat, a raincoat with the headscarf off, the same few drops, no umbrella | vodeni-ponedeljak-rs:day:0,rainy,morning,rising:1,9,2027-03-29
+Afternoon, -3 degrees: breath, a flick of the fingers, the bucket on the ground | vodeni-ponedeljak-rs:day:0,sunny,afternoon,rising:0,freezing,-3,2027-03-29
+Morning, second sequence, 27 degrees: open jackets, a second tip of the jug | vodeni-ponedeljak-rs:day:0,sunny,morning,rising:1,27,2027-03-29
+Morning, second sequence, on a narrow card: well, two people, table, no door | vodeni-ponedeljak-rs:day:0,sunny,morning,rising:1,11,2027-03-29
+Morning, no wide card: the girl with a tulip and the young man with a jug along the bottom | vodeni-ponedeljak-rs:day:0,sunny,morning,rising:1,11,2027-03-29

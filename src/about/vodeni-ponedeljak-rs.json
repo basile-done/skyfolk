@@ -1,38 +1,42 @@
 {
   "id": "vodeni-ponedeljak-rs",
-  "summary": "Vodeni ponedeljak, Water Monday, is Easter Monday by the western calendar among the Bunjevac and Croat families of Vojvodina, at the farmsteads round Subotica and in Srem. Young men go visiting by carriage, with bells and musicians, and sprinkle the girls with water; the girls give flowers and decorated eggs. Many now go by car.",
+  "summary": "Vodeni ponedeljak, Water Monday, is Easter Monday among the Bunjevac and Croat families of Vojvodina. Young men go from farm to farm, by carriage with bells and musicians, and sprinkle the girls with water from the well; the girls deck them with fresh flowers and give decorated eggs. Older men come with buckets for the women of the house.",
   "days": [
     {
       "match": { "part": "day" },
-      "title": "Easter Monday",
+      "title": "Easter Monday (western calendar)",
       "phases": {
-        "small": "rest",
-        "dawn": "lay",
-        "morning": "sprinkle",
-        "afternoon": ["round", "buckets"],
+        "small": "well",
+        "dawn": "cloth",
+        "morning": ["arrive", "sprinkle", "horse"],
+        "afternoon": ["buckets", "dance"],
         "dusk": "home",
-        "night": "home"
+        "night": ["turnabout", "quiet"]
       }
     }
   ],
   "scenes": {
-    "rest": "Before it is light the hostess carries a small glass jug out to the well and leaves it on the rim, ready for the visitors. This quiet moment is the show's own.",
-    "lay": "At dawn the hostess spreads a white cloth on the table in the yard and a girl lays flowers, decorated eggs and cakes on it. One account from a farmstead near Subotica tells of the gifts waiting on white cloths from early in the morning; the figures and their steps are the show's own.",
-    "sprinkle": "Harness bells are heard and an open carriage pulls up. A young man steps down and, by custom, sprinkles a few drops of water on the girl, who laughs. She pins a fresh flower on his lapel and gives him a decorated egg. The bells, the small glass jug, the well and the cakes come from one account, from near Subotica. The girls wear plain festive dress here, not a costume.",
-    "round": "The round goes on all day, from farm to farm: the carriage arrives again, the jug is tipped, a flower is pinned on, and the egg and the cakes are given. One source tells of a round dance in the yard at the end of a visit; here a short one comes before the egg.",
-    "buckets": "An older man comes with a full bucket to the hostess on her doorstep and douses her, a joke between neighbours of one age. By custom older men bring whole buckets for the women of the house; one account sets it on the doorstep. She laughs and gives as good as she gets: her flower and egg for him are the show's own, after the girls' gifts to the young men.",
-    "home": "In the evening the carriage drives home with its bells, every young man wearing a flower, and a girl waves from the yard. The drive home at this hour is the show's own."
+    "well": "Before light the yard is still: a bare table, the jug on the well's rim and the dog asleep against the wall, until a drop from the full bucket lands on its nose. This quiet moment is the show's own.",
+    "cloth": "The hostess shakes out a white cloth and lays the table, and the girl brings tulips, eggs and oranges. She listens for the carriage, and so does the dog. White cloths laid from early morning, and the oranges, come from one source each.",
+    "arrive": "Two horses with bells draw an open carriage with young men in suits and hats, one playing an accordion, and they lift their hats to the hostess. Young unmarried men go from house to house by carriage with musicians; many now go by car. The shy young man is the show's own.",
+    "sprinkle": "The shy young man dips a small glass jug in the well, spills it on his own shoes, tries again and drops a few drops on the girl's hair. She pins a tulip on him and gives him an egg and an orange. Sprinkling with water and flowers and eggs in return are the custom; the spill is the show's own.",
+    "horse": "A horse's head comes over the end of the card and eats the young man's tulip. The girl brings another and holds the horse off with her hand. The horse's meal is the show's own.",
+    "buckets": "An older man comes with a full bucket and douses the hostess's kerchief; the yard dog shakes itself and wets him in turn, and she lays an egg in his empty bucket. Older men with buckets come for the women of the house. The dog is the show's own.",
+    "dance": "Two glasses of wine stand on the table, untouched. A round of four dances to the accordion, and the shy young man starts the wrong way. A round dance at the end of a visit comes from one source; its steps are the show's own.",
+    "home": "The carriage drives home along the card with its lamp lit, the men wearing tulips, and the young man kneels on the back seat to wave. This evening drive is the show's own.",
+    "turnabout": "The girl creeps up behind her mother with the jug and drops water on her hair, and gets the last tulip in return. One informant remembers that on the next day the girls went out to douse the men; this evening scene is the show's own.",
+    "quiet": "The yard is empty, the jug on the table, the kerchief drying on the rope, and the dog lies under the lamp. The show's own."
   },
   "weather": {
-    "rain": "By day in the rain the young man and the girl each hold an umbrella, he sprinkles the same few drops, and nobody dances.",
-    "storm": "In a storm there is no music and no dance, everyone hurries, and the older man sets his bucket down and sprinkles a few drops by hand.",
-    "snow": "Snow settles on the hats, the well and the table.",
-    "freezing": "By day in a frost the jug breaks a skin of ice, the visitors turn up their collars and dance to warm up, and the older man sprinkles a few drops by hand.",
-    "hot": "By day in the heat the drops are welcome and the girl asks for more.",
-    "cold": "By day in the cold the visitors turn up their collars, hold their hats and dance to keep warm."
+    "rain": "The men wear overcoats, the women raincoats and headscarves; no umbrellas, and the scarf comes off when the water is poured.",
+    "storm": "Coats and headscarves; the tablecloth beats, oranges hold it down and the manes fly.",
+    "snow": "Snow lies on hats, headscarves, the well and the table's edge.",
+    "fog": "The gate end is lost in grey and the lamp by the door is lit.",
+    "freezing": "Breath shows at every mouth; there is ice in the bucket, and the older man flicks a handful of water instead of swinging.",
+    "hot": "Jackets are open, and she asks for a second sprinkling."
   },
   "sources": [
     { "publisher": "Danas", "title": "Stari bunjevački običaji ili vodeni ponedeljak na subotičkom salašu", "url": "https://www.danas.rs/vesti/drustvo/stigli-momci-da-vodom-polivaju-devojke-stari-bunjevacki-obicaji-ili-vodeni-ponedeljak-na-subotickom-salasu/" },
-    { "publisher": "Zavod za kulturu vojvođanskih Hrvata", "title": "Uskrsni običaji srijemskih Hrvata", "url": "https://www.zkvh.org.rs/storage/app/uploads/public/61a/0dd/38d/61a0dd38d1db0790165239.pdf" }
+    { "publisher": "Zavod za kulturu vojvođanskih Hrvata", "title": "Marija Rojko: Uskrsni običaji srijemskih Hrvata", "url": "https://www.zkvh.org.rs/storage/app/uploads/public/61a/0dd/38d/61a0dd38d1db0790165239.pdf" }
   ]
 }
