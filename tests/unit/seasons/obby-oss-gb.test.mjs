@@ -1,5 +1,7 @@
-// 'Obby 'Oss: 1 May (2 May when the 1st is a Sunday), the scene of each time
-// of day with and without the homecoming seen, and the places figures take.
+// 'Obby 'Oss: 1 May (2 May after a Sunday), which scene plays when, what the
+// date remembers, the room each scene needs, and the sprite rules (white
+// without a sash, faces in every pose, only the dancer's own legs under the
+// frame).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "../env.mjs";
@@ -7,123 +9,124 @@ import { T } from "../env.mjs";
 const ID = "obby-oss-gb";
 const S = T.season(ID);
 const I = S.internals;
-const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part]; };
+const ctx = (extra = {}) => ({ part: "day", family: "clear", condition: "sunny", band: "mild", temperature: 13, phase: "morning", rising: true, ...extra });
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const ctx = (i, extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: CELLS[i][0], rising: CELLS[i][1], ...extra });
 
 describe("'Obby 'Oss on the calendar", () => {
-  test("1 May, 2027 to 2031, and Monday 2 May 2033; no day before or after", () => {
-    for (const [y, d] of [[2027, 1], [2028, 1], [2029, 1], [2030, 1], [2031, 1], [2033, 2]]) {
-      assert.deepEqual(beat(y, 5, d), [ID, "day"], `${y}`);
-      assert.equal(beat(y, 5, d - 1), null, `${y} before`);
-      assert.equal(beat(y, 5, d + 1), null, `${y} after`);
+  test("1 May, the 2nd when the 1st is a Sunday; no days around it", () => {
+    for (const [y, m, d] of [[2027, 5, 1], [2028, 5, 1], [2029, 5, 1], [2030, 5, 1], [2031, 5, 1], [2033, 5, 2]]) {
+      const n = T.DAY.num(y, m, d);
+      const b = (k) => { const r = T.resolveDate(n + k, [S]); return r && [r.id, r.part]; };
+      assert.deepEqual(b(0), [ID, "day"], `${y}`);
+      assert.equal(b(-1), null, `${y} before`);
+      assert.equal(b(1), null, `${y} after`);
     }
   });
-  test("the facts: the United Kingdom, Cornwall, one day, no lead-up or afterglow, snow caps, no other name", () => {
+  test("the facts", () => {
+    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
     assert.deepEqual(S.cultures, ["uk"]);
     assert.deepEqual(S.region, ["Cornwall"]);
-    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
-    assert.equal(S.name, "'Obby 'Oss");
-    assert.equal(S.snowCaps, true);
-    assert.ok(!S.aka || !S.aka.length);
+    assert.equal(S.version, 2);
   });
 });
 
 describe("the story", () => {
-  test("singing, dressing, red, blue, then the homecoming until it has been seen", () => {
-    assert.deepEqual(CELLS.map((_, i) => I.sceneOf(ctx(i))), ["singing", "dressing", "red", "blue", "home", "home"]);
-    assert.deepEqual(CELLS.map((_, i) => I.sceneOf(ctx(i), { home: true })), ["singing", "dressing", "red", "blue", "quiet", "quiet"]);
+  test("the scenes of each part of the day", () => {
+    assert.deepEqual(CELLS.map(([phase, rising]) => I.sceneOf(ctx({ phase, rising }))), [["singing"], ["dressing"], ["out", "dance", "sink"], ["dance", "sink"], ["home", "quiet"], ["home", "quiet"]]);
   });
-  test("one colour a scene: red at dawn and in the morning, blue from the afternoon", () => {
-    for (const i of [1, 2]) assert.equal(I.plan(ctx(i)).accent, "Red");
-    for (const i of [3, 4, 5]) assert.equal(I.plan(ctx(i)).accent, "Blue");
+  test("morning: out first, then dance and sink in turn; afternoon: dance and sink", () => {
+    assert.deepEqual([0, 1, 2, 3, 4].map((n) => I.planOf(ctx(), {}, n)), ["out", "dance", "sink", "dance", "sink"]);
+    assert.deepEqual([0, 1, 2, 3].map((n) => I.planOf(ctx({ phase: "afternoon", rising: false }), {}, n)), ["dance", "sink", "dance", "sink"]);
   });
-  test("the stable door stands open only while the 'Oss is out", () => {
-    assert.deepEqual(CELLS.map((_, i) => I.plan(ctx(i)).doorOpen), [false, false, true, true, true, true]);
-    assert.equal(I.plan(ctx(4), { home: true }).doorOpen, false);
-  });
-  test("every weather keeps the scene; storm quickens it", () => {
-    for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"]) {
-      const p = I.plan(ctx(2, { family }));
-      assert.equal(p.scene, "red", family);
-      assert.equal(p.pace > 1, family === "storm" || family === "exceptional", family);
-      assert.equal(p.wet, family === "rain" || family === "storm", family);
-      assert.equal(p.travel, family === "storm" || family === "exceptional" ? 30 : 60, family);
+  test("home once a date, and the 'Oss never out after it", () => {
+    for (const [phase, rising] of CELLS.slice(2)) {
+      for (const n of [0, 1, 2]) assert.equal(I.planOf(ctx({ phase, rising }), { home: true }, n), "quiet", `${phase} ${n}`);
     }
+    assert.equal(I.planOf(ctx({ phase: "dusk", rising: false }), {}), "home");
+    assert.equal(I.planOf(ctx({ phase: "night", rising: false }), {}), "home");
+    assert.equal(I.planOf(ctx({ phase: "night", rising: true }), { home: true }), "singing");
   });
-  test("the shared glow is for the dawn and the day's scenes, not the small hours' singers", () => {
-    assert.deepEqual(CELLS.map((_, i) => I.plan(ctx(i)).glow), [false, true, true, true, true, true]);
+  test("the room a scene needs", () => {
+    assert.deepEqual([600, 360, 359, 300, 299, 180, 179].map(I.roomFor), ["door", "door", "all", "all", "three", "three", "bottom"]);
+    assert.equal(I.playedAs("out", "all"), "dance");
+    assert.equal(I.playedAs("out", "door"), "out");
+    assert.equal(I.playedAs("sink", "three"), "sink");
+  });
+  test("weather: what is worn, and which 'Oss", () => {
+    assert.equal(I.lookKey(ctx({ family: "rain" })), "r");
+    assert.equal(I.lookKey(ctx({ family: "snow" })), "c");
+    assert.equal(I.lookKey(ctx({ temperature: 25 })), "h");
+    assert.equal(I.lookKey(ctx({ temperature: 24 })), "w");
+    assert.match(I.ossKey(ctx({ family: "storm", condition: "lightning-rainy" }), 1), /^ossStorm/);
+    assert.match(I.ossKey(ctx({ condition: "windy" }), 1), /^ossWind/);
+    assert.equal(I.ossKey(ctx({ family: "rain", condition: "rainy" }), 1), "ossWet");
+    // one wind: the sheet for the other facing is the mirrored one
+    assert.notEqual(I.ossKey(ctx({ condition: "windy" }), 1), I.ossKey(ctx({ condition: "windy" }), -1));
   });
 });
 
-describe("the colours", () => {
-  // R and M take the scene's red or blue; r, d, u and v are the shared red and blues
-  const ACCENT = /[RMrduv]/;
-  const at = (frame) => frame.flatMap((row, y) => [...row].map((ch, x) => (ACCENT.test(ch) ? [x, y] : null)).filter(Boolean));
-  test("on the 'Oss only the mask carries the red or blue: not its head, mouth or body", () => {
-    const RIM = [13, 13, 13, 13, 13, 18, 23, 24];
-    I.OSS.forEach((frame, f) => {
-      for (const [x, y] of at(frame)) assert.ok(y < RIM[f] && x >= 11 && x <= 20, `frame ${f} at ${x},${y}`);
-    });
-  });
-  test("the pole, the door, the greenery, the umbrella, the Teaser and the townspeople carry neither", () => {
-    for (const k of ["maypole", "door", "boughs", "brolly", "teaser", "town0", "town1", "town2"]) {
-      I.ART[k].frames.forEach((frame, f) => assert.deepEqual(at(frame), [], `${k} ${f}`));
+describe("the figures", () => {
+  const people = Object.keys(I.WHO);
+  const count = (rows, set) => rows.join("").split("").filter((c) => set.includes(c)).length;
+  test("every pose of every person has its frame on every sheet", () => {
+    for (const who of people) {
+      for (const v of ["w", "r", "c", "h", "n"]) assert.equal(I.ART[`${who}_${v}`].frames.length, Object.keys(I.POSES[who]).length, `${who} ${v}`);
+      for (const k of ["sing0", "sing1", "stand", "jump"]) assert.ok(k in I.POSES[who], `${who} ${k}`);
     }
   });
-});
-
-describe("what they hold", () => {
-  // figure art pixel (c, r) sits at px 2(c + 1), 2(r + 1); so does the umbrella's, plus where it is pinned
-  const pins = () => {
-    const [x, y] = I.BROLLY_AT, out = [];
-    I.BROLLY.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== ".") out.push([(x + 2 * (c + 1)) / 2 - 1, (y + 2 * (r + 1)) / 2 - 1, r]); }));
-    return out;
-  };
-  test("the umbrella leaves the whole face clear and its shaft ends at the hand", () => {
-    const face = (c, r) => c >= 5 && c <= 12 && r >= 2 && r <= 8; // the face, the hair and a pixel's outline round them
-    for (const [c, r] of pins()) assert.ok(!face(c, r), `umbrella over the face at ${c},${r}`);
-    const shaft = pins().filter(([, , r]) => r > 5), end = shaft.reduce((m, p) => (p[1] > m[1] ? p : m));
-    assert.ok(Math.abs(end[0] - 12) <= 1 && end[1] >= 12 && end[1] <= 14, `shaft ends at ${end[0]},${end[1]}`);
-  });
-  test("the bough is held ahead of the bearer's face", () => {
-    for (const frame of I.FOLLOWERS.bearer) for (let r = 4; r <= 7; r++) for (let c = 6; c <= 11; c++) assert.ok(/[sk]/.test(frame[r][c]), `bough at ${c},${r}`);
-  });
-});
-
-describe("places", () => {
-  // half widths of what stands there, px (figures are 36 px wide, the 'Oss 68)
-  test("the 'Oss keeps 10 px of clear air from everyone, its sway included, in both directions", () => {
-    for (const d of [1, -1]) for (let L = 124; L <= 420; L += 4) for (const ahead of [false, true]) {
-      const n = I.fitFollowers(L, 3), at = I.placeGroup(100, 100 + L, d, n, 60, ahead);
-      const sway = 7;
-      for (const [x, half] of [[at.teaser, 18], ...at.followers.map((v) => [v, 18])]) assert.ok(Math.abs(x - at.oss) - half - 34 - sway >= 10, `${L} ${d} ${n}`);
-      const all = [at.teaser, at.oss, ...at.followers];
-      for (const x of all) for (const moved of [x, x - d * at.travel]) assert.ok(moved >= 100 && moved <= 100 + L, `${L} ${d} off the stretch`);
+  test("the drum: skin on top, a hoop above and below, no stick across the skin's middle", () => {
+    for (const k of ["stand", "hit", "still"]) {
+      const f = I.personRows("drummer", I.POSES.drummer[k]);
+      const y = f.findIndex((r) => r.includes("QQQQQQQQQ")), x = f[y].indexOf("QQQQQQQQQ");
+      assert.ok(f.slice(y + 1).some((r) => r.includes("QQQQQQQQQ")), `${k} lower hoop`);
+      assert.equal(f[y - 2][x + 4] + f[y - 1][x + 4], "mm", `${k} pale skin`);
     }
   });
-  test("fewer followers on a short stretch, none for less than the group needs", () => {
-    assert.deepEqual([420, 259, 219, 130, 100].map((L) => I.fitFollowers(L, 3)), [3, 2, 1, 0, -1]);
-  });
-  test("the procession plays where the card above leaves its figures clear, the longest such stretch with room for it first", () => {
-    const card = (free) => ({ free, room: 200 }), span = (a, b, c) => ({ a, b, c });
-    const tight = card(20), open = card(120);
-    // the longest stretch is under another card: a shorter one with room above wins
-    assert.equal(I.pickSpan([span(0, 600, tight), span(0, 300, open)], 124, 300).c, open);
-    // room for the group with a follower first, room above second
-    assert.equal(I.pickSpan([span(0, 600, tight), span(0, 200, open)], 124, 300).c, tight);
-    assert.equal(I.pickSpan([span(0, 200, tight), span(0, 150, open)], 124, 300).c, open);
-    // without room above anywhere: the longest
-    assert.equal(I.pickSpan([span(0, 300, tight), span(0, 600, card(10))], 124, 300).b, 600);
-    // a card not measured counts as clear
-    assert.equal(I.pickSpan([span(0, 600, tight), span(0, 300, {})], 124).c.free, undefined);
-    assert.equal(I.pickSpan([span(0, 100, open)], 124), null);
-  });
-  test("a decoration at the left end, the middle or the right end leaves the wider side free", () => {
-    for (const x of [6, 170, 322]) {
-      const spans = I.freeSpans(6, 394, [{ x, w: 72 }]);
-      for (const s of spans) assert.ok(s.b <= x - 8 || s.a >= x + 80, `${x}`);
+  test("a face in every pose: eyes and a mouth", () => {
+    for (const who of people) {
+      I.ART[`${who}_w`].frames.forEach((f, i) => {
+        assert.ok(count(f, "kb") >= 2, `${who} eyes ${Object.keys(I.POSES[who])[i]}`);
+        assert.ok(count(f, "dq") >= 1, `${who} mouth ${Object.keys(I.POSES[who])[i]}`);
+      });
     }
-    assert.deepEqual(I.freeSpans(0, 400, [{ x: 0, w: 72 }]), [{ a: 80, b: 400 }]);
+  });
+  test("all in white: no red or blue on anybody (the girl's flowers aside)", () => {
+    for (const who of people) {
+      for (const v of ["w", "r", "c", "h"]) {
+        I.ART[`${who}_${v}`].frames.forEach((f, i) => {
+          if (!/^(f|bunch|give|gave|took|place)/.test(Object.keys(I.POSES[who])[i])) assert.equal(count(f, "rRuvU"), 0, `${who} ${v} ${i}`);
+        });
+      }
+    }
+  });
+  const top = (rows, set) => rows.findIndex((r) => [...r].some((c) => set.includes(c)));
+  const frame = (who, v, pose) => I.ART[`${who}_${v}`].frames[I.IDX[who][pose]];
+  test("dancing and leaping, the followers' hands are above their heads", () => {
+    for (const [who, hair] of [["elder", "X"], ["girl", "L"]]) {
+      for (const k of ["up0", "up1", "jump"]) assert.ok(top(frame(who, "w", k), "s") < top(frame(who, "w", k), hair), `${who} ${k}`);
+    }
+  });
+  test("walking home the girl's head tips from side to side", () => {
+    const head = (k) => { const f = frame("girl", "w", k), r = f[top(f, "L") + 1]; return r.indexOf("L"); };
+    assert.ok(head("q2") - head("q0") >= 4, `${head("q0")} ${head("q2")}`);
+  });
+  test("in the snow a scarf and a jumper in shades of their own", () => {
+    for (const who of people) {
+      assert.ok(count(frame(who, "c", "stand"), "Z") >= 8, `${who} scarf`);
+      assert.ok(count(frame(who, "c", "stand"), "Ih") >= 8, `${who} jumper`);
+    }
+  });
+  test("the 'Oss carries a painted mask; the head alone shows none of it", () => {
+    const sheet = I.ART.oss.frames;
+    assert.ok(count(sheet[I.OSS.stand], "R") > 20 && count(sheet[I.OSS.stand], "M") > 4, "mask and mane");
+    assert.ok(count(sheet[I.OSS.peek], "R") < 6, "no mask yet");
+    assert.ok(count(sheet[I.OSS.peek], "HM") > 20);
+  });
+  test("under the frame only the dancer's own two legs; flat, nothing", () => {
+    const sheet = I.ART.oss.frames;
+    const feet = (f) => f[f.length - 1].split(/\.+/).filter(Boolean).length;
+    for (const k of [I.OSS.stand, I.OSS.leap]) assert.equal(feet(sheet[k]), 2);
+    assert.equal(count(sheet[I.OSS.flat], "Ta"), 0);
+    assert.equal(count(sheet[I.OSS.stand], "sW"), 0, "no person's colours in it");
   });
 });
