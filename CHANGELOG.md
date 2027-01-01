@@ -56,6 +56,33 @@ Also new:
     pudding, and a game of football in the park on Boxing Day.
   - **Hogmanay**: the torches, the swept house, the ring at midnight and the
     first visitor of the year with a piece of coal.
+- Sixteen shows of Serbia are drawn anew, each with a story of its own:
+  - **Materice**: one long red scarf goes round the children's feet, the
+    mother's and the father's on the three Sundays, and everybody is bought free.
+  - **Korinđanje**: the smallest singer has the loudest voice in the street.
+  - **Srpska nova godina**: a grandfather saves up sleep all day, and at midnight
+    it is his granddaughter who sleeps on his shoulder.
+  - **Bogojavljenje**: the winds of the eve take a hat; on the day the swimmers
+    reach the cross and the blankets are waiting.
+  - **Sveti Trifun**: a girl puts her ear to the vine to hear whether it drinks
+    the wine.
+  - **Osmi mart**: a small boy carries one red carnation through a street full of
+    bouquets.
+  - **Bele poklade**: three masked children go round the gates with a dog in
+    disguise.
+  - **Pročka**: two old neighbours who do not speak end up hand in hand in the
+    carnival wedding.
+  - **Mladenci**: forty honey buns, one missing, and presents that are all vases.
+  - **Vodeni ponedeljak**: a shy young man and a very small jug of water.
+  - **Lazarice**: the girls sing for everyone of the house, and the smallest two
+    learn how.
+  - **Tucanijada**: a small old woman taps her egg against a very broad farmer's.
+  - **Ivanjdan**: the smallest of the family hangs the new wreath with a broom.
+  - **Lilanje**: bark torches are made, bought, and carried round the cattle pen
+    at dusk.
+  - **Dužijanca**: straw, the new loaf, the procession and the round dance, each
+    on its own day.
+  - **Dan primirja**: a dried rock flower is watered and turns green again.
 
 ## 0.3.6
 
