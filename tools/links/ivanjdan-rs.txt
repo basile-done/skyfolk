@@ -1,24 +1,18 @@
-6 July, small hours: the old dry wreath over the door, no pot yet, a quiet stop | ivanjdan-rs:lead,clear-night,night,rising,cool,12
-6 July, morning: the girl sows wheat in the pot on the sill, the old wreath above the door | ivanjdan-rs:lead,sunny,morning,mild,19
-6 July, afternoon, heat: shades while she sows | ivanjdan-rs:lead,sunny,afternoon,hot,33
-6 July, dusk: the fire on the hilltop, people dance and sing at the foot of the hill, well apart | ivanjdan-rs:lead,partlycloudy,dusk,mild,18
-6 July, night: the fire's steady glow and the singers by their warm glows | ivanjdan-rs:lead,clear-night,night,rising:0,mild,16
-6 July, rainy evening: a low fire, umbrellas | ivanjdan-rs:lead,rainy,dusk,cool,13
-7 July, small hours: a look at last year's wreath, the pot sown | ivanjdan-rs:day,clear-night,night,rising,cool,11
-7 July, clear dawn: picking in the meadow, plaiting; the sun's rim trembles three times | ivanjdan-rs:day,sunny,dawn,cool,14
-7 July, cloudy dawn: the picking with no sun | ivanjdan-rs:day,cloudy,dawn,cool,13
-7 July, rainy dawn: the picking under shawls | ivanjdan-rs:day,rainy,dawn,cool,12
-7 July, morning: the dry wreath comes down, the new one with red thread and garlic goes up | ivanjdan-rs:day,sunny,morning,mild,20
-7 July, morning, rain: the new wreath drips over the door | ivanjdan-rs:day,rainy,morning,cool,13
-7 July, afternoon, wind: the household under the wreath, the thread's ends blow | ivanjdan-rs:day,windy,afternoon,mild,21
-7 July, dusk: the household under the fresh wreath | ivanjdan-rs:day,sunny,dusk,mild,18
-7 July, night: the same by warm glows | ivanjdan-rs:day,clear-night,night,rising:0,cool,14
-7 July, snow: snow on the roof and heads | ivanjdan-rs:day,snowy,afternoon,freezing,-2
-7 July, fog: warm glows by day | ivanjdan-rs:day,fog,afternoon,cool,10
-8 July, morning: the wreath a little drier, the wheat's first green | ivanjdan-rs:after,sunny,morning,mild,22
-9 July, morning: drier still, the wheat a little taller | ivanjdan-rs:after:1,sunny,morning,mild,22
-9 July, heat: the wreath drier still | ivanjdan-rs:after:1,sunny,afternoon,hot,34
-8 July, night: a quiet stop under the wreath | ivanjdan-rs:after,clear-night,night,rising:0,cool,15
-7 July, stormy morning: the wreath changed under the eaves, umbrellas down, everyone in a hurry | ivanjdan-rs:day,lightning-rainy,morning,cool,14
-6 July, exceptional weather at dusk: the fire, everyone in a hurry | ivanjdan-rs:lead,exceptional,dusk,mild,17
-9 July, night: a quiet stop, the wreath drier, the wheat taller | ivanjdan-rs:after:1,clear-night,night,rising:0,cool,14
+Morning, hang, beat 3: a small girl lifting a wreath on a stick's end, a man's raised arm, an old woman's arm stretched out against it | ivanjdan-rs:day:0,sunny,morning,rising:1,20,2027-07-07
+Morning, hang, beat 5: a crooked wreath with a red thread and a white clove, four heads leaning the same way, one a goat's | ivanjdan-rs:day:0,sunny,morning,rising:1,20,2027-07-07
+Morning, second sequence, guard: a goat upright against the wall, a broom held crosswise | ivanjdan-rs:day:0,sunny,morning,rising:1,20,2027-07-07
+Dawn, clear, pick, beat 3: a sun's rim behind the grass, a girl with both arms up | ivanjdan-rs:day:0,sunny,dawn,rising:1,18,2027-07-07
+Dawn, grey sky, pick, beat 3: no sun, a girl with both arms held out low to the sides | ivanjdan-rs:day:0,cloudy,dawn,rising:1,18,2027-07-07
+Dawn, second sequence, plait: an old woman's lifted hand with the whole ring hanging from it by the red thread | ivanjdan-rs:day:0,sunny,dawn,rising:1,18,2027-07-07
+Afternoon, bathe: a man in the water to his shins, a girl throwing water | ivanjdan-rs:day:0,sunny,afternoon,rising:0,20,2027-07-07
+Dusk, under: a very small girl ducking very low under a high wreath | ivanjdan-rs:day:0,partlycloudy,dusk,rising:0,20,2027-07-07
+6 July afternoon, sow: a pot on the sill, a big sister looking at the sky, a small arm pointing | ivanjdan-rs:lead:0,sunny,afternoon,rising:0,20,2027-07-06
+6 July dusk, hillfire, beat 1: a steady fire on a hill, two pairs well away from it | ivanjdan-rs:lead:0,partlycloudy,dusk,rising:0,20,2027-07-06
+6 July night, second sequence, carry: a man with a sleeping child, a far glow | ivanjdan-rs:lead:0,clear-night,night,rising:0,18,2027-07-06
+6 July small hours, nap: a brown wreath, a goat with a leaf on its nose | ivanjdan-rs:lead:0,clear-night,night,rising:1,16,2027-07-06
+8 July morning, vineyard, beat 2: a man with one foot in the air, an old woman's arm straight up, a tendril round a hoe | ivanjdan-rs:after:0,sunny,morning,rising:1,21,2027-07-08
+9 July morning, sprout: a pot with green as high as itself beside a folded elbow | ivanjdan-rs:after:1,sunny,morning,rising:1,21,2027-07-09
+Morning in rain: rain hats on, a dripping wreath, no umbrella | ivanjdan-rs:day:0,rainy,morning,rising:1,16,2027-07-07
+Morning in snow: snow on the eaves and caps, breath | ivanjdan-rs:day:0,snowy,morning,rising:1,freezing,-2,2027-07-07
+Morning at 27 degrees on a 220 px card: door, girl, grandmother, father, bare feet, no goat | ivanjdan-rs:day:0,sunny,morning,rising:1,27,2027-07-07
+Morning at 390 px with no wide card: a girl with a wreath on a broom along the bottom, a goat behind | ivanjdan-rs:day:0,sunny,morning,rising:1,20,2027-07-07

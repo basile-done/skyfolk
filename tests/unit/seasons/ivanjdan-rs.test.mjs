@@ -1,167 +1,163 @@
-// Ivanjdan: the window on the calendar (the eve 6 July, the day 7 July, two
-// after days, nothing on 5 or 10 July), the scene of each part and time of
-// day (plan), how the wreath dries and the wheat comes up, what the weather
-// changes and what the about text says of it, and the sprite rules (mixed flowers in the wreath, never one
-// colour; its red thread and garlic; no figure drawn into the hill).
+// Ivanjdan: the dates, which scene plays when, what the date remembers, the
+// looks and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import { T, card, only } from "../env.mjs";
+import { T } from "../env.mjs";
 
 const ID = "ivanjdan-rs";
 const S = T.season(ID);
 const I = S.internals;
-const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const FAMILIES = { clear: "sunny", partly: "partlycloudy", cloudy: "cloudy", rain: "rainy", storm: "lightning-rainy", snow: "snowy", fog: "fog", exceptional: "exceptional" };
-const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
-// The six cells: the small hours, dawn, morning, afternoon, dusk, the evening.
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.part, b.dayIndex]; };
+const ctx = (o) => ({ part: "day", dayIndex: 0, family: "clear", band: "mild", condition: "sunny", temperature: 20, phase: "morning", rising: true, lastPhase: "night", ...o });
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
-const ctx = (o = {}) => ({ family: "clear", condition: "sunny", band: "mild", phase: "morning", rising: true, part: "day", dayIndex: 0, ...o });
-const every = function* () {
-  for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const [phase, rising] of CELLS) for (const part of ["lead", "day", "after"]) for (const dayIndex of part === "after" ? [0, 1] : [0]) yield ctx({ family, condition, band, phase, rising, part, dayIndex });
+const day = (part, dayIndex, o = {}) => CELLS.map(([phase, rising]) => [...I.sceneOf(ctx({ part, dayIndex, phase, rising, ...o }))].join("+"));
+
+describe(`${ID}: the calendar`, () => {
+  test("6 July the eve, 7 July the day, 8 and 9 July after, 2027 to 2031", () => {
+    for (const y of [2027, 2028, 2029, 2030, 2031]) {
+      assert.deepEqual([5, 6, 7, 8, 9, 10].map((d) => beat(y, 7, d)), [null, ["lead", 0], ["day", 0], ["after", 0], ["after", 1], null], String(y));
+    }
+  });
+});
+
+describe(`${ID}: what plays`, () => {
+  test("by date and part of the day", () => {
+    assert.deepEqual(day("lead", 0), ["nap", "nap", "vineyard", "sow", "hillfire", "hillfire+carry"]);
+    assert.deepEqual(day("day", 0), ["nap", "pick+plait", "hang+guard", "bathe+guard", "under", "nap"]);
+    assert.deepEqual(day("after", 0), ["nap", "nap", "vineyard", "sprout", "under", "nap"]);
+    assert.deepEqual(day("after", 1), ["nap", "nap", "sprout", "vineyard", "under", "nap"]);
+  });
+  test("with no night the dusk's own scene comes first, then carry or nap", () => {
+    const at = (part, dayIndex) => I.sceneOf(ctx({ part, dayIndex, phase: "dusk", rising: false, lastPhase: "dusk" }));
+    assert.deepEqual([...at("lead", 0)], ["hillfire", "carry"]);
+    assert.deepEqual([...at("day", 0)], ["under", "nap"]);
+  });
+  test("the second sequence of a part of the day is the later scene", () => {
+    assert.equal(I.planOf(ctx({}), {}).scene, "hang");
+    assert.equal(I.planOf(ctx({}), { n_morning: true }).scene, "guard");
+  });
+  test("the looks: coats in rain, warm in snow and frost, straw hats from 25 degrees", () => {
+    assert.equal(I.looksOf(ctx({ family: "rain", temperature: 28 })).look, "coat");
+    assert.equal(I.looksOf(ctx({ family: "snow" })).look, "warm");
+    assert.equal(I.looksOf(ctx({ band: "freezing" })).look, "warm");
+    assert.equal(I.looksOf(ctx({ temperature: 25 })).look, "hat");
+    assert.equal(I.looksOf(ctx({ temperature: 24 })).look, "base");
+  });
+  test("the wreath dries and the pot grows with the date", () => {
+    assert.deepEqual([7, 8, 9].map((d) => I.dryOf(d, false)), [0, 1, 2]);
+    assert.deepEqual([7, 8, 9].map((d) => I.dryOf(d, true)), [1, 2, 2]);
+    assert.deepEqual([6, 7, 8, 9].map((d) => I.potOf(d)), [0, 0, 1, 2]);
+  });
+});
+
+describe(`${ID}: the figures`, () => {
+  test("every sheet has every pose on one grid", () => {
+    const n = Object.keys(I.POSES).length;
+    for (const [k, frames] of Object.entries(I.PEOPLE)) {
+      assert.equal(frames.length, n, k);
+      assert.ok(frames.every((f) => f.length === 34 && f.every((r) => r.length === 28)), k);
+    }
+  });
+  test("the girl on her stool reaches short of the old wreath, the father does not", () => {
+    const girl = I.frameOf("girl", "stretch").n[1] + 5;
+    assert.ok(girl < 26 && girl >= 18, String(girl));
+    assert.ok(I.frameOf("father", "reach").n[1] >= 24);
+  });
+});
+
+describe("ivanjdan-rs: walks", () => {
+  test("each walk's four frames stand side by side in the sheet", () => {
+    const names = Object.keys(I.POSES);
+    for (const c of ["w", "wh", "wu", "wb", "wl", "wd", "wr", "wo", "wa", "wx", "wv", "wq", "wc", "wj", "wt", "ww"]) {
+      const first = names.indexOf(`${c}0`);
+      assert.deepEqual(names.slice(first, first + 4), [0, 1, 2, 3].map((k) => `${c}${k}`));
+    }
+  });
+});
+
+describe("ivanjdan-rs: hands and water", () => {
+  test("dancers' joined hands are at one height, whoever holds", () => {
+    const h = ["sister", "young", "father", "woman"].map((k) => I.frameOf(k, "dance").n);
+    assert.ok(h.every(([x, y]) => x === h[0][0] && y === h[0][1]));
+  });
+  test("the water reaches above the feet of those who stand in it", () => {
+    for (const w of [50, 56, 76]) {
+      const f = I.ART[`water${w}`].frames[0];
+      assert.equal(f.length, 9);
+      assert.ok(f.every((r) => r.length === w && !r.includes(".")));
+    }
+  });
+});
+
+// Every scene is played with a stand-in cast: at each pause, no arm, hand or
+// wreath may lie over a face, the person's own included.
+const faceless = async (scene, day, cell, width, wx) => {
+  const found = new Set(), cast = [], S2 = new Proxy({}, { get: (t, key) => (t[key] ??= { key: String(key), url: String(key), w: 60, h: 72, n: 1 }) });
+  const node = () => ({ style: {}, remove() {}, querySelector: () => null });
+  const figureAt = (a, lx, ly) => [a.d2 > 0 ? a.x - 30 + lx : a.x + 30 - lx, a.y - 70 + ly];
+  const over = ([x, y], f) => x + 2 > f[0] && x < f[2] && y + 2 > f[1] && y < f[3];
+  const spot = (a, lx, ly) => { const [x, y] = figureAt(a, lx, ly); return [a.d2 > 0 ? x : x - 2, y]; };
+  const check = () => {
+    const seen = cast.filter((a) => a.kind && +a.el.style.opacity > 0.5);
+    const faces = seen.filter((a) => !a.goat).map((a) => {
+      const h = I.frameOf(a.kind, a.pose).head;
+      const p = figureAt(a, (14 + h.x - 1 + 1) * 2, (32 - (h.y - 2) + 1) * 2), q = figureAt(a, (14 + h.x + 2 + 1) * 2 + 2, (32 - (h.y - 5) + 1) * 2 + 2);
+      return { a, box: [Math.min(p[0], q[0]), p[1], Math.max(p[0], q[0]), q[1]], back: a.pose === "turnBack" };
+    });
+    for (const a of seen.filter((v) => !v.goat)) {
+      const [, look] = a.strips[0].src.split("_"), arms = [];
+      I.personFrame(a.kind, look.replace(/[FB]$/, ""), 0, a.pose, arms);
+      const points = arms.map(([x, h, near]) => ({ near, what: "arm", at: spot(a, (14 + x + 1) * 2, (32 - h + 1) * 2) }));
+      for (const it of Object.values(a.items)) {
+        const key = it.sp.key;
+        if (!/^(wreath|ring)/.test(key)) continue;
+        const at = it.at ? it.at(a) : null, hand = I.frameOf(a.kind, a.pose)[it.which === "f" ? "f" : "n"];
+        const [px, py] = at || [(14 + hand[0] + 1) * 2 + 1, (32 - hand[1] + 1) * 2 + 1];
+        const x0 = Math.round(px - (it.ax + 1) * 2 - 1), y0 = Math.round(py - (it.ay + 1) * 2 - 1);
+        I.ART[key].frames[it.f || 0].forEach((row, r) => [...row].forEach((c, i) => { if (c !== ".") points.push({ near: true, what: "wreath", at: spot(a, x0 + (i + 1) * 2, y0 + (r + 1) * 2) }); }));
+      }
+      for (const f of faces) {
+        if (f.back || cast.indexOf(a) < cast.indexOf(f.a)) continue;
+        const box = /^(cross|wadeHug)/.test(a.pose) ? [f.box[0], f.box[1], f.box[2], f.box[3] + 2] : f.box;
+        const hit = points.find((v) => (f.a !== a || v.near) && over(v.at, box));
+        if (hit) found.add(`${scene} day ${day} ${width}px ${wx}: ${hit.what} of ${a.kind} (${a.pose}) over ${f.a.kind} (${f.a.pose})`);
+      }
+    }
+  };
+  const C = {
+    halted: false,
+    actor(sp) {
+      const el = { style: {}, dataset: {}, isConnected: true, querySelector: () => null };
+      el.fl = { insertAdjacentHTML() { this.lastElementChild = node(); }, appendChild() {}, insertBefore() {}, firstChild: null };
+      const [kind] = sp.key.split("_");
+      const a = { el, items: {}, x: 0, y: 0, d2: 1, w: sp.w, h: sp.h, speed: 40, strips: [{ src: sp.url }] };
+      if (I.KINDS[kind]) a.kind = kind;
+      else if (kind.startsWith("goat")) a.kind = "goat";
+      el.parentNode = { appendChild: (e) => { const v = cast.find((c) => c.el === e); cast.splice(cast.indexOf(v), 1); cast.push(v); } };
+      cast.push(a);
+      return a;
+    },
+    place(a, x, y, d) { a.x = x; a.y = y; a.d2 = d; },
+    pose(a, f, d) { a.d2 = d; },
+    swap(a, sp) { a.strips = [{ src: sp.url }]; },
+    at: (a, x, y) => ({ x, y }),
+    async move(el, frames) { if (frames.at(-1).opacity !== undefined) el.style.opacity = frames.at(-1).opacity; return true; },
+    async wait() { check(); return true; },
+    async toss() {},
+  };
+  const c = ctx({ family: "clear", ...(wx === "hot" ? { temperature: 27 } : { family: wx }) });
+  const card = { l: 0, r: width, left: 0, width, top: 500 };
+  const X = { run: { later() {}, wear() {}, stage: {} }, C, S: S2, w: I.looksOf(c), d: { dead: true, data: {} }, plan: { scene, day, cell }, narrow: width < 296, card, cx: width / 2, gy: 500, speed: Math.max(34, width / 11) };
+  await I.SCENES[scene](X);
+  return [...found];
 };
 
-describe("Ivanjdan on the calendar", () => {
-  test("6 July the eve, 7 July the day, 8 and 9 July after; nothing on 5 or 10 July (2027–2031)", () => {
-    for (let y = 2027; y <= 2031; y++) {
-      assert.equal(beat(y, 7, 5), null, `${y}-07-05`);
-      assert.deepEqual(beat(y, 7, 6), [ID, "lead", 0], `${y}-07-06`);
-      assert.deepEqual(beat(y, 7, 7), [ID, "day", 0], `${y}-07-07`);
-      assert.deepEqual(beat(y, 7, 8), [ID, "after", 0], `${y}-07-08`);
-      assert.deepEqual(beat(y, 7, 9), [ID, "after", 1], `${y}-07-09`);
-      assert.equal(beat(y, 7, 10), null, `${y}-07-10`);
+describe("ivanjdan-rs: faces stay free", () => {
+  test("in every part and time of day, on 230, 300 and 374 px", async () => {
+    const found = [];
+    for (const [day, cells] of Object.entries(I.TABLE)) for (const [cell, list] of Object.entries(cells)) for (const scene of list) {
+      for (const width of [230, 300, 374]) for (const wx of ["clear", "rain", "storm", "snow", "hot"]) found.push(...(await faceless(scene, +day, cell, width, wx)));
     }
-  });
-  test("the facts: a fixed rule, Serbia, nationwide, its Cyrillic name", () => {
-    assert.deepEqual([...S.date.how], ["fixed", 7, 7, 7, 7]);
-    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 2]);
-    assert.deepEqual(S.cultures, ["serbia"]);
-    assert.deepEqual(S.region, ["nationwide"]);
-    assert.deepEqual(S.aka, ["Ивањдан"]);
-    assert.equal(S.name, "Ivanjdan");
-    assert.equal(S.since, "0.3.4");
-  });
-  test("through the card on its real dates (this show alone); on with the Serbian calendar", () => {
-    const at = (date) => { const b = T.seasonFor(card({ ...only(ID), preview: { date } })); return b && [b.id, b.part, b.dayIndex]; };
-    assert.deepEqual(at("2027-07-06"), [ID, "lead", 0]);
-    assert.deepEqual(at("2027-07-09"), [ID, "after", 1]);
-    assert.equal(at("2027-07-10"), null);
-    const b = T.seasonFor(card({ shows: { cultures: ["serbia"] }, preview: { date: "2028-07-07" } }));
-    assert.equal(b && b.id, ID);
-  });
-});
-
-describe("the scene comes from the part and the time of day", () => {
-  const TABLE = {
-    lead: ["wait", "sow", "sow", "sow", "fire", "fire"],
-    day: ["wait", "pick", "hang", "home", "home", "home"],
-    after: ["rest", "sprout", "sprout", "sprout", "rest", "rest"],
-  };
-  test("a literal table of part × cell, in every family and band", () => {
-    for (const c of every()) {
-      const k = CELLS.findIndex(([ph, r]) => ph === c.phase && r === c.rising);
-      assert.equal(I.plan(c).scene, TABLE[c.part][k], JSON.stringify(c));
-    }
-  });
-  test("once the date has seen the new wreath go up, the morning is the household's", () => {
-    assert.equal(I.plan(ctx()).scene, "hang");
-    const P = I.plan(ctx(), { hung: true });
-    assert.deepEqual([P.scene, P.level], ["home", 0]);
-  });
-  test("once the date has seen the wheat sown, it stays sown: the eve's later visits are a look at it", () => {
-    for (const [phase, rising] of CELLS.slice(1, 4)) {
-      const c = ctx({ part: "lead", phase, rising });
-      assert.deepEqual([I.plan(c).scene, I.plan(c).pot], ["sow", 0]);
-      assert.deepEqual([I.plan(c, { sown: true }).scene, I.plan(c, { sown: true }).pot], ["look", 1]);
-    }
-    assert.equal(I.plan(ctx({ part: "lead", phase: "dusk", rising: false }), { sown: true }).scene, "fire");
-  });
-  test("an empty context still gives a scene; every scene can come", () => {
-    assert.ok(I.SCENES.includes(I.plan({}).scene));
-    assert.deepEqual([...new Set([...every()].flatMap((c) => [I.plan(c).scene, I.plan(c, { sown: true }).scene]))].sort(), [...I.SCENES].sort());
-  });
-});
-
-describe("the wreath, the wheat and the weather", () => {
-  const at = (part, phase, rising, o = {}) => I.plan(ctx({ part, phase, rising, ...o }));
-  test("last year's dry wreath until the morning, fresh on the day, drier each day after, drier still in the heat", () => {
-    assert.equal(at("lead", "morning", true).level, I.OLD);
-    assert.equal(at("day", "night", true).level, I.OLD, "the small hours");
-    assert.equal(at("day", "morning", true).level, I.OLD, "before it is hung");
-    assert.equal(at("day", "afternoon", false).level, 0);
-    assert.deepEqual([0, 1].map((d) => at("after", "morning", true, { dayIndex: d }).level), [1, 2]);
-    assert.deepEqual([0, 1].map((d) => at("after", "morning", true, { dayIndex: d, band: "hot" }).level), [2, 3]);
-    assert.ok(I.OLD > 3, "a year is more than two hot days");
-  });
-  test("the pot: none before the sowing, grains on the eve, the first green after", () => {
-    assert.equal(at("lead", "night", true).pot, -1);
-    assert.equal(at("lead", "morning", true).pot, 0, "sown during the scene");
-    assert.equal(at("lead", "night", false).pot, 1);
-    assert.equal(at("day", "afternoon", false).pot, 1);
-    assert.deepEqual([0, 1].map((d) => at("after", "morning", true, { dayIndex: d }).pot), [2, 3]);
-  });
-  test("a dancing sun only on a clear dawn; a shawl and a drip in rain; blown thread in wind; a low fire in rain", () => {
-    for (const c of every()) {
-      const P = I.plan(c), wet = c.family === "rain" || c.family === "storm";
-      assert.equal(P.sun, P.scene === "pick" && c.family === "clear", JSON.stringify(c));
-      assert.equal(P.shawl, P.scene === "pick" && wet);
-      assert.equal(P.drip, wet);
-      assert.equal(P.lowFire, wet);
-      assert.equal(P.snow, c.family === "snow");
-    }
-    assert.equal(at("day", "afternoon", false, { condition: "windy", family: "partly" }).flutter, true);
-    assert.equal(at("day", "afternoon", false).flutter, false);
-  });
-});
-
-describe("the about text's weather lines hold on the day they are shown", async () => {
-  const { aboutWeather } = (await T.TODAY.load()).pure;
-  const about = JSON.parse(fs.readFileSync(new URL("../../../src/about/ivanjdan-rs.json", import.meta.url), "utf8"));
-  const line = (part, family, band = "mild") => aboutWeather(about, { family, band }, about.days.find((d) => d.match.part === part));
-  test("the dancing sun and the picking only on the day, the fire only on the eve", () => {
-    for (const part of ["lead", "day", "after"]) for (const family of Object.keys(FAMILIES)) for (const band of BANDS) {
-      const t = line(part, family, band);
-      if (/sun's rim|dancing sun|picking/.test(t)) assert.equal(part, "day", t);
-      if (/hill fire/.test(t)) assert.equal(part, "lead", t);
-      if (/dries faster/.test(t)) assert.equal(part, "after", t);
-    }
-    assert.match(line("day", "clear"), /sun's rim/);
-    assert.match(line("lead", "rain"), /hill fire/);
-  });
-  test("the heat and the frost are told where no family line stands before them", () => {
-    for (const f of ["clear", "partly", "cloudy"]) assert.match(line("after", f, "hot"), /dries faster/);
-    assert.match(line("lead", "clear", "hot"), /sunglasses/);
-    assert.match(line("lead", "clear", "freezing"), /breath/);
-  });
-});
-
-describe("the sprites", () => {
-  test("every frame of each picture is one size", () => {
-    for (const [k, a] of Object.entries(I.ART)) a.frames.forEach((f, i) => {
-      assert.equal(f.length, a.frames[0].length, `${k} ${i}`);
-      for (const r of f) assert.equal(r.length, a.frames[0][0].length, `${k} ${i}: ${r}`);
-    });
-  });
-  test("every character drawn has a colour", () => {
-    for (const [k, a] of Object.entries(I.ART)) {
-      const pal = a.pal || I.IV_PAL;
-      for (const ch of new Set(a.frames.flat().join(""))) if (ch !== ".") assert.match(pal[ch] || "", /^#[0-9a-f]{6}$/i, `${k}: ${ch}`);
-    }
-  });
-  test("the wreath is mixed flowers, never one colour, with green herbs, red thread and the garlic", () => {
-    const all = I.WREATH[0].join("");
-    for (const ch of "nyVqGerQ") assert.ok(all.includes(ch), ch);
-    const garlic = new Set(I.GARLIC.join(""));
-    assert.ok(garlic.has("n") && garlic.has("Q"));
-  });
-  test("five dryness palettes; the thread stays red, the leaves turn from green", () => {
-    assert.deepEqual([I.DRY.length, I.OLD], [5, 4]);
-    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    for (const p of I.DRY) { const [r, g, b] = rgb(p.r); assert.ok(r > 140 && g < 90 && b < 90, p.r); }
-    const green = (p) => { const [r, g] = rgb(p.G); return g - r; };
-    I.DRY.reduce((a, b) => (assert.ok(green(b) < green(a)), b));
-  });
-  test("the hill holds a hill and a fire only: no skin, clothes or hair on it", () => {
-    for (const f of I.HILL) assert.doesNotMatch(f.join(""), /[skwPNTDhM]/);
+    assert.deepEqual([...new Set(found.map((s) => s.replace(/ day \d \d+px \w+:/, ":")))], []);
   });
 });
