@@ -1,0 +1,46 @@
+{
+  "id": "candelaria-de-tlacotalpan-mx",
+  "summary": "The Candelaria of Tlacotalpan, a river town in Veracruz, runs from 31 January to 2 February. It opens with a ride on horseback and fills the squares with son jarocho: jarana guitars, sung verses and fandango dancing at night. On 2 February the players sing to the Virgin of Candlemas before dawn, and in the afternoon her image is carried to the Papaloapan and taken out on the river by boat.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "31 January: the ride on horseback",
+      "phases": { "small": "square-quiet", "dawn": "tuning", "morning": "players", "afternoon": ["cabalgata", "players"], "dusk": "players", "night": "fandango" }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "1 February: players and the fandango",
+      "phases": { "small": "square-quiet", "dawn": "tuning", "morning": ["players", "children"], "afternoon": ["players", "children"], "dusk": "fandango", "night": "fandango" }
+    },
+    {
+      "match": { "part": "day", "day": 2 },
+      "title": "2 February: Candlemas and the outing on the river",
+      "phases": { "small": "square-quiet", "dawn": "mananitas", "morning": "flowers-on-boat", "afternoon": "river", "dusk": "bank-after", "night": "fandango" }
+    }
+  ],
+  "scenes": {
+    "square-quiet": "Before dawn the square is quiet under its paper garlands: a jarana leans on the empty wooden platform and a dog asleep on the boards lifts its head, thumps its tail and sleeps on. This quiet scene is the show's own.",
+    "tuning": "At first light an old player tunes his jarana, ear close to the strings, and a girl beside him copies him. The jarana is the small guitar of son jarocho. This scene is the show's own.",
+    "players": "Four players stand round the platform and answer one another in sung verses, shown as coloured notes, while people stop under the arcades. Through the feast players gather in the squares of Tlacotalpan.",
+    "children": "A girl of ten steps up on the platform alone, her jarana on her back, and dances while the players slow for her. One source says the children of the town have a fandango of their own.",
+    "cabalgata": "Three horses cross the square at a walk, a small girl riding in front of her father and waving to a girl with a jarana. The feast opens on 31 January with a ride through the town on horseback.",
+    "fandango": "Under the lamps a woman and a man dance on a low wooden platform, their backs straight and their heels beating the rhythm, and others step up to take a turn. The fandango is a gathering to play, sing and dance son jarocho.",
+    "mananitas": "Before sunrise the players stand under a plain church wall with its door shut and sing the dawn song, Las Mañanitas, while townspeople stand with hats in their hands. It opens Candlemas at the Virgin's church.",
+    "flowers-on-boat": "In the morning flowers are banked along a flat boat by the river and an arch of flowers is tied over its middle. The boat is still empty. The flowers and this scene are the show's own.",
+    "river": "The town stands on the bank with hats off while far out on the Papaloapan a boat of flowers crosses slowly with the image of the Virgin of Candlemas under an arch, small boats behind. In wind the water runs in short ripples and petals blow off the flowers; in a storm the show keeps the boat tied up.",
+    "bank-after": "At dusk flower heads drift past the quiet bank and a girl crouches at the edge to watch one go by. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "The platform is pulled under the first arch, riders wear capes, umbrellas open on the river bank, the players stand under a tree and a cloth covers the litter.",
+    "storm": "The boat stays tied up under the trees of the far bank with lanterns, and the town looks across from the arcades.",
+    "snow": "Shawls and jackets come out, and the snow is swept off the wooden platform before the first dance.",
+    "fog": "The boat comes out of the fog on the river and goes back into it; only its flowers and the white shape show.",
+    "cold": "Shawls and jackets are on, and the players blow on their fingers between verses.",
+    "hot": "Paper fans move on the bank, the players keep to the shade and water is poured over the boards before the dancing."
+  },
+  "sources": [
+    { "publisher": "La Jornada", "url": "https://www.jornada.com.mx/2012/02/03/espectaculos/a08n1esp" },
+    { "publisher": "La Jornada", "url": "https://www.jornada.com.mx/2014/02/01/espectaculos/a10n1esp" },
+    { "publisher": "Wikipedia", "url": "https://es.wikipedia.org/wiki/Tlacotalpan" }
+  ]
+}

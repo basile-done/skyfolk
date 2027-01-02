@@ -1,0 +1,15 @@
+2 February afternoon, river, beat 4: six townspeople seen from behind with hats in hands, a child on shoulders; far out a flat boat banked with flowers, a flower arch and a small white shape; three small boats behind; flower heads | candelaria-de-tlacotalpan-mx:day:2,sunny,afternoon,rising:0,20,2027-02-02
+2 February afternoon, river, beat 5: players on the bank strumming softly, notes going out over the water | candelaria-de-tlacotalpan-mx:day:2,sunny,afternoon,rising:0,20,2027-02-02
+2 February dawn, mananitas: four players under a plain pale wall with a shut door, two people behind with hats in hands | candelaria-de-tlacotalpan-mx:day:2,sunny,dawn,rising:1,20,2027-02-02
+2 February morning, flowers-on-boat: flowers banked along an empty flat boat, an arch being tied | candelaria-de-tlacotalpan-mx:day:2,sunny,morning,rising:1,20,2027-02-02
+2 February dusk, bank-after: a girl crouched at the bank watching a flower head float by | candelaria-de-tlacotalpan-mx:day:2,partlycloudy,dusk,rising:0,20,2027-02-02
+31 January afternoon, cabalgata: three plain horses at a walk, a small girl in front of her father waving, a girl waving back with a jarana's neck | candelaria-de-tlacotalpan-mx:day:0,sunny,afternoon,rising:0,20,2027-01-31
+31 January night, fandango, beat 2: a woman and a man on a low platform, beat marks at their heels, players round, lamps under the arcades | candelaria-de-tlacotalpan-mx:day:0,clear-night,night,rising:0,20,2027-01-31
+31 January night, fandango, beat 4: one woman stepping down as another steps up | candelaria-de-tlacotalpan-mx:day:0,clear-night,night,rising:0,20,2027-01-31
+1 February morning, second sequence, children: a girl of ten alone on the platform, eyes on her feet | candelaria-de-tlacotalpan-mx:day:1,sunny,morning,rising:1,20,2027-02-01
+1 February morning, first sequence, players: notes in two colours answering each other | candelaria-de-tlacotalpan-mx:day:1,sunny,morning,rising:1,20,2027-02-01
+31 January dawn, tuning: an old man tuning, ear close, a girl copying | candelaria-de-tlacotalpan-mx:day:0,sunny,dawn,rising:1,20,2027-01-31
+2 February afternoon, rain, river: umbrellas and bare heads on the bank, a cloth canopy on the boat | candelaria-de-tlacotalpan-mx:day:2,rainy,afternoon,rising:0,20,2027-02-02
+2 February afternoon, storm, river: the flowered boat small under trees at the far bank with two lanterns, people under the arcades with hats off | candelaria-de-tlacotalpan-mx:day:2,lightning-rainy,afternoon,rising:0,20,2027-02-02
+2 February night, fandango: no bull, no rocket, no bottle; the girl of ten in the second pair | candelaria-de-tlacotalpan-mx:day:2,clear-night,night,rising:0,20,2027-02-02
+2 February afternoon at 390 px with no wide card, river: a brown bottom band with the flowered boat crossing, three figures with hats off | candelaria-de-tlacotalpan-mx:day:2,sunny,afternoon,rising:0,20,2027-02-02
