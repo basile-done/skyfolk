@@ -1,0 +1,32 @@
+{
+  "id": "convite-de-locos-mx",
+  "summary": "The Convite de Locos is the costumed parade of San Miguel de Allende, in Guanajuato, held on the Sunday on or after 13 June in honour of Saint Anthony of Padua. Costumed dancers, the locos (the crazy ones), dance from the church of San Antonio to the centre with floats and bands, throwing sweets to the onlookers, who come with bags to catch them.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "The Sunday on or after 13 June: the parade of the locos",
+      "phases": { "small": "costume-on-chair", "dawn": "dressing", "morning": ["setting-out", "sweets", "pulled-in"], "afternoon": ["sweets", "pulled-in", "rest"], "dusk": "counting", "night": "costume-on-chair" }
+    }
+  ],
+  "scenes": {
+    "costume-on-chair": "A bright baggy suit lies over a chair with the cardboard mask on the seat, and a small dog sniffs at the bag of sweets before lying down underneath. After the parade the bag is empty and three sweets are left. This quiet scene is the show's own.",
+    "dressing": "At first light a father steps into his suit, his daughter buttons the ruffled collar crooked, and a grandmother pushes straw into the cuffs of a small scarecrow and pockets one of his sweets. The scene is the show's own.",
+    "setting-out": "Before a plain church front a captain blows his whistle, the float with its speaker and drum rolls off and the locos start down the street, each dancing in their own way. One source says each section of the parade is led by a captain whose family has held the charge for generations.",
+    "sweets": "The float passes and the locos dance down the street throwing handfuls of sweets, and people along the way catch them in bags and in an apron. One source tells of an umbrella held upside down to catch them. In strong wind the sweets drift sideways, the crowd shifts to stay under them and the clowns hold on to their hats.",
+    "pulled-in": "A clown draws a shy girl into the street to dance, and a scarecrow asks a grandmother, who needs no asking twice. The locos pull onlookers into the dance as they go.",
+    "rest": "In the shade of a doorway two locos sit with their hats beside them and their masks pushed up, red in the face, and share water from a jug while a child stares from the mask to the face below. The scene is the show's own.",
+    "counting": "At dusk on a doorstep the children tip out their bags and sort the sweets by colour, the grandmother empties her apron pocket and the man shakes out his umbrella over the heap. The scene is the show's own."
+  },
+  "weather": {
+    "rain": "Sweets still fly: the onlookers hold out bags with their hoods up and the man turns his umbrella over to catch them, then tips them into a child's bag. One painted smile is smudged.",
+    "storm": "The locos keep under an arcade and throw sweets out, and the children run up for them.",
+    "snow": "Sweets show bright on the white cobbles, scarves go on under the ruffled collars and breath rises from behind the masks.",
+    "fog": "Music notes show first, then the float and the bright suits come out of the fog and the sweets fly.",
+    "freezing": "Scarves go on under the ruffled collars and breath shows as the bags are held out for sweets.",
+    "hot": "Sweets still fly; at the rest, water is poured down a scarecrow's collar."
+  },
+  "sources": [
+    { "publisher": "Wikipedia (Spanish)", "title": "Desfile de los locos", "url": "https://es.wikipedia.org/wiki/Desfile_de_los_locos" },
+    { "publisher": "Periódico Correo", "title": "¿Cuál es el origen del Convite de Locos en San Miguel de Allende?", "url": "https://periodicocorreo.com.mx/san-miguel/2024/jun/16/cual-es-el-origen-del-convite-de-locos-en-san-miguel-de-allende-esta-es-su-historia-y-tradicion-102155.html" }
+  ]
+}
