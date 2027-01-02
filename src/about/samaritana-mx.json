@@ -1,0 +1,53 @@
+{
+  "id": "samaritana-mx",
+  "summary": "La Samaritana is kept in the state of Oaxaca on the fourth Friday of Lent. All over town people put up decorated stalls, in front of shops and churches, at markets, schools and offices. Anyone who passes gets a free glass of agua fresca, a cold drink of fruit, flowers or seeds in water. The day recalls the Gospel story of the woman at the well.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "The fourth Friday of Lent",
+      "phases": {
+        "small": "street-night",
+        "dawn": "arch",
+        "morning": [
+          "making",
+          "first-glass"
+        ],
+        "afternoon": [
+          "giving",
+          "queue"
+        ],
+        "dusk": "last-drops",
+        "night": "street-night"
+      }
+    }
+  ],
+  "scenes": {
+    "arch": "At first light two palm fronds are bent into an arch over a school's stall, bougainvillea is tied on and a string of cut paper goes across. Arches of palm, flowers and cut paper dress the stalls of the day; the hour is the show's own.",
+    "making": "Five big clay pots are filled from buckets, each with its own colour: jamaica (hibiscus), tamarindo (tamarind), horchata, chilacayota (a squash) and watermelon. One of the drinks is stirred, ice goes in and a boy tries the pink with a finger.",
+    "first-glass": "The first passer-by is called over, takes a mug out of a pocket and has it filled, drinks it and holds it out again. The drink is free. The mug is from home because, one source says, the stalls now try to do without plastic cups.",
+    "giving": "People queue with a glass or cup from home and each is filled from the clay pots. A traveller without one is lent a tumbler, and an offer to pay is waved away. A small child gets plain water from a jug. A small model well stands beside the stall, for the Gospel story of the Samaritan woman; nobody acts it. In strong wind the cut paper streams, petals are fished out of the pots and the arch is tied a second time.",
+    "queue": "The queue waits along the pavement: one reads an address, one turns his jam jar, and a dog walks down the line to be patted. People queue for a glass of agua fresca; the dog is the show's own.",
+    "last-drops": "At dusk the pots are tipped to get the last of the drinks. The white one is empty, so a latecomer is given pink instead, and the purple cloth is taken down; one source says many stalls are draped in purple, the colour of Lent. This evening scene is the show's own.",
+    "street-night": "At night the pavement is quiet. Before dawn two palm fronds lie tied in a bundle; in the evening the bare table, the well and a forgotten painted cup are left, and a cat looks down from the wall. These scenes are the show's own."
+  },
+  "weather": {
+    "rain": "A plastic sheet goes over the arch, plates cover the pots, and the queue still comes in hoods and under umbrellas.",
+    "storm": "The table is taken in under the school's doorway and people run up to drink there.",
+    "snow": "The queue is shorter and wrapped up, and snow lies on the little roof of the well.",
+    "fog": "The stall's colours are the brightest thing in the street.",
+    "hot": "A cold glass is given freely: the queue grows longer and waits in the wall's shade while the ice melts.",
+    "cold": "Fewer people queue, in coats, and the stall's people wear shawls."
+  },
+  "sources": [
+    {
+      "publisher": "UnoTV",
+      "url": "https://www.unotv.com/estados/oaxaca/el-dia-en-que-oaxaca-regala-aguas-frescas-a-todos-asi-es-la-samaritana/"
+    },
+    {
+      "publisher": "Quadratín",
+      "url": "https://mexico.quadratin.com.mx/festejan-oaxaquenos-el-dia-de-la-samaritana/"
+    }
+  ]
+}

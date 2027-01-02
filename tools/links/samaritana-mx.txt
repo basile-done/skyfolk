@@ -1,0 +1,15 @@
+Afternoon, giving, beat 3: arch, five pots, a glass ladled for the man with a pack, the queue, the empty well | samaritana-mx:day:0,sunny,afternoon,rising:0,22,2027-03-05
+Afternoon, giving, beat 4: a toddler with plain water in both hands | samaritana-mx:day:0,sunny,afternoon,rising:0,21,2027-03-05
+Afternoon, giving, beat 5: the teacher waves away a hand at a pocket | samaritana-mx:day:0,sunny,afternoon,rising:0,23,2027-03-05
+Afternoon, giving, beat 5: the man washes the tumbler and sets it upside down | samaritana-mx:day:0,sunny,afternoon,rising:0,24,2027-03-05
+Morning, second sequence: the sweeper drinks eyes shut, broom on the wall | samaritana-mx:day:0,sunny,morning,rising:1,22,2027-03-05
+Morning, first sequence: a bucket into a pot, ice chipped, a finger in the pink | samaritana-mx:day:0,sunny,morning,rising:1,20,2027-03-05
+Dawn: two fronds bent into an arch, the cut paper turned round, the purple cloth spread | samaritana-mx:day:0,sunny,dawn,rising:1,18,2027-03-05
+Afternoon, second sequence: the queue, a postman reading, a dog patted | samaritana-mx:day:0,cloudy,afternoon,rising:0,22,2027-03-05
+Dusk: pots tipped, the white one empty, a dog at a bowl | samaritana-mx:day:0,partlycloudy,dusk,rising:0,22,2027-03-05
+Night: bare table, well, a painted cup on its rim | samaritana-mx:day:0,clear-night,night,rising:0,18,2027-03-05
+Afternoon, hot: a longer bent queue in a wall's shade, half an ice block | samaritana-mx:day:0,sunny,afternoon,rising:0,29,2027-03-05
+Afternoon, rain: a plastic sheet, glasses held out from under umbrellas | samaritana-mx:day:0,rainy,afternoon,rising:0,22,2027-03-05
+Afternoon, storm: the table under a doorway arch, people running up | samaritana-mx:day:0,lightning-rainy,afternoon,rising:0,22,2027-03-05
+Small hours: the tied fronds along the wall, a cat | samaritana-mx:day:0,clear-night,night,rising:1,16,2027-03-05
+Afternoon, no wide card: a girl with a jug and a boy with a tray | samaritana-mx:day:0,sunny,afternoon,rising:0,25,2027-03-05
