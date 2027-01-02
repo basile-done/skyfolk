@@ -1,0 +1,15 @@
+20 March dawn, clear, beat 4: nine in white at the foot of the five-tier pyramid, rope across the empty stair, warm line, three with arms up, family's arms down, guard | equinoccio-de-primavera-mx:day:0,sunny,dawn,rising:1,18,2027-03-20
+The same at beat 1: half light, no arms raised, no light on the pyramid | equinoccio-de-primavera-mx:day:0,clear-night,dawn,rising:1,18,2027-03-20
+Beat 5: the boy on shoulders lifts his arms a moment late | equinoccio-de-primavera-mx:day:0,partlycloudy,dawn,rising:1,18,2027-03-20
+Beat 6: the old couple embrace, the two friends with a small camera shape, no flash | equinoccio-de-primavera-mx:day:0,sunny,dawn,rising:1,17,2027-03-20
+Small hours, walk-in: people in white on the dark plaza with small steady lights, the pyramid a darker shape | equinoccio-de-primavera-mx:day:0,clear-night,night,rising:1,18,2027-03-20
+Morning, first scene, after-sun: white cloths, bread and fruit, a girl at the stair's foot, the guard pointing at the rope | equinoccio-de-primavera-mx:day:0,sunny,morning,rising:1,18,2027-03-20
+Morning, second scene, shade: sunshades over each group, a water seller, water poured over the boy's head | equinoccio-de-primavera-mx:day:0,sunny,morning,rising:1,19,2027-03-20
+Afternoon, second scene, plaza: a woman cross-legged with shut eyes, two children running between low platforms | equinoccio-de-primavera-mx:day:0,sunny,afternoon,rising:0,18,2027-03-20
+Dusk, leaving: cloths folded, an old man lifting his hat to the pyramid | equinoccio-de-primavera-mx:day:0,partlycloudy,dusk,rising:0,18,2027-03-20
+Night: the pyramid, an empty plaza, one guard with a small steady lantern | equinoccio-de-primavera-mx:day:0,clear-night,night,rising:0,18,2027-03-20
+21 March dawn, cloud: no warm line, one woman with arms raised, others looking at each other | equinoccio-de-primavera-mx:day:0,cloudy,dawn,rising:1,18,2027-03-21
+21 March dawn, rain: arms raised from clear capes, others under umbrellas | equinoccio-de-primavera-mx:day:0,rainy,dawn,rising:1,18,2027-03-21
+21 March dawn, storm: people in white under a long shelter roof, three with arms up, nobody in the plaza | equinoccio-de-primavera-mx:day:0,lightning-rainy,dawn,rising:1,18,2027-03-21
+Nobody on the pyramid; no feather, drum or costume; nothing glowing | equinoccio-de-primavera-mx:day:0,sunny,afternoon,rising:0,22,2027-03-21
+Dawn, 390 px with no wide card: nine in a row along the bottom edge, three with arms up, a small stepped shape at the far side | equinoccio-de-primavera-mx:day:0,sunny,dawn,rising:1,18,2027-03-20

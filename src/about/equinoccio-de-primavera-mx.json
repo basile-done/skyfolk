@@ -1,0 +1,67 @@
+{
+  "id": "equinoccio-de-primavera-mx",
+  "summary": "At the spring equinox, on 20 and 21 March, thousands of people dressed in white gather at the pyramids of Teotihuacan, north of Mexico City. They arrive very early and stay by the Pyramid of the Sun to greet the first day of spring. It is a custom of recent decades, not an ancient one: researchers at the national university call it a fashion, and say the equinox was not an important date for the people who built the pyramids.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "20 and 21 March: the spring equinox at Teotihuacan",
+      "phases": {
+        "small": "walk-in",
+        "dawn": "sunrise",
+        "morning": [
+          "after-sun",
+          "shade"
+        ],
+        "afternoon": [
+          "shade",
+          "plaza"
+        ],
+        "dusk": "leaving",
+        "night": "pyramid-night"
+      }
+    }
+  ],
+  "scenes": {
+    "walk-in": "Before daylight people in white walk across the wide plaza towards the great stepped pyramid with small steady lights. One of them carries a sleeping child on his shoulders, and an old couple walk arm in arm.",
+    "sunrise": "The crowd stands at the foot of the pyramid, facing east, and waits. The light comes onto the pyramid's eastern edge and some people lift their arms, palms open; others only watch. One source says visitors watch the sunrise there, and one that some raise their hands to the sky. Nobody is on the pyramid: one source says visitors are not let onto it.",
+    "after-sun": "People sit on white cloths where they stood and eat breakfast. A girl looks up the stair and a guard tells her kindly that nobody climbs it. This moment is the show's own.",
+    "shade": "The sun is high. One source says visitors are told to drink enough and to cover their heads: sunshades go up, hats go on and a water seller goes from group to group.",
+    "plaza": "A woman sits still on her cloth while two children play tag between the low stone platforms. This moment is the show's own.",
+    "leaving": "At dusk the cloths are folded and the groups walk back, white clothes a little dusty. An old man lifts his hat to the pyramid. This moment is the show's own.",
+    "pyramid-night": "The pyramid stands under the night sky with a rope across its stair while a guard walks the empty plaza with a lantern. This scene is the show's own."
+  },
+  "weather": {
+    "clear": "The light comes onto the pyramid as the day begins; later sunshades go up.",
+    "cloudy": "No warm line on the pyramid, but spring has come whether it shows or not: one woman lifts her arms all the same and some follow.",
+    "rain": "People stand under umbrellas and in hooded and clear capes; nobody sits on the wet ground.",
+    "storm": "Nobody stands in the open: the scenes play under a long shelter roof at the edge of the plaza.",
+    "hot": "Sunshades go up early, and the water seller, his box empty, sits down in the shade.",
+    "cold": "Coats and blankets go over the white and breath shows at dawn; there are no sunshades.",
+    "fog": "The pyramid is a faint shape that comes clear from the top down as the morning goes on.",
+    "snow": "White lies along the pyramid's steps."
+  },
+  "sources": [
+    {
+      "publisher": "Gaceta UNAM",
+      "title": "Cargarse de energía al iniciar la primavera es una moda del mundo actual",
+      "url": "https://www.gaceta.unam.mx/cargarse-de-energia-al-iniciar-la-primavera-es-una-moda-del-mundo-actual/"
+    },
+    {
+      "publisher": "UnoTV",
+      "title": "Teotihuacán: Mexicanos reciben el Equinoccio de Primavera en la Pirámide del Sol con rituales y energía ancestral",
+      "url": "https://www.unotv.com/estados/estado-de-mexico/multitudes-reciben-la-primavera-con-rituales-en-teotihuacan/"
+    },
+    {
+      "publisher": "N+",
+      "title": "Ya es Primavera 2026 en México: Así la Recibieron en Teotihuacán y Chichén Itzá",
+      "url": "https://www.nmas.com.mx/cultura/ya-es-primavera-2026-en-mexico-asi-la-recibieron-en-teotihuacan-y-chichen-itza/"
+    },
+    {
+      "publisher": "Eje Central",
+      "title": "Miles asisten a Teotihuacán para dar la bienvenida a la primavera",
+      "url": "https://www.ejecentral.com.mx/miles-asisten-a-teotihuacan-para-dar-la-bienvenida-a-la-primavera"
+    }
+  ]
+}
