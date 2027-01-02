@@ -1,0 +1,15 @@
+Afternoon: the altar complete, a glass of red water handed to the neighbour | viernes-de-dolores-mx:day,sunny,afternoon,rising:0,20
+The neighbour stands quietly before the altar | viernes-de-dolores-mx:day,partlycloudy,afternoon,rising:0,21
+Her hand on the girl's cheek | viernes-de-dolores-mx:day,sunny,afternoon,rising:0,22
+Second visit: the old man, his hat at his chest, a glass of white | viernes-de-dolores-mx:day,sunny,afternoon,rising:0,19
+Third visit: the child holds a small glass of orange | viernes-de-dolores-mx:day,sunny,afternoon,rising:0,18
+Morning: the frame set at the top, bare steps | viernes-de-dolores-mx:day,sunny,morning,rising:1,18
+Morning, second turn: a tiny flag into an orange at the table | viernes-de-dolores-mx:day,sunny,morning,rising:1,19
+Dawn: six pots on the sill, a small watering can | viernes-de-dolores-mx:day,sunny,dawn,rising:1,15
+Dusk, later turn: a taper at the candles | viernes-de-dolores-mx:day,partlycloudy,dusk,rising:0,18
+Night: the altar in candle light, grandmother asleep | viernes-de-dolores-mx:day,clear-night,night,rising:0,15
+Heat: beads on the jars, a second glass offered | viernes-de-dolores-mx:day,sunny,afternoon,rising:0,30
+Rain: rain on the window, a shawl shaken at the door | viernes-de-dolores-mx:day,rainy,afternoon,rising:0,16
+No face on the image, no marigolds, single-colour flags | viernes-de-dolores-mx:day,windy,afternoon,rising:0,20
+A 200 px card: the altar and the girl with the ladle | viernes-de-dolores-mx:day,sunny,afternoon,rising:0,17
+390 px with no wide card: four jars on the bottom edge, a glass to a passer-by | viernes-de-dolores-mx:day,sunny,afternoon,rising:0,23

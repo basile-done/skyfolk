@@ -1,0 +1,32 @@
+{
+  "id": "viernes-de-dolores-mx",
+  "summary": "Viernes de Dolores is the Friday before Palm Sunday. In some homes, churches and museums across Mexico an altar is set up to Our Lady of Sorrows, recalling Mary's grief. It holds jars of coloured water that are said to stand for her tears and are served to visitors, pots of sprouted wheat, bitter oranges stuck with little flags, candles and purple flowers.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Viernes de Dolores, the Friday before Palm Sunday",
+      "phases": { "small": "sill", "dawn": ["sill", "build"], "morning": ["build", "flags"], "afternoon": ["visit", "still"], "dusk": ["visit", "candles"], "night": "candles" }
+    }
+  ],
+  "scenes": {
+    "sill": "Six small pots of sprouted wheat stand on a window sill with a cat asleep among them, and at dawn a girl waters each pot and strokes the shoots. One Church page says the wheat is sown at the start of Lent; the hour is the show's own.",
+    "build": "A grandmother sets a small framed image at the top of three white-covered steps, and she and her granddaughter add pots of wheat, jars of coloured water one at a time, purple flowers and candles; a string of cut paper, which one source names, is hung last. The building on the Friday morning is the show's own.",
+    "flags": "At a table the girl sticks little paper flags into a bitter orange one by one and carries it to the altar in both hands. The oranges and flags are said to stand for bitterness and for the triumph over it.",
+    "visit": "Someone comes to see the altar and stands quietly before it, and the girl ladles a glass of coloured water for them: a neighbour, an old man with his hat in his hand, or a mother with a small child. The waters are served to whoever comes to see the altar.",
+    "still": "Between visitors grandmother sits on a chair beside the altar and the girl sits at her feet, counting the flags on an orange. This quiet moment is the show's own.",
+    "candles": "At dusk grandmother lights the four candles with a taper, later she trims one, and at night she sleeps in her chair while a draught stirs the cut paper. The hours are the show's own."
+  },
+  "weather": {
+    "rain": "Rain runs on the window and the visitor shakes out a shawl at the door; the room and the altar do not change.",
+    "storm": "Rain runs on the window and the visitor shakes out a shawl at the door; the cut paper and the little flags stir.",
+    "cold": "The visitor keeps a shawl on and takes only a sip.",
+    "snow": "Frost shows at the window's corners, and the visitor arrives wrapped in a shawl.",
+    "hot": "The visitor arrives fanning, drinks the whole glass and is offered a second, and beads of water stand on the jars.",
+    "fog": "The window is white."
+  },
+  "sources": [
+    { "publisher": "Instituto Nacional de Antropología e Historia", "title": "Pervive la instalación del Altar de Dolores en espacios del INAH alojados en edificios conventuales", "url": "https://www.inah.gob.mx/boletines/pervive-la-instalacion-del-altar-de-dolores-en-espacios-del-inah-alojados-en-edificios-conventuales" },
+    { "publisher": "Desde la fe (Arquidiócesis Primada de México)", "title": "Altar de Dolores: qué es, cuándo se coloca y qué elementos lleva", "url": "https://desdelafe.mx/noticias/sabias-que/todo-lo-que-debes-saber-sobre-el-altar-de-dolores/" },
+    { "publisher": "México Desconocido", "title": "Altar de Dolores, un mosaico de tradición y devoción mexicana en Semana Santa", "url": "https://www.mexicodesconocido.com.mx/altar-de-dolores.html" }
+  ]
+}
