@@ -1,0 +1,15 @@
+Morning, second, raise, beat 5: the cross on the highest corner, three men below with hats in hand | dia-de-la-santa-cruz-mx:day:0,sunny,morning,rising:1,22,2027-05-03
+Morning, second, raise, beat 2: the young mason climbing with the cross on his shoulder | dia-de-la-santa-cruz-mx:day:0,partlycloudy,morning,rising:1,22,2027-05-03
+Morning, first, make, beat 1: a hammer at two crossed laths on the brick stack | dia-de-la-santa-cruz-mx:day:0,cloudy,morning,rising:1,22,2027-05-03
+Morning, first, make, beat 3: flowers tied on the cross, two masons looking on | dia-de-la-santa-cruz-mx:day:0,sunny,noon,rising:0,22,2027-05-03
+Afternoon, first, meal, beat 1: the boss with the covered basket, the dog awake | dia-de-la-santa-cruz-mx:day:0,sunny,afternoon,rising:0,22,2027-05-03
+Afternoon, meal, beat 3: five men sitting with tacos and orange and red bottles under the cross | dia-de-la-santa-cruz-mx:day:0,partlycloudy,afternoon,rising:0,22,2027-05-03
+Afternoon, meal, beat 5: the dog takes the end of a taco | dia-de-la-santa-cruz-mx:day:0,cloudy,afternoon,rising:0,22,2027-05-03
+Afternoon, second, look-up: a bird on the crosspiece, the foreman leaning back | dia-de-la-santa-cruz-mx:day:0,sunny,noon:0,rising:0,22,2027-05-03
+Dawn, work: two men laying bricks, no cross | dia-de-la-santa-cruz-mx:day:0,sunny,dawn,rising:1,22,2027-05-03
+Dusk, go: the foreman lifts his hat at the card's edge | dia-de-la-santa-cruz-mx:day:0,partlycloudy,dusk,rising:0,22,2027-05-03
+Night, site-night: the cross against the sky, strips moving | dia-de-la-santa-cruz-mx:day:0,clear-night,night,rising:0,22,2027-05-03
+Morning, second, rain, raise: hoods, wet strips, no umbrella | dia-de-la-santa-cruz-mx:day:0,rainy,morning,rising:1,22,2027-05-03
+Morning, second, storm, raise: the cross set on the lowest wall from the ground | dia-de-la-santa-cruz-mx:day:0,lightning-rainy,morning,rising:1,22,2027-05-03
+Every link: the cross never flat on the ground, no helmet, robe or collar (small hours) | dia-de-la-santa-cruz-mx:day:0,clear-night,night,rising:1,22,2027-05-03
+Afternoon, phone, meal: on a narrow screen the cross on a brick stack and five men in a row | dia-de-la-santa-cruz-mx:day:0,windy,afternoon,rising:0,22,2027-05-03

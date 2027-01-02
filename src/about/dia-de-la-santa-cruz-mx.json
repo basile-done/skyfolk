@@ -1,0 +1,65 @@
+{
+  "id": "dia-de-la-santa-cruz-mx",
+  "summary": "The Día de la Santa Cruz, 3 May, is the feast of the Holy Cross and, all over Mexico, the builders' own day. On each building site the workers dress a wooden cross with flowers or coloured paper, have it blessed and set it at the top of the unfinished building, to give thanks for work and to ask for a job without accidents. Then the owner or contractor pays for a meal for the whole crew. The date recalls the story that Saint Helena found the cross on a 3 May.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "3 May: the builders' day",
+      "phases": {
+        "small": "site-night",
+        "dawn": "work",
+        "morning": [
+          "make",
+          "raise"
+        ],
+        "afternoon": [
+          "meal",
+          "look-up"
+        ],
+        "dusk": "go",
+        "night": "site-night"
+      }
+    }
+  ],
+  "scenes": {
+    "site-night": "The building site at rest, its dog asleep on the sand. In the evening the dressed cross stands on the unfinished house and its paper strips move; before the day has begun the walls are still bare. This quiet scene is the show's own.",
+    "work": "At first light the builders lay bricks, one brings the wheelbarrow and the foreman checks a line with his pencil. On one account work goes on until midday. The scene is the show's own.",
+    "make": "The foreman nails two pieces of wood into a cross and the youngest builder ties flowers and strips of coloured paper to it. Each site makes its own cross to give thanks for work. The crew then carry it off; the blessing it receives is not shown.",
+    "raise": "The youngest builder climbs the ladder and sets the cross upright on the highest corner, and the others take off their hats. The crew ask that nobody falls or is hurt before the job is done. In a storm nobody climbs: the cross goes on the lowest wall, set from the ground (the show's own).",
+    "meal": "The owner or contractor comes with a big basket and pays for a meal for the whole crew on the site. One account names tacos, slow-cooked meat and soft drinks; the show draws tacos and soft drinks. That the boss sits down with them is the show's own.",
+    "look-up": "Between mouthfuls the foreman leans back to look at the cross, where a bird has landed. This moment is the show's own.",
+    "go": "At dusk the crew go home with their tools, and the foreman lifts his hat to the building. The cross stays where it is. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "The builders put up their hoods, the paper strips hang dark and wet and the meal is eaten under a plastic sheet.",
+    "storm": "Nobody climbs: the cross is set on the lowest wall from the ground, and the meal is under a sheet.",
+    "snow": "Jackets are on, breath shows and a thin white lies on the bricks. The flowers stay bright.",
+    "fog": "The top of the building is hidden: the young builder climbs into the fog, and the crew look up to where the cross must be.",
+    "freezing": "Jackets are on, breath shows and hands are warmed round tin cups.",
+    "hot": "The meal is in the wall's shade and the dog lies in the shade of the wheelbarrow."
+  },
+  "sources": [
+    {
+      "publisher": "Excélsior",
+      "title": "3 de mayo… honores a la Santa Cruz y al 'maistro' albañil",
+      "url": "https://www.excelsior.com.mx/nacional/3-de-mayo-honores-al-maistro-albanil-y-la-santa-cruz/1512993"
+    },
+    {
+      "publisher": "UnoTV",
+      "title": "¿Cómo se celebra el Día de la Santa Cruz o Día del Albañil en México?",
+      "url": "https://www.unotv.com/nacional/como-se-celebra-el-dia-de-la-santa-cruz-o-dia-del-albanil-en-mexico/"
+    },
+    {
+      "publisher": "Instituto Municipal de Arte y Cultura de Celaya",
+      "title": "3 de mayo. Día de la Santa Cruz",
+      "url": "https://www.insmacc.gob.mx/blog/publicaciones/3-de-mayo-dia-de-la-santa-cruz/"
+    },
+    {
+      "publisher": "Wikipedia (Spanish)",
+      "title": "Invención de la Santa Cruz",
+      "url": "https://es.wikipedia.org/wiki/Invenci%C3%B3n_de_la_Santa_Cruz"
+    }
+  ]
+}
