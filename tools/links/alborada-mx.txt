@@ -1,0 +1,16 @@
+Stars of eight colours glowing over the crowd before the pink church | alborada-mx:day:0,clear-night,night,rising:1,16,2027-10-02
+The red star floats in, an old man's hands low on its pole | alborada-mx:day:0,clear-night,night,rising:1,15,2027-10-02
+The girl of eleven with her small orange star | alborada-mx:day:0,clear-night,night,rising:1,14,2027-10-02
+The great bell swings, every face turned up | alborada-mx:day:0,clear-night,night,rising:1,13,2027-10-02
+One pale blossom above the towers, the stars a hand higher | alborada-mx:day:0,partlycloudy,night,rising:1,16,2027-10-02
+Friday dusk: two bands, dancers, a girl on her father's shoes | alborada-mx:lead:0,clear-night,dusk,rising:0,18,2027-10-01
+Friday morning: canes on trestles, red paper, the girl with the glue pot | alborada-mx:lead:0,sunny,morning,rising:1,17,2027-10-01
+Friday night: a taper through the flap, the star fills with colour | alborada-mx:lead:0,clear-night,night,rising:0,16,2027-10-01
+Saturday dawn: candles blown out, pale stars carried home | alborada-mx:day:0,sunny,dawn,rising:1,13,2027-10-02
+Saturday morning: a star in a doorway, a sleeper, a tuba | alborada-mx:day:0,sunny,morning,rising:1,18,2027-10-02
+Rain: stars under loose clear sheets, colour on wet umbrellas | alborada-mx:day:0,rainy,night,rising:1,14,2027-10-02
+Storm: a row of glows under the arcades | alborada-mx:day:0,lightning-rainy,night,rising:1,15,2027-10-02
+Storm: the bell swings and no blossom opens | alborada-mx:day:0,lightning-rainy,night,rising:1,14,2027-10-02
+Snow: a round of colour under each star | alborada-mx:day:0,snowy,night,rising:1,-1,2027-10-02
+Saturday evening: one star on a balcony, a yawn | alborada-mx:day:0,clear-night,night,rising:0,16,2027-10-02
+A phone screen: stars carried along the bottom edge | alborada-mx:day:0,clear-night,night,rising:1,12,2027-10-02

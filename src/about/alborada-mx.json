@@ -1,0 +1,78 @@
+{
+  "id": "alborada-mx",
+  "summary": "La Alborada, \"the dawn\", is the night-long feast that San Miguel de Allende, in Guanajuato, holds for its patron Saint Michael the Archangel on the weekend of 29 September or the one after it. Bands play in the square while people wait; in the small hours the old neighbourhoods carry in huge tissue-paper stars lit by candles, and at four in the morning the great bell rings and about an hour of fireworks begins.",
+  "scenes": {
+    "square-asleep": "The empty square before the weekend: the pink stone church, pigeons walking on the paving and one flying up to the opening of the bell. This quiet scene is the show's own.",
+    "making": "In a neighbourhood yard a family works on a star: the girl holds the pot of glue, the grandfather dips his brush in it and glues one point of the cane frame, and the mother cuts the red tissue paper he lays on it. Two finished stars lean pale against the wall. How the stars are made is drawn as the show's own.",
+    "bands": "At night brass bands play at the corners of the square and people dance while they wait: an old couple, two friends and a father with his small daughter on his shoes. Music and dancing through the night before are part of the feast.",
+    "lighting": "In the yard at night a candle inside each star is lit with a long taper through a flap, and the paper fills with colour from the middle. The scene of lighting them is the show's own.",
+    "stars-in": "In the small hours the neighbourhoods walk into the square with great many-pointed stars of tissue paper on tall poles, each glowing from a candle. The stars recall the Virgin of Light, dear to the workers of the old La Aurora textile mill.",
+    "the-bell": "The great bell of the parish church rings; in the town it rings at four in the morning. One slow pale blossom of light opens by the tower. The real hour of fireworks is drawn as this single soft burst; the town reads the fireworks as the archangel's fight with Lucifer.",
+    "after-bell": "The stars stand before the church while the bands play again, slower, and people lean on each other; a girl yawns and a neighbour steadies her star. This tired quiet moment is the show's own.",
+    "daybreak": "The sky pales, the crowd sings facing the church and the carriers blow out their candles, then walk home with the poles on their shoulders and the stars behind them. One source tells of Las Mañanitas sung to the archangel at this time.",
+    "asleep": "By day an unlit star leans in a doorway, a grandfather nods off under his hat, wakes and nods off again, a player comes for the tuba that waits alone on a bench, and a girl looks into the star. This scene is the show's own.",
+    "square-evening": "On Saturday evening the square is quiet, one unlit star hangs from a balcony and a girl crossing with her mother points up at it and yawns. This is the show's own."
+  },
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "The night of waiting",
+      "phases": {
+        "small": "square-asleep",
+        "dawn": "square-asleep",
+        "morning": "making",
+        "afternoon": "making",
+        "dusk": "bands",
+        "night": [
+          "bands",
+          "lighting"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "The Alborada",
+      "phases": {
+        "small": [
+          "stars-in",
+          "the-bell",
+          "after-bell"
+        ],
+        "dawn": "daybreak",
+        "morning": "asleep",
+        "afternoon": "asleep",
+        "dusk": "square-evening",
+        "night": "square-evening"
+      }
+    }
+  ],
+  "weather": {
+    "rain": "Each star is carried under a loose clear sheet tied below it, drops running down the folds; the crowd puts up umbrellas and the carriers keep both hands on their poles.",
+    "storm": "The stars come in under the arcades and stand there, a row of glows behind the arches; the bell rings as written and no blossom opens.",
+    "snow": "Each star lays a round of its colour on the white ground beneath it.",
+    "fog": "Each star is a soft ball of colour until it is close, and the church is a pale shape with its bell.",
+    "cold": "People wear blankets over their shoulders and their breath shows in small puffs.",
+    "hot": "Jackets come off, two or three people fan themselves and a water seller hands out cups filled from a big clear jar."
+  },
+  "sources": [
+    {
+      "publisher": "UnoTV",
+      "title": "¡Sólo para insomnes! La Alborada: la lucha del bien vs el mal en San Miguel de Allende",
+      "url": "https://www.unotv.com/turismo/la-alborada-la-lucha-del-bien-vs-el-mal-en-san-miguel-de-allende/"
+    },
+    {
+      "publisher": "México Desconocido",
+      "title": "La Alborada: fiesta y tradición en San Miguel Allende",
+      "url": "https://www.mexicodesconocido.com.mx/la-alborada-fiesta-y-tradicion-en-san-miguel-allende.html"
+    },
+    {
+      "publisher": "Líder Empresarial",
+      "title": "Vive la Alborada 2022 en San Miguel de Allende, aquí el programa",
+      "url": "https://www.liderempresarial.com/vive-la-alborada-2022-en-san-miguel-de-allende-aqui-el-programa/"
+    }
+  ]
+}
