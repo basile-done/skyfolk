@@ -1,0 +1,15 @@
+Morning, third sequence, flyers beat 4: chapel, tall pole, one seated on top, four hanging head down in a circle, crowd looking up, valley and mountain | huey-atlixcayotl-mx:day:0,sunny,morning,rising:1,20,2027-09-26
+Flyers beat 2: four seated on the square frame, a fifth in the middle | huey-atlixcayotl-mx:day:0,sunny,morning,rising:1,20,2027-09-26
+Flyers beat 7: flyers land upright on their feet far back at the pole's foot, one still on top | huey-atlixcayotl-mx:day:0,sunny,morning,rising:1,20,2027-09-26
+Second sequence, dance beat 2: six dancers in white turn, pink streamers swung out to one side, band of four | huey-atlixcayotl-mx:day:0,sunny,morning,rising:1,20,2027-09-26
+Dance beats 4 to 5: a ring of turning dancers, the Flower Woman seated with flowers, bare-headed | huey-atlixcayotl-mx:day:0,sunny,morning,rising:1,20,2027-09-26
+First sequence, flower-woman: the young woman and two attendants, speech marks | huey-atlixcayotl-mx:day:0,sunny,morning,rising:1,20,2027-09-26
+Afternoon, third sequence, fruit: dancers hand oranges along the slope's first row | huey-atlixcayotl-mx:day:0,sunny,afternoon,rising:0,20,2027-09-26
+Dawn, climb: a girl at the pole's foot with her head tipped right back | huey-atlixcayotl-mx:day:0,sunny,dawn,rising:1,20,2027-09-26
+Dusk, going-down: a girl walks backwards down the path, a paper streamer in her hair | huey-atlixcayotl-mx:day:0,partlycloudy,dusk,rising:0,20,2027-09-26
+Saturday afternoon, walk-up: dancers in white climb with streamer bunches in their arms, a band behind | huey-atlixcayotl-mx:lead:0,sunny,afternoon,rising:0,20,2027-09-25
+Saturday morning, pole-bare: a bare pole, a man a little way up its rope | huey-atlixcayotl-mx:lead:0,sunny,morning,rising:1,20,2027-09-25
+Rain, flyers: slow descent in wet white, umbrellas on the slope, wet streamers | huey-atlixcayotl-mx:day:0,rainy,morning,rising:1,20,2027-09-26
+Storm, flyers: nobody on the pole, under the canvas a man with flute and drum, four walking a circle with rope ends | huey-atlixcayotl-mx:day:0,lightning-rainy,morning,rising:1,20,2027-09-26
+Every link: no mask, no crown, nothing flying from the pole, no fall (afternoon dance) | huey-atlixcayotl-mx:day:0,sunny,afternoon,rising:0,20,2027-09-26
+390 px with no wide card, flyers: dancers along the bottom, four small figures on ropes | huey-atlixcayotl-mx:day:0,sunny,morning,rising:1,20,2027-09-26

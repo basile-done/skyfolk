@@ -1,0 +1,75 @@
+{
+  "id": "huey-atlixcayotl-mx",
+  "summary": "The Huey Atlixcáyotl, Nahuatl for \"great festival of Atlixco\", is held on the last Sunday of September on the hill of San Miguel above Atlixco, in the state of Puebla. Delegations from the eleven regions of the state dance in turn on an open-air dance ground, a young woman is chosen as Xochicíhuatl, the Flower Woman, for her knowledge of her people's customs, and the flyers of Cuetzalan dance from a tall pole. It was first held in 1965.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "phases": {
+        "small": "hill-empty",
+        "dawn": "hill-empty",
+        "morning": "pole-bare",
+        "afternoon": "walk-up",
+        "dusk": "walk-up",
+        "night": "hill-empty"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "phases": {
+        "small": "hill-empty",
+        "dawn": "climb",
+        "morning": [
+          "flower-woman",
+          "dance",
+          "flyers"
+        ],
+        "afternoon": [
+          "dance",
+          "flyers",
+          "fruit"
+        ],
+        "dusk": "going-down",
+        "night": "hill-empty"
+      }
+    }
+  ],
+  "scenes": {
+    "hill-empty": "The hilltop is empty: a white chapel, the tall pole and the valley behind. A fox trots across the dance ground, stops to look up the pole and goes on. This scene is the show's own.",
+    "pole-bare": "On Saturday morning the pole stands bare. One man climbs a little way up the rope wound round it while another holds the rope, and a woman sweeps the ground. This scene is the show's own.",
+    "walk-up": "Dancers in white climb the hill path carrying their paper streamers, with a band behind them. On the Saturday the dancers walk through the town and up the hill. The child who is given a streamer is the show's own.",
+    "climb": "At dawn people climb with cushions, and a girl runs ahead to the foot of the pole and tips her head back to see its top. This scene is the show's own.",
+    "flower-woman": "A young woman with flowers in her arms walks onto the dance ground with two attendants, speaks to the people and takes her seat. She is chosen as the Flower Woman for what she knows of her people's customs. No crown is drawn.",
+    "dance": "Dancers in white with tall bunches of paper streamers turn so that the strips fly out, cross and form a ring, and a second group follows. Delegations dance in turn on the hill. The dress drawn is kept plain and names no village.",
+    "flyers": "Five small flyers climb the pole. One stays on top with a flute and a little drum; four lean back, turn slowly down on their ropes and land on their feet. The flyers of Cuetzalan dance from a pole that one source puts at about twenty-five metres.",
+    "fruit": "Dancers come along the first row with baskets and hand out oranges and apples, and a girl also gets a paper streamer. One source says dancers give fruit and drink to the audience; here only fruit is drawn.",
+    "going-down": "At dusk people go down the path. The girl walks backwards for a while to look at the pole, with the paper streamer in her hair. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "The paper streamers hang wet and heavy, umbrellas open on the slope, and people still tip their heads back to watch the flyers.",
+    "storm": "Nobody goes up the pole: under the canvas one flyer plays while four walk a slow circle round him with the ends of their ropes.",
+    "fog": "The top of the pole is out of sight, and the flyers come down out of the fog after their flute is heard.",
+    "snow": "The watchers wrap themselves in blankets and the white dancers move against white hills.",
+    "hot": "Hats and sunshades come out on the slope, and dancers drink water at the edge of the ground."
+  },
+  "sources": [
+    {
+      "publisher": "Publimetro México",
+      "title": "Festival Huey Atlixcáyotl celebra su 57 aniversario",
+      "url": "https://www.publimetro.com.mx/puebla/2022/09/25/festival-huey-atlixcayotl-que-es-y-donde-se-realiza/"
+    },
+    {
+      "publisher": "México Desconocido",
+      "title": "Festival Huey Atlixcáyotl, Atlixco, Puebla",
+      "url": "https://www.mexicodesconocido.com.mx/festival-huey-atlixcayotl-atlixco-puebla.html"
+    },
+    {
+      "publisher": "UNESCO Intangible Cultural Heritage",
+      "title": "Ritual ceremony of the Voladores",
+      "url": "https://ich.unesco.org/en/RL/ritual-ceremony-of-the-voladores-00175"
+    }
+  ]
+}
