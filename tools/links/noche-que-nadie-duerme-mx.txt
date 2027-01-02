@@ -1,0 +1,15 @@
+14 Aug night: a red fret lifted by two hands, a yellow flower, a blue bird | noche-que-nadie-duerme-mx:day:0,clear-night,night,rising:0,14
+The boy with a bucket of orange round the moulds | noche-que-nadie-duerme-mx:day:0,clear-night,night,rising:0,15
+The soft brush at the fret's edge, the row moves on | noche-que-nadie-duerme-mx:day:0,clear-night,night,rising:0,16
+Second turn: coffee, kneelers on their heels, a yawn | noche-que-nadie-duerme-mx:day:0,clear-night,night,rising:0,17
+Dusk: ladders, strings across the street, lamps coming on | noche-que-nadie-duerme-mx:day:0,partlycloudy,dusk,rising:0,18
+Dusk, second turn: the chalked string and the first mould | noche-que-nadie-duerme-mx:day:0,partlycloudy,dusk,rising:0,19
+Morning: tubs and heaps of colour, a blue hand | noche-que-nadie-duerme-mx:day:0,sunny,morning,rising:1,18
+15 Aug small hours: the whole carpet, nobody on it | noche-que-nadie-duerme-mx:day:1,clear-night,night,rising:1,14
+Second turn: pullers, the float of pale flowers, hats off | noche-que-nadie-duerme-mx:day:1,clear-night,night,rising:1,15
+The crowd behind walks the carpet away | noche-que-nadie-duerme-mx:day:1,clear-night,night,rising:1,16
+Third turn: a band of blurred colour, a few petals, a dog | noche-que-nadie-duerme-mx:day:1,clear-night,night,rising:1,17
+Dawn: sweeping, moulds into the handcart | noche-que-nadie-duerme-mx:day:1,sunny,dawn,rising:1,13
+Morning: asleep in the chair and against the dog | noche-que-nadie-duerme-mx:day:1,sunny,morning,rising:1,18
+Rain: sheets on poles, the run stretch scraped and made again | noche-que-nadie-duerme-mx:day:0,rainy,night,rising:0,14
+Dusk on a narrow phone screen | noche-que-nadie-duerme-mx:day:0,clear-night,night,rising:0,12

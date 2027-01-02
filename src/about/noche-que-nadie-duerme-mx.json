@@ -1,0 +1,83 @@
+{
+  "id": "noche-que-nadie-duerme-mx",
+  "summary": "La Noche que Nadie Duerme is the night of 14 to 15 August in Huamantla, Tlaxcala. The town stays awake to cover kilometres of its streets with carpets of coloured sawdust, made as an offering of thanks to its patron, the Virgen de la Caridad. After midnight her image is taken in procession over the carpets, which disappear under the feet of the crowd.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "14 August: the night the carpets are laid",
+      "phases": {
+        "small": "quiet-street",
+        "dawn": "quiet-street",
+        "morning": "dyeing",
+        "afternoon": "closing-street",
+        "dusk": [
+          "hanging",
+          "first-moulds"
+        ],
+        "night": [
+          "making",
+          "coffee"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "15 August: the small hours of the procession",
+      "phases": {
+        "small": [
+          "waiting-row",
+          "passing",
+          "walked-away"
+        ],
+        "dawn": "sweeping",
+        "morning": "asleep",
+        "afternoon": "asleep",
+        "dusk": "street-again",
+        "night": "street-again"
+      }
+    }
+  ],
+  "scenes": {
+    "quiet-street": "An ordinary street before anything begins, with a parked handcart and a cat. This quiet beat is the show's own.",
+    "dyeing": "In a yard the old carpet maker stirs sawdust in a tub of colour while heaps of it dry on sheets, and a small boy already has a blue hand. One source says the makers dye the sawdust; the morning is the show's own.",
+    "closing-street": "Neighbours set a barrier across the end of the street, a handcart is wheeled away and the asphalt is swept clean. The streets of the route are closed to traffic for the carpets.",
+    "hanging": "At dusk strings with paper ornaments and lamps are drawn across the street from ladders, and flower stands are set on the kerbs. Ornaments, lamps and flowers line the route of the carpets.",
+    "first-moulds": "The old maker snaps a chalked string along the road for the edge line, sets down the first wooden mould, and a girl hands her a tin of red sawdust. The chalked line is the show's own.",
+    "making": "Neighbours kneel on the closed street and shake coloured sawdust through wooden moulds into frets, flowers and birds, while a boy brings more in a bucket. The carpets are an offering of thanks to the town's patron, the Virgen de la Caridad.",
+    "coffee": "A grandmother brings coffee and bread along the row, and the kneelers sit back on their heels for a moment. Nobody sleeps tonight. This pause is the show's own.",
+    "waiting-row": "After midnight the carpet is whole and the neighbours stand along the kerbs, looking up the street. Nobody treads on it.",
+    "passing": "Pullers draw a low cart of pale flowers with the small image of the Virgen de la Caridad over the carpet, and the crowd behind walks it away. One source says the image rides a decorated float. The hats coming off as it goes by are the show's own.",
+    "walked-away": "Only a soft band of mixed colour is left on the road, a few petals at its edge, and a dog looks at its coloured paws. The crowd walks the carpets away; the dog is the show's own.",
+    "sweeping": "At dawn the mixed sawdust is swept into heaps and the moulds are wiped and stacked in a handcart. This tidying is the show's own.",
+    "asleep": "By day the grandmother sleeps in a doorway chair with the coffee pot in her lap and the boy sleeps against a dog. This rest is the show's own.",
+    "street-again": "In the evening a faint tint is left between the kerbs and one paper star turns on a string while a cat watches. This last look is the show's own."
+  },
+  "weather": {
+    "rain": "Rain has washed out the carpets in some years. One source says the neighbours then laid them all over again that night.",
+    "storm": "Rain has washed out the carpets in some years. One source says the neighbours then laid them all over again that night.",
+    "clear": "The carpets are a night's work, and the town sleeps in the morning."
+  },
+  "sources": [
+    {
+      "publisher": "Infobae",
+      "title": "Los «tapetes del milagro» que adornan el recorrido de la Virgen de la Caridad",
+      "url": "https://www.infobae.com/mexico/2024/08/15/los-tapetes-del-milagro-que-adornan-el-recorrido-de-la-virgen-de-la-caridad-durante-7-kilometros-de-colorido-aserrin/"
+    },
+    {
+      "publisher": "Excélsior",
+      "title": "Historia de los tapetes de Huamantla y su relación con la Noche que nadie duerme",
+      "url": "https://www.excelsior.com.mx/cultura/historia-tapetes-huamantla-y-relacion-con-noche-que-nadie-duerme"
+    },
+    {
+      "publisher": "Wikipedia (es)",
+      "title": "Noche que nadie duerme",
+      "url": "https://es.wikipedia.org/wiki/Noche_que_nadie_duerme"
+    }
+  ]
+}
