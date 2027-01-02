@@ -1,0 +1,17 @@
+Morning, parade: teacher walking backwards clapping, bee, butterfly, ladybird, flower, last the chick in its eggshell holding a mother's hand, a mother with antennae | desfile-de-primavera-mx:day:0,sunny,morning,rising:1,20,2027-03-21
+Morning, parade, at 11 s: the butterfly flapping at the pavement, the ladybird against her back | desfile-de-primavera-mx:day:0,partlycloudy,morning,rising:1,20,2027-03-21
+Morning, parade, at 16 s: the eggshell slipped, a mother's hand hitching it up | desfile-de-primavera-mx:day:0,sunny,morning,rising:1,19,2027-03-21
+Morning, parade, at 18 s: the bee walking backwards, waving the chick on | desfile-de-primavera-mx:day:0,sunny,morning,rising:1,18,2027-03-21
+Morning, second sequence, pause: the flower sitting on a kerb, a bottle at the bee's mouth, the chick leaning on a leg | desfile-de-primavera-mx:day:0,cloudy,morning,rising:1,20,2027-03-21
+Dawn, dress: an eggshell lowered over a child with arms up | desfile-de-primavera-mx:day:0,sunny,dawn,rising:1,18,2027-03-21
+Afternoon, home: a child asleep on a shoulder, hood off, an eggshell in a hand, a butterfly with wings askew | desfile-de-primavera-mx:day:0,sunny,afternoon,rising:0,22,2027-03-21
+Night, hook: a hood, a dented eggshell with a paper flower, and wings on hooks | desfile-de-primavera-mx:day:0,clear-night,night,rising:0,18,2027-03-21
+Morning, rain: clear hooded capes over the costumes, folded wings, no umbrella | desfile-de-primavera-mx:day:0,rainy,morning,rising:1,18,2027-03-21
+Morning, storm: the file under the eaves, coats over the costumes, antennae and beak showing | desfile-de-primavera-mx:day:0,lightning-rainy,morning,rising:1,18,2027-03-21
+Morning, -2 degrees: open coats over stripes, snow on petals | desfile-de-primavera-mx:day:0,snowy,morning,rising:1,freezing,-2,2027-03-21
+Morning, a 340 px card: a drum and a bugle ahead of the teacher | desfile-de-primavera-mx:day:0,sunny,morning,rising:1,21,2027-03-21
+Morning, 200 px card: three children and one mother (look at a narrow card) | desfile-de-primavera-mx:day:0,sunny,morning,rising:1,17,2027-03-21
+Morning, 390 px with no wide card: the file along the bottom edge, the chick last | desfile-de-primavera-mx:day:0,sunny,morning,rising:1,16,2027-03-21
+Morning, wind: the butterfly pulled by her wings, a mother holding her hand | desfile-de-primavera-mx:day:0,windy,morning,rising:1,18,2027-03-21
+Morning, fog: the clapping marks first, then the file | desfile-de-primavera-mx:day:0,fog,morning,rising:1,15,2027-03-21
+Morning, 29 degrees: petals pushed back, the chick's hood off | desfile-de-primavera-mx:day:0,sunny,morning,rising:1,29,2027-03-21

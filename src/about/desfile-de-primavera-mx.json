@@ -1,0 +1,31 @@
+{
+  "id": "desfile-de-primavera-mx",
+  "summary": "The Desfile de Primavera is the spring parade of Mexico's kindergartens, held on a school day around 21 March. The smallest children walk through the town dressed as bees, butterflies, flowers and other animals and plants, often with their mothers beside them, to welcome the season when everything flowers.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "21 March: the spring parade (each town picks its school day)",
+      "phases": { "small": "hook", "dawn": "dress", "morning": ["parade", "pause"], "afternoon": "home", "dusk": "hook", "night": "hook" }
+    }
+  ],
+  "scenes": {
+    "hook": "On a wall by a door hang a pair of butterfly wings, a chick's hood and half an eggshell, and a moth walks over them. Before the parade they are clean; in the evening the shell has a dent and a paper flower stuck in it. This quiet scene is the show's own.",
+    "dress": "At first light a mother lowers the eggshell over a little one's head, puts the hood on and straightens the beak, while a butterfly turns round and round to see her own wings. The dawn is the show's own; most costumes are said to be made at home.",
+    "parade": "The little ones of the kínder walk in file as a bee, a butterfly, a ladybird, a flower and a chick, to mark the start of the season when trees and plants flower. One source says mothers walk beside them, that a school drum and bugle band takes part and that the parade is over by midday. The teacher who walks backwards and the watchers are the show's own.",
+    "pause": "The file has stopped: the flower sits on the kerb, a mother holds a small bottle for the bee, and the chick, who cannot sit in its shell, leans on a leg. This rest is the show's own.",
+    "home": "In the afternoon a mother carries the chick home asleep on her shoulder, the eggshell in her hand, and the butterfly walks along with crooked wings, still waving a paper flower. The way home is the show's own."
+  },
+  "weather": {
+    "rain": "The little ones wear clear hooded capes, so the costumes show through; nobody carries an umbrella.",
+    "storm": "The file hurries along under the eaves with coats over the costumes, and rests under them beside a closed door.",
+    "snow": "Coats stay open at the front so that stripes and dots show, and there are mittens.",
+    "fog": "The teacher's clapping is seen first, then the little ones come out of the fog one by one.",
+    "freezing": "Coats and mittens go over the costumes of the little ones.",
+    "hot": "The flower pushes her petals back and the chick lets its hood hang down."
+  },
+  "sources": [
+    { "publisher": "El Siglo de Torreón", "title": "Reciben la primavera con vistoso desfile", "url": "https://www.elsiglodetorreon.com.mx/noticia/2019/reciben-la-primavera-con-vistoso-desfile.html" },
+    { "publisher": "Tus Buenas Noticias", "title": "¡Alegría y color! Con un mágico desfile reciben a la primavera en Escuinapa", "url": "https://www.tusbuenasnoticias.com/noticias/2023/03/23/18991-alegria-y-color-con-un-magico-desfile-reciben-a-la-primavera-en-escuinapa" },
+    { "publisher": "Diario de Yucatán", "title": "Docentes enseñan la importancia de reciclar", "url": "https://www.yucatan.com.mx/yucatan/2019/03/24/docentes-ensenan-la-importancia-de-reciclar.html" }
+  ]
+}
