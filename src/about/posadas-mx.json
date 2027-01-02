@@ -1,0 +1,35 @@
+{
+  "id": "posadas-mx",
+  "summary": "Las Posadas are the nine evenings before Christmas, 16 to 24 December, kept all over Mexico in homes, streets and parishes. They recall Mary and Joseph looking for a place to stay in Bethlehem. A group with candles sings at a door to ask for lodging and is let in after being refused in song. Then children break a seven-pointed star piñata, and the hosts serve ponche, a hot fruit punch, and hand out bags of sweets.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "16 to 24 December: one of the nine evenings, each at a different house or street",
+      "phases": { "small": "yard-after", "dawn": "yard-after", "morning": "make-pinata", "afternoon": "fill-and-hang", "dusk": ["walk", "door"], "night": ["pinata", "ponche", "aguinaldos"] }
+    }
+  ],
+  "scenes": {
+    "yard-after": "The yard is empty: a rope, fallen paper cones from last evening's piñata and the family's dog. Before the first evening there is only the bare rope. This quiet scene is the show's own.",
+    "make-pinata": "At this evening's house the piñata is made: a round body covered in fringed paper, and its points fixed on one by one until there are seven. The seven points are said to stand for the seven deadly sins. The morning work is the show's own.",
+    "fill-and-hang": "The piñata is filled with fruit, peanuts and sweets and hauled up on a rope over the yard. The hour and the manner are the show's own.",
+    "walk": "Neighbours light thin candles from one another and set off up the street. Two children carry at the front a small board with the figures of Mary on a donkey and Joseph. This is the start of \"pedir posada\", asking for lodging.",
+    "door": "At a closed door the group sings to ask for lodging, and those inside sing a refusal back. At last the door opens for everyone. It recalls how Mary and Joseph looked for a place to stay in Bethlehem.",
+    "pinata": "Children take turns, blindfolded, to hit the star piñata with seven points until it bursts and oranges, sugar cane, peanuts and sweets rain down. The blindfold is said to stand for faith, and what falls for the reward. In strong wind the star turns on its rope by itself.",
+    "ponche": "The hosts serve ponche, a hot fruit punch, with buñuelos, crisp fried discs, while the children sort what they gathered.",
+    "aguinaldos": "On leaving, each guest is given an aguinaldo, a little bag of sweets. The small figures are carried on to the next house."
+  },
+  "weather": {
+    "rain": "Coats have hoods, candles are shielded by a hand, a cloth covers the small figures and a sheet is stretched over the piñata.",
+    "storm": "The group keeps close under the eaves, each candle behind a cupped hand, and the star swings on its rope.",
+    "snow": "Snow lies on the edge of the roof, on shoulders and on the upper points of the star.",
+    "fog": "The candles come up the street as a row of small lights before the walkers are seen.",
+    "freezing": "Coats and scarves are on, and breath shows with the song at the door.",
+    "hot": "No coats; the punch still steams and is blown on."
+  },
+  "sources": [
+    { "publisher": "Comisión Nacional de Áreas Naturales Protegidas (Gobierno de México)", "title": "Las posadas, tradición navideña", "url": "https://www.gob.mx/conanp/articulos/las-posadas-tradicion-navidena" },
+    { "publisher": "Secretaría de Agricultura y Desarrollo Rural (Gobierno de México)", "title": "Las piñatas, colorida tradición", "url": "https://www.gob.mx/agricultura/articulos/las-pinatas-colorida-tradicion-230040?idiom=es" },
+    { "publisher": "México Desconocido", "title": "Tradiciones mexicanas navideñas: Prepara una posada de lujo", "url": "https://www.mexicodesconocido.com.mx/tradiciones-mexicanas-navidad-pastorela-posadas-en-mexico.html" },
+    { "publisher": "Wikipedia (Spanish)", "title": "Las Posadas", "url": "https://es.wikipedia.org/wiki/Las_Posadas" }
+  ]
+}

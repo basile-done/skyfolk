@@ -1,0 +1,19 @@
+16 Dec, night, pinata, beat 5: the girl blindfolded with the ribboned stick under the burst star, fruit and sweets in the air, the father on a chair with the rope | posadas-mx:day:0,clear-night,night,rising:0,12,2027-12-16
+Pinata, beat 4: seven cones before the blow, two fallen after it | posadas-mx:day:0,partlycloudy,night,rising:0,12,2027-12-16
+Pinata, beat 6: the small brother sitting, shirt front full, holds up an orange; the blindfold pushed up | posadas-mx:day:0,sunny,night,rising:0,12,2027-12-16
+Pinata, beat 2: the small brother swings at the air on the wrong side, the star hauled up | posadas-mx:day:0,cloudy,night,rising:0,12,2027-12-16
+16 Dec, dusk, second scene, door, beat 2: four candles and the board before the shut door, notes rising | posadas-mx:day:0,partlycloudy,dusk,rising:0,12,2027-12-16
+Door, beat 3: notes of another colour from behind the door | posadas-mx:day:0,sunny,dusk,rising:0,12,2027-12-16
+Door, beats 5 and 6: the door open, the uncle standing aside, the board going in first | posadas-mx:day:0,cloudy,dusk,rising:0,12,2027-12-16
+16 Dec, dusk, first scene, walk: a flame passed from candle to candle | posadas-mx:day:0,partlycloudy,dusk,rising:0,11,2027-12-16
+17 Dec, morning, make-pinata: a cone fixed to a half-covered body | posadas-mx:day:1,sunny,morning,rising:1,12,2027-12-17
+17 Dec, afternoon, fill-and-hang: the star hauled up over the branch, turning | posadas-mx:day:1,sunny,afternoon,rising:0,14,2027-12-17
+16 Dec, night, second scene, ponche: the steaming pot, the fried discs, a boy with one in each hand | posadas-mx:day:0,clear-night,night,rising:0,10,2027-12-16
+16 Dec, night, third scene, aguinaldos: paper bags at the door, the board carried out level | posadas-mx:day:0,clear-night,night,rising:0,9,2027-12-16
+18 Dec, small hours, yard-after: rope with a scrap, two fallen cones, the dog | posadas-mx:day:2,clear-night,night,rising:1,8,2027-12-18
+16 Dec, small hours, yard-after: the bare rope and the dog | posadas-mx:day:0,clear-night,night,rising:1,8,2027-12-16
+20 Dec, dusk, second scene, door in rain: hoods, cupped candles, a cloth over the figures, no umbrella | posadas-mx:day:4,rainy,dusk,rising:0,12,2027-12-20
+16 Dec, night, pinata in a storm: the star swinging under a sheet | posadas-mx:day:0,lightning-rainy,night,rising:0,12,2027-12-16
+16 Dec, dusk, second scene, door on a narrow card: four people, the board level | posadas-mx:day:0,windy,dusk,rising:0,12,2027-12-16
+16 Dec, night, no wide card, pinata: a small star on a rope at the bottom and a blindfolded child | posadas-mx:day:0,clear-night,night,rising:0,7,2027-12-16
+The two figures small, faceless and level; no sparkler, no bottle, no character | posadas-mx:day:0,clear-night,dusk,rising:0,12,2027-12-16
