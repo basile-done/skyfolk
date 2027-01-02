@@ -1,0 +1,16 @@
+Afternoon, second sequence, clear, tamales, beat 3: a man lifting the lid from a tall steamer on a table in a cloud of steam; on a shelf behind, a baby figure in a long white gown between two steady candles | candelaria-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Afternoon, tamales, beat 1: the man in the doorway leaning back against the pot's weight | candelaria-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Afternoon, tamales, beat 2: one finger tapping a white speck on the table's edge | candelaria-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Afternoon, tamales, beat 5: an opened husk with a pale block; a boy blowing on his | candelaria-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Morning, first sequence, gown: a white gown being drawn down over a figure on a lap; a child's finger at the hem | candelaria-mx:day:0,sunny,morning,rising:1,15,2027-02-02
+Morning, second sequence, walk: a woman in a shawl with the figure in the crook of her arm; a girl with two unlit candles upright; a boy holding her skirt | candelaria-mx:day:0,sunny,morning,rising:1,15,2027-02-02
+Afternoon, first sequence, walk-back: the same three the other way, one candle in the boy's fists | candelaria-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Dawn, husks: a man on a doorstep folding a husk over dough; a tall stack of husks | candelaria-mx:day:0,sunny,dawn,rising:1,15,2027-02-02
+Dusk, second sequence, table: two raised fingers over the pot; husk heaps at each place | candelaria-mx:day:0,partlycloudy,dusk,rising:0,15,2027-02-02
+Night, shelf: the figure on the shelf in white between candles; a dog under the table | candelaria-mx:day:0,clear-night,night,rising:0,15,2027-02-02
+Morning, second sequence, walk, rain: the figure covered by the shawl, a hood over grandmother, no umbrella in her hand | candelaria-mx:day:0,rainy,morning,rising:1,15,2027-02-02
+Morning, second sequence, walk, a 320 px card: a second carried figure ahead and a seed basket behind | candelaria-mx:day:0,sunny,morning,rising:1,15,2027-02-02
+Afternoon, second sequence, tamales, -2 degrees: cups in both hands; a larger steam cloud | candelaria-mx:day:0,sunny,afternoon,rising:0,-2,2027-02-02
+Afternoon, second sequence, tamales, a 200 px card: the pot, the uncle, two reaching hands | candelaria-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Morning, second sequence, walk, 390 px with no wide card: the woman with the figure, the girl with candles and the boy along the bottom edge | candelaria-mx:day:0,sunny,morning,rising:1,15,2027-02-02
+Every link: the figure never moves by itself, is never on the floor, is always in white (small hours, in the manger) | candelaria-mx:day:0,clear-night,night,rising:1,15,2027-02-02

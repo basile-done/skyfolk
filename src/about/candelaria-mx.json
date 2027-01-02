@@ -1,0 +1,68 @@
+{
+  "id": "candelaria-mx",
+  "summary": "The Día de la Candelaria, 2 February, ends the Christmas season in Mexico. Families dress the figure of the Niño Dios, the Christ Child from the home nativity, and take it to church to be blessed. Whoever found the tiny figure in the Three Kings' bread on 6 January now treats the others to tamales, with cups of atole. The culture ministry adds that farming communities bring seed to be blessed, for a good harvest.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "2 February, Día de la Candelaria: the Niño Dios dressed, and the tamales",
+      "phases": {
+        "small": "shelf",
+        "dawn": "husks",
+        "morning": [
+          "gown",
+          "walk"
+        ],
+        "afternoon": [
+          "walk-back",
+          "tamales"
+        ],
+        "dusk": [
+          "tamales",
+          "table"
+        ],
+        "night": "shelf"
+      }
+    }
+  ],
+  "scenes": {
+    "shelf": "The dog sleeps in the family's room. In the small hours the Niño Dios, the Christ Child figure, still lies in its white cloth in the manger of the nativity scene. At night it sits on a shelf in its new white gown between two candles, and the dog sniffs at the husks left on the table. This scene is the show's own.",
+    "husks": "At dawn the uncle sits on his doorstep filling maize husks with dough, one tamal at a time. He found the tiny figure in the Three Kings' bread on 6 January, so today he gives the tamales. Making them on the doorstep is the show's own.",
+    "gown": "The grandmother dresses the family's figure of the Niño Dios in a new white gown and cap on her lap, while the children watch. One source says the figure is by tradition in a long white christening gown.",
+    "walk": "The grandmother carries the figure down the street in her arms, as families do who take it to church to be blessed, with the children and candles. The culture ministry adds that farming communities take maize, bean and squash seed to be blessed, for a good harvest.",
+    "walk-back": "The walk home, with the figure in the grandmother's arm. The church itself is not shown, and the walk home is the show's own.",
+    "tamales": "The uncle comes in with a steaming pot and hands round tamales, maize dough steamed in husks, with cups of atole, a hot maize drink. Whoever found the tiny figure in the rosca de Reyes, the ring-shaped Three Kings' bread, on 6 January gives them.",
+    "table": "The meal goes on, the husks pile up, and there is still one more tamal in the pot. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "The figure is covered by the grandmother's shawl in the street, hoods are up and the candles are kept inside the coats; indoors the rain is on the window.",
+    "storm": "As in rain, without an umbrella, and the uncle's pot has a cloth tied over its lid.",
+    "snow": "White lies on the shawl and the figure has a blanket round it.",
+    "fog": "The walkers come out of the fog, and the window of the room is white.",
+    "freezing": "Breath shows in the street, the steam cloud is larger and cups are held in both hands.",
+    "hot": "The window stands open, and the uncle wipes his brow over the pot."
+  },
+  "sources": [
+    {
+      "publisher": "Secretaría de Cultura",
+      "title": "El tamal, alimento protagonista en la fiesta de la Candelaria y el inicio del ciclo agrícola",
+      "url": "https://www.gob.mx/cultura/prensa/el-tamal-alimento-protagonista-en-la-fiesta-de-la-candelaria-y-el-inicio-del-ciclo-agricola"
+    },
+    {
+      "publisher": "Secretaría de Cultura",
+      "title": "No te hagas rosca con los tamales...",
+      "url": "https://www.gob.mx/cultura/articulos/no-te-hagas-rosca-con-los-tamales?idiom=es"
+    },
+    {
+      "publisher": "Wikipedia (en)",
+      "title": "Christmas in Mexico",
+      "url": "https://en.wikipedia.org/wiki/Christmas_in_Mexico"
+    },
+    {
+      "publisher": "N+",
+      "title": "2 de febrero: ¿Por qué la tradición de vestir al Niño Dios el Día de la candelaria?",
+      "url": "https://www.nmas.com.mx/nacional/2-de-febrero-dia-de-la-candelaria-por-que-la-tradicion-de-vestir-al-nino-dios/"
+    }
+  ]
+}
