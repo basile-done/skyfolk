@@ -29,7 +29,7 @@ import path from "node:path";
 import { harness } from "./lib/browser.mjs";
 import { until, placeToday } from "./lib/helpers.mjs";
 import { openEditorPage, editorReady } from "./lib/editor.mjs";
-import { TEST_BUILD } from "../../dev/build.mjs";
+import { TEST_BUILD, seasonFacts, seasonFiles } from "../../dev/build.mjs";
 
 // An install whose calendar files are all missing (its core, its editor,
 // the snowman's file and Crăciun's are there).
@@ -44,6 +44,23 @@ const h = harness({
 
 const CLOUDY = { state: "cloudy", attributes: { temperature: 3 } };
 const SNOWY = { state: "snowy", attributes: { temperature: -2 } };
+// The ids of the everyday shows, and the `shows.everyday` of a card that
+// plays only these of them (none: no everyday show at all).
+const EVERYDAY = seasonFacts(seasonFiles()).filter((s) => !s.date).map((s) => s.id).sort();
+const everyday = (...ids) => ({ everyday: Object.fromEntries(EVERYDAY.map((id) => [id, ids.includes(id)])) });
+// Every row of the editor's lists, with all calendars and "Show all" chosen
+// (a long list draws only the rows it shows).
+const listedAll = (p) => p.evaluate(async () => {
+  const lists = () => [...window.ed.shadowRoot.querySelectorAll(".lists > *")].filter((e) => e.localName.endsWith("show-list")).map((l) => l.shadowRoot);
+  const hol = lists()[0], cs = hol.querySelector('[data-f="country"]');
+  cs.value = "";
+  cs.dispatchEvent(new Event("change", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 300));
+  const more = hol.querySelector(".more");
+  if (!more.hidden && more.getAttribute("aria-expanded") !== "true") more.click();
+  await new Promise((r) => setTimeout(r, 300));
+  return lists().flatMap((l) => [...l.querySelectorAll("li:not([hidden])")].map((li) => li.dataset.id));
+});
 const CAL_FILE = /skyfolk-calendar-([a-z0-9-]+)\.js/, SHOW_FILE = /skyfolk-show-([a-z0-9-]+)\.js/;
 const ALL = ["france", "germany", "mexico", "netherlands", "portugal", "romania", "serbia", "sweden", "uk", "usa"];
 const record = (p) => {
@@ -154,7 +171,7 @@ describe("calendar files: a missing file", () => {
     assert.equal(lines.length, 1, `one console line: ${JSON.stringify(p.cons)}`);
     assert.match(lines[0].text, /could not load skyfolk-calendar-romania\.js \(next to the card\); its holidays are skipped and tried again later/);
     assert.deepEqual(files(p).filter((f) => f.startsWith("show:")), ["show:snowman"], "no holiday's file is asked for");
-  }, { ...base({ clock: "2026-12-25T12:00:00", wx: SNOWY, cfg: { shows: { everyday: { fireflies: false } } }, query: { src: "/__nocal/skyfolk.js?v=test" } }), allowErrors: true });
+  }, { ...base({ clock: "2026-12-25T12:00:00", wx: SNOWY, cfg: { shows: everyday("snowman") }, query: { src: "/__nocal/skyfolk.js?v=test" } }), allowErrors: true });
 });
 
 describe("calendar files: the gates, retries and waits", () => {
@@ -202,7 +219,7 @@ describe("calendar files: the gates, retries and waits", () => {
     assert.deepEqual(await run(p), { id: "craciun-ro", part: "day" });
     assert.equal(await p.evaluate(() => window.__same), true, "the same page, not reloaded");
     assert.deepEqual(calendars(p), ["romania", "romania"], "asked again once");
-  }, { ...base({ clock: "2026-12-25T12:00:00", cfg: {} }), onPage: routed({ romania: "abort" }), allowErrors: true });
+  }, { ...base({ clock: "2026-12-25T12:00:00", cfg: { shows: everyday() } }), onPage: routed({ romania: "abort" }), allowErrors: true });
 
   h.test("two cards following different calendars: each calendar's file once; both calendars' holidays known, no other", async (p) => {
     await until(p, () => sfTest.CALENDARS.facts.has("romania"));
@@ -246,7 +263,7 @@ describe("calendar files: the gates, retries and waits", () => {
     release(p, "romania");
     await until(p, () => sfTest.CALENDARS.facts.has("romania"));
     assert.equal(await p.evaluate(() => !!sfTest.season("craciun-ro")), true);
-  }, { ...base({ clock: "2026-12-25T12:00:00", wx: SNOWY, cfg: { shows: { everyday: { fireflies: false } } } }), onPage: routed({ romania: "hold" }) });
+  }, { ...base({ clock: "2026-12-25T12:00:00", wx: SNOWY, cfg: { shows: everyday("snowman") } }), onPage: routed({ romania: "hold" }) });
 });
 
 describe("calendar files: the \"what's on today\" card", () => {
@@ -268,7 +285,7 @@ describe("calendar files: the visual editor", () => {
       assert.deepEqual([...cal].sort(), ALL, "each once");
       const ids = await p.evaluate(() => sfTest.SEASONS.map((s) => s.id));
       for (const id of ["craciun-ro", "noel-fr", "kerst-nl", "weihnachten-de", "natal-pt", "bozic-rs", "christmas-us", "snowman"]) assert.ok(ids.includes(id), id);
-      const listed = await p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".lists > *")].filter((e) => e.localName.endsWith("show-list")).flatMap((l) => [...l.shadowRoot.querySelectorAll("li")].map((li) => li.dataset.id)));
+      const listed = await listedAll(p);
       for (const id of ["noel-fr", "kerst-nl", "bozic-rs", "christmas-us"]) assert.ok(listed.includes(id), `${id} in the editor's list`);
       assert.deepEqual(p.errs, []);
     } finally {
@@ -289,13 +306,12 @@ describe("calendar files: the visual editor", () => {
         return {
           note: r.querySelector(".cmiss").hidden ? null : r.querySelector(".cmiss").textContent,
           unknown: r.querySelector(".unk").hidden ? [] : [...r.querySelectorAll(".unk li")].map((li) => li.textContent),
-          listed: [...r.querySelectorAll(".lists > *")].filter((e) => e.localName.endsWith("show-list")).flatMap((l) => [...l.shadowRoot.querySelectorAll("li")].map((li) => li.dataset.id)),
         };
       });
       const before = await look();
       assert.deepEqual(before.unknown, [], "not 'not in this version'");
       assert.match(before.note || "", /Germany/);
-      assert.ok(!before.listed.includes("weihnachten-de"));
+      assert.ok(!(await listedAll(p)).includes("weihnachten-de"));
       block = false;
       // the retry (here at once: the gap set to its end)
       await p.evaluate(() => { sfTest.LOADER.st("calendar:germany").next = 0; return sfTest.CALENDARS.need(["germany"]); });
@@ -303,7 +319,7 @@ describe("calendar files: the visual editor", () => {
       const after = await look();
       assert.equal(after.note, null);
       assert.deepEqual(after.unknown, []);
-      assert.ok(after.listed.includes("weihnachten-de"), "its holidays listed now");
+      assert.ok((await listedAll(p)).includes("weihnachten-de"), "its holidays listed now");
     } finally {
       await p.context().close();
     }
@@ -314,7 +330,7 @@ describe("calendar files: the visual editor", () => {
     try {
       await editorReady(p);
       const ids = await p.evaluate(() => sfTest.SEASONS.map((s) => s.id).sort());
-      assert.deepEqual(ids, ["fireflies", "snowman"]);
+      assert.deepEqual(ids, EVERYDAY);
       assert.ok(await p.evaluate(() => !!window.ed.shadowRoot.querySelector(".ed")), "the editor is drawn");
     } finally {
       await p.context().close();
