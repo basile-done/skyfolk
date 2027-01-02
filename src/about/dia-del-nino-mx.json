@@ -1,0 +1,34 @@
+{
+  "id": "dia-del-nino-mx",
+  "summary": "Día del Niño is Mexico's Children's Day, on 30 April since 1924. It is not a day off: preschools and primary schools give the day over to games, a snack, sweets and small presents, and town governments hold free parties with clowns and bouncy castles and hand out toys and balls.",
+  "scenes": {
+    "empty-yard": "The school yard with nobody in it but a cat walking along the low wall: bare before dawn, with pennants and a chalk line at first light. After the party the pennants are still up, a sack lies forgotten on the bench and a ball rests by the wall. The show's own scene.",
+    "hang": "At first light the teacher climbs a ladder the caretaker holds and pulls up a string of plain paper pennants, then the caretaker draws a chalk line for the race. The show's own scene.",
+    "race": "Pupils hop a sack race across the yard to their teacher with a whistle. One falls and laughs, gets up and finishes to applause. Another child wins each time. One source names sack races in one village.",
+    "clown": "A clown pulls an endless scarf out of his sleeve for the children sitting on the ground. Clowns are part of the free parties that towns hold; bouncy castles and face painting are not drawn.",
+    "snack": "The children sit along a bench with an ice cream each, their teacher at the end and the clown on the ground beside the cool box he brought. Schools give a snack and sweets on the day. When it is cold there are hot cups from a pot instead.",
+    "gifts": "Each child gets a ball from the school's caretaker and a paper bag of sweets from the teacher. One boy bounces his ball over the wall and gets the last one from the net. Towns hand out toys and balls.",
+    "go-home": "At dusk the children walk out through the gate, a ball under one arm and a bag in the other hand, and the clown follows with his big shoes in his hand. The show's own scene."
+  },
+  "days": [
+    {
+      "match": {},
+      "phases": { "small": "empty-yard", "dawn": ["hang", "empty-yard"], "morning": ["race", "clown"], "afternoon": ["snack", "race", "clown"], "dusk": ["gifts", "go-home"], "night": "empty-yard" }
+    }
+  ],
+  "weather": {
+    "rain": "Everybody wears a raincoat with the hood up, the sacks are wet and more children tumble. The snack and the clown move under the roof along the wall.",
+    "storm": "The sack race runs under the roof. The wind carries the clown's scarf out into the rain and a child runs to catch it.",
+    "snow": "Coats go over everything and sacks over the coats, breath shows, and hot cups take the place of ice cream.",
+    "fog": "The far end of the yard is lost in fog; the teacher's whistle sounds out of it and the hoppers go into it.",
+    "cold": "Coats and scarves, and at snack time hot cups instead of ice cream.",
+    "freezing": "Coats and scarves, and at snack time hot cups instead of ice cream.",
+    "hot": "The ice creams drip, the sacks are hopped slowly and the clown fans himself with his hat during his show."
+  },
+  "sources": [
+    { "publisher": "UnoTV", "url": "https://www.unotv.com/nacional/dia-del-nino-en-mexico-cuando-es-en-2025-y-por-que-su-origen-es-mas-importante-de-lo-que-crees/" },
+    { "publisher": "El Universal", "url": "https://www.eluniversal.com.mx/tendencias/por-que-se-celebra-el-30-de-abril-el-dia-del-nino-en-mexico/" },
+    { "publisher": "Diario de Yucatán", "url": "https://www.yucatan.com.mx/yucatan/2019/05/01/consienten-a-los-ninos.html" },
+    { "publisher": "Excélsior", "url": "https://www.excelsior.com.mx/ciudad-de-mexico/festejo-infancias-gam" }
+  ]
+}

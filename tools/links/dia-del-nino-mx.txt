@@ -1,0 +1,15 @@
+Morning, race: four hoppers in sacks under pennants, one far ahead, one on his back | dia-del-nino-mx:day:0,sunny,morning,rising:1,22,2027-04-30
+Morning, race: the whistle mark, four at the start holding their sacks | dia-del-nino-mx:day:0,partlycloudy,morning,rising:1,22,2027-04-30
+Morning, race: the teacher lifts the winner's arm, a girl lifts her own | dia-del-nino-mx:day:0,cloudy,morning,rising:1,22,2027-04-30
+Morning, second sequence, clown: a long scarf out of his sleeve before five seated children | dia-del-nino-mx:day:0,sunny,morning,rising:1,23,2027-04-30
+Morning, second sequence, clown: the scarf across the card, the smallest child holding its end | dia-del-nino-mx:day:0,sunny,morning,rising:1,21,2027-04-30
+Afternoon, snack: six cones along the bench, the clown on the ground with his nose in his hand | dia-del-nino-mx:day:0,sunny,afternoon,rising:0,22,2027-04-30
+Dusk, gifts: a ball and a paper bag handed over from the net, a ball over the wall | dia-del-nino-mx:day:0,partlycloudy,dusk,rising:0,22,2027-04-30
+Dusk, second sequence, go-home: balls under arms at the gate, the clown carrying his shoes | dia-del-nino-mx:day:0,sunny,dusk,rising:0,22,2027-04-30
+Dawn, hang: the teacher on a ladder ties the pennants, the chalk line is drawn | dia-del-nino-mx:day:0,sunny,dawn,rising:1,22,2027-04-30
+Night, empty-yard: a sack on the bench, a ball by the wall, pennants up | dia-del-nino-mx:day:0,clear-night,night,rising:0,18,2027-04-30
+Morning, rain, race: wet sacks and raincoats | dia-del-nino-mx:day:0,rainy,morning,rising:1,18,2027-04-30
+Morning, storm: the race under the roof, then the scarf blown out into the rain | dia-del-nino-mx:day:0,lightning-rainy,morning,rising:1,18,2027-04-30
+Afternoon, 4 degrees: coats, breath, steaming cups | dia-del-nino-mx:day:0,cloudy,afternoon,rising:0,4,2027-04-30
+Any: no piñata, no brand, no character, no flag among the pennants | dia-del-nino-mx:day:0,windy,morning,rising:1,24,2027-04-30
+Morning, no wide card: three hoppers along the bottom, the clown behind with the scarf | dia-del-nino-mx:day:0,sunny,morning,rising:1,20,2027-04-30
