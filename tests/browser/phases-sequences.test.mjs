@@ -7,6 +7,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
+import { only } from "./lib/helpers.mjs";
 import { N1, AFTERNOON, PAGE, look, at } from "./lib/phases.mjs";
 
 const h = harness();
@@ -34,5 +35,5 @@ describe("a part whose phase does not come: the rest plays a whole sequence", ()
     }, { id, fn, key });
     assert.equal(chose, want, `${id}: ${fn}`);
     assert.deepEqual(got, { id, part: got.part, phase: st.phase, rising: st.rising, drawn: true, played: true }, `${date} at ${at(st)}`);
-  }, { ...PAGE, timeout: 4 * 60000 });
+  }, { ...PAGE, cfg: only(id), timeout: 4 * 60000 }); // only this show: others may share its day and take turns with it
 });
