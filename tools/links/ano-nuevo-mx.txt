@@ -1,0 +1,18 @@
+1 Jan, small hours, twelve, beat 2: the family round the table under a clock with both hands upright, each with a bowl of green grapes and one grape at the mouth, a chime mark | ano-nuevo-mx:day:1,clear-night,night,rising:1,12,2028-01-01
+Twelve, beat 4: full cheeks, a small boy on a chair with a grape in each hand, a girl tapping his bowl | ano-nuevo-mx:day:1,clear-night,night,rising:1,11,2028-01-01
+Twelve, beat 6: empty bowls, one upside down, hands over mouths | ano-nuevo-mx:day:1,clear-night,night,rising:1,13,2028-01-01
+1 Jan, small hours, second sequence, embrace: embraces round the table, a boy lifted, a dog among legs | ano-nuevo-mx:day:1,clear-night,night,rising:1,14,2028-01-01
+1 Jan, small hours, third sequence, suitcase: a man's hand on a small suitcase by the open door, a hand on his arm | ano-nuevo-mx:day:1,clear-night,night,rising:1,10,2028-01-01
+31 Dec, morning, sweep: a woman sweeping towards the open street door, a grey drift ahead of the broom | ano-nuevo-mx:day:0,sunny,morning,rising:1,12,2027-12-31
+Sweep, beat 2: a boy's and a grandmother's feet lifted | ano-nuevo-mx:day:0,sunny,morning,rising:1,13,2027-12-31
+31 Dec, afternoon, sweep-out: the drift over the threshold, a girl on the step with the broom upright | ano-nuevo-mx:day:0,sunny,afternoon,rising:0,12,2027-12-31
+31 Dec, afternoon, second sequence, grapes-count: grapes counted into small bowls, ten fingers up and two of the girl's | ano-nuevo-mx:day:0,sunny,afternoon,rising:0,13,2027-12-31
+31 Dec, dusk, set-table: seven bowls in a row, a man setting a small suitcase by the door | ano-nuevo-mx:day:0,partlycloudy,dusk,rising:0,12,2027-12-31
+31 Dec, night, bowls: all standing with bowls, looking up at a clock short of upright | ano-nuevo-mx:day:0,clear-night,night,rising:0,12,2027-12-31
+31 Dec, night, second sequence, waiting: a small boy asleep on a lap with one hand round his bowl | ano-nuevo-mx:day:0,clear-night,night,rising:0,13,2027-12-31
+1 Jan, dawn, room-after: empty bowls, one grape on the floor | ano-nuevo-mx:day:1,sunny,dawn,rising:1,12,2028-01-01
+1 Jan, afternoon, slow-day: a late meal in daylight, the broom leaning in the back doorway | ano-nuevo-mx:day:1,sunny,afternoon,rising:0,12,2028-01-01
+31 Dec, afternoon, sweep-out, strong wind: dust coming back over the threshold | ano-nuevo-mx:day:0,windy,afternoon,rising:0,12,2027-12-31
+Twelve on a 240 px card: four people and the clock | ano-nuevo-mx:day:1,clear-night,night,rising:1,9,2028-01-01
+Twelve on a phone with no wide card: a row of people with bowls along the bottom edge under a small clock | ano-nuevo-mx:day:1,clear-night,night,rising:1,8,2028-01-01
+No fireworks, no bottle, no written year | ano-nuevo-mx:day:1,clear-night,night,rising:1,12,2028-01-01

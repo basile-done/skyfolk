@@ -1,0 +1,58 @@
+{
+  "id": "ano-nuevo-mx",
+  "summary": "Año Nuevo covers the night of 31 December and 1 January, a legal holiday, and is kept in homes all over Mexico. During the day houses are swept outwards to send the old year's bad luck away. At midnight the clock chimes twelve times and people eat a grape each time, hoping for twelve lucky months.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "31 December: the house swept out, the grapes counted",
+      "phases": {
+        "small": "room-before",
+        "dawn": "room-before",
+        "morning": "sweep",
+        "afternoon": ["sweep-out", "grapes-count"],
+        "dusk": "set-table",
+        "night": ["bowls", "waiting"]
+      }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "1 January: twelve grapes with the twelve chimes, then a slow day",
+      "phases": {
+        "small": ["twelve", "embrace", "suitcase"],
+        "dawn": "room-after",
+        "morning": "slow-day",
+        "afternoon": "slow-day",
+        "dusk": "slow-day",
+        "night": "slow-day"
+      }
+    }
+  ],
+  "scenes": {
+    "room-before": "The house before light on the last day of the year: the dog asleep under the bare table, the broom leaning by the back doorway. This picture is the show's own.",
+    "sweep": "The sweeping starts in the back room and ends at the front door, and the dust is meant to take the old year's bad luck with it. The broom only ever moves towards the door.",
+    "sweep-out": "The dust goes over the threshold and off the step into the street, and the door is shut on it.",
+    "grapes-count": "The grapes are washed and counted into small bowls, twelve for each person. The finger counting is the show's own.",
+    "set-table": "The table is laid for a late family dinner, as one source tells it, and a suitcase is stood by the door.",
+    "bowls": "The last minutes of the year: everybody stands with a bowl of twelve grapes and watches the clock. This moment is the show's own.",
+    "waiting": "After dinner the family waits, and the youngest falls asleep. This picture is the show's own.",
+    "twelve": "At midnight everyone eats twelve grapes, one with each of the twelve chimes, the campanadas, one for each month of the year ahead. One source says the custom came from Spain.",
+    "embrace": "After the last grape the family embraces round the table. The embraces are the show's own.",
+    "suitcase": "One source says that some people walk out of the door with a suitcase at midnight, to bring journeys in the new year. Here it stays by the door and is only touched.",
+    "room-after": "Everybody has gone to bed: empty bowls, and one grape that got away. This picture is the show's own.",
+    "slow-day": "1 January is a legal holiday. The family sits late at the table with the pot from the night before, as one source tells it."
+  },
+  "weather": {
+    "rain": "Rain falls beyond the open door, and the dust goes into a wet street and is gone at once.",
+    "storm": "The door is opened only for the last stroke of the broom; at night the uncle looks out of the window.",
+    "snow": "The dust goes out on to a white step and leaves a grey fan there.",
+    "fog": "The open door is a grey-white square.",
+    "clear": "By the open door the uncle looks out at the sky.",
+    "freezing": "There are shawls at the table, and breath shows at the open door.",
+    "hot": "The door and the window stand open all evening."
+  },
+  "sources": [
+    { "publisher": "UNAM Global", "title": "Mexicanos se preparan para “ahora sí” cumplir las promesas de Año Nuevo", "url": "https://unamglobal.unam.mx/mexicanos-se-preparan-para-ahora-si-cumplir-las-promesas-de-ano-nuevo/" },
+    { "publisher": "Wikipedia (es)", "title": "Nochevieja", "url": "https://es.wikipedia.org/wiki/Nochevieja" },
+    { "publisher": "Wikipedia (en)", "title": "Christmas in Mexico", "url": "https://en.wikipedia.org/wiki/Christmas_in_Mexico" }
+  ]
+}
