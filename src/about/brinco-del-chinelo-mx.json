@@ -1,0 +1,129 @@
+{
+  "id": "brinco-del-chinelo-mx",
+  "summary": "The chinelos are the masked dancers of carnival in the state of Morelos. Behind a brass band they go through the streets in a shuffling jump called the brinco, hands on the chest, in robes and masks with a pale bearded face: a costume that began in nineteenth-century Tlayacapan as a mockery of the estate owners. Tlayacapan dances on the three days before Ash Wednesday; other towns have their own dates.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Domingo de carnaval: Carnival Sunday in Tlayacapan",
+      "phases": {
+        "small": "hats-waiting",
+        "dawn": "dressing",
+        "morning": [
+          "band-first",
+          "brinco",
+          "pull-in"
+        ],
+        "afternoon": [
+          "brinco",
+          "pull-in",
+          "rest"
+        ],
+        "dusk": [
+          "brinco",
+          "lamps-on"
+        ],
+        "night": [
+          "brinco",
+          "home"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "phases": {
+        "small": "hats-waiting",
+        "dawn": "dressing",
+        "morning": [
+          "brinco",
+          "little-one",
+          "pull-in"
+        ],
+        "afternoon": [
+          "brinco",
+          "rest",
+          "little-one"
+        ],
+        "dusk": [
+          "brinco",
+          "lamps-on"
+        ],
+        "night": [
+          "brinco",
+          "home"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "Martes de carnaval: Shrove Tuesday",
+      "phases": {
+        "small": "hats-waiting",
+        "dawn": "dressing",
+        "morning": [
+          "brinco",
+          "little-one",
+          "pull-in"
+        ],
+        "afternoon": [
+          "brinco",
+          "pull-in",
+          "rest"
+        ],
+        "dusk": [
+          "brinco",
+          "lamps-on"
+        ],
+        "night": [
+          "last-round",
+          "home"
+        ]
+      }
+    }
+  ],
+  "scenes": {
+    "hats-waiting": "At night three tall plumed hats and three pale masks wait on a chest, a striped robe on a nail beside them, and a cat paws at a plume that moves in the draught. This quiet scene is the show's own.",
+    "dressing": "First light in a yard: a man puts on the long white robe, the tunic, the gloves, the mask and the plumed hat, and a boy of seven does the same a beat behind. The pages tell of the robe, the mask and the hat; the dressing scene is the show's own.",
+    "band-first": "The brass band comes alone, tuba first, with a dog behind the drum; doors open, a chair is carried out for a grandmother, and the first plumes bob over a corner. A brass band walks with the dancers; the rest is the show's own.",
+    "brinco": "The chinelos fill the street behind the band in the brinco, the chinelo's jump: two shuffling steps and a hop, hands on the chest. One struts like a rich man looking over his fields and two copy him, the joke the dance began with. It is said the first music was whistling and beaten tins.",
+    "pull-in": "A chinelo bows before a neighbour, shows the step and leads them off into the crowd in ordinary clothes. This is the show's own.",
+    "rest": "In the shade of an arcade five chinelos sit with their masks pushed up and their hats beside them, and water goes along the row. This is the show's own.",
+    "little-one": "A small chinelo dances just behind the drum until his hat slides over his mask and a taller one turns him and lifts the brim. This is the show's own.",
+    "lamps-on": "At dusk the strings of lamps come on over the square and the robes turn warm yellow while the band plays on. This is the show's own.",
+    "home": "At night a dancer walks home with his mask pushed up, a sleeping child in a robe over his shoulder and his hat in his hand. This is the show's own.",
+    "last-round": "On Shrove Tuesday everybody goes round the band as the drum slows, jumps one last time, and pushes up their masks to see who was who. This is the show's own."
+  },
+  "weather": {
+    "rain": "The band and the drum are under plastic, and the dancers hop on with wet plumes and no umbrellas.",
+    "storm": "The crowd jumps in one long line under the arcade while the band plays in the corner.",
+    "snow": "The plumes carry little caps of snow and the crowd leaves a trodden road.",
+    "fog": "First the drum is heard, then the plumes show, then the pale masks, then the robes.",
+    "hot": "At the edge a neighbour fans the dancers, and at the rest water is poured over wrists.",
+    "cold": "Breath comes through the mesh of the masks."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia (es)",
+      "title": "Chinelo",
+      "url": "https://es.wikipedia.org/wiki/Chinelo"
+    },
+    {
+      "publisher": "UnoTV",
+      "title": "Los Chinelos de Morelos, de burla de hacendados a colorida imagen de carnaval",
+      "url": "https://www.unotv.com/estados/morelos/morelos-los-chinelos-de-burla-de-hacendados-a-imagen-de-carnaval/"
+    },
+    {
+      "publisher": "Mexico News Daily",
+      "title": "Chinelos, a carnival tradition",
+      "url": "https://mexiconewsdaily.com/mexico-living/chinelos-a-carnival-tradition"
+    }
+  ]
+}

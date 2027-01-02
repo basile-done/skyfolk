@@ -1,0 +1,18 @@
+Sunday morning, second sequence, brinco: a street full of white-robed chinelos behind a tuba and a bass drum | brinco-del-chinelo-mx:day:0,sunny,morning,rising:1,28,18,2027-02-07
+Sunday morning, brinco beat 4: one struts with his chin up, two copy him | brinco-del-chinelo-mx:day:0,sunny,morning,rising:1,36,18,2027-02-07
+Sunday morning, first sequence, band-first: the band alone with a dog, plumes over the corner | brinco-del-chinelo-mx:day:0,sunny,morning,rising:1,13,18,2027-02-07
+Sunday morning, third sequence, pull-in: a deep bow and a gloved hand held out | brinco-del-chinelo-mx:day:0,sunny,morning,rising:1,70,18,2027-02-07
+Monday afternoon, second sequence, rest: five on a step with masks pushed up | brinco-del-chinelo-mx:day:1,sunny,afternoon,rising:0,60,18,2027-02-08
+Monday morning, second sequence, little-one: the hat over the child's mask | brinco-del-chinelo-mx:day:1,sunny,morning,rising:1,62,18,2027-02-08
+Sunday dawn, dressing: a mask tied on, a boy looking up | brinco-del-chinelo-mx:day:0,sunny,dawn,rising:1,16,18,2027-02-07
+Sunday dusk, second sequence, lamps-on | brinco-del-chinelo-mx:day:0,partlycloudy,dusk,rising:0,55,18,2027-02-07
+Shrove Tuesday night, last-round: a ring round the band, masks pushed up | brinco-del-chinelo-mx:day:2,clear-night,night,rising:0,31,18,2027-02-09
+Sunday night, second sequence, home | brinco-del-chinelo-mx:day:0,clear-night,night,rising:0,56,18,2027-02-07
+Sunday small hours, hats-waiting: hats, masks, a cat | brinco-del-chinelo-mx:day:0,clear-night,night,rising:1,8,18,2027-02-07
+Sunday morning, rain, brinco | brinco-del-chinelo-mx:day:0,rainy,morning,rising:1,28,18,2027-02-07
+Sunday morning, storm, brinco: a line under the arcade | brinco-del-chinelo-mx:day:0,lightning-rainy,morning,rising:1,30,18,2027-02-07
+No monk's dress, no darkened face, no bottle, no lettering, no flag | brinco-del-chinelo-mx:day:0,sunny,morning,rising:1,36,18,2027-02-07
+390 px with no wide card, brinco: along the bottom edge | brinco-del-chinelo-mx:day:0,sunny,morning,rising:1,28,18,2027-02-07
+Wind: a hand on each hat, plumes streaming one way | brinco-del-chinelo-mx:day:0,windy,morning,rising:1,28,18,2027-02-07
+Snow: caps on the plumes, breath, a trodden road | brinco-del-chinelo-mx:day:0,snowy,morning,rising:1,28,freezing,-3,2027-02-07
+Fog: plumes first | brinco-del-chinelo-mx:day:0,fog,morning,rising:1,27,18,2027-02-07
