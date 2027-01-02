@@ -1,0 +1,15 @@
+1 Morning, second sequence, parade: six tigers in line on a cobbled street, two dog figures trotting ahead of them, green mountains, chains dragged from the hand | tigrada-mx:day:0,sunny,morning,rising:1,20,2027-08-15
+2 Morning, parade: the very small tiger last, a grandmother with a hand on her heart | tigrada-mx:day:0,sunny,morning,rising:1,20,2027-08-15
+3 Morning, parade: the giant jaguar mask in its wooden frame, two tigers at the poles, a girl looking up | tigrada-mx:day:0,sunny,morning,rising:1,20,2027-08-15
+4 Morning, parade: the mask maker at his door beside three masks, nodding | tigrada-mx:day:0,sunny,morning,rising:1,20,2027-08-15
+5 Morning, third sequence, teasing: three children on the road with cupped hands behind a standing tiger, its head turning to them | tigrada-mx:day:0,sunny,morning,rising:1,20,2027-08-15
+6 Morning, teasing: three children running ahead down the middle of the street, a tiger in mid bound well behind; it stops a body short of the onlookers and stamps, dust at its foot, nobody touched | tigrada-mx:day:0,sunny,morning,rising:1,20,2027-08-15
+7 Morning, first sequence, gathering: tigers from two side streets meet mask to mask, two dog figures | tigrada-mx:day:0,sunny,morning,rising:1,20,2027-08-15
+8 Afternoon, third sequence, masks-off: three sweating faces on a step, the small one with a straw | tigrada-mx:day:0,sunny,afternoon,rising:0,20,2027-08-15
+9 Dawn, dressing: a mask far too big lowered onto a small child | tigrada-mx:day:0,sunny,dawn,rising:1,20,2027-08-15
+10 Dusk, home: masks under arms, chains on shoulders, two hung back on the wall, the small one asleep on its father's shoulder | tigrada-mx:day:0,partlycloudy,dusk,rising:0,20,2027-08-15
+11 Night, masks-on-wall: masks on a wall by lamplight | tigrada-mx:day:0,clear-night,night,rising:0,20,2027-08-15
+12 Morning, rain, parade: every mask tilted up, prancing on the spot, onlookers cheering, a fist up, under umbrellas | tigrada-mx:day:0,rainy,morning,rising:1,20,2027-08-15
+13 Morning, storm, parade: tigers in file under an arcade looking out | tigrada-mx:day:0,lightning-rainy,morning,rising:1,20,2027-08-15
+14 No blood, no raised chain, no caught child, no sacred image | tigrada-mx:day:0,sunny,morning,rising:1,20,2027-08-15
+15 Morning, 390 px with no wide card: tigers along the bottom edge, children running ahead | tigrada-mx:day:0,sunny,morning,rising:1,20,2027-08-15

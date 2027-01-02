@@ -1,0 +1,38 @@
+{
+  "id": "tigrada-mx",
+  "summary": "La Tigrada is the jaguar parade of Chilapa, a town in Guerrero, held on 15 August for its patron, the Virgin of the Assumption. Every neighbourhood sends its own jaguars, young and old, in spotted yellow suits and masks, and together they fill the streets. People here call the jaguars tigers, and say the parade is held to bring rain and a good harvest.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "phases": {
+        "small": "masks-on-wall",
+        "dawn": "dressing",
+        "morning": ["gathering", "parade", "teasing"],
+        "afternoon": ["parade", "teasing", "masks-off"],
+        "dusk": "home",
+        "night": "masks-on-wall"
+      }
+    }
+  ],
+  "scenes": {
+    "masks-on-wall": "At night carved jaguar masks hang at a mask maker's door, an overall lies over a chair and a cat stares at a half-carved mask. One newspaper says craft families make the masks and that some hang on house walls for the rest of the year.",
+    "dressing": "First light in a yard: a small child is zipped into a yellow spotted overall and a mask far too big is lowered onto its head, while a teenager tries a prowl and the chain on the ground. This scene is the show's own.",
+    "gathering": "Tigers, as people here call these jaguars, come out of two side streets, chains rattling before they are seen, look each other over and fall into one line. Groups come out of every neighbourhood and join in one long parade.",
+    "parade": "The tigers prowl down the street in yellow suits and carved masks, each dragging a chain so that it is heard coming. Near the end comes a giant mask, taller than a metre; one newspaper says nobody can miss these big ones.",
+    "teasing": "Children tease a tiger with rhymes, it turns and bounds after them, and they get away laughing. Newspapers tell of children teasing the tigers and being chased; here it is all play and nobody is caught.",
+    "masks-off": "In the shade of an arcade three tigers sit with their masks off and drink water, while the smallest keeps its mask on and drinks through a straw. This rest is the show's own.",
+    "home": "At dusk the tigers walk home with their masks under their arms and their chains round their shoulders, the smallest carried asleep. This walk home is the show's own."
+  },
+  "weather": {
+    "rain": "The tigers asked and the rain came: every mask looks up to the sky and the line prances where it stands.",
+    "storm": "The parade goes on slowly under the arcade, the giant mask tilted among the arches.",
+    "clear": "The tigers are out asking for rain.",
+    "partly": "The tigers are out asking for rain.",
+    "cloudy": "The tigers are out asking for rain."
+  },
+  "sources": [
+    { "publisher": "El Universal", "title": "Máscara de Jaguar, rostro de una tradición", "url": "https://www.eluniversal.com.mx/estados/mascara-de-jaguar-rostro-de-una-tradicion/" },
+    { "publisher": "Quadratín", "title": "Festejan a la Virgen de la Asunción con tradicional tigrada en Chilapa", "url": "https://mexico.quadratin.com.mx/festejan-a-la-virgen-de-la-asuncion-con-tradicional-tigrada-en-chilapa/" },
+    { "publisher": "ABC Noticias", "title": "Hombres tigres regresan a la calle en Guerrero tras pandemia", "url": "https://abcnoticias.mx/nacional/2022/8/15/hombres-tigres-regresan-la-calle-en-guerrero-tras-pandemia-254592.html" }
+  ]
+}
