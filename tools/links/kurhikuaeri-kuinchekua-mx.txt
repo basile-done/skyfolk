@@ -1,0 +1,14 @@
+Night, second sequence, new-fire: one steady fire on its stone stand, a wide ring holding small flames, capes, braids and the staff | kurhikuaeri-kuinchekua-mx:day:0,clear-night,night,rising:0,10,2027-02-01
+Night, new-fire: the staff lifted and set down, three grandmothers bow | kurhikuaeri-kuinchekua-mx:day:0,clear-night,night,rising:0,8,2027-02-01
+Night, new-fire: the girl looks up at the sky, a hand on her shoulder | kurhikuaeri-kuinchekua-mx:day:0,cloudy,night,rising:0,10,2027-02-01
+Night, first sequence, arrival: a copalera and a grandmother bow their heads to each other | kurhikuaeri-kuinchekua-mx:day:0,clear-night,night,rising:0,9,2027-02-01
+Night, arrival: flame passes tip to tip along the square from the basket's sticks | kurhikuaeri-kuinchekua-mx:day:0,partlycloudy,night,rising:0,10,2027-02-01
+Small hours, road: the single file with smoke, staff, larger torch and small flames, a small hat at a cape's edge | kurhikuaeri-kuinchekua-mx:day:0,clear-night,night,rising:1,10,2027-02-01
+Small hours, road: a new stick lit from another, tip to tip | kurhikuaeri-kuinchekua-mx:day:0,partlycloudy,night,rising:1,9,2027-02-01
+Dawn, road-dawn: walkers rest at a stone wall, the torch held upright | kurhikuaeri-kuinchekua-mx:day:0,sunny,dawn,rising:1,10,2027-02-01
+Morning, waiting: the stacked, unlit stand and a child steered round it | kurhikuaeri-kuinchekua-mx:day:0,sunny,morning,rising:1,10,2027-02-01
+Afternoon, second sequence, sticks: pine split with a small hatchet into a basket | kurhikuaeri-kuinchekua-mx:day:0,sunny,afternoon,rising:0,10,2027-02-01
+Dusk, grandmothers: three at the square's entrance, small flames far down the road | kurhikuaeri-kuinchekua-mx:day:0,partlycloudy,dusk,rising:0,10,2027-02-01
+Night, third sequence, song: people along the house posts, sticks in the ground, two lines of notes | kurhikuaeri-kuinchekua-mx:day:0,clear-night,night,rising:0,11,2027-02-01
+Night, rain, new-fire: a palm roof on four posts over the fire, the ring under the eaves | kurhikuaeri-kuinchekua-mx:day:0,rainy,night,rising:0,10,2027-02-01
+Night, 390 px with no wide card, arrival: a file of small flames along the bottom and three grandmothers | kurhikuaeri-kuinchekua-mx:day:0,clear-night,night,rising:0,7,2027-02-01

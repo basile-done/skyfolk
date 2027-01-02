@@ -1,0 +1,36 @@
+{
+  "id": "kurhikuaeri-kuinchekua-mx",
+  "summary": "Kurhíkuaeri K'uínchekua is the new year of the P'urhépecha people of Michoacán, kept on the night of 1 February, when Orion stands highest. Each year a different town is host. The town that kept the fire for the past year carries it there on foot, and the New Fire is lit and handed to the host to guard until the next year, with pine torches, music and song. The celebration was brought back in 1983.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "1 February: the P'urhépecha New Year and New Fire",
+      "phases": { "small": "road", "dawn": "road-dawn", "morning": ["waiting", "sticks"], "afternoon": ["waiting", "sticks", "band"], "dusk": "grandmothers", "night": ["arrival", "new-fire", "song"] }
+    }
+  ],
+  "scenes": {
+    "road": "Before dawn the walk is on a dark, cold road: two elder women with a thin thread of copal smoke, an elder with a plain ribboned staff, a larger torch of pine, then walkers in palm capes, ribboned braids and large hats, each holding a burning stick of ocote, a resinous pine. The town that kept the fire for the past year carries it on foot to the town that hosts the new year.",
+    "road-dawn": "At first light the walkers rest by a stone wall, sticks held low, and tortillas are handed round. This halt is the show's own.",
+    "waiting": "The host town's square by day: the stone stand is stacked with split pine and not yet lit, the square is swept and a table is carried out. One source says there are dances and feasts while people wait.",
+    "sticks": "Pine is split into thin sticks and tied in bundles for the night. One source says new sticks are made ready in the host town.",
+    "band": "A band walks into the square playing. Bands play and people sing pirekuas, the songs of the P'urhépecha.",
+    "grandmothers": "At dusk the grandmothers stand at the square's entrance with baskets of sticks, looking down the road, where small flames show. That the grandmothers wait for the fire is told by one source.",
+    "arrival": "At night the walk comes into the square. Heads are bowed in greeting, sticks are handed out, and flame passes from tip to tip.",
+    "new-fire": "The New Fire burns on its stone stand and a wide ring of people stands well back, each with a small flame. The host town guards it until the next year. A different town is host each year. One source says the fire is lit on a small stepped platform in the square; here the stand is plain. In wind the flames lean and the whole ring stands on one side, further back.",
+    "song": "People sit along the house posts in blankets, pine sticks upright in the ground before them, and a woman and a man sing."
+  },
+  "weather": {
+    "rain": "On the road the sticks are carried unlit and only the large torch burns under a cover of bark; in the square a small palm roof stands over the fire and people stay under the eaves.",
+    "storm": "The walk comes in close along the house walls with only the large torch lit, and the song is sung indoors, seen through a doorway.",
+    "snow": "Snow lies on hats, shoulders and the square, with a bare ring of ground round the fire.",
+    "fog": "The small flames come up the road as soft lights, and the fire is a warm shape in the middle of the square.",
+    "freezing": "Frost lies white on the roofs, the hats and the ground, with a bare ring of ground round the fire.",
+    "hot": "From 24 degrees the walkers carry their palm capes rolled on the shoulder."
+  },
+  "sources": [
+    {"publisher": "AFAR", "title": "Purépecha New Year in photos (words and photographs by a Purépecha photographer)", "url": "https://afar.com/magazine/purepecha-new-year-mexicos-ancient-fire-ceremony-in-photos"},
+    {"publisher": "México Desconocido", "title": "Año Nuevo Purépecha (photo essay)", "url": "https://www.mexicodesconocido.com.mx/ano-nuevo-purepecha.html"},
+    {"publisher": "Mexico News Daily", "title": "New Fire ushers in Purépecha New Year in Michoacán", "url": "https://mexiconewsdaily.com/news/new-fire-ushers-in-purepecha-new-year-in-michoacan/"},
+    {"publisher": "El Universal", "title": "Un viaje para celebrar el Fuego Nuevo", "url": "https://www.eluniversal.com.mx/articulo/destinos/2017/01/29/un-viaje-para-celebrar-el-fuego-nuevo/"}
+  ]
+}
