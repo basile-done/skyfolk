@@ -764,7 +764,9 @@ Details that matter:
 - Nothing animates except the browser's own focus and hover; nothing is
   affected by reduced motion.
 - ▶ (`aria-expanded`, `aria-controls`) opens the row in place; the opened
-  part is scrolled into view (`scrollIntoView`, nearest). Escape closes it,
+  part is scrolled into view (`scrollIntoView`, nearest), below the search
+  and the dropdowns that stick to the top, and so is a row's checkbox or
+  button the keyboard moves to. Escape closes it,
   gives the focus back to ▶ and stops there (Home Assistant's dialog would
   close on it). A part's button closes the row, puts the focus on ▶ and
   fires `sf-preview`.

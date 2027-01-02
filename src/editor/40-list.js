@@ -63,7 +63,7 @@ ul{list-style:none;margin:0;padding:0}
 .empty{margin:0;padding:8px 10px;color:var(--secondary-text-color,GrayText)}
 .empty.note{border:0;padding:6px 2px 0;font-size:var(--ha-font-size-s,12px)}
 li{padding:8px 10px;border-top:1px solid var(--divider-color,GrayText)}
-li,.pk,.op,.cp{scroll-margin-top:var(--sf-flt-h,0px)}
+li,.pk,.op,.cp,li input,li button{scroll-margin-top:var(--sf-flt-h,0px)}
 li:first-child{border-top:0}
 .top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 10px;align-items:start}
 input[type=checkbox]{accent-color:var(--primary-color,AccentColor);width:18px;height:18px;margin:2px 0 0}
@@ -108,6 +108,14 @@ const wholly = (el) => {
   }
   return inside({ top: 0, bottom: window.innerHeight || 0 });
 };
+// The top padding of the nearest box that scrolls around el (through shadow
+// roots and slots: Home Assistant's dialog), or 0.
+const padTop = (el) => {
+  for (let n = el.assignedSlot || el.parentNode || el.host; n; n = n.assignedSlot || n.parentNode || n.host) {
+    if (n.nodeType === 1 && /auto|scroll|hidden/.test(getComputedStyle(n).overflowY)) return parseFloat(getComputedStyle(n).paddingTop) || 0;
+  }
+  return 0;
+};
 
 class SfShowList extends HTMLElement {
   constructor() {
@@ -147,10 +155,11 @@ class SfShowList extends HTMLElement {
     if (el && !el.hidden && el.offsetParent !== null && el.scrollIntoView) this._into(el);
   }
   // Scrolled into sight, clear of the search and filters that stick to the
-  // top (their height, as scroll-margin-top of the rows and their lines).
+  // top (their height, as scroll-margin-top of the rows and their lines;
+  // they stick under the scrolling box's own padding, so with that).
   _into(el) {
     const flt = this.shadowRoot && this.shadowRoot.querySelector(".flt");
-    this.style.setProperty("--sf-flt-h", `${flt && !flt.hidden ? flt.offsetHeight + 4 : 0}px`);
+    this.style.setProperty("--sf-flt-h", `${flt && !flt.hidden ? flt.offsetHeight + padTop(this) + 4 : 0}px`);
     el.scrollIntoView({ block: "nearest" });
   }
   // The link field of a row whose copy did not work, focused and selected.
@@ -208,6 +217,9 @@ class SfShowList extends HTMLElement {
     $(".no").textContent = tr("keep");
     $(".yes").addEventListener("click", () => { this.asking = false; this._fire("sf-clear", {}); this._draw(); });
     $(".no").addEventListener("click", () => { this.asking = false; this._draw(); $(".clr").focus(); });
+    // moved to with the keyboard: never left under the search and the filters
+    // (the browser takes what the sticky block covers for being in sight)
+    $("ul").addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible") && e.target.scrollIntoView) this._into(e.target); });
     $(".more").addEventListener("click", () => {
       this.all = !this.all;
       this._draw();

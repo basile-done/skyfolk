@@ -97,6 +97,8 @@ Also new:
   - **Dužijanca**: straw, the new loaf, the procession and the round dance, each
     on its own day.
   - **Dan primirja**: a dried rock flower is watered and turns green again.
+- In the visual editor, going up the list of holidays with the keyboard no
+  longer puts the chosen row behind the search and the filters.
 
 ## 0.3.6
 

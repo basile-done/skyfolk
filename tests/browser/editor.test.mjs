@@ -1085,6 +1085,24 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     assert.equal((await look()).more === null, reg <= 10);
   }, DLG);
 
+  edTest("Shift+Tab up the whole list: the checkbox or button with the focus is never under the search and the filters", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("");
+    await p.evaluate(() => $all());
+    const from = await p.evaluate(() => { const r = $rows(0); return r[Math.floor(r.length / 2)]; });
+    await p.locator(`li[data-id="${from}"] .pv`).focus();
+    const under = [], ids = new Set();
+    for (let i = 0; i < 40; i++) {
+      await p.keyboard.press("Shift+Tab");
+      const at = await p.evaluate(() => { const f = $focus(), li = f.closest("li"); return { id: li && li.dataset.id, what: f.localName, gap: Math.round(f.getBoundingClientRect().top - $list(0).querySelector(".flt").getBoundingClientRect().bottom), seen: inView(f) }; });
+      ids.add(at.id);
+      if (at.gap < 0 || !at.seen) under.push(at);
+    }
+    assert.ok(!ids.has(null) && ids.size >= 20, `a row's checkbox or button every time (${ids.size} rows)`);
+    assert.deepEqual(under, [], "always in sight, below the search and the filters");
+  }, DLG);
+
   edTest("a row opened by ▶: what the holiday is (its about file, fetched then), its full dates, the parts to preview and the link; one open at a time", async (p) => {
     await ready(p);
     await helpers(p);
