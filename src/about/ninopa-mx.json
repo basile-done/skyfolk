@@ -1,0 +1,70 @@
+{
+  "id": "ninopa-mx",
+  "summary": "In Xochimilco, in the south of Mexico City, a small wooden figure of the Christ Child called the Niñopa lives each year in a different family's house. On 2 February, Candlemas, the family that kept it hands it over after a noon mass, and a procession led by chinelo dancers walks it to its new home, where the new hosts feed all comers. Families wait about forty years for their turn.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "2 February: the Niñopa changes hosts",
+      "phases": {
+        "small": "old-house-night",
+        "dawn": "hanging",
+        "morning": [
+          "to-church",
+          "yard-waits"
+        ],
+        "afternoon": [
+          "to-new-home",
+          "tables"
+        ],
+        "dusk": "room",
+        "night": [
+          "tables-late",
+          "open-door"
+        ]
+      }
+    }
+  ],
+  "scenes": {
+    "old-house-night": "Before daylight a window is lit in the house of the family that has kept the Niñopa for a year: two candles burn and the woman of the house sits awake. The Niñopa is a wooden figure of the Christ Child, more than four centuries old, and has no church of its own. This quiet scene is the show's own.",
+    "hanging": "At first light neighbours hang strings of cut paper and flowers across the street, men raise a flower arch over the gate and a room is made ready. The decorations come from one source.",
+    "to-church": "Chinelo dancers hop ahead to open the way. The host carries the Niñopa from her house to the church yard's gate, seen from behind: a small bundle in a long pale gown, half a metre long by one source, under a parasol. The mass at the church of San Bernardino de Siena is not shown. One source says the image may not be put in sun or rain; the parasol is the show's own way of keeping to that.",
+    "yard-waits": "The dancers rest on the yard wall, their masks pushed up. The man who was host for a year comes out alone and wipes his eyes. This scene is the show's own.",
+    "to-new-home": "After the noon mass and the change of hosts, which is not shown, a slow procession walks the Niñopa to its new home, in the arms of its new mayordomo, or host for the year. One source says it arrives two or three hours after noon and wears a new gown, the ropón, that day.",
+    "tables": "At the new house long tables are laid and everyone who comes is given a meal, invited or not. One source tells of a host who made ready more than 300 tables in 2025. One source says sharing is part of the devotion.",
+    "room": "A room has been made ready for the Niñopa. It is laid down there, and people stand at the door to see it; they come through the whole year.",
+    "tables-late": "Under the lamps the two host families sit together while the last plates are cleared. Families put their name down decades ahead, and the wait is now about forty years.",
+    "open-door": "The yard is empty and the room's door stands open, two candles burning, with one of the new hosts awake beside it. This quiet scene is the show's own."
+  },
+  "weather": {
+    "rain": "A clear sheet is held over the parasol and its bearer, and the tables stand under tarpaulins.",
+    "storm": "The way is roofed with tarpaulins, the parasol is lowered and the tables move indoors.",
+    "snow": "A shawl lies over the gown, the arch has a little white and the pots steam.",
+    "fog": "The dancers' hats come out of the fog first.",
+    "freezing": "A shawl lies over the gown and breath shows.",
+    "hot": "A neighbour fans the two under the parasol with a hat, and jugs of fruit water go round twice."
+  },
+  "sources": [
+    {
+      "publisher": "El Universal",
+      "title": "Con fe aguarda 40 años para arropar al Niñopa",
+      "url": "https://www.eluniversal.com.mx/metropoli/con-fe-aguarda-40-anos-para-arropar-al-ninopa/"
+    },
+    {
+      "publisher": "La Jornada",
+      "title": "Xochimilco mantiene tradición del Niñopa",
+      "url": "https://www.jornada.com.mx/2012/02/03/capital/040n2cap"
+    },
+    {
+      "publisher": "UnoTV",
+      "title": "¡Llegó la hora! Niñopa cambia de mayordomía en Xochimilco",
+      "url": "https://www.unotv.com/estados/ciudad-de-mexico/llego-la-hora-ninopa-cambia-de-mayordomia-en-xochimilco/"
+    },
+    {
+      "publisher": "Wikipedia (Spanish)",
+      "title": "Niñopan",
+      "url": "https://es.wikipedia.org/wiki/Ni%C3%B1opan"
+    }
+  ]
+}

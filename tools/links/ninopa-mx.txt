@@ -1,0 +1,15 @@
+Afternoon, beat 4: the procession under cut paper, the bundle under the parasol, chinelos ahead | ninopa-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Afternoon, beat 5: a girl's hand taken back by her mother, the carrier's head turned | ninopa-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Afternoon, beat 6: the parasol under the flower arch, chinelos hopping outside it | ninopa-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Morning, to-church beat 2: out of the door with the bundle, the parasol opening | ninopa-mx:day:0,sunny,morning,rising:1,15,2027-02-02
+Morning, to-church beat 4: chinelos parted, the carrier walking in at the yard gate | ninopa-mx:day:0,sunny,morning,rising:1,15,2027-02-02
+Morning, second sequence, yard-waits: chinelos on the wall, a man with a handkerchief | ninopa-mx:day:0,sunny,morning,rising:1,15,2027-02-02
+Afternoon, second sequence, tables: full benches, pots, jugs, a stranger waved in | ninopa-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
+Dusk, room: the open door, the bed, two candles, two people looking in | ninopa-mx:day:0,partlycloudy,dusk,rising:0,15,2027-02-02
+Dawn, hanging: ladders, cut paper, the arch going up, the bed made ready | ninopa-mx:day:0,sunny,dawn,rising:1,15,2027-02-02
+Night, tables-late: lamps over emptier tables, two couples | ninopa-mx:day:0,clear-night,night,rising:0,15,2027-02-02
+Night, second sequence, open-door: bare tables, two candles, a man awake | ninopa-mx:day:0,clear-night,night,rising:0,15,2027-02-02
+Rain, to-new-home: parasol and clear sheet, chinelos in the rain | ninopa-mx:day:0,rainy,afternoon,rising:0,15,2027-02-02
+Storm, to-new-home: under tarpaulins, the parasol low | ninopa-mx:day:0,lightning-rainy,afternoon,rising:0,15,2027-02-02
+Every link: the bundle from behind, only its carrier touches it | ninopa-mx:day:0,windy,afternoon,rising:0,15,2027-02-02
+Afternoon at phone width: along the bottom with no wide card the hem past a man's shoulder | ninopa-mx:day:0,sunny,afternoon,rising:0,15,2027-02-02
