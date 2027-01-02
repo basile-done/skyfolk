@@ -1,0 +1,15 @@
+24 Dec, night, arrullo, beat 3: the grandmother rocks the figure in a half ring of family, soft notes, the nativity with an empty manger, poinsettias, the tree | navidad-mx:day:0,clear-night,night,rising:0,12,2027-12-24
+Arrullo, beat 4: a girl's hand lightly on the cloth | navidad-mx:day:0,clear-night,night,rising:0,13,2027-12-24
+Arrullo, beat 5: the figure lying in the manger; everybody still | navidad-mx:day:0,clear-night,night,rising:0,11,2027-12-24
+24 Dec, night, second sequence, dinner: the long table, plates passed, a small boy asleep on a cushion, the steaming clay pot | navidad-mx:day:0,cloudy,night,rising:0,12,2027-12-24
+24 Dec, dawn, empty-manger: only straw in the manger, the tree's lights steady | navidad-mx:day:0,sunny,dawn,rising:1,12,2027-12-24
+24 Dec, morning, cooking: a pot stirred, cod shredded into a bowl, a turkey carried past | navidad-mx:day:0,sunny,morning,rising:1,12,2027-12-24
+24 Dec, dusk, set-table: the white cloth spread, the uncle with a poinsettia in each arm, parcels by the tree | navidad-mx:day:0,partlycloudy,dusk,rising:0,12,2027-12-24
+25 Dec, small hours, presents: parcels handed round, a top spinning, a scarf over a shawl, a finger pointed at the nativity | navidad-mx:day:1,clear-night,night,rising:1,12,2027-12-25
+25 Dec, dawn, room-night: an empty room, a string on the floor, the figure in the manger | navidad-mx:day:1,sunny,dawn,rising:1,12,2027-12-25
+25 Dec, morning, slow-morning: a man asleep in a chair with gloves on, children on the floor with a top | navidad-mx:day:1,sunny,morning,rising:1,12,2027-12-25
+25 Dec, afternoon, leftovers: the pot back on the table, a man in a coat pulled in from the doorway | navidad-mx:day:1,sunny,afternoon,rising:0,12,2027-12-25
+24 Dec, night, arrullo, snow: white on the outer sill, none on the tree | navidad-mx:day:0,snowy,night,rising:0,freezing,-3,2027-12-24
+24 Dec, night, arrullo on a 240 px card: the nativity, the grandmother, the mother and two children | navidad-mx:day:0,clear-night,night,rising:0,9,2027-12-24
+24 Dec, night, arrullo on a phone with no wide card: the nativity on the bottom edge, the family in a line | navidad-mx:day:0,clear-night,night,rising:0,8,2027-12-24
+25 Dec, night, room-night: no present-bringer, no blinking light, the figure still | navidad-mx:day:1,clear-night,night,rising:0,12,2027-12-25

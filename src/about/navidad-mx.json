@@ -1,0 +1,89 @@
+{
+  "id": "navidad-mx",
+  "summary": "Navidad in Mexico centres on Nochebuena, the night of 24 December, with 25 December as the legal holiday. Families across the country meet for a late dinner, often romeritos, salt cod and turkey, after the last posada, which closes nine evenings of processions. The figure of the Niño Dios, the Christ Child, is rocked with a lullaby and laid in the home nativity scene, and presents are exchanged around midnight. Christmas Day is quiet.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "24 December, Nochebuena: the late dinner and the Niño Dios",
+      "phases": {
+        "small": "empty-manger",
+        "dawn": "empty-manger",
+        "morning": "cooking",
+        "afternoon": [
+          "cooking",
+          "set-table"
+        ],
+        "dusk": "set-table",
+        "night": [
+          "arrullo",
+          "dinner"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "25 December: a quiet Christmas Day",
+      "phases": {
+        "small": [
+          "presents",
+          "room-night"
+        ],
+        "dawn": "room-night",
+        "morning": "slow-morning",
+        "afternoon": [
+          "leftovers",
+          "slow-morning"
+        ],
+        "dusk": "leftovers",
+        "night": "room-night"
+      }
+    }
+  ],
+  "scenes": {
+    "empty-manger": "The nacimiento, the home nativity scene, stands on its moss with the manger empty. It has waited like this; the figure of the Niño Dios is laid there only on the night of 24 December. The tree and the red poinsettias, called nochebuenas after the night, stand beside it.",
+    "cooking": "The dinner is being made: romeritos, a green herb in brown mole sauce, salt cod, shredded into a bowl, and a turkey. These are dishes of central Mexico. The cooking by daylight is the show's own.",
+    "set-table": "The long table is laid with a white cloth and plates, and more poinsettias are brought in. The presents already lie by the tree. This scene is the show's own.",
+    "dinner": "The family sits down late to the Nochebuena dinner: turkey, romeritos, salt cod, tortillas, hot ponche from a clay pot, and at the end fried buñuelos and fruit in syrup.",
+    "arrullo": "The grandmother rocks the figure of the Niño Dios in her arms like a baby while the family sings a lullaby. The children touch its cloth, and she lays it in the straw of the manger, which has stood empty until this night.",
+    "presents": "Around midnight presents are handed round and opened. Who brings the children's presents, and on which day, differs from region to region, so the show draws no bringer.",
+    "room-night": "Everybody has gone to bed. The dog sleeps by the nativity scene, where the figure of the Niño Dios now lies in the manger.",
+    "slow-morning": "Christmas Day is quiet, as one source tells it: somebody dozes in a chair and the children play on the floor with a top.",
+    "leftovers": "The pot from the night before comes back to the table and what is left is eaten, as one source tells it. Somebody about to leave is pulled back in and given a plate."
+  },
+  "weather": {
+    "rain": "The rain is seen on the window of the room, and the family comes in from the street in a wet coat or with an umbrella, shaken out at the door.",
+    "storm": "The shutters are closed and a second lamp is lit; the evening goes on as before.",
+    "snow": "Snow lies on the sill outside the window, none on the tree or the nativity scene.",
+    "fog": "The window is grey-white with the night outside.",
+    "freezing": "At dinner a blanket lies over the grandmother's knees.",
+    "hot": "The window and the door stand open; the punch still steams on the table."
+  },
+  "sources": [
+    {
+      "publisher": "Desde la fe (Arquidiócesis Primada de México)",
+      "title": "¿Cuándo se coloca al Niño Dios en el Nacimiento? Esta es la tradición de Nochebuena",
+      "url": "https://desdelafe.mx/noticias/sabias-que/cuando-se-pone-al-nino-dios-en-el-nacimiento/"
+    },
+    {
+      "publisher": "UNAM Global",
+      "title": "La cena de Navidad en el Valle de México",
+      "url": "https://unamglobal.unam.mx/global_revista/la-cena-de-navidad-en-el-valle-de-mexico/"
+    },
+    {
+      "publisher": "México Desconocido",
+      "title": "Nochebuena, ¿qué es y cómo se celebra en México?",
+      "url": "https://www.mexicodesconocido.com.mx/nochebuena.html"
+    },
+    {
+      "publisher": "Wikipedia (en)",
+      "title": "Christmas in Mexico",
+      "url": "https://en.wikipedia.org/wiki/Christmas_in_Mexico"
+    }
+  ]
+}
