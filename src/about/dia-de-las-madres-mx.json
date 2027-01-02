@@ -1,0 +1,36 @@
+{
+  "id": "dia-de-las-madres-mx",
+  "summary": "Día de las Madres is Mexico's Mother's Day, always on 10 May. It was started in 1922 by the newspaper Excélsior and is kept by families all over the country. Mothers are woken by a serenade of Las Mañanitas, often with mariachis; children bring flowers, schools hold a festival of dances and poems in their honour, and the family takes her out to eat.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "10 May: Mother's Day",
+      "phases": { "small": "plot", "dawn": "serenade", "morning": ["serenade", "flowers", "school"], "afternoon": ["queue", "table"], "dusk": "home", "night": "sill" }
+    }
+  ],
+  "scenes": {
+    "plot": "In the last dark a boy in pyjamas opens the door a little and looks up the street, then again. The third time the musicians are there with their instrument cases, and he puts a finger to his lips. This scene is the show's own: for a few minutes more the surprise is still his secret.",
+    "serenade": "Early in the day musicians play Las Mañanitas, the traditional birthday song, under the window to wake the mother: mariachis or a student string band. She opens the shutters in her dressing gown with her hand on her heart. The players' plain dark clothes, the violin and the family are the show's own.",
+    "flowers": "The children and their father come along the street with roses. Flower markets are crowded from first light and mothers are given a bunch of flowers, chocolates or sweets. The grandmother gets a bunch too, for mothers, wives and grandmothers are all honoured.",
+    "school": "Schools hold a festival in the yard: the pupils dance and recite and hand over things they have made. One source tells of a small foam badge pinned on each mother and a decorated picture frame. The boy half a step behind is the show's own.",
+    "queue": "The family takes her out to eat, and restaurants have queues at breakfast and again in the afternoon. The rope the boy swings on is the show's own.",
+    "table": "Inside, a slice of cake is set before the mother, as one source tells of the restaurants. She cuts it into five, one for each of them: the sharing is the show's own.",
+    "home": "The family walks home at dusk with her roses and her frame, the boy asleep on his father's shoulder. The walk home is the show's own.",
+    "sill": "At night the roses stand in a jar on the sill with the frame beside them, and a cat comes to smell them. This quiet scene is the show's own."
+  },
+  "weather": {
+    "rain": "At dawn the musicians play in raincoats under the eave; later the roses travel under a coat and the dance is under a roof.",
+    "storm": "The players wear raincoats under the eave and the children hold the shutters; later the day moves under roofs.",
+    "snow": "Snow lies on the sill and on the shoulders of the people outside.",
+    "fog": "At dawn the musicians are grey shapes under the lit window.",
+    "freezing": "Breath shows as they play and the mother has a warm wrap round her shoulders.",
+    "cold": "Breath shows as they play and the mother has a warm wrap round her shoulders.",
+    "hot": "In the queue at the restaurant she fans herself with the frame."
+  },
+  "sources": [
+    { "publisher": "La Jornada", "title": "Con flores y mariachis comenzó la celebración por el 10 de mayo en el DF", "url": "https://www.jornada.com.mx/2011/05/11/capital/034n1cap" },
+    { "publisher": "Expansión", "title": "Con serenata, flores y comida, mexicanos celebran a madres en su día", "url": "https://politica.expansion.mx/cdmx/2024/05/10/con-serenata-flores-y-comida-mexicanos-celebran-a-madres-en-su-dia" },
+    { "publisher": "UNAM Global", "title": "Día de las Madres: orígenes y significado", "url": "https://unamglobal.unam.mx/global_revista/dia-de-las-madres-origenes-y-significado/" },
+    { "publisher": "Chilango", "title": "Clásicos del festival del Día de las Madres", "url": "https://www.chilango.com/general/clasicos-del-festival-del-dia-de-las-madres/" }
+  ]
+}

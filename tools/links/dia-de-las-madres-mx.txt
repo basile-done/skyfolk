@@ -1,0 +1,16 @@
+Dawn: four plain musicians under an open lit window, the mother with her hand on her heart, a child at each side | dia-de-las-madres-mx:day,sunny,dawn,rising:1,20,2027-05-10
+Dawn, at 7 s: the window dark above the playing musicians, then lit | dia-de-las-madres-mx:day,partlycloudy,dawn,rising:1,20,2027-05-10
+Dawn, at 22 s: the musicians bow, their instruments in their hands; then the mother blows them a kiss | dia-de-las-madres-mx:day,cloudy,dawn,rising:1,20,2027-05-10
+Small hours: the son at the door with a finger on his lips, four figures with cases | dia-de-las-madres-mx:day,clear-night,night,rising:1,20,2027-05-10
+Morning, second scene: her face in the roses, the boy gives the small bunch to his grandmother | dia-de-las-madres-mx:day,sunny,morning,rising:1,19,2027-05-10
+Morning, third scene: pupils in paper sashes, one facing the wrong way and waving | dia-de-las-madres-mx:day,partlycloudy,morning,rising:1,19,2027-05-10
+Morning, third scene, later: the little frame held against her chest | dia-de-las-madres-mx:day,cloudy,morning,rising:1,19,2027-05-10
+Morning, first scene: the serenade in daylight, no lamp | dia-de-las-madres-mx:day,sunny,morning,rising:1,18,2027-05-10
+Afternoon: the queue before the awning, roses and the foam badge | dia-de-las-madres-mx:day,sunny,afternoon,rising:0,22,2027-05-10
+Afternoon, second scene: one slice of cake cut in five | dia-de-las-madres-mx:day,partlycloudy,afternoon,rising:0,22,2027-05-10
+Dusk: home, the boy asleep on his father's shoulder | dia-de-las-madres-mx:day,partlycloudy,dusk,rising:0,20,2027-05-10
+Night: roses in a jar, the frame, and a cat on the sill | dia-de-las-madres-mx:day,clear-night,night,rising:0,20,2027-05-10
+Dawn, rain: four raincoats under the eave, no umbrella | dia-de-las-madres-mx:day,rainy,dawn,rising:1,15,2027-05-10
+Dawn, a narrow card: the window, mother and son, trumpet and guitar | dia-de-las-madres-mx:day,windy,dawn,rising:1,20,2027-05-10
+Dawn, 390 px with no wide card: along the bottom, the mother with her hand on her heart | dia-de-las-madres-mx:day,fog,dawn,rising:1,18,2027-05-10
+No wide hat, no charro suit, no writing | dia-de-las-madres-mx:day,snowy,dawn,rising:1,freezing,-3,2027-05-10
