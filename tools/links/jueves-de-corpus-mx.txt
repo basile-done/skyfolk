@@ -1,0 +1,15 @@
+Morning: the stall of husk mules, the smallest on her flat hand, a girl with a coin | jueves-de-corpus-mx:day:0,sunny,morning,rising:1,21,2027-05-27
+Morning: the girl holds the mule to her eyes, an empty place on the top shelf | jueves-de-corpus-mx:day:0,sunny,morning,rising:1,21,2027-05-27
+Morning, second sequence: plaiting, a basket of husk | jueves-de-corpus-mx:day:0,sunny,morning,rising:1,21,2027-05-27
+Morning, third sequence: a young man with a large mule under his arm | jueves-de-corpus-mx:day:0,sunny,morning,rising:1,21,2027-05-27
+Afternoon: the girl on tiptoe pins the mule on her grandfather | jueves-de-corpus-mx:day:0,sunny,afternoon,rising:0,21,2027-05-27
+Afternoon: he stands with his hat on, the mule on his lapel | jueves-de-corpus-mx:day:0,sunny,afternoon,rising:0,21,2027-05-27
+Afternoon, later: the two pass the stall hand in hand | jueves-de-corpus-mx:day:0,sunny,afternoon,rising:0,21,2027-05-27
+Dawn: mules stood on the shelves out of the basket | jueves-de-corpus-mx:day:0,sunny,dawn,rising:1,21,2027-05-27
+Dusk: the mules go back into the basket, one stays on the ledge | jueves-de-corpus-mx:day:0,partlycloudy,dusk,rising:0,21,2027-05-27
+Night: one small mule on a window sill | jueves-de-corpus-mx:day:0,clear-night,night,rising:0,21,2027-05-27
+Morning, rain: a dripping roof, ears out of a buttoned jacket | jueves-de-corpus-mx:day:0,rainy,morning,rising:1,21,2027-05-27
+Morning, storm: mules behind a plastic sheet | jueves-de-corpus-mx:day:0,lightning-rainy,morning,rising:1,21,2027-05-27
+Every link: no mule moves by itself, no child with a crate, no costume | jueves-de-corpus-mx:day:0,windy,morning,rising:1,21,2027-05-27
+Morning, a 200 px card: one shelf | jueves-de-corpus-mx:day:0,sunny,morning,rising:1,21,2027-05-27
+Morning, no wide card: a tray of mules from her neck | jueves-de-corpus-mx:day:0,sunny,morning,rising:1,21,2027-05-27

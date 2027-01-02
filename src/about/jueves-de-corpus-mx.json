@@ -1,0 +1,58 @@
+{
+  "id": "jueves-de-corpus-mx",
+  "summary": "Jueves de Corpus, the Thursday sixty days after Easter, is popularly the Día de las Mulas, the Day of the Mules. People buy and give mulitas, small toy mules of maize husk, reed or clay loaded with tiny crates of fruit. They recall the farmers who once brought their first fruits to the Cathedral on mules for the feast of Corpus Christi. The custom is strongest around the Cathedral in Mexico City.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Corpus Christi Thursday, the Day of the Mules",
+      "phases": {
+        "small": "shelf-night",
+        "dawn": "set-up",
+        "morning": [
+          "stall",
+          "plait"
+        ],
+        "afternoon": [
+          "gift",
+          "stall",
+          "plait",
+          "lapel"
+        ],
+        "dusk": "pack",
+        "night": "shelf-night"
+      }
+    }
+  ],
+  "scenes": {
+    "shelf-night": "A cat lies on a window sill in the dark. Before the day there is nothing else; in the evening after it a small husk mule stands beside the cat, which looks at it and moves over. This quiet scene and its hour are the show's own.",
+    "set-up": "At first light the stallholder spreads the cloth and stands mulitas on the shelves out of a big basket, the large ones below and the small ones on top. Toy mules like these are sold outside the churches on this day; the hour and the stall's look are the show's own.",
+    "stall": "A stall of husk mules in every size, each with two tiny crates on its back. A girl buys one of the smallest with a coin; later a young man and a woman buy larger ones. The mules recall the animals that carried the farmers' first fruits; a legend adds a mule that knelt before the host held by Saint Anthony of Padua.",
+    "plait": "With no customer at the stall, the stallholder plaits: the half-made mule in her lap grows a neck and its ears, and she sets it in an empty place. Craftspeople make mulitas of dried maize husk, also of reed, palm or clay. Plaiting at the stall itself is the show's own.",
+    "gift": "The girl brings her little mule to her grandfather on a doorstep and pins it on his lapel; he puts on his hat and stands a little straighter. People give mulitas to friends and family on the day, and the smallest are worn on the lapel. The girl and her grandfather are the show's own.",
+    "lapel": "Girl and grandfather stroll past the stall hand in hand, the little mule on his lapel; the stallholder nods and he touches his hat. The show's own.",
+    "pack": "At dusk the stallholder lifts the unsold mules back into her basket and leaves one small mule on the ledge of the wall behind her. The show's own."
+  },
+  "weather": {
+    "rain": "The stall's cloth roof sags and drips, the end mule is moved inward, and the little mule travels inside a buttoned jacket with only its ears out.",
+    "storm": "A sheet of plastic hangs before the mules; the stallholder lifts a corner of it for the coin and the mule.",
+    "snow": "A little white lies on the stall's cloth roof, and everybody at the mules is wrapped in a shawl or scarf.",
+    "fog": "The stall of pale gold mules comes out of the fog.",
+    "freezing": "Breath shows in the cold, and the stallholder plaits in fingerless gloves.",
+    "cold": "Shawls and scarves come out round the stall of mules.",
+    "hot": "The stallholder fans herself with a husk, and the grandfather keeps to the shade of the doorway."
+  },
+  "sources": [
+    {
+      "publisher": "México Desconocido",
+      "title": "Corpus Christi y Día de las Mulas",
+      "url": "https://www.mexicodesconocido.com.mx/corpus-christi-dia-de-las-mulas.html"
+    },
+    {
+      "publisher": "Excélsior",
+      "title": "¿Por qué se regalan mulas el jueves de Corpus Christi?",
+      "url": "https://www.excelsior.com.mx/cultura/por-que-regalan-mulas-jueves-corpus-christi-historia-tradicion"
+    }
+  ]
+}
