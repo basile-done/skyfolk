@@ -1,0 +1,15 @@
+1: morning, third sequence, splash: nine knee-deep in the brown river, clothes dark, arcs of water; an old man with arms out wetted by four; a dog; the litter under its canopy far to the side with two musicians | bano-de-san-juan-mx:day:0,sunny,morning,rising:1,29,2027-06-24
+2: splash, two children pour a bucket over a grandmother's bent head | bano-de-san-juan-mx:day:0,sunny,morning,rising:1,29,2027-06-24
+3: splash, a man empties cupped hands over a woman holding up her skirt | bano-de-san-juan-mx:day:0,sunny,morning,rising:1,29,2027-06-24
+4: morning, second sequence, the-bath: a half ring with hats off, a grandmother pouring from a gourd over the figure's feet | bano-de-san-juan-mx:day:0,sunny,morning,rising:1,29,2027-06-24
+5: morning, first sequence, procession: drum, flute, four bearers with a level litter, townspeople in twos, dust, a woman at a doorway with her hat at her chest | bano-de-san-juan-mx:day:0,sunny,morning,rising:1,29,2027-06-24
+6: dawn, canopy: two men laying branches over four poles, a dog lying in the shallows | bano-de-san-juan-mx:day:0,sunny,dawn,rising:1,22,2027-06-24
+7: afternoon, second sequence, sky-watch: an old man shading his eyes, a boy copying him, a hand on the boy's shoulder | bano-de-san-juan-mx:day:0,sunny,afternoon,rising:0,33,2027-06-24
+8: afternoon, third sequence, drying: shirts on thorn bushes, a dog shaking beside a grandmother | bano-de-san-juan-mx:day:0,sunny,afternoon,rising:0,33,2027-06-24
+9: dusk, carried-home: the litter carried back, people barefoot with shoes in hand, wet footprints | bano-de-san-juan-mx:day:0,partlycloudy,dusk,rising:0,28,2027-06-24
+10: night, dry-night: a man on an upturned bucket by a low river and cracked earth | bano-de-san-juan-mx:day:0,clear-night,night,rising:0,25,2027-06-24
+11: morning, rain, splash: everybody looking up with open hands, a hat held upside down, a cheer mark, no umbrella | bano-de-san-juan-mx:day:0,rainy,morning,rising:1,26,2027-06-24
+12: night, dry-night in rain: dark earth, the man with his hat off | bano-de-san-juan-mx:day:0,rainy,night,rising:0,24,2027-06-24
+13: morning, storm, splash: the litter under the church porch, soaked people under its roof, not in the river and none under a tree, throwing water from a bucket and hats | bano-de-san-juan-mx:day:0,lightning-rainy,morning,rising:1,25,2027-06-24
+14: any link: no dancer, no priest, no fire, nothing thrown reaching the litter | bano-de-san-juan-mx:day:0,sunny,morning,rising:1,29,2027-06-24
+15: 390 px with no wide card, splash: the bottom band as a river | bano-de-san-juan-mx:day:0,sunny,morning,rising:1,29,2027-06-24

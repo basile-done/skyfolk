@@ -1,0 +1,34 @@
+{
+  "id": "bano-de-san-juan-mx",
+  "summary": "The Baño de San Juan is kept on 24 June, the day of Saint John the Baptist, in river towns of Sinaloa and southern Sonora. The saint's image is carried in procession to the river and bathed, and the people throw water over it and over one another, to ask for a good rainy season. It is strongest in Yoreme and Yaqui communities, with music and traditional dances. Across both states people watch the sky on this day, and when rain comes they say the saint has kept his word.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "24 June: Saint John's day",
+      "phases": { "small": "dry-night", "dawn": "canopy", "morning": ["procession", "the-bath", "splash"], "afternoon": ["splash", "sky-watch", "drying"], "dusk": "carried-home", "night": "dry-night" }
+    }
+  ],
+  "scenes": {
+    "dry-night": "By a low river an old man sits on an upturned bucket and looks at the sky over cracked earth; after the day the canopy's poles still stand and the sand is full of footprints. This scene is the show's own.",
+    "canopy": "At first light two men set four poles on the bank and lay leafy branches across them, and a dog lies down in the shallows. This scene is the show's own.",
+    "procession": "A drum and a flute lead along the dusty street, then four townspeople with the saint's small figure on a litter under an arch of green branches, and the town behind them. The saint's image is carried from the church to the river.",
+    "the-bath": "The litter is set down under the branches at the water's edge, the town stands back with hats off, and a grandmother pours a little water from a gourd over the figure's feet, three times. The image is bathed; how it is done here is the show's own reading.",
+    "splash": "Everybody wades in, clothes and all, and throws water over one another, while the litter stands apart with the musicians. People throw water to ask for a good season of rain.",
+    "sky-watch": "An old man shades his eyes and looks at the sky, and a boy copies him. This scene is the show's own.",
+    "drying": "Shirts dry on thorn bushes and a dog shakes itself beside the grandmother. This scene is the show's own.",
+    "carried-home": "At dusk the litter is carried back up the street, the town following barefoot with their shoes in their hands. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "People say Saint John has kept his word: the town looks up with open hands and an old man holds out his hat.",
+    "storm": "Nobody goes near the river: the litter stands under the church porch, and the people throw water from a bucket and their hats there.",
+    "snow": "The bank is white, shawls come out and the bath is a few drops from the gourd.",
+    "cold": "Only the children and the dog go right into the water; the others wade to the ankle.",
+    "fog": "The far bank is gone and the procession comes out of the fog.",
+    "hot": "The town went to the river to ask for rain."
+  },
+  "sources": [
+    { "publisher": "El Imparcial", "url": "https://www.elimparcial.com/son/ciudad-obregon/2025/06/24/celebran-dia-de-san-juan-con-tradicional-ceremonia-en-el-rio-yaqui/" },
+    { "publisher": "Luz Noticias", "url": "https://www.luznoticias.mx/2025-06-24/sinaloa/conoces-el-bano-tradicional-a-san-juan-un-ritual-muy-arraigado-a-los-pueblos-originarios-en-el-fuerte/249699" },
+    { "publisher": "Tus Buenas Noticias", "url": "https://www.tusbuenasnoticias.com/noticias/sinaloa/2024/06/24/34805-banan-a-san-juan-en-villa-union-y-piden-llover-en-sinaloa" }
+  ]
+}
