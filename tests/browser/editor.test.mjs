@@ -19,12 +19,20 @@ import { fileURLToPath } from "node:url";
 import { harness, assertNoErrors, snap } from "./lib/browser.mjs";
 import { until, LATER, only, rhythm } from "./lib/helpers.mjs";
 import { openEditorPage, editorReady as ready } from "./lib/editor.mjs";
+import { seasonFacts, seasonFiles } from "../../dev/build.mjs";
 
 const h = harness();
 // A show's summary, as its about file has it (src/about/<id>.json).
 const summaryOf = (id) => JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "about", `${id}.json`), "utf8")).summary;
 // The about files a page asked for (path and query).
 const aboutReqs = (p) => p.reqs.filter((r) => /skyfolk-about-/.test(r.url)).map((r) => new URL(r.url).pathname + new URL(r.url).search);
+
+// What the search must find, from the shows' own files, for any number of
+// shows: the holidays of a calendar (null: of all) with these words in their
+// name, id, other names or regions, whatever the case and accents.
+const FACTS = seasonFacts(seasonFiles());
+const plain = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/-/g, " ").toLowerCase();
+const named = (words, calendar) => FACTS.filter((s) => s.date && (!calendar || s.cultures.includes(calendar)) && plain([s.name, s.id, ...(FACTS.aka[s.id] || []), ...[].concat(s.region || [])].join("\n")).includes(plain(words))).map((s) => s.id).sort();
 
 // A page of the mock editor (openEditorPage in lib/editor.mjs).
 const openEditor = (o = {}) => openEditorPage(h.env, o);
@@ -50,6 +58,17 @@ const LIST = () => {
   window.$li = (id) => [$list(0), $list(1)].map((r) => r.querySelector(`li[data-id="${id}"]`)).find(Boolean);
   // the holiday list in full ("Show all n"), when it is short
   window.$all = () => { const m = $list(0).querySelector(".more"); if (!m.hidden && m.getAttribute("aria-expanded") !== "true") m.click(); };
+  // a holiday's row reached as a person does: "Show all", and "All
+  // calendars" first when it is not among those followed (a long list draws
+  // only the rows it shows, so a row may not be in the page before). Asked
+  // until it answers true (reach, below): its calendar file may still load
+  window.$reach = (id) => {
+    if (!sfTest.season(id)) return false;
+    const there = () => !!$li(id) && !$li(id).hidden;
+    if (!there()) $all();
+    if (!there()) { const c = $list(0).querySelector('[data-f="country"]'); c.value = ""; c.dispatchEvent(new Event("change", { bubbles: true })); $all(); }
+    return there();
+  };
   // a fold-away section opened
   window.$open = (sel) => { $ed(sel).open = true; };
   // the element that has the focus, through the shadow roots
@@ -63,6 +82,7 @@ const LIST = () => {
 };
 const counts = (p) => p.evaluate(() => window.$n);
 const helpers = (p) => p.evaluate(LIST);
+const reach = (p, id) => until(p, (i) => window.$reach(i), id);
 // The clipboard of a page: "none" (plain http: no navigator.clipboard) or
 // "reject" (writeText refuses); document.execCommand("copy") records the
 // text selected in the focused field (window.__copies) and answers
@@ -205,7 +225,8 @@ for (const haform of [true, false]) {
       await search.fill("SANZ");
       assert.deepEqual(await p.evaluate(() => [$rows(0), $list(0).querySelector(".count").textContent, $list(0).querySelector(".count").getAttribute("aria-live")]), [["sanziene-ro"], "1 holiday", "polite"]);
       await search.fill("maramures");
-      assert.deepEqual((await p.evaluate(() => $rows(0))).sort(), ["sambra-oilor-ro", "tanjaua-ro"], "a region's name finds its holidays");
+      assert.deepEqual((await p.evaluate(() => $rows(0))).sort(), named("maramures", "romania"), "a region's name finds its holidays");
+      assert.ok((await p.evaluate(() => ["sambra-oilor-ro", "tanjaua-ro"].every((id) => $rows(0).includes(id)))), "Sâmbra oilor and Tânjaua among them");
       assert.equal(await search.evaluate((s) => s.maxLength), 64);
       await search.fill("");
       // the dropdowns; one group named: its switch over the list
@@ -369,6 +390,8 @@ for (const haform of [true, false]) {
     edTest("reduced motion: the note says so and the preview buttons stay on (the preview forces motion)", async (p) => {
       await ready(p);
       await helpers(p);
+      await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("");
+      await p.evaluate(() => $all()); // every row of both lists
       const got = await p.evaluate(() => ({ note: !$ed(".note").hidden, text: $ed(".note").textContent, pv: [...$list(0).querySelectorAll(".pv"), ...$list(1).querySelectorAll(".pv")].map((b) => b.disabled) }));
       assert.equal(got.note, true);
       assert.match(got.text, /Animations are turned off on this device \(reduced motion\).*preview still plays, with motion forced/);
@@ -786,13 +809,12 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
   }, id);
   // ▶ opens the row (the whole list first, if the row is beyond the first 8), then a part
   const pick = async (p, id, part) => {
-    await p.evaluate((x) => { if ($li(x).hidden) $all(); }, id);
-    await until(p, (i) => !!$li(i), id);
+    await reach(p, id);
     await p.evaluate((i) => $li(i).querySelector(".pv").click(), id);
     if (part) await p.evaluate(([i, pt]) => $li(i).querySelector(`.op button[data-part="${pt}"]`).click(), [id, part]);
   };
   const copyLink = async (p, id) => {
-    await p.evaluate((x) => { if ($li(x).hidden) $all(); }, id);
+    await reach(p, id);
     if (!(await p.evaluate((x) => !$li(x).querySelector(".op").hidden, id))) await p.locator(`li[data-id="${id}"] .pv`).click();
     await p.locator(`li[data-id="${id}"] .op .cl`).click();
   };
@@ -907,7 +929,7 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await p.evaluate(() => window.openEditor());
     await ready(p);
     await helpers(p);
-    await until(p, () => !!$li("mos-nicolae-ro"));
+    await reach(p, "mos-nicolae-ro");
     const gone = await p.evaluate(() => [$ed(".say").textContent, [$list(0), $list(1)].every((l) => [...l.querySelectorAll(".pk")].every((x) => x.hidden)), [...$list(0).querySelectorAll(".pv.on")].length]);
     assert.deepEqual(gone, ["", true, 0], "no stale promise");
     // a pick still waiting when the editor opens again: shown in its row,
@@ -932,7 +954,7 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     assert.equal((await row(p, "sanziene-ro")).pick, want.pick);
     await p.locator('li[data-id="sanziene-ro"] .pk button').click();
     assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null, "and can be cancelled there");
-    assert.equal(await p.evaluate(() => $li("sanziene-ro").hidden), true, "once cancelled, the short list as before");
+    assert.deepEqual(await p.evaluate(() => [$rows(0).length, $rows(0).includes("sanziene-ro")]), [8, false], "once cancelled, the short list as before");
   }, DLG);
 
   edTest("a pick still waiting under an id from before 0.3.0 (christmas:lead) when the editor opens: shown in Crăciun's row", async (p) => {
@@ -1073,9 +1095,15 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     assert.deepEqual(await look(), { rows: n.romania, count: `${n.romania} holidays`, more: "Show fewer", expanded: "true" });
     assert.equal(await p.evaluate(() => $focus() === $list(0).querySelector(".more")), true, "the focus stays on the button");
     // scrolled down the open list: the search and the filters stay at the top of the dialog
-    await p.evaluate(() => { window.box.scrollTop = window.box.scrollHeight / 2; });
-    const stuck = await p.evaluate(() => { const f = $list(0).querySelector(".flt").getBoundingClientRect(), b = window.box.getBoundingClientRect(); return f.top - b.top; });
-    assert.ok(stuck >= 0 && stuck < 20, `the filter block sticks to the top (${stuck} px)`);
+    // (the everyday shows' list comes after it: measured at rows of this one)
+    for (const at of [0.25, 0.5, 0.9]) {
+      const stuck = await p.evaluate((x) => {
+        const rows = $rows(0), li = $li(rows[Math.floor(rows.length * x)]), b = window.box.getBoundingClientRect();
+        window.box.scrollTop += li.getBoundingClientRect().top - b.top - b.height / 2;
+        return $list(0).querySelector(".flt").getBoundingClientRect().top - b.top;
+      }, at);
+      assert.ok(stuck >= 0 && stuck < 20, `the filter block sticks to the top, ${at * 100}% down the list (${stuck} px)`);
+    }
     await p.getByRole("button", { name: "Show fewer" }).click();
     assert.equal((await look()).rows, 8);
     // a list of 10 or fewer is never cut
@@ -1364,17 +1392,23 @@ describe("\"With these settings\": the panel under the card in the dialog's prev
     await ready(p);
     await helpers(p);
     const search = p.getByRole("searchbox", { name: "Search holidays" });
+    // the rows found: this holiday, and every other one with the words in its names, no more
+    const finds = async (words, id, calendar) => {
+      const got = await p.evaluate(() => { $all(); return $rows(0); });
+      assert.ok(got.includes(id), `"${words}" finds ${id}: ${got.join()}`);
+      assert.deepEqual([...got].sort(), named(words, calendar), `"${words}": every holiday named so, nothing else`);
+    };
     await search.fill("craciun");
-    assert.deepEqual(await p.evaluate(() => $rows(0)), ["craciun-ro"]);
+    await finds("craciun", "craciun-ro", "romania");
     await search.fill("Revelion");
-    assert.deepEqual(await p.evaluate(() => $rows(0)), ["anul-nou-ro"]);
+    await finds("revelion", "anul-nou-ro", "romania");
     await search.fill("christmas");
     assert.deepEqual(await p.evaluate(() => $rows(0)), ["craciun-ro"], "its id from before 0.3.0; the Followed calendars only");
     await search.fill("PAȘTI");
-    assert.deepEqual(await p.evaluate(() => $rows(0)), ["paste-ro"]);
+    await finds("pasti", "paste-ro", "romania");
     await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("");
     await search.fill("weihnachten");
-    assert.deepEqual(await p.evaluate(() => $rows(0)), ["weihnachten-de"]);
+    await finds("weihnachten", "weihnachten-de", null);
   }, PV);
 });
 
@@ -1395,7 +1429,7 @@ describe("the preview frame: ▶ plays in the dialog's preview half where it has
   const panelPick = (p) => p.evaluate(() => { const r = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot, pk = r.querySelector(".pk"); return pk.hidden ? null : [pk.querySelector("span").textContent, pk.querySelector("button").textContent]; });
   const rowPick = (p, id) => p.evaluate((i) => { const pk = $li(i).querySelector(".pk"); return pk.hidden ? null : [pk.querySelector("span").textContent, pk.querySelector(".cx").textContent]; }, id);
   const play = async (p, id = "mos-nicolae-ro", part = "day") => {
-    await until(p, (i) => !!$li(i), id);
+    await reach(p, id);
     await p.evaluate((i) => $li(i).querySelector(".pv").click(), id);
     if (part) await p.evaluate(([i, pt]) => $li(i).querySelector(`.op button[data-part="${pt}"]`).click(), [id, part]);
   };
@@ -1582,7 +1616,7 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae-ro"]'));
+    await reach(p, "mos-nicolae-ro");
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .pv').click());
     assert.deepEqual(await p.evaluate(() => [...$list(0).querySelectorAll('li[data-id="mos-nicolae-ro"] .op button')].map((b) => b.textContent)), ["Lead-up", "The day", "Afterglow", "Copy preview link"]);
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .op button[data-part="day"]').click());
@@ -1608,7 +1642,7 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae-ro"]'));
+    await reach(p, "mos-nicolae-ro");
     await p.evaluate(() => { sfTest.EDITOR_PICK.WAIT = 1000; });
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .pv').click());
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .op button[data-part="day"]').click());
@@ -1629,7 +1663,7 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae-ro"]'));
+    await reach(p, "mos-nicolae-ro");
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .pv').click());
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .op button[data-part="day"]').click());
     // a dialog Home Assistant opened on top closes (its dialog-closed names
@@ -1671,7 +1705,7 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae-ro"]'));
+    await reach(p, "mos-nicolae-ro");
     assert.equal(await p.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
     assert.equal(await p.evaluate(() => $ed(".note").hidden), false);
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .pv').click());
@@ -1694,7 +1728,7 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => $rows(1).length === 2);
+    await reach(p, "snowman");
     await p.evaluate(() => $list(1).querySelector('li[data-id="snowman"] .pv').click()); // an everyday show: no menu
     assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "snowman");
     await p.evaluate(() => $list(1).querySelector('li[data-id="snowman"] .pk button').click());
