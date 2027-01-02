@@ -1,0 +1,16 @@
+6 Jan afternoon, rosca beat 4: six round the table, the ring, the man holding up the tiny figure | dia-de-reyes-mx:day:0,sunny,afternoon,rising:0,14,2027-01-06
+Rosca beat 2: the knife passed handle first to the girl | dia-de-reyes-mx:day:0,clear-night,afternoon,rising:0,14,2027-01-06
+Rosca beat 5: a hand on the forehead, then the speck on the table edge | dia-de-reyes-mx:day:0,partlycloudy,afternoon,rising:0,14,2027-01-06
+5 Jan dusk, shoe beat 1: the girl sets one shoe on the sill, toe to the window | dia-de-reyes-mx:lead:0,partlycloudy,dusk,rising:0,14,2027-01-05
+Shoe beats 3 and 4: straw from a small fist; two noses at the glass | dia-de-reyes-mx:lead:0,sunny,dusk,rising:0,14,2027-01-05
+5 Jan night, second sequence, sill: shoe and straw, the dog, nobody else | dia-de-reyes-mx:lead:0,clear-night,night,rising:0,14,2027-01-05
+6 Jan dawn, toys beat 3: a top, a doll, a tin car, a ball, three wisps | dia-de-reyes-mx:day:0,sunny,dawn,rising:1,14,2027-01-06
+6 Jan morning, second sequence, play: the tin car comes out; raised feet | dia-de-reyes-mx:day:0,sunny,morning,rising:1,14,2027-01-06
+5 Jan morning, letter: scribble and a drawing of two balls | dia-de-reyes-mx:lead:0,sunny,morning,rising:1,14,2027-01-05
+6 Jan night, crumbs: a third of the ring, the speck under the lamp, toys on the sill | dia-de-reyes-mx:day:0,clear-night,night,rising:0,14,2027-01-06
+6 Jan afternoon, rosca, rain: rain on the window, no umbrella | dia-de-reyes-mx:day:0,rainy,afternoon,rising:0,14,2027-01-06
+5 Jan night, second sequence, sill on a 320 px card: three tiny riders | dia-de-reyes-mx:lead:0,clear-night,night,rising:0,13,2027-01-05
+6 Jan afternoon, rosca on a 200 px card: the ring, the uncle and the girl | dia-de-reyes-mx:day:0,sunny,afternoon,rising:0,13,2027-01-06
+6 Jan afternoon, 390 px with no wide card: children with toys, the man walks past | dia-de-reyes-mx:day:0,sunny,afternoon,rising:0,12,2027-01-06
+5 Jan dawn, sill: an empty sill and the dog | dia-de-reyes-mx:lead:0,sunny,dawn,rising:1,14,2027-01-05
+6 Jan dusk, rosca: no king in the room, the figure never on the uncut bread | dia-de-reyes-mx:day:0,partlycloudy,dusk,rising:0,14,2027-01-06

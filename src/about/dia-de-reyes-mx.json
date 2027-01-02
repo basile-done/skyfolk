@@ -1,0 +1,82 @@
+{
+  "id": "dia-de-reyes-mx",
+  "summary": "Día de Reyes, 6 January, is the day of the Three Kings and the last gift day of the Mexican Christmas season. On the night before, children leave a shoe out, and in many homes the Kings fill it with toys by morning. Families and friends then share the rosca de Reyes, a ring of sweet bread with a tiny baby figure hidden inside; whoever finds it owes everyone tamales on 2 February.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "5 January: the night before",
+      "phases": {
+        "small": "sill",
+        "dawn": "sill",
+        "morning": "letter",
+        "afternoon": "letter",
+        "dusk": "shoe",
+        "night": [
+          "shoe",
+          "sill"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "6 January, Día de Reyes",
+      "phases": {
+        "small": "sill",
+        "dawn": "toys",
+        "morning": [
+          "toys",
+          "play"
+        ],
+        "afternoon": [
+          "rosca",
+          "play"
+        ],
+        "dusk": "rosca",
+        "night": "crumbs"
+      }
+    }
+  ],
+  "scenes": {
+    "sill": "The window by night or early day, with the family dog asleep under it. From the evening of 5 January one shoe stands on the sill with a little straw, which one source says is left for the animals of the Kings. The Kings themselves are never shown; on a wide card three tiny riders may pass far off.",
+    "letter": "A girl writes her letter to the Kings, Melchor, Gaspar and Baltazar, and draws a ball on it; for her small brother she adds a second, smaller one. The day she writes it is the show’s own choice.",
+    "shoe": "On the night of 5 January the children leave a shoe by the window, with the letter in it and a handful of straw beside it, and go to bed.",
+    "toys": "The children wake on 6 January to find toys in and around the shoe, and no straw left. One source says old-style toys are made of many things: tin, cloth and cardboard as well as clay and wood.",
+    "play": "The children play with a top and a tin car on the floor. This scene is the show’s own.",
+    "rosca": "The family shares the rosca de Reyes, a ring of sweet bread topped with candied fruit and sugar paste, with hot chocolate; each cuts their own slice. Whoever finds a tiny baby figure baked inside owes everyone tamales on 2 February, the Día de la Candelaria. One source says the figure recalls the Child hidden from Herod. The hour is the show’s own.",
+    "crumbs": "At night a third of the ring is left on its board, the tiny figure lies at the table’s edge and the toys stand in a row on the sill. This scene is the show’s own."
+  },
+  "weather": {
+    "rain": "The rain is seen on the window of the room.",
+    "storm": "The rain is seen on the window of the room.",
+    "snow": "Snow lies on the sill outside the window.",
+    "fog": "The window is white with fog.",
+    "freezing": "Frost sits in the corners of the window and the children have a blanket over their pyjamas.",
+    "hot": "The window stands open, and there are glasses of water beside the chocolate."
+  },
+  "sources": [
+    {
+      "publisher": "México Desconocido",
+      "title": "Reyes Magos: así se vive la tradición en México",
+      "url": "https://www.mexicodesconocido.com.mx/los-reyes-magos.html"
+    },
+    {
+      "publisher": "Secretaría de Cultura",
+      "title": "El tamal, alimento protagonista en la fiesta de la Candelaria y el inicio del ciclo agrícola",
+      "url": "https://www.gob.mx/cultura/prensa/el-tamal-alimento-protagonista-en-la-fiesta-de-la-candelaria-y-el-inicio-del-ciclo-agricola"
+    },
+    {
+      "publisher": "Wikipedia (es)",
+      "title": "Roscón de Reyes",
+      "url": "https://es.wikipedia.org/wiki/Rosca_de_Reyes"
+    },
+    {
+      "publisher": "Wikipedia (en)",
+      "title": "Christmas in Mexico",
+      "url": "https://en.wikipedia.org/wiki/Christmas_in_Mexico"
+    }
+  ]
+}
