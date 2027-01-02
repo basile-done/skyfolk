@@ -1,0 +1,99 @@
+{
+  "id": "ano-nuevo-seri-mx",
+  "summary": "The Año Nuevo Seri is the new year of the Comcaac, or Seri, people of the Sonoran coast, kept on 30 June and 1 July in their towns of Punta Chueca and El Desemboque, facing Tiburón Island. It comes when the first rains are near, the cactus fruit is ripe and the desert begins to turn green. Families come together by the sea to sing, dance and play the old games, and share bread, beans, venison and seafood, through the night and into the second day.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "30 June: the first day of the gathering",
+      "phases": {
+        "small": "shore-before",
+        "dawn": "shore-before",
+        "morning": [
+          "building",
+          "ribbons"
+        ],
+        "afternoon": [
+          "dance",
+          "games",
+          "food",
+          "embraces"
+        ],
+        "dusk": [
+          "dance",
+          "food"
+        ],
+        "night": "night-song"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "1 July: the second day",
+      "phases": {
+        "small": "night-song",
+        "dawn": "first-light",
+        "morning": [
+          "dance",
+          "games",
+          "food"
+        ],
+        "afternoon": [
+          "dance",
+          "games",
+          "food"
+        ],
+        "dusk": "packing",
+        "night": "shore-after"
+      }
+    }
+  ],
+  "scenes": {
+    "shore-before": "The empty beach in early light, the island across the water, the tall cactus with its red fruit and a heap of cut branches lying ready. A pelican takes a few steps at the water's edge and flies off. This quiet scene is the show's own.",
+    "building": "Branches are bent into the ribs of a hut that opens towards the sea. Huts of desert branches hung with ribbons stand at the gathering places, as an eyewitness account describes. Who builds them and when is the show's own.",
+    "ribbons": "Girls tie ribbons in blue, white and red to the hut, and a mother gets her daughter ready. One source says ribbons in these colours, the colours of the Comcaac nation, fly at each gathering place. Mother and daughter are the show's own.",
+    "dance": "Women and girls in long skirts stand in an open round and step slowly along it while the eldest sings, and some of the family and their visitors sit in and beside the hut and watch. Families gather with songs, dances and games. The one plain round is the show's own drawing.",
+    "games": "Children race to a line drawn in the sand, then toss and catch a small bundle, and who drops it sits out. Games are part of the gathering, but the sources do not describe them: these two are the show's own.",
+    "food": "Two women share out round flat bread, beans and grilled fish from a cloth on the sand, and a red cactus fruit is knocked down and caught in a hat. Sharing food, with bread and seafood among it, is part of the feast.",
+    "embraces": "Three girls tie the last ribbons to a line between two poles, and then people hug and wish one another well. One source tells of this after the raising of the nation's flag, which the show leaves out.",
+    "night-song": "The women sit and sing by lantern light, a child asleep in a lap and a low fire burning well away from everyone. The gathering goes on through the night. The fire and the lanterns are the show's own.",
+    "first-light": "Those who sang all night stand at the water's edge facing the pale sky, and the grandmother wets her hands and feet in the sea. The gathering lasts into the second day; this moment is the show's own.",
+    "packing": "The food cloth is folded and the pots are carried away, while the hut is left standing with its ribbons. The grandfather looks at the sky over the desert. This farewell is the show's own.",
+    "shore-after": "The hut stands on the beach with its ribbons lifting, the island behind it, and a pelican sleeps on a low stone on the sand. This quiet night scene is the show's own."
+  },
+  "weather": {
+    "rain": "The first rains have come with the new year: the women dance on in them and the girls run out to them with open hands.",
+    "storm": "Everyone keeps under the hut and a sheet tied beside it, the ribbons streaming flat, and the song goes on from there.",
+    "cloudy": "The old people look at the cloud over the desert: the rains are near.",
+    "partly": "The shore, the song and the rains that are near.",
+    "clear": "A clear shore, a song, and the rains said to be near.",
+    "snow": "Snow is drawn with blankets round shoulders and white caps on the cactus, which the children stare at.",
+    "fog": "In fog the island is gone and the song is heard first."
+  },
+  "sources": [
+    {
+      "publisher": "La Jornada",
+      "title": "Pueblos indígenas de Sonora celebran el Año Nuevo con danzas, cantos y comida",
+      "url": "https://www.jornada.com.mx/2023/07/02/estados/024n2est"
+    },
+    {
+      "publisher": "El Imparcial",
+      "title": "Seris viven su tradición ancestral: celebran el año nuevo junto al desierto y el mar",
+      "url": "https://www.elimparcial.com/son/hermosillo/2023/07/01/seris-viven-su-tradicion-ancestral-celebran-el-ano-nuevo-junto-al-desierto-y-el-mar/"
+    },
+    {
+      "publisher": "México Desconocido",
+      "title": "Año Nuevo Seri",
+      "url": "https://www.mexicodesconocido.com.mx/ano-nuevo-seri-una-ceremonia-que-te-conecta-con-el-universo.html"
+    },
+    {
+      "publisher": "Secretaría de Educación Pública",
+      "title": "Vestimenta femenina Seri, Sonora",
+      "url": "https://nuevaescuelamexicana.sep.gob.mx/contenido/recurso/vestimenta-femenina-seri-sonora/"
+    }
+  ]
+}

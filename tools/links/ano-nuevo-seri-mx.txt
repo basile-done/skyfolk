@@ -1,0 +1,15 @@
+30 Jun afternoon, dance: an open round beside the ribboned hut, the island behind, the cactus with red fruit | ano-nuevo-seri-mx:day:0,sunny,afternoon,rising:0,25,2027-06-30
+Dance, beat 3: the smallest girl a half step behind, looking up | ano-nuevo-seri-mx:day:0,partlycloudy,afternoon,rising:0,25,2027-06-30
+30 Jun afternoon, second scene, games: children racing to a line in the sand, the smallest holding her skirt up | ano-nuevo-seri-mx:day:0,sunny,afternoon,rising:0,24,2027-06-30
+30 Jun afternoon, third scene, food: two women at a cloth with bread, a pot and fish; a boy catches a red fruit in his hat | ano-nuevo-seri-mx:day:0,sunny,afternoon,rising:0,23,2027-06-30
+30 Jun afternoon, fourth scene, embraces: three girls tie the last ribbons to the line, then everybody embraces | ano-nuevo-seri-mx:day:0,sunny,afternoon,rising:0,22,2027-06-30
+30 Jun morning, building: two men bending branches into ribs | ano-nuevo-seri-mx:day:0,sunny,morning,rising:1,23,2027-06-30
+30 Jun morning, second scene, ribbons: girls tying ribbons, one lifted; a mother painting a girl's cheek | ano-nuevo-seri-mx:day:0,partlycloudy,morning,rising:1,23,2027-06-30
+30 Jun night: women seated singing by lantern light, a child asleep in a lap, a low fire apart | ano-nuevo-seri-mx:day:0,clear-night,night,rising:0,22,2027-06-30
+1 Jul dawn: people at the water's edge, the grandmother washing | ano-nuevo-seri-mx:day:1,sunny,dawn,rising:1,21,2027-07-01
+1 Jul dusk, packing: pots carried away, the hut left with its ribbons | ano-nuevo-seri-mx:day:1,partlycloudy,dusk,rising:0,24,2027-07-01
+1 Jul night: the hut alone, the pelican asleep on a low stone | ano-nuevo-seri-mx:day:1,clear-night,night,rising:0,22,2027-07-01
+30 Jun afternoon, rain: women dancing on in darkened skirts, girls with open hands, no umbrella | ano-nuevo-seri-mx:day:0,rainy,afternoon,rising:0,23,2027-06-30
+30 Jun afternoon, storm: everybody under the hut and its second roof, ribbons flat, note marks | ano-nuevo-seri-mx:day:0,lightning-rainy,afternoon,rising:0,23,2027-06-30
+Every scene: no feather, turtle, drink vessel or flag; no paint on men; cheek marks only | ano-nuevo-seri-mx:day:0,windy,afternoon,rising:0,25,2027-06-30
+Phone with no wide card: a ribbon line along the bottom, four dancers, children racing, a low island | ano-nuevo-seri-mx:day:0,cloudy,afternoon,rising:0,25,2027-06-30
