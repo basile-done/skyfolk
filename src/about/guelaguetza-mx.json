@@ -1,0 +1,64 @@
+{
+  "id": "guelaguetza-mx",
+  "summary": "The Guelaguetza is the feast of the state of Oaxaca, held on a hill above Oaxaca city on the two Mondays after 16 July. Its name is a Zapotec word for giving and receiving. Delegations from the eight regions of the state dance in turn, each with its own band and dress, and then give away bread, fruit and other things from home to the people watching.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "phases": {
+        "small": "hill-dark",
+        "dawn": "climb",
+        "morning": [
+          "opening",
+          "baskets",
+          "giving",
+          "crests",
+          "line"
+        ],
+        "afternoon": [
+          "giving",
+          "delegation",
+          "crests",
+          "line"
+        ],
+        "dusk": "going-down",
+        "night": "stage-empty"
+      }
+    }
+  ],
+  "scenes": {
+    "hill-dark": "Before dawn the round stage on the hill is empty and the city's lights shine in the valley. Somebody with a broom crosses the floor slowly. This scene is the show's own.",
+    "climb": "At first light a family climbs the stepped path past food stalls, the grandmother with the cushions. One source tells of shawm players greeting the hill at five and of people going up and eating; here only note marks come down from above.",
+    "opening": "A young woman in a long plain dress walks to the front of the stage, lifts one arm to the stands and takes her seat at the side. A young woman presides over the feast under the name of Centéotl, the maize deity.",
+    "baskets": "Six small women in long bright skirts enter with round baskets of flowers on their heads and turn so that the skirts open. The women of Oaxaca city called Chinas open the dancing. How the baskets are held is the show's own.",
+    "giving": "The dancers bow, helpers bring baskets, and bread, bananas and rounds of chocolate fly into raised hands, hats and a shawl. The word Guelaguetza stands for giving and receiving: after dancing, each delegation gives food from home to those watching.",
+    "crests": "Five dancers under great round crests of coloured feathers leap and crouch in two facing lines, bow until the feathers touch the floor and hand down bread. The Feather Dance of the Central Valleys is danced under tall feather headdresses; its story is not acted here.",
+    "line": "Eight women in plain bright colours move shoulder to shoulder as one close line. In the Flor de Piña, one delegation's women dance in such a line. Nothing is drawn of any town's own dress.",
+    "delegation": "Couples circle and stamp, the men with their straw hats in their hands, to another brass band. Delegations from the regions of the state dance one after another, each with its own band and dress; here the dress is kept plain.",
+    "going-down": "At dusk the family walks down the path with what is left of a loaf in a napkin, and the city's lights come on below. The boy's banana skin travels on his hat until his mother sees. This scene is the show's own.",
+    "stage-empty": "At night a few flower heads, a banana and a straw hat lie on the empty stage. A small dog sniffs at each and lies down beside the hat. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "Umbrellas in the stands are turned upside down to catch the gifts, and the bread comes wrapped in cloths.",
+    "storm": "The dancing moves under a canopy at the back, and the gifts pass along the rows from hand to hand.",
+    "fog": "The valley is gone, and the gifts come out of the fog at the last moment.",
+    "hot": "Sunshades and fans fill the stands, water is carried along the steps, and the feather dancers rest in the shade.",
+    "freezing": "Blankets warm the stands and the dancers wear shawls."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia (es)",
+      "title": "Guelaguetza",
+      "url": "https://es.wikipedia.org/wiki/Guelaguetza"
+    },
+    {
+      "publisher": "La Jornada",
+      "url": "https://www.jornada.com.mx/2012/07/24/espectaculos/a09n1esp"
+    },
+    {
+      "publisher": "El Universal",
+      "url": "https://www.eluniversal.com.mx/estados/la-gran-fiesta-que-retoma-raices-indigenas/"
+    }
+  ]
+}

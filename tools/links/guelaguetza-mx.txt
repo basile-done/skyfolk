@@ -1,0 +1,15 @@
+Morning, third sequence, giving: rows of spectators in straw hats, the round stage on the hillside, six dancers with arms swung out, loaves, bananas and chocolate in the air | guelaguetza-mx:day:0,sunny,morning,rising:1,22,2027-07-19
+Morning, giving beat 5: a girl staring at a loaf in both hands, a boy with a banana | guelaguetza-mx:day:0,sunny,morning,rising:1,22,2027-07-19
+Morning, giving beat 6: a small basket handed down to an old man who lifts his hat | guelaguetza-mx:day:0,sunny,morning,rising:1,22,2027-07-19
+Morning, second sequence, baskets: six women with flower baskets on their heads, one hand up, skirts open | guelaguetza-mx:day:0,sunny,morning,rising:1,22,2027-07-19
+Morning, fourth sequence, crests: five men under large round feather crests in two facing lines | guelaguetza-mx:day:0,sunny,morning,rising:1,22,2027-07-19
+Morning, fifth sequence, line: eight women shoulder to shoulder, each a different colour, hands empty | guelaguetza-mx:day:0,sunny,morning,rising:1,22,2027-07-19
+Morning, first sequence, opening: a young woman in a long plain dress with one arm raised | guelaguetza-mx:day:0,sunny,morning,rising:1,22,2027-07-19
+Afternoon, second sequence, delegation: couples circling, hats in the men's hands | guelaguetza-mx:day:0,sunny,afternoon,rising:0,22,2027-07-19
+Dawn, climb: a family on the stepped path past awnings, the grandmother with cushions | guelaguetza-mx:day:0,sunny,dawn,rising:1,22,2027-07-19
+Dusk, going-down: the family going down, a loaf in a napkin, city lights | guelaguetza-mx:day:0,partlycloudy,dusk,rising:0,22,2027-07-19
+Night, stage-empty: flower heads, a banana and a hat on the empty stage | guelaguetza-mx:day:0,clear-night,night,rising:0,22,2027-07-19
+Morning, rain, giving: umbrellas in the stands turned upside down under flying bread | guelaguetza-mx:day:0,rainy,morning,rising:1,22,2027-07-19
+Morning, storm, giving: dancers under a canopy at the back, gifts passed hand to hand | guelaguetza-mx:day:0,lightning-rainy,morning,rising:1,22,2027-07-19
+Morning, every link: nothing written, no official, no deity figure, nobody drinking, plain dress | guelaguetza-mx:day:0,sunny,morning,rising:1,22,2027-07-19
+Morning at 390 px with no wide card, giving: spectators along the bottom, six dancers on a strip of stage | guelaguetza-mx:day:0,sunny,morning,rising:1,22,2027-07-19
