@@ -1,0 +1,142 @@
+{
+  "id": "carnaval-de-mazatlan-mx",
+  "summary": "The Carnaval de Mazatlán fills the Pacific port of Mazatlán, in Sinaloa, for the six days before Ash Wednesday. In the 2027 programme a King of Joy and two queens are crowned on the first three evenings, parades of floats run along the seafront on Sunday and on Shrove Tuesday, and Monday is the children's day.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Thursday: the King of Joy is crowned",
+      "phases": {
+        "small": "promenade-empty",
+        "dawn": "promenade-empty",
+        "morning": "building",
+        "afternoon": "band-walk",
+        "dusk": "band-walk",
+        "night": [
+          "crown-king",
+          "band-walk"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "Friday: the Queen of the Floral Games",
+      "phases": {
+        "small": "promenade-empty",
+        "dawn": "sweepers",
+        "morning": "building",
+        "afternoon": "band-walk",
+        "dusk": "band-walk",
+        "night": [
+          "crown-flowers",
+          "band-walk"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "Saturday: the Queen of the Carnival",
+      "phases": {
+        "small": "promenade-empty",
+        "dawn": "sweepers",
+        "morning": "building",
+        "afternoon": "band-walk",
+        "dusk": "band-walk",
+        "night": [
+          "crown-queen",
+          "bay-night"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 3
+      },
+      "title": "Sunday: the first parade",
+      "phases": {
+        "small": "promenade-empty",
+        "dawn": "sweepers",
+        "morning": "floats-ready",
+        "afternoon": "parade",
+        "dusk": "parade",
+        "night": "band-walk"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 4
+      },
+      "title": "Monday: the children's day",
+      "phases": {
+        "small": "promenade-empty",
+        "dawn": "sweepers",
+        "morning": "children",
+        "afternoon": "children",
+        "dusk": "band-walk",
+        "night": "band-walk"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 5
+      },
+      "title": "Shrove Tuesday: the second parade",
+      "phases": {
+        "small": "promenade-empty",
+        "dawn": "sweepers",
+        "morning": "floats-ready",
+        "afternoon": "parade",
+        "dusk": [
+          "parade",
+          "last-tune"
+        ],
+        "night": "promenade-empty"
+      }
+    }
+  ],
+  "scenes": {
+    "promenade-empty": "The seafront promenade lies quiet under its lamps, and a gull walks along the sea wall, pecking at yesterday's paper. On Shrove Tuesday night one paper crown is left on the wall. The quiet promenade is the show's own.",
+    "sweepers": "At first light two sweepers with wide brooms push the paper on the road into a heap while a gull watches from the sea wall. The sweepers are the show's own.",
+    "building": "Two float riders tie up the arch of paper flowers on the low stage, or change its wilted flowers, and a third carries the cushion up the steps or dusts the chair. Getting the stage ready is the show's own.",
+    "band-walk": "The banda, with tuba, trumpet, clarinet and a big drum with a cymbal, walks along the promenade, and people by the sea wall clap in time while a small boy copies the drummer. One source names the banda, the brass-band music of Sinaloa, as the sound of the carnival.",
+    "crown-king": "The King of Joy climbs the steps of the stage, a crown is set crooked on his head, and he dances and sits down to fan himself. The carnival has a court of its own; one source describes him as a playful mock king and names the first one in 1898.",
+    "crown-flowers": "The Queen of the Floral Games is crowned with a bunch of flowers on her arm, and hands a book on a ribbon to a winner who bows. She presides over a poetry prize; the book and the winner are the show's own picture of it.",
+    "crown-queen": "The Queen of the Carnival, in a long gold gown, is crowned on the stage between the other queen and the King, and waves slowly along the sea wall. In the 2027 programme she is crowned on the Saturday.",
+    "bay-night": "People stand with their backs to you and look out over the dark bay, where the lamps lie on the water. One source says a firework show called the Combate Naval lights the bay that evening; the show draws no fireworks.",
+    "floats-ready": "Riders fix the last paper flowers and the Queen is helped up a stepped stand, tries a wave and holds the rail; on a card wide enough the two decorated floats stand ready beside her. The deer and the shell on the floats are the show's own shapes.",
+    "parade": "The banda leads, a float with a paper deer on Sunday or a sea shell on Tuesday carries the Queen, the King walks between the floats and shakes a child's hand, and a second float brings the Floral Queen and the child queen. Float parades run along the seafront on both days.",
+    "children": "The child queen sits in the chair on the stage, and children in paper crowns and tablecloth capes come behind trumpet and drum, bow to her in turn and march on past her. Monday is the children's carnival; one source says there has been a child queen since 1921.",
+    "last-tune": "On Tuesday at dusk the banda stands at the sea wall, facing the sea, and plays one slow tune while the court stands beside it and the King holds his crown to his chest. This farewell is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the floats roll on with drooping paper flowers, and the queens, riders and banda wear clear capes.",
+    "storm": "In a storm no float moves: the band and the court go on foot along a seafront arcade, and two riders carry the paper figure.",
+    "snow": "In snow there is white on the sea wall and on shoulders, and the queens wear shawls.",
+    "fog": "In fog the sea is gone and the floats come out of the mist, figure first.",
+    "freezing": "When it is freezing you can see the banda's breath, and the queens wear shawls.",
+    "hot": "When it is hot the riders hold paper fans and water sellers are out along the sea wall."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia (es)",
+      "title": "Carnaval de Mazatlán",
+      "url": "https://es.wikipedia.org/wiki/Carnaval_de_Mazatl%C3%A1n"
+    },
+    {
+      "publisher": "Plano Informativo",
+      "title": "Carnaval de Mazatlán 2027: seis días de música, desfiles y tradición frente al mar",
+      "url": "https://planoinformativo.com/1181069/carnaval-de-mazatlan-2027-seis-dias-de-musica-desfiles-y-tradicion-frente-al-mar"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+Sunday afternoon, parade: banda, float with the paper deer and the Queen, waving people, paper coils | carnaval-de-mazatlan-mx:day:3,sunny,afternoon,rising:0,21,2027-02-07
+Sunday afternoon, parade: the King on foot shakes a child's hand | carnaval-de-mazatlan-mx:day:3,sunny,afternoon,rising:0,21,2027-02-07
+Sunday afternoon, parade: the second float with the Floral Queen and the child queen | carnaval-de-mazatlan-mx:day:3,sunny,afternoon,rising:0,21,2027-02-07
+Shrove Tuesday afternoon, parade: the float with the paper shell | carnaval-de-mazatlan-mx:day:5,sunny,afternoon,rising:0,21,2027-02-09
+Thursday night: the crown set crooked on the King's head | carnaval-de-mazatlan-mx:day:0,clear-night,night,rising:0,21,2027-02-04
+Friday night: the book on a ribbon handed over, a bow | carnaval-de-mazatlan-mx:day:1,clear-night,night,rising:0,21,2027-02-05
+Saturday night, first: the Queen crowned between two crowned figures, a slow wave | carnaval-de-mazatlan-mx:day:2,clear-night,night,rising:0,21,2027-02-06
+Saturday night, later: the crowd looks over the dark bay | carnaval-de-mazatlan-mx:day:2,clear-night,night,rising:0,21,2027-02-06
+Monday morning: the child queen and the children in paper crowns | carnaval-de-mazatlan-mx:day:4,sunny,morning,rising:1,21,2027-02-08
+Sunday morning: the Queen helped up the stand | carnaval-de-mazatlan-mx:day:3,sunny,morning,rising:1,21,2027-02-07
+Friday dawn: the sweepers and the heap, the gull | carnaval-de-mazatlan-mx:day:1,sunny,dawn,rising:1,21,2027-02-05
+Shrove Tuesday dusk, later: the last slow tune | carnaval-de-mazatlan-mx:day:5,partlycloudy,dusk,rising:0,21,2027-02-09
+Sunday afternoon, rain: clear capes, umbrellas along the wall | carnaval-de-mazatlan-mx:day:3,rainy,afternoon,rising:0,21,2027-02-07
+Sunday afternoon, storm: on foot along the arcade, the deer carried | carnaval-de-mazatlan-mx:day:3,lightning-rainy,afternoon,rising:0,21,2027-02-07
+Sunday afternoon, phone with no wide card: banda and a small float at the bottom | carnaval-de-mazatlan-mx:day:3,sunny,afternoon,rising:0,21,2027-02-07
