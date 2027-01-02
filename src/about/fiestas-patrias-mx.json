@@ -1,0 +1,89 @@
+{
+  "id": "fiestas-patrias-mx",
+  "summary": "Fiestas Patrias are Mexico's independence celebrations on 15 and 16 September. On the night of the 15th a bell is rung and the flag waved from the balcony of the National Palace, the heroes of independence are named, and the square answers “¡Viva!” and at the end three times “¡Viva México!”, recalling the parish bell of Dolores that called people to rise against Spanish rule on 16 September 1810. Fireworks and music follow, families share pozole, and green, white and red are everywhere. The 16th is a public holiday.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "15 September, El Grito",
+      "phases": {
+        "small": "square-empty",
+        "dawn": "square-empty",
+        "morning": "dress-up",
+        "afternoon": [
+          "bunting",
+          "dress-up"
+        ],
+        "dusk": "gather",
+        "night": [
+          "grito",
+          "fireworks"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "16 September, Independence Day",
+      "phases": {
+        "small": [
+          "pozole",
+          "square-after"
+        ],
+        "dawn": "square-after",
+        "morning": "day-off",
+        "afternoon": [
+          "day-off",
+          "leftovers"
+        ],
+        "dusk": "leftovers",
+        "night": "square-after"
+      }
+    }
+  ],
+  "scenes": {
+    "square-empty": "The square before the day: a palace front with an empty balcony, the bell still, the flag hanging and two pigeons on the railing. This quiet picture is the show's own.",
+    "dress-up": "At home the mother ties a green, white and red ribbon in her daughter's hair, and the father pins a rosette on the boy and a bow on the dog's collar. Green, white and red are everywhere, on people and even on pets.",
+    "bunting": "Two people on ladders pull a string of paper squares in the three colours tight across the square. The squares and ladders are the show's own.",
+    "gather": "At dusk the square fills with families in green, white and red, the boy goes up on his father's shoulders and everybody looks up at the balcony.",
+    "grito": "The bell swings, the flag waves from the balcony and the whole square answers with a shout, three times, before the first firework. Nobody is drawn on the balcony.",
+    "fireworks": "Small slow fireworks in green, white and red open over the roofs while a brass trio plays. Fireworks and music follow the Cry.",
+    "pozole": "At home after the square the grandmother ladles pozole into deep bowls, with radish, lettuce and lime. Families share the dish for these days.",
+    "square-after": "The square on the 16th, empty: bunting up, flag hanging, pigeons on the railing. The lost paper pinwheel is the show's own.",
+    "day-off": "On the morning of the holiday the family walks across the square and looks up at the bell once more. The walk is the show's own.",
+    "leftovers": "At home on the 16th the pot comes out again for smaller bowls, and the ribbon is tied round the dog. This picture is the show's own."
+  },
+  "weather": {
+    "rain": "On the 15th the square fills with umbrellas and the bell still rings; on the 16th the family walks the day off under umbrellas.",
+    "storm": "On the 15th the square waits under the arches while the bell rings, and no fireworks are added; on the 16th the day off goes on indoors or under the arches.",
+    "fog": "On the 15th the balcony is a dim shape behind the ring of the bell; on the 16th the day off starts in a haze.",
+    "snow": "On the 15th the square wears coats and scarves in the three colours as the bell rings; on the 16th the family wraps up for the day off.",
+    "hot": "On the 15th paper fans move in the square under the bell; on the 16th the day off is a warm one."
+  },
+  "sources": [
+    {
+      "publisher": "Secretaría de Agricultura y Desarrollo Rural",
+      "title": "15 de septiembre: El Grito de Independencia",
+      "url": "https://www.gob.mx/agricultura%7Cdgsiap/articulos/15-de-septiembre-el-grito-de-independencia"
+    },
+    {
+      "publisher": "Procuraduría Federal de la Defensa del Trabajo (gob.mx)",
+      "title": "¿Sabes cuáles son los Días de Descanso Obligatorio para este 2026?",
+      "url": "https://www.gob.mx/profedet/articulos/sabes-cuales-son-los-dias-de-descanso-obligatorio-para-este-2026"
+    },
+    {
+      "publisher": "Excélsior",
+      "title": "Zócalo se llena de luces, baile y tradición por el Grito de Independencia",
+      "url": "https://www.excelsior.com.mx/nacional/zocalo-llena-luces-baile-tradicion-grito-independencia"
+    },
+    {
+      "publisher": "Tus Buenas Noticias",
+      "title": "Fiestas patrias: Tradiciones y cultura en CDMX",
+      "url": "https://www.tusbuenasnoticias.com/noticias/mexico/2025/09/15/50491-fiestas-patrias-tradiciones-y-cultura-en-cdmx"
+    }
+  ]
+}

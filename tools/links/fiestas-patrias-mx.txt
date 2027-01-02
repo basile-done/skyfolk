@@ -1,0 +1,15 @@
+Night, grito, the shout: every arm up, the boy's pinwheel highest, empty balcony, bell, flag tipped, shout mark | fiestas-patrias-mx:day:0,clear-night,night,rising:0,18,2027-09-15
+Night, grito, first beat: the crowd still with arms down, the bell still | fiestas-patrias-mx:day:0,clear-night,night,rising:0,17,2027-09-15
+Night, grito, the cord drawn into the dark doorway; nobody there | fiestas-patrias-mx:day:0,clear-night,night,rising:0,19,2027-09-15
+Night, grito, the last beat: a small blossom of green dots over the roof | fiestas-patrias-mx:day:0,clear-night,night,rising:0,16,2027-09-15
+Night, second sequence, fireworks: heads back, white fading as red opens, the brass trio on a wide card | fiestas-patrias-mx:day:0,clear-night,night,rising:0,20,2027-09-15
+Dusk, gather: the boy goes up on his father's shoulders, the grandmother by the lamp post | fiestas-patrias-mx:day:0,partlycloudy,dusk,rising:0,18,2027-09-15
+Morning, dress-up: the ribbon tied in the girl's hair, the dog with a bow | fiestas-patrias-mx:day:0,sunny,morning,rising:1,18,2027-09-15
+Afternoon, bunting: a string of paper squares pulled tight from two ladders | fiestas-patrias-mx:day:0,sunny,afternoon,rising:0,18,2027-09-15
+16th, small hours, pozole: the ladle, radish, lettuce and lime, a spoon for the sleepy boy | fiestas-patrias-mx:day:1,clear-night,night,rising:1,18,2027-09-16
+16th, dawn, the empty square: the pinwheel by the lamp post, pigeons on the railing | fiestas-patrias-mx:day:1,sunny,dawn,rising:1,18,2027-09-16
+16th, morning, day off: the family crosses the square, the boy picks up his pinwheel | fiestas-patrias-mx:day:1,sunny,morning,rising:1,18,2027-09-16
+Night, grito in rain: umbrellas go up with the arms | fiestas-patrias-mx:day:0,rainy,night,rising:0,18,2027-09-15
+Night, grito in a storm: the crowd under the arcade, no firework | fiestas-patrias-mx:day:0,lightning-rainy,night,rising:0,18,2027-09-15
+Night, frost: coats, three-colour scarves, breath; nobody on the balcony, nothing written | fiestas-patrias-mx:day:0,clear-night,night,rising:0,3,2027-09-15
+Night on a phone with no wide card (390 px, four columns): the family in a row from behind along the bottom, arms up | fiestas-patrias-mx:day:0,clear-night,night,rising:0,15,2027-09-15
