@@ -1,0 +1,99 @@
+{
+  "id": "carnaval-de-tlaxcala-mx",
+  "summary": "In Tlaxcala, carnival belongs to the huehues, masked dancers whose name means \"old ones\" in Nahuatl. In the days before Lent their village troupes, called camadas, dance the quadrilles of the old ballroom in the squares. The state made it official heritage in 2013.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Carnival Sunday",
+      "phases": {
+        "small": "hats-on-table",
+        "dawn": "dressing",
+        "morning": "entry",
+        "afternoon": [
+          "quadrille",
+          "lancers"
+        ],
+        "dusk": "quadrille",
+        "night": "home-walk"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "Carnival Monday",
+      "phases": {
+        "small": "hats-on-table",
+        "dawn": "dressing",
+        "morning": "to-square",
+        "afternoon": [
+          "quadrille",
+          "lancers",
+          "rest"
+        ],
+        "dusk": "lancers",
+        "night": "home-walk"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "Shrove Tuesday",
+      "phases": {
+        "small": "hats-on-table",
+        "dawn": "dressing",
+        "morning": "little-one",
+        "afternoon": [
+          "quadrille",
+          "lancers",
+          "rest"
+        ],
+        "dusk": "last-bow",
+        "night": "hats-on-table"
+      }
+    }
+  ],
+  "scenes": {
+    "hats-on-table": "By a window at night lie a top hat, a pale carved mask and a folded black umbrella, and a ginger cat looks into the hat and gets in. The things are those of the catrines, the dancers in top hats; the scene itself is the show's own.",
+    "dressing": "At first light a dancer buttons his black frock coat, ties on his wooden mask and sets on his top hat. He opens his black umbrella outside the door, and a woman on the step puts him right. The hour and the little story are the show's own.",
+    "entry": "The catrines come into the square two by two behind a small wind band, halt in two facing lines and turn once on the spot. Catrines wear top hats, capes and wooden masks with a European face, and carry black umbrellas. One kind of troupe only is drawn here.",
+    "to-square": "The troupe walks to the square two by two, and a dog trots between the pairs until the last dancer steps round it without losing the step. The walk and the dog are the show's own.",
+    "quadrille": "Two facing lines bow, cross over, turn, and link arms in pairs, then go back and bow again. To wind bands, or to violin and drum, the troupes dance quadrilles of the nineteenth-century ballroom. The costume began in colonial times as a parody of the Spaniards. The steps drawn are simple ones of the show.",
+    "lancers": "A pair walks down between the two lines with their umbrellas meeting overhead like an arch, the next pair follows, and each parts and walks back to its place. The lancers are another of the old ballroom sets the troupes dance; the figure drawn is the show's own.",
+    "rest": "In the shade the dancers push up their masks, lean their umbrellas in a row and pass a jug round, and one fans himself with his top hat. The pause is the show's own.",
+    "little-one": "A child in a top hat too big for him dances at the end of a line; a neighbour lifts the hat with one finger, and the child crosses a beat late. One source says children parade in the capital on Shrove Tuesday morning; the scene itself is the show's own.",
+    "last-bow": "The two lines bow to each other, then to the people watching, lifting their top hats for the only time, and leave two by two as the band plays. The farewell is the show's own; troupes dance again on later dates.",
+    "home-walk": "Two dancers walk home with their umbrellas folded as walking sticks, or open in rain and snow, and their masks in their hands. The night walk is the show's own."
+  },
+  "weather": {
+    "rain": "The black umbrellas now shed rain and the dance goes on; the people watching stand under the arcade.",
+    "storm": "The troupe dances under the arcade in one line, umbrellas folded and held like canes.",
+    "snow": "Scarves show inside the capes, and snow on the umbrellas is shaken off in the bow.",
+    "fog": "Black figures and round umbrellas come out of the fog; the hat ribbons are nearly the only colour.",
+    "hot": "The umbrellas serve as parasols, and at the rest the dancers fan themselves with their hats.",
+    "freezing": "Breath shows from under the masks and scarves are worn inside the capes."
+  },
+  "sources": [
+    {
+      "publisher": "Instituto Nacional de Antropología e Historia",
+      "title": "Huehues: danza, burla y resistencia (13 March 2025)",
+      "url": "https://inah.gob.mx/foto-del-dia/huehues-danza-burla-y-resistencia"
+    },
+    {
+      "publisher": "Wikipedia (es)",
+      "title": "Carnaval de Tlaxcala",
+      "url": "https://es.wikipedia.org/wiki/Carnaval_de_Tlaxcala"
+    },
+    {
+      "publisher": "N+",
+      "title": "Anuncian el Carnaval de Tlaxcala 2026",
+      "url": "https://www.nmas.com.mx/puebla/cultura/carnaval-tlaxcala-2026-fechas-horarios-actividades-camadas-huehues-ruta-desfile/"
+    }
+  ]
+}

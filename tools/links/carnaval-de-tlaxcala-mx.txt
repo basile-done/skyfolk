@@ -1,0 +1,15 @@
+Sunday afternoon: quadrille, two facing lines mid-bow, the band under the bandstand | carnaval-de-tlaxcala-mx:day:0,sunny,afternoon,rising:0,15,2027-02-07
+Sunday afternoon, at 10 s: the two lines passing through each other | carnaval-de-tlaxcala-mx:day:0,partlycloudy,afternoon,rising:0,15,2027-02-07
+Sunday afternoon, at 17 s: pairs with linked arms turning, umbrellas out like spokes | carnaval-de-tlaxcala-mx:day:0,cloudy,afternoon,rising:0,15,2027-02-07
+Sunday afternoon, second sequence: lancers, a pair between the lines, umbrellas touching | carnaval-de-tlaxcala-mx:day:0,sunny,afternoon,rising:0,18,2027-02-07
+Sunday morning: the entry, pairs behind the band | carnaval-de-tlaxcala-mx:day:0,sunny,morning,rising:1,15,2027-02-07
+Monday afternoon, third sequence: rest, masks pushed up, umbrellas leaned in a row | carnaval-de-tlaxcala-mx:day:1,sunny,afternoon,rising:0,15,2027-02-08
+Shrove Tuesday morning: little-one, the child's hat lifted back with a finger | carnaval-de-tlaxcala-mx:day:2,sunny,morning,rising:1,15,2027-02-09
+Shrove Tuesday dusk: last-bow, hats lifted to the watchers | carnaval-de-tlaxcala-mx:day:2,partlycloudy,dusk,rising:0,15,2027-02-09
+Monday dawn: dressing, the mask tied, the umbrella opened outside, the wife on the step | carnaval-de-tlaxcala-mx:day:1,sunny,dawn,rising:1,15,2027-02-08
+Monday night: home-walk, two with furled umbrellas and masks in hand | carnaval-de-tlaxcala-mx:day:1,clear-night,night,rising:0,15,2027-02-08
+Tuesday small hours: hats-on-table, the cat gets into the hat | carnaval-de-tlaxcala-mx:day:2,clear-night,night,rising:1,15,2027-02-09
+Sunday afternoon, rain: the same dance under wet umbrellas, watchers under the arcade | carnaval-de-tlaxcala-mx:day:0,rainy,afternoon,rising:0,15,2027-02-07
+Sunday afternoon, storm: a line of pairs in the arcade, umbrellas furled like canes | carnaval-de-tlaxcala-mx:day:0,lightning-rainy,afternoon,rising:0,15,2027-02-07
+Sunday afternoon, snow: no skull-white mask, no feathers, no whip; snow on the umbrellas | carnaval-de-tlaxcala-mx:day:0,snowy,afternoon,rising:0,freezing,-3,2027-02-07
+Sunday afternoon, 390 px with no wide card: four along the bottom in two facing pairs | carnaval-de-tlaxcala-mx:day:0,sunny,afternoon,rising:0,14,2027-02-07
