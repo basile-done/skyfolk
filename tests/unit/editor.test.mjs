@@ -546,8 +546,8 @@ describe("the changes", () => {
     const half = CHANGE.follow(fr, "france", "regional", false);
     assert.deepEqual(half.shows, { cultures: ["romania", "france/national"] });
     assert.deepEqual(CHANGE.follow(half, "france", "national", false).shows, { cultures: ["romania"] }, "both halves off: the country is gone (Romania stays written down)");
-    assert.deepEqual(P.addable(start).map((o) => o.value), ["netherlands", "germany", "usa", "france", "portugal", "serbia", "uk", "sweden"], "in CALENDAR_ORDER, the followed one left out");
-    assert.deepEqual(P.addable({ shows: { cultures: [] } }).map((o) => o.label), ["Netherlands", "Germany", "United States", "Romania", "France", "Portugal", "Serbia", "United Kingdom", "Sweden"]);
+    assert.deepEqual(P.addable(start).map((o) => o.value), ["netherlands", "germany", "usa", "france", "portugal", "serbia", "uk", "sweden", "mexico"], "in CALENDAR_ORDER, the followed one left out");
+    assert.deepEqual(P.addable({ shows: { cultures: [] } }).map((o) => o.label), ["Netherlands", "Germany", "United States", "Romania", "France", "Portugal", "Serbia", "United Kingdom", "Sweden", "Mexico"]);
     assert.deepEqual([...T.CALENDAR_ORDER].sort(), Object.keys(CULTURES).sort(), "CALENDAR_ORDER names every calendar once");
     assert.equal(P.addable(fr).some((o) => o.value === "france"), false);
     for (const b of P.calendarBlocks(fr)) for (const h of ["national", "regional"]) assert.equal(b[h].n, SEASONS.filter((s) => (s.cultures || []).includes(b.calendar) && T.holidayKind(s) === h).length);
