@@ -1,0 +1,87 @@
+{
+  "id": "dia-de-las-flores-mx",
+  "summary": "The Día de las Flores is the flower day of the city of Guanajuato, on the Friday before Palm Sunday. Flower growers fill the Jardín de la Unión and the streets with stalls from the Thursday, people stay up with music and dances, and on the Friday everyone walks the centre buying flowers and giving them away. It grew out of the altars set up that day for the Virgin of Sorrows, which some homes still build.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "The Thursday before",
+      "phases": {
+        "small": "garden-bare",
+        "dawn": "garden-bare",
+        "morning": "road-in",
+        "afternoon": "set-up",
+        "dusk": "balconies",
+        "night": "dance"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "The Friday before Palm Sunday",
+      "phases": {
+        "small": [
+          "dance",
+          "still-up"
+        ],
+        "dawn": "first-buyers",
+        "morning": [
+          "giving",
+          "chain"
+        ],
+        "afternoon": [
+          "giving",
+          "chain",
+          "altar-door"
+        ],
+        "dusk": "last-buckets",
+        "night": "garden-after"
+      }
+    }
+  ],
+  "scenes": {
+    "garden-bare": "A small garden of clipped trees with benches and a fountain, before the stalls: a woman sweeps the paving. This quiet picture is the show's own.",
+    "road-in": "The growers walk in with their flowers: a bundle on the mother's back, buckets on the father's yoke, an armful for the son. The flowers are brought into the city the day before, and the stalls begin in the Jardín de la Unión. One source says the growers come from villages nearby. How they carry the flowers is the show's own.",
+    "set-up": "The tables go up, a bucket is filled at the fountain, bunches are tied and set in rows. The sellers set up their stalls in the small garden at the heart of the city on the Thursday. The details of the work are the show's own.",
+    "balconies": "Two householders tie paper flowers along their balcony rails, and a young man hands a dropped one back on a broom handle. Balconies and alleys are dressed with flowers, real and paper. The dropped flower is the show's own.",
+    "dance": "A band plays under the bandstand roof and couples dance between the covered stalls while the growers sit up with their flowers. The night before, there are dances and music, and the custom is to stay awake and go on to the garden.",
+    "still-up": "In the small hours people yawn on the benches, coats over their shoulders, and the growers uncover the stalls. The custom is to stay up and go to the garden; who waits and how is the show's own.",
+    "first-buyers": "At first light the stalls are full, and a young man buys a pink bunch and keeps it behind his back. People buy flowers at the stalls to give to one another. The hour is the show's own, for no source gives one.",
+    "giving": "A small girl buys a bunch for her grandmother, two friends swap theirs, a shy young man gives one to a young woman and the grower's boy takes one to a girl. On the Friday people buy flowers and give them to one another. These people are the show's own.",
+    "chain": "Under a string of paper flowers a stranger with three bunches gives one to an old man, who passes it on to a woman sweeping her step. Flowers are given from hand to hand on this day; this little chain is the show's own.",
+    "altar-door": "Through an open door stands a small table with a white cloth, a plain frame, flowers and two candles; a grandmother adds her bunch. Some homes still set up an altar to the Virgin of Sorrows, for whom the flowers were first bought.",
+    "last-buckets": "At dusk the growers stack their empty buckets and share out the last three bunches among themselves. This end of the day is the show's own.",
+    "garden-after": "At night the garden is empty but for petals and one bunch left on a bench, and a cat lies down beside it. This picture is the show's own."
+  },
+  "weather": {
+    "rain": "People who need their hands wear hooded raincoats, and cloths are tied between the trees over the stalls.",
+    "storm": "The stalls move under the arcade at the garden's edge and the paper flowers are tied down flat.",
+    "fog": "The stalls come out of the fog one table at a time.",
+    "snow": "Snow lies on the clipped trees, scarves and blankets come out, and breath shows.",
+    "hot": "Sleeves are short, and the growers top up the buckets from the fountain and sprinkle their flowers; the bunches are bought to be given away all the same."
+  },
+  "sources": [
+    {
+      "publisher": "N+",
+      "title": "Día de las Flores 2024: ¿Cuándo es en Guanajuato?",
+      "url": "https://www.nmas.com.mx/cultura/cuando-es-dia-de-las-flores-2024-guanajuato-gto-fecha-amarilla/"
+    },
+    {
+      "publisher": "Periódico Correo",
+      "title": "El Día de las Flores, en riesgo por falta de productores en Guanajuato capital",
+      "url": "https://www.periodicocorreo.com.mx/guanajuato/2026/mar/16/el-dia-de-las-flores-en-riesgo-por-falta-de-productores-en-guanajuato-capital-152584.html"
+    },
+    {
+      "publisher": "N+",
+      "title": "Festejan Miles de Personas el Día de Las Flores en la Capital de Guanajuato",
+      "url": "https://www.nmas.com.mx/cultura/festejan-miles-de-personas-el-dia-de-las-flores-en-la-capital-de-guanajuato/"
+    },
+    {
+      "publisher": "Líder Empresarial",
+      "title": "¿Qué hacer el Día de las Flores en Guanajuato?",
+      "url": "https://www.liderempresarial.com/que-hacer-el-dia-de-las-flores-en-guanajuato/"
+    }
+  ]
+}

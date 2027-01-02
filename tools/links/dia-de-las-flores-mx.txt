@@ -1,0 +1,15 @@
+Friday morning, giving, beat 4: three stalls, the young man holding out a pink bunch and looking down, the young woman with two | dia-de-las-flores-mx:day:0,sunny,morning,rising:1,20,2027-03-19
+Friday morning, giving, beat 2: the girl holds a yellow bunch up to her bending grandmother | dia-de-las-flores-mx:day:0,sunny,morning,rising:1,19,2027-03-19
+Friday morning, giving, beat 3: two friends hold their bunches out at the same moment | dia-de-las-flores-mx:day:0,partlycloudy,morning,rising:1,20,2027-03-19
+Friday morning, giving, beat 6: the grower's boy, red-faced, takes a small white bunch to the next stall | dia-de-las-flores-mx:day:0,partlycloudy,morning,rising:1,18,2027-03-19
+Friday morning, second sequence, chain: the string of paper flowers, the old man's hat, the woman with a bunch in her pocket | dia-de-las-flores-mx:day:0,cloudy,morning,rising:1,20,2027-03-19
+Friday afternoon, third sequence, altar-door: the open door, the small table, the grandmother | dia-de-las-flores-mx:day:0,sunny,afternoon,rising:0,22,2027-03-19
+Friday dawn, first-buyers: full stalls, the young man counts coins, a pink bunch behind his back | dia-de-las-flores-mx:day:0,sunny,dawn,rising:1,14,2027-03-19
+Friday dusk, last-buckets: stacked buckets, three growers with one bunch each | dia-de-las-flores-mx:day:0,partlycloudy,dusk,rising:0,20,2027-03-19
+Friday night, garden-after: petals, one bunch on a bench, the cat | dia-de-las-flores-mx:day:0,clear-night,night,rising:0,18,2027-03-19
+Thursday morning, road-in: the bundle, the yoke, the flower behind the boy's ear | dia-de-las-flores-mx:lead:0,sunny,morning,rising:1,18,2027-03-18
+Thursday dusk, balconies: paper flowers tied to the rails, one handed up on a broom handle | dia-de-las-flores-mx:lead:0,partlycloudy,dusk,rising:0,20,2027-03-18
+Thursday night, dance: the band under the roof, couples, the young man at the edge, the boy asleep | dia-de-las-flores-mx:lead:0,clear-night,night,rising:0,18,2027-03-18
+Friday small hours, second sequence, still-up: yawning on the benches, stalls uncovered | dia-de-las-flores-mx:day:0,clear-night,night,rising:1,14,2027-03-19
+Friday morning, rain, giving: cloths between the trees, hoods up, one walker behind with an umbrella | dia-de-las-flores-mx:day:0,rainy,morning,rising:1,16,2027-03-19
+Friday morning, 390 px with no wide card: walkers from both ends pass a bunch along the bottom edge | dia-de-las-flores-mx:day:0,sunny,morning,rising:1,21,2027-03-19
